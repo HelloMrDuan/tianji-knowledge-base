@@ -244,17 +244,68 @@ test("八字页历法切换两态在夜景下可读", async ({ page }) => {
     });
   }
 
-  for (const route of ["/daily-structure", "/bazi-profile"]) {
-    test(`纸主题下 sample-fill 仍为深色（修复只影响夜景） ${route}`, async ({ page }) => {
-      await page.addInitScript(() => {
-        window.localStorage.setItem("tianji.theme", "paper");
-      });
+  // TJ-031.20 Lane 2：录入卡内 label span 另有显式中深色（各场景页
+  // #506356、合盘页 #5c6d60、桃花页 #5d6058、问页爻序 #758271），显式色
+  // 优先于继承，不受 Lane C 的 label 规则影响，在半透明 #fffdf6a8 /
+  // #fdfbf5a8 卡面上仅 1.83–2.99:1。修复：theme.css 夜景规则目标补
+  // label span，统一深墨 #24382e（中灰卡面 5.64–5.83:1）。
+  const LABEL_SPAN_PAGES = [
+    "/daily-structure",
+    "/weekly-structure",
+    "/monthly-structure",
+    "/yearly-structure",
+    "/romance-structure",
+    "/career-wealth-structure",
+    "/compatibility-structure",
+    "/life-overview",
+    "/bazi-profile",
+    "/ask",
+  ];
+  for (const route of LABEL_SPAN_PAGES) {
+    test(`录入卡 label span 在夜景下深色可读（>= 4.5:1） ${route}`, async ({ page }) => {
       await page.goto(route, { waitUntil: "domcontentloaded" });
-      await expect(page.locator("html")).toHaveAttribute("data-theme", "paper");
-      const btn = page.locator(".sample-fill").first();
-      await expect(btn).toBeVisible();
-      await expect(btn).toHaveCSS("color", "rgb(23, 63, 54)");
-      await expectContrastAtLeast(page, btn, 4.5, `${route} paper sample-fill`);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+      const spans = page.locator("label span");
+      await expect(spans.first()).toBeVisible();
+      const count = await spans.count();
+      expect(count, `${route} 应有 label span`).toBeGreaterThan(0);
+      for (let i = 0; i < count; i++) {
+        const span = spans.nth(i);
+        if (!(await span.isVisible())) continue;
+        await expect(span).toHaveCSS("color", "rgb(36, 56, 46)");
+        await expectContrastAtLeast(page, span, 4.5, `${route} label span #${i}`);
+      }
     });
   }
+
+  test("工具页必填“*”标记仍为原色（修复只覆盖场景录入卡）", async ({ page }) => {
+    for (const route of ["/bazi", "/liuyao"]) {
+      await page.goto(route, { waitUntil: "domcontentloaded" });
+      const star = page.locator(".entry-field label span").first();
+      await expect(star).toBeVisible();
+      await expect(star).toHaveCSS("color", "rgb(153, 101, 71)");
+      await expectContrastAtLeast(page, star, 4.5, `${route} 必填星号`);
+    }
+  });
+
+  test("纸主题下 label span 仍为原色（修复只影响夜景）", async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("tianji.theme", "paper");
+    });
+    await page.goto("/daily-structure", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "paper");
+    const span = page.locator("label span").first();
+    await expect(span).toBeVisible();
+    await expect(span).toHaveCSS("color", "rgb(80, 99, 86)");
+    await expectContrastAtLeast(page, span, 4.5, "/daily-structure paper label span");
+  });
+
+  test("手机 390 下 label span 在夜景下可读", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/daily-structure", { waitUntil: "domcontentloaded" });
+    const span = page.locator("label span").first();
+    await expect(span).toBeVisible();
+    await expect(span).toHaveCSS("color", "rgb(36, 56, 46)");
+    await expectContrastAtLeast(page, span, 4.5, "/daily-structure mobile label span");
+  });
 });

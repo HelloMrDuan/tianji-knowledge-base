@@ -71,11 +71,23 @@ html[data-theme="night"] :is(.romance-entry, .career-entry, .daily-entry, .life-
    2.08:1、侧栏 eyebrow“查阅边界”1.63:1，八字页“不知道出生时间”
    复选框标签 1.54:1——均在浅色卡上沿用夜景浅金。解梦页表单 label
    在深色表单内约 10.85:1，本来就是对的，不在容器内，不受影响。
-   合盘双人卡 label 内的 span 另有显式 #5c6d60，不受 label 规则影响，
-   仍属已知偏淡（见下方说明）。 */
+   合盘双人卡 label 内的 span 另有显式 #5c6d60，不受 label 规则影响——
+   已由下方 TJ-031.20 Lane 2 规则（label span → #24382e）修复，
+   不再是已知偏淡。 */
+/* TJ-031.20 Lane 2：录入卡内 label span 另有显式中深色（各场景页
+   #506356、合盘页 #5c6d60、桃花页 #5d6058、问页爻序 #758271），显式色
+   优先于继承，不受上方 label 规则影响，在半透明 #fffdf6a8 /
+   #fdfbf5a8 卡面上仅 1.83–2.99:1。目标补 label span，与卡内标题同一
+   深墨 #24382e（中灰卡面约 5.7:1）。工具页 .entry-workspace 不在此列：
+   其内 label span 只是必填“*”标记，在实色浅卡 #fcfaf4 上原已
+   4.67:1，保持原色不变。八字真太阳时表单在不透明浅色结果卡上实测
+   6.15:1，同样不碰。 */
+html[data-theme="night"] :is(.romance-entry, .career-entry, .daily-entry, .life-entry, .period-entry, .yearly-entry, .bazi-entry, .bazi-input-card, .bazi-boundary-card, .compat-entry, .compat-person-input, .question-form-card, .ask-entry, .dream-entry) label span {
+  color: #24382e;
+}
 /* 解梦查阅页两张卡的底色更透（#fffdf68c，约 55%），同深墨仅约 4.24:1；
    单独再深一档 #16241e（约 5.5:1），不碰其他卡。 */
-html[data-theme="night"] :is(.dream-culture-form, .dream-culture-aside) :is(h1, h2, h3, .eyebrow, .sample-fill, .button.outlined, label) {
+html[data-theme="night"] :is(.dream-culture-form, .dream-culture-aside) :is(h1, h2, h3, .eyebrow, .sample-fill, .button.outlined, label, label span) {
   color: #16241e;
 }
 html[data-theme="night"] .music-trigger {
