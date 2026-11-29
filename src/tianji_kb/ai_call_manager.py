@@ -14,7 +14,10 @@ It sits on the existing infrastructure -- it does not rebuild it:
   ``dream_real_eval.validate_authorization`` (approver exactly
   ``"user"``, plain id, issue time not in the future, expiry within
   24h and still in the future, budget cap, single atomic claim via
-  the fixed ``<record-dir>/claims/`` directory). One difference is
+  the fixed ``<record-dir>/claims/`` directory), plus the hard
+  constraints added in the ChatGPT final-review fix round: an
+  attempt cap (``max_attempts``, required) and a concurrency cap
+  (``max_concurrent``, default 1). One difference is
   documented, not hidden: the connector helpers and the on-disk
   records use the field ``approved_by``, while ``dream_real_eval``
   checks ``approver``. This manager accepts either field (value
@@ -48,11 +51,17 @@ Gating contract (fail closed, no exceptions into the product path):
   the record. A second process seeing the claim file is refused.
 
 Per-call bounds: default timeout 20s per call (matching
-``dream_real_eval``), output cap ``max_tokens`` (default 384),
-retry budget lives in the controlled client (max 3 attempts,
-transient only) and is NOT multiplied by the failover loop: each
-vendor is tried once through that client, then the next vendor in
-``failover_order`` is tried. Streaming makes a single attempt
+``dream_real_eval``), output cap ``max_tokens`` (default 384).
+Every provider try -- including retries -- is pre-checked and
+charged against the authorization record before any request is
+issued (attempt budget, cumulative budget with a worst-case
+reserve, concurrency cap; see ``_acquire_attempt``). Retries are
+owned by this manager (at most 3 attempts per vendor, transient
+failures only); the controlled client is built with
+``max_attempts=1`` so no attempt is invisible to the ledger. A
+vendor the record does not authorize is never called, and a
+vendor without a published rate cannot pass the budget check, so
+its calls are blocked. Streaming makes a single attempt
 (a stream cannot be replayed once chunks have been yielded).
 """
 import asyncio
@@ -69,7 +78,7 @@ from typing import Iterator
 
 import httpx
 
-from .ai_metering import get_meter_store, record_metered_call
+from .ai_metering import estimate_cost, get_meter_store, record_metered_call
 from .ai_vendor_config import (
     failover_order,
     get_vendor,
@@ -78,7 +87,7 @@ from .ai_vendor_config import (
     primary_vendor_name,
 )
 from .explanation import ExplanationFailure
-from .model_client import sanitize_context
+from .model_client import is_retryable, sanitize_context
 
 ENV_AUTHORIZATION_PATH = "TIANJI_AI_AUTHORIZATION_PATH"
 AUTHORIZATION_SCOPE = "ai product call"
@@ -93,6 +102,24 @@ _AUTHORIZATION_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
 # Authorization ids this process has claimed (single-use records).
 _CLAIMED_IDS = set()
 _CLAIMED_LOCK = threading.Lock()
+
+# Hard authorization enforcement (ChatGPT final review, PR #600):
+# every provider try is pre-checked atomically against the record
+# before any request is issued (see _acquire_attempt). One try is
+# one attempt: the controlled client's internal retry is disabled
+# here (max_attempts=1) and the manager retries transient failures
+# itself, so every retry is counted. Retries per vendor are bounded
+# by MAX_TRIES_PER_VENDOR, matching the old 3-attempt client bound.
+MAX_TRIES_PER_VENDOR = 3
+# Concurrency cap when the record omits max_concurrent: serial.
+DEFAULT_MAX_CONCURRENT = 1
+
+# Per-record hard-constraint ledger, keyed by authorization_id.
+# The claim file serializes processes (a second process with the
+# same record is refused before any call), so this ledger only
+# needs to serialize threads inside this process.
+_AUTH_LEDGER = {}
+_AUTH_LEDGER_LOCK = threading.Lock()
 
 
 class AuthorizationError(ValueError):
@@ -228,6 +255,23 @@ def validate_authorization_record(record, *, platform, model):
                 "authorization budget_pts must be a positive number "
                 "no larger than 0.01",
             )
+    # Hard constraints (ChatGPT final review, PR #600): the record
+    # must carry an attempt cap, and an optional concurrency cap.
+    # A record without an attempt cap cannot be enforced, so it is
+    # invalid -- the check fails closed rather than defaulting to
+    # unlimited. max_concurrent defaults to 1 (serial) when absent.
+    attempts = record.get("max_attempts")
+    if type(attempts) is not int or attempts < 1:
+        raise AuthorizationError(
+            "invalid_authorization",
+            "authorization max_attempts must be a positive integer",
+        )
+    concurrent = record.get("max_concurrent", DEFAULT_MAX_CONCURRENT)
+    if type(concurrent) is not int or concurrent < 1:
+        raise AuthorizationError(
+            "invalid_authorization",
+            "authorization max_concurrent must be a positive integer",
+        )
     return record
 
 
@@ -319,6 +363,147 @@ def _claim_authorization(record, path):
         _CLAIMED_IDS.add(auth_id)
 
 
+@dataclass
+class _AuthorizationUsage:
+    """Per-record hard-constraint ledger entry (in-process only).
+
+    ``attempts_used`` counts every provider try including retries.
+    ``pts_spent`` is the estimated cost of completed tries (actual
+    vendor-reported usage on success, worst-case reserve on
+    failure, when the cost is unknowable). ``pts_reserved`` is the
+    worst-case cost of tries currently in flight. The semaphore
+    holds ``max_concurrent`` permits: one permit per in-flight try.
+    """
+
+    max_attempts: int
+    max_concurrent: int
+    budget_pts: float | None
+    attempts_used: int = 0
+    pts_spent: float = 0.0
+    pts_reserved: float = 0.0
+    semaphore: threading.Semaphore = None  # type: ignore[assignment]
+
+
+@dataclass
+class _AttemptGuard:
+    """One charged provider try: released exactly once by settle().
+
+    The guard is created by :func:`_acquire_attempt` only after
+    every hard check passed. ``settle`` must be called exactly
+    once (the manager does this in a ``finally``): it removes the
+    worst-case reserve, books the actual cost on success (or the
+    reserve itself on failure, when the cost is unknowable), and
+    frees the concurrency permit.
+    """
+
+    entry: _AuthorizationUsage
+    reserve_pts: float
+    settled: bool = False
+
+    def settle(self, *, success, actual_pts=None):
+        with _AUTH_LEDGER_LOCK:
+            if self.settled:
+                return
+            self.settled = True
+            self.entry.pts_reserved -= self.reserve_pts
+            if success and actual_pts is not None:
+                self.entry.pts_spent += actual_pts
+            else:
+                # Failure (or unreported usage): the provider may
+                # have consumed the input already, so the worst
+                # case is booked rather than zero.
+                self.entry.pts_spent += self.reserve_pts
+        self.entry.semaphore.release()
+
+
+def _worst_case_cost_pts(vendor, *, prompt_chars, system_chars,
+                         max_tokens):
+    """Worst-case pts for one try, or None when unverifiable.
+
+    Prompt tokens are bounded by one token per character (CJK text
+    is about one token per character; ASCII is fewer, so this
+    overestimates rather than underestimates) plus the full output
+    cap. A vendor without published rates (DuanYan: unpriced, no
+    usage API) returns None: its cost cannot be bounded, so no call
+    to it can pass the pre-request budget check.
+    """
+    in_rate = vendor.input_pts_per_million
+    out_rate = vendor.output_pts_per_million
+    if in_rate is None or out_rate is None:
+        return None
+    prompt_tokens = max(0, prompt_chars) + max(0, system_chars)
+    return (
+        prompt_tokens * in_rate / 1_000_000
+        + max_tokens * out_rate / 1_000_000
+    )
+
+
+def _acquire_attempt(record, vendor, *, prompt_chars, system_chars,
+                     max_tokens):
+    """Atomically enforce the hard constraints for ONE provider try.
+
+    Re-validates the record for this vendor (platform, model,
+    scope, approver, expiry, budget cap) and then, under one lock,
+    checks the attempt budget, the cumulative budget (spent +
+    reserved + worst-case reserve for this try) and the concurrency
+    cap, and charges all three. Returns an :class:`_AttemptGuard`
+    the caller must settle exactly once. Raises
+    :class:`AuthorizationError` with a specific code when any check
+    fails; nothing is charged then, and no provider request has
+    been made.
+    """
+    validate_authorization_record(
+        record, platform=vendor.platform, model=_effective_model(vendor)
+    )
+    auth_id = record["authorization_id"]
+    reserve = _worst_case_cost_pts(
+        vendor, prompt_chars=prompt_chars, system_chars=system_chars,
+        max_tokens=max_tokens,
+    )
+    if reserve is None:
+        raise AuthorizationError(
+            "authorization_budget_unverifiable",
+            "authorization budget cannot be verified for this vendor: "
+            "no published rate",
+        )
+    with _AUTH_LEDGER_LOCK:
+        entry = _AUTH_LEDGER.get(auth_id)
+        if entry is None:
+            entry = _AuthorizationUsage(
+                max_attempts=record["max_attempts"],
+                max_concurrent=record.get(
+                    "max_concurrent", DEFAULT_MAX_CONCURRENT
+                ),
+                budget_pts=record.get("budget_pts"),
+                semaphore=threading.Semaphore(
+                    record.get("max_concurrent", DEFAULT_MAX_CONCURRENT)
+                ),
+            )
+            _AUTH_LEDGER[auth_id] = entry
+        if entry.attempts_used >= entry.max_attempts:
+            raise AuthorizationError(
+                "authorization_attempts_exhausted",
+                "authorization attempt budget is exhausted",
+            )
+        if (
+            entry.budget_pts is None
+            or entry.pts_spent + entry.pts_reserved + reserve
+            > entry.budget_pts
+        ):
+            raise AuthorizationError(
+                "authorization_budget_exhausted",
+                "authorization budget would be exceeded by this try",
+            )
+        if not entry.semaphore.acquire(blocking=False):
+            raise AuthorizationError(
+                "authorization_concurrency_exceeded",
+                "authorization concurrency cap is reached",
+            )
+        entry.attempts_used += 1
+        entry.pts_reserved += reserve
+    return _AttemptGuard(entry, reserve)
+
+
 def _build_provider(name, *, timeout_s, max_tokens):
     """(vendor, provider) for one failover vendor, or None.
 
@@ -339,7 +524,7 @@ def _build_provider(name, *, timeout_s, max_tokens):
         )
     except ExplanationFailure:
         return None
-    return vendor, OpenAICompatibleProvider(settings, max_attempts=3)
+    return vendor, OpenAICompatibleProvider(settings, max_attempts=1)
 
 
 def _sanitize_prompt(prompt, system, *, api_key):
@@ -409,10 +594,15 @@ def complete_text(prompt: str, *, system: str | None = None,
     ``AiCallResult`` with ``error`` set and ``text`` empty. The
     authorization record is claimed (single use) only after a
     provider has been resolved, so a refused run never consumes
-    it. Each vendor is tried once through the controlled client
-    (transient retry inside the client, max 3 attempts); failure
-    moves to the next vendor. Every terminal outcome (including
-    refusals) is metered once via :func:`record_call`.
+    it. Each vendor is tried with at most ``MAX_TRIES_PER_VENDOR``
+    attempts (transient failures only, same bound the controlled
+    client used to enforce internally); every attempt -- including
+    retries -- is pre-checked and charged against the record
+    (attempt budget, cumulative budget with a worst-case reserve,
+    concurrency cap) before any request is issued, and a vendor
+    the record does not authorize is never called. Every terminal
+    outcome (including refusals) is metered once via
+    :func:`record_call`.
     """
     started = time.perf_counter()
 
@@ -478,28 +668,79 @@ def complete_text(prompt: str, *, system: str | None = None,
     messages = _messages(safe_prompt, safe_system)
     last_error = "provider_failed"
     for vendor, provider in providers:
-        attempt_started = time.perf_counter()
+        # Hard authorization gate for THIS vendor (failover guard):
+        # the record authorizes exactly one platform+model, so a
+        # fallback vendor it does not name is never called -- the
+        # block comes from this check, not from a missing key.
         try:
-            reply = _run_sync(
-                provider.chat(messages, max_tokens=max_tokens, temperature=0)
+            validate_authorization_record(
+                record, platform=vendor.platform,
+                model=_effective_model(vendor),
             )
-        except Exception as error:  # noqa: BLE001 - per-vendor failure
-            code = getattr(error, "code", None)
-            last_error = code if isinstance(code, str) else "provider_failed"
+        except AuthorizationError:
             continue
-        prompt_tokens, completion_tokens = _usage_tokens(reply.get("usage"))
-        result = AiCallResult(
-            text=reply.get("text") or "",
-            model=reply.get("model") or provider.settings.get("model") or "",
-            provider=vendor.name,
-            prompt_tokens=prompt_tokens,
-            completion_tokens=completion_tokens,
-            latency_ms=int((time.perf_counter() - attempt_started) * 1000),
-            error=None,
-            degraded=vendor.name != primary_name,
-        )
-        record_call(result)
-        return result
+        tries = 0
+        while tries < MAX_TRIES_PER_VENDOR:
+            tries += 1
+            try:
+                guard = _acquire_attempt(
+                    record, vendor,
+                    prompt_chars=len(safe_prompt),
+                    system_chars=len(safe_system),
+                    max_tokens=max_tokens,
+                )
+            except AuthorizationError as error:
+                # A hard limit is exhausted: no vendor can proceed
+                # under this record, so stop instead of failing over.
+                return _finish(
+                    _failure(
+                        error.code,
+                        latency_ms=(time.perf_counter() - started) * 1000,
+                    )
+                )
+            attempt_started = time.perf_counter()
+            try:
+                reply = _run_sync(
+                    provider.chat(messages, max_tokens=max_tokens,
+                                  temperature=0)
+                )
+            except Exception as error:  # noqa: BLE001 - per-try failure
+                code = getattr(error, "code", None)
+                last_error = (
+                    code if isinstance(code, str) else "provider_failed"
+                )
+                guard.settle(success=False)
+                if (
+                    is_retryable(last_error)
+                    and tries < MAX_TRIES_PER_VENDOR
+                ):
+                    time.sleep(0.1 * (2 ** (tries - 1)))
+                    continue
+                break
+            prompt_tokens, completion_tokens = _usage_tokens(
+                reply.get("usage")
+            )
+            guard.settle(
+                success=True,
+                actual_pts=estimate_cost(
+                    vendor.name, prompt_tokens, completion_tokens
+                ),
+            )
+            result = AiCallResult(
+                text=reply.get("text") or "",
+                model=reply.get("model")
+                or provider.settings.get("model") or "",
+                provider=vendor.name,
+                prompt_tokens=prompt_tokens,
+                completion_tokens=completion_tokens,
+                latency_ms=int(
+                    (time.perf_counter() - attempt_started) * 1000
+                ),
+                error=None,
+                degraded=vendor.name != primary_name,
+            )
+            record_call(result)
+            return result
     return _finish(
         _failure(
             last_error,
@@ -589,6 +830,37 @@ def complete_text_stream(prompt: str, *, system: str | None = None,
         )
         return
     messages = _messages(safe_prompt, safe_system)
+    # Hard authorization gate for the streamed vendor (primary
+    # only -- the stream never fails over) and one charged attempt
+    # held for the whole stream.
+    try:
+        validate_authorization_record(
+            record, platform=vendor.platform,
+            model=_effective_model(vendor),
+        )
+    except AuthorizationError:
+        record_call(
+            _failure(
+                "invalid_authorization",
+                latency_ms=(time.perf_counter() - started) * 1000,
+            )
+        )
+        return
+    try:
+        guard = _acquire_attempt(
+            record, vendor,
+            prompt_chars=len(safe_prompt),
+            system_chars=len(safe_system),
+            max_tokens=max_tokens,
+        )
+    except AuthorizationError as error:
+        record_call(
+            _failure(
+                error.code,
+                latency_ms=(time.perf_counter() - started) * 1000,
+            )
+        )
+        return
     stream_started = time.perf_counter()
     chunks = queue.Queue()
     usage = {}
@@ -612,21 +884,32 @@ def complete_text_stream(prompt: str, *, system: str | None = None,
     worker = threading.Thread(target=_pump_sync, daemon=True)
     worker.start()
     error = None
-    while True:
-        try:
-            kind, value = chunks.get(timeout=timeout + 10)
-        except queue.Empty:
-            error = "timeout"
-            break
-        if kind == "chunk":
-            yield value
-        elif kind == "end":
-            break
-        else:
-            code = getattr(value, "code", None)
-            error = code if isinstance(code, str) else "provider_failed"
-            break
-    worker.join(timeout=1)
+    try:
+        while True:
+            try:
+                kind, value = chunks.get(timeout=timeout + 10)
+            except queue.Empty:
+                error = "timeout"
+                break
+            if kind == "chunk":
+                yield value
+            elif kind == "end":
+                break
+            else:
+                code = getattr(value, "code", None)
+                error = code if isinstance(code, str) else "provider_failed"
+                break
+        worker.join(timeout=1)
+    finally:
+        # Settle even when the caller closes the generator early,
+        # so the concurrency permit is never leaked.
+        prompt_tokens, completion_tokens = _usage_tokens(usage)
+        guard.settle(
+            success=(error is None),
+            actual_pts=estimate_cost(
+                vendor.name, prompt_tokens, completion_tokens
+            ),
+        )
     prompt_tokens, completion_tokens = _usage_tokens(usage)
     latency_ms = int((time.perf_counter() - stream_started) * 1000)
     result = AiCallResult(

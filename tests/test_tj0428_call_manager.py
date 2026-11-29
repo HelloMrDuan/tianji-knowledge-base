@@ -9,6 +9,8 @@ import asyncio
 import json
 import os
 import tempfile
+import threading
+import time
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -36,6 +38,11 @@ def _record(**overrides):
         "model": "DeepSeek-V4-Flash",
         "scope": "ai product call",
         "budget_pts": 0.01,
+        # Hard constraints (ChatGPT final review, PR #600): the
+        # record must carry an attempt cap; 5 matches the approved
+        # product-call scope (at most 5 fixed synthetic calls).
+        "max_attempts": 5,
+        "max_concurrent": 1,
         "issued_at": (now - timedelta(hours=1)).isoformat(),
         "expires_at": (now + timedelta(hours=1)).isoformat(),
     }
@@ -50,6 +57,11 @@ class _CleanEnv(unittest.TestCase):
             if key.startswith("TIANJI_AI"):
                 self._saved[key] = os.environ.pop(key)
         manager._CLAIMED_IDS.clear()
+        # Tolerant on purpose: the hard-constraint tests must also
+        # run (and fail) against the old code, which has no ledger.
+        ledger = getattr(manager, "_AUTH_LEDGER", None)
+        if ledger is not None:
+            ledger.clear()
         self._store = MeterStore()
         self._store_patch = patch.object(
             manager, "get_meter_store", return_value=self._store
@@ -59,6 +71,9 @@ class _CleanEnv(unittest.TestCase):
     def tearDown(self):
         self._store_patch.stop()
         manager._CLAIMED_IDS.clear()
+        ledger = getattr(manager, "_AUTH_LEDGER", None)
+        if ledger is not None:
+            ledger.clear()
         for key in list(os.environ):
             if key.startswith("TIANJI_AI"):
                 os.environ.pop(key)
@@ -133,6 +148,37 @@ class AuthorizationValidationTests(_CleanEnv):
                 _record(budget_pts=0),
                 platform="amd-token-factory", model="DeepSeek-V4-Flash",
             )
+
+    def test_max_attempts_required_and_positive_integer(self):
+        record = _record()
+        record.pop("max_attempts")
+        with self.assertRaises(AuthorizationError):
+            validate_authorization_record(
+                record, platform="amd-token-factory",
+                model="DeepSeek-V4-Flash",
+            )
+        for bad in (0, -1, 1.0, "5", True, None):
+            with self.assertRaises(AuthorizationError):
+                validate_authorization_record(
+                    _record(max_attempts=bad),
+                    platform="amd-token-factory",
+                    model="DeepSeek-V4-Flash",
+                )
+
+    def test_max_concurrent_defaults_to_one_and_must_be_positive(self):
+        record = _record()
+        record.pop("max_concurrent")
+        validate_authorization_record(
+            record, platform="amd-token-factory",
+            model="DeepSeek-V4-Flash",
+        )
+        for bad in (0, -2, 1.5, "2", True, None):
+            with self.assertRaises(AuthorizationError):
+                validate_authorization_record(
+                    _record(max_concurrent=bad),
+                    platform="amd-token-factory",
+                    model="DeepSeek-V4-Flash",
+                )
 
     def test_duanyan_cap_must_be_exactly_integer_one(self):
         record = _record(
@@ -227,16 +273,19 @@ class _FakeProvider:
     """Explicitly labelled test double for one vendor."""
 
     def __init__(self, *, text="fake reply", model="DeepSeek-V4-Flash",
-                 usage=None, error=None, chunks=None):
+                 usage=None, error=None, chunks=None, delay=0.0):
         self.settings = {"model": model, "key": "test-only-key"}
         self._text = text
         self._usage = usage or {"prompt_tokens": 10, "completion_tokens": 5}
         self._error = error
         self._chunks = chunks
+        self._delay = delay
         self.calls = 0
 
     async def chat(self, messages, *, max_tokens, temperature=0):
         self.calls += 1
+        if self._delay:
+            await asyncio.sleep(self._delay)
         if self._error is not None:
             raise self._error
         return {
@@ -248,6 +297,8 @@ class _FakeProvider:
     async def chat_stream(self, messages, *, max_tokens, temperature=0,
                           usage=None):
         self.calls += 1
+        if self._delay:
+            await asyncio.sleep(self._delay)
         if self._error is not None:
             raise self._error
         if usage is not None:
@@ -256,12 +307,13 @@ class _FakeProvider:
             yield chunk
 
 
-def _patched_manager(test, providers):
+def _patched_manager(test, providers, record=None):
     """Patch the manager to use fake providers + enabled AI."""
     amd = get_vendor("amd-token-factory")
     duanyan = get_vendor("internai-duanyan")
     vendors = {"amd-token-factory": amd, "internai-duanyan": duanyan}
     built = [(vendors[name], provider) for name, provider in providers]
+    auth_record = record if record is not None else _record()
     patches = [
         patch.object(manager, "is_ai_enabled", return_value=True),
         patch.object(
@@ -275,7 +327,8 @@ def _patched_manager(test, providers):
         ),
         patch.object(
             manager, "_authorization_state",
-            return_value=(_record(), "/tmp/authorization.json", "valid_unclaimed"),
+            return_value=(auth_record, "/tmp/authorization.json",
+                          "valid_unclaimed"),
         ),
     ]
     for item in patches:
@@ -324,7 +377,15 @@ class CompleteTextTests(_CleanEnv):
         self.assertEqual(fake.calls, 1)
         self.assertEqual(self._store.summary()["calls"], 1)
 
-    def test_failover_to_second_vendor_is_degraded(self):
+    def test_failover_to_unauthorized_vendor_is_blocked(self):
+        # ChatGPT final review (PR #600): a fallback vendor the
+        # record does not authorize must never be called, even when
+        # the primary fails. The AMD record authorizes AMD only, so
+        # the DuanYan fallback is skipped entirely -- the block
+        # comes from the authorization check, not from a missing
+        # key (the fake is fully configured). The primary is
+        # retried 3 times (transient), then the call fails with the
+        # primary's error.
         failing = _FakeProvider(error=ModelClientError("timeout"))
         fallback = _FakeProvider(text="fallback reply")
         _patched_manager(
@@ -332,12 +393,11 @@ class CompleteTextTests(_CleanEnv):
             [("amd-token-factory", failing), ("internai-duanyan", fallback)],
         )
         result = manager.complete_text("hello")
-        self.assertIsNone(result.error)
-        self.assertEqual(result.text, "fallback reply")
-        self.assertEqual(result.provider, "internai-duanyan")
+        self.assertEqual(result.error, "timeout")
+        self.assertEqual(result.text, "")
         self.assertTrue(result.degraded)
-        self.assertEqual(failing.calls, 1)
-        self.assertEqual(fallback.calls, 1)
+        self.assertEqual(failing.calls, 3)
+        self.assertEqual(fallback.calls, 0)
 
     def test_all_vendors_failing_returns_last_error_never_raises(self):
         failing = _FakeProvider(error=ModelClientError("server"))
@@ -364,6 +424,122 @@ class CompleteTextTests(_CleanEnv):
         _patched_manager(self, [("amd-token-factory", fake)])
         result = manager.complete_text("my key is test-only-key here")
         self.assertEqual(result.error, "context_rejected")
+        self.assertEqual(fake.calls, 0)
+
+
+class AuthorizationHardConstraintTests(_CleanEnv):
+    """ChatGPT final review (PR #600): hard authorization blocks.
+
+    All blocks are proven with local test doubles only -- no real
+    provider call, no real key, no quota. Each test asserts the
+    fake provider was never (or no longer) reached, so the block
+    is proven by the absence of a request, not by an error string
+    alone. Worst-case reserve for "hello" / 384 output tokens on
+    AMD: 5 chars * 0.14 + 384 * 0.28 per 1M pts = 0.00010822 pts.
+    """
+
+    def test_budget_exhausted_blocks_before_any_request(self):
+        fake = _FakeProvider()
+        _patched_manager(
+            self, [("amd-token-factory", fake)],
+            record=_record(budget_pts=0.0001),
+        )
+        result = manager.complete_text("hello", max_tokens=384)
+        self.assertEqual(result.error, "authorization_budget_exhausted")
+        self.assertEqual(result.text, "")
+        self.assertEqual(fake.calls, 0)
+
+    def test_retries_count_as_attempts_and_exhaustion_blocks(self):
+        failing = _FakeProvider(error=ModelClientError("timeout"))
+        _patched_manager(
+            self, [("amd-token-factory", failing)],
+            record=_record(max_attempts=2),
+        )
+        result = manager.complete_text("hello")
+        self.assertEqual(result.error, "authorization_attempts_exhausted")
+        self.assertEqual(failing.calls, 2)
+        second = manager.complete_text("hello")
+        self.assertEqual(second.error, "authorization_attempts_exhausted")
+        self.assertEqual(failing.calls, 2)
+
+    def test_concurrent_calls_over_cap_are_blocked(self):
+        slow = _FakeProvider(delay=2.0)
+        _patched_manager(
+            self, [("amd-token-factory", slow)],
+            record=_record(max_attempts=10, max_concurrent=1),
+        )
+        results = []
+
+        def run():
+            results.append(manager.complete_text("hello"))
+
+        first = threading.Thread(target=run)
+        second = threading.Thread(target=run)
+        first.start()
+        time.sleep(0.3)
+        second.start()
+        first.join()
+        second.join()
+        self.assertEqual(len(results), 2)
+        errors = sorted(result.error or "" for result in results)
+        self.assertEqual(errors, ["", "authorization_concurrency_exceeded"])
+        self.assertEqual(
+            [result.text for result in results if result.error is None],
+            ["fake reply"],
+        )
+        self.assertEqual(slow.calls, 1)
+        self.assertEqual(self._store.summary()["calls"], 2)
+
+    def test_unauthorized_fallback_blocked_even_without_retry(self):
+        # Non-retryable primary failure: the fallback is still
+        # skipped, proving the block is about authorization, not
+        # about retry exhaustion.
+        failing = _FakeProvider(error=ModelClientError("auth"))
+        fallback = _FakeProvider(text="fallback reply")
+        _patched_manager(
+            self,
+            [("amd-token-factory", failing), ("internai-duanyan", fallback)],
+        )
+        result = manager.complete_text("hello")
+        self.assertEqual(result.error, "auth")
+        self.assertEqual(result.text, "")
+        self.assertEqual(failing.calls, 1)
+        self.assertEqual(fallback.calls, 0)
+
+    def test_failed_tries_consume_budget_cumulatively(self):
+        # Budget 0.0002 pts, reserve 0.00010822 per try: the first
+        # transient failure books its reserve as spent, so the
+        # retry pre-check (0.00010822 + 0.00010822 > 0.0002) blocks.
+        failing = _FakeProvider(error=ModelClientError("timeout"))
+        _patched_manager(
+            self, [("amd-token-factory", failing)],
+            record=_record(budget_pts=0.0002, max_attempts=10),
+        )
+        result = manager.complete_text("hello")
+        self.assertEqual(result.error, "authorization_budget_exhausted")
+        self.assertEqual(failing.calls, 1)
+        entry = manager._AUTH_LEDGER["tj0428-test-001"]
+        self.assertAlmostEqual(entry.pts_spent, 0.00010822, places=8)
+        self.assertEqual(entry.attempts_used, 1)
+
+    def test_unpriced_vendor_call_blocked_on_unverifiable_budget(self):
+        # DuanYan has no published rate: the cumulative budget
+        # cannot be bounded, so even an authorized call is blocked
+        # rather than allowed without enforcement.
+        fake = _FakeProvider()
+        record = _record(
+            platform="internai-duanyan",
+            model="deepseek-v4.1-flash-1017",
+            cap_mo_points=1,
+            max_attempts=5,
+        )
+        record.pop("budget_pts")
+        _patched_manager(
+            self, [("internai-duanyan", fake)], record=record
+        )
+        result = manager.complete_text("hello")
+        self.assertEqual(result.error, "authorization_budget_unverifiable")
+        self.assertEqual(result.text, "")
         self.assertEqual(fake.calls, 0)
 
 
