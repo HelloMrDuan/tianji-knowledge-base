@@ -355,6 +355,53 @@ export function fetchAdminProvider(token: string): Promise<AdminProviderRecord[]
   return fetchProtectedRecords<AdminProviderRecord>("/api/v1/admin/system/provider", token);
 }
 
+/**
+ * TJ-031.20 (E0428, Lane B): AI 解读服务供应商状态（只读）。
+ * GET /api/v1/ai/status 是公开只读端点，不需要后台令牌、不返回
+ * 任何凭据；供应商缺席时如实返回不可用，不编造数值。
+ */
+export type AiVendorStatusEntry = {
+  name?: string;
+  access_ok?: boolean;
+  models?: string[];
+  quota?: string;
+  balance?: string;
+  expiry?: string;
+  notes?: string;
+};
+
+export type AiVendorStatus = {
+  api_version: "v1";
+  ai_enabled: boolean;
+  vendor_available: boolean;
+  vendors: AiVendorStatusEntry[];
+  message: string;
+};
+
+export async function fetchAiVendorStatus(): Promise<AiVendorStatus> {
+  const response = await fetch(`${apiBase}/api/v1/ai/status`, {
+    method: "GET",
+    cache: "no-store",
+  });
+  let data: unknown = null;
+  try {
+    data = await response.json();
+  } catch {
+    throw new AdminApiError(response.status, "AI 供应商状态读取失败。");
+  }
+  if (!response.ok || !data || typeof data !== "object") {
+    throw new AdminApiError(response.status, "AI 供应商状态读取失败。");
+  }
+  const body = data as Record<string, unknown>;
+  if (body.api_version !== "v1" || typeof body.ai_enabled !== "boolean" ||
+      typeof body.vendor_available !== "boolean" ||
+      !Array.isArray(body.vendors) ||
+      typeof body.message !== "string") {
+    throw new AdminApiError(response.status, "AI 供应商状态合同不匹配。");
+  }
+  return body as unknown as AiVendorStatus;
+}
+
 
 export type AdminPromptRecord = {
   id: string;

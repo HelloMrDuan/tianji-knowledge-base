@@ -673,3 +673,117 @@ export async function interpretDream(dreamText: string): Promise<DreamInterpretR
   }
   return data as DreamInterpretResponse;
 }
+
+/**
+ * TJ-031.20 (E0428, Lane B): AI 解读服务。
+ *
+ * AI 只解读已经算出的确定性结果，从不重新排盘。服务端按场景 +
+ * 输入在服务端重新执行确定性计算，客户端只传场景与输入引用。
+ * 未启用时服务端返回 not_enabled 且零模型调用；前端如实展示。
+ */
+
+export type AiInterpretationStatus = "not_enabled" | "interpreted" | "degraded";
+
+export type AiInterpretationCitation = {
+  quote: string;
+  source_title: string;
+};
+
+export type AiInterpretation = {
+  api_version: "v1";
+  scene: string;
+  status: AiInterpretationStatus;
+  enabled: boolean;
+  text: string | null;
+  citations: AiInterpretationCitation[];
+  notice: string;
+  model_calls: number;
+  reason?: string | null;
+  basis: Record<string, unknown>;
+};
+
+export type AiVendorStatus = {
+  api_version: "v1";
+  ai_enabled: boolean;
+  vendor_available: boolean;
+  vendors: Array<Record<string, unknown>>;
+  message: string;
+};
+
+async function requestGetJson(path: string): Promise<unknown> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${apiBase}${path}`, {
+      method: "GET",
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    let data: unknown;
+    try {
+      const content = await response.text();
+      data = content ? JSON.parse(content) : null;
+    } catch (err) {
+      if (controller.signal.aborted) throw new ApiError("timeout", "请求超时，请检查网络后重试。");
+      if (!response.ok) throw new ApiError("server", userMessageFor(response.status, null), response.status);
+      throw new ApiError("invalid", "服务端返回数据格式异常，请稍后重试。");
+    }
+    if (!response.ok) {
+      throw new ApiError("server", userMessageFor(response.status, isRecord(data) ? data.detail : null), response.status);
+    }
+    if (!isRecord(data)) invalidResponse();
+    return data;
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    if (controller.signal.aborted || (err instanceof Error && err.name === "AbortError")) {
+      throw new ApiError("timeout", "请求超时，请检查网络后重试。");
+    }
+    throw new ApiError("network", "网络连接失败，请检查网络后重试。");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function fetchAiStatus(): Promise<AiVendorStatus> {
+  const data: any = await requestGetJson("/api/v1/ai/status");
+  if (data?.api_version !== "v1" || typeof data?.ai_enabled !== "boolean" ||
+      typeof data?.vendor_available !== "boolean" ||
+      !Array.isArray(data?.vendors) ||
+      typeof data?.message !== "string" || data.message.length === 0) {
+    throw new ApiError("invalid", "服务端 AI 状态合同不匹配，拒绝展示结果。");
+  }
+  return data as AiVendorStatus;
+}
+
+export type AiInterpretRequestBody = {
+  input?: Record<string, unknown>;
+  dream_text?: string;
+};
+
+export async function requestAiInterpretation(
+  scene: string,
+  body: AiInterpretRequestBody,
+): Promise<AiInterpretation> {
+  const data: any = await requestJson("/api/v1/ai/interpret", { scene, ...body });
+  if (data?.api_version !== "v1" || data?.scene !== scene ||
+      !["not_enabled", "interpreted", "degraded"].includes(data?.status) ||
+      typeof data?.enabled !== "boolean" ||
+      !(data?.text === null || typeof data?.text === "string") ||
+      !Array.isArray(data?.citations) ||
+      !data.citations.every((item: unknown) =>
+        isRecord(item) && typeof item.quote === "string" && item.quote.length > 0 &&
+        typeof item.source_title === "string") ||
+      typeof data?.notice !== "string" || data.notice.length === 0 ||
+      typeof data?.model_calls !== "number" || data.model_calls < 0 ||
+      !(data?.reason === null || data?.reason === undefined || typeof data?.reason === "string") ||
+      !isRecord(data?.basis)) {
+    throw new ApiError("invalid", "服务端 AI 解读合同不匹配，拒绝展示结果。");
+  }
+  if (data.status === "not_enabled" && (data.enabled !== false || data.model_calls !== 0 || data.text !== null)) {
+    throw new ApiError("invalid", "服务端 AI 解读合同不匹配，拒绝展示结果。");
+  }
+  if (data.status === "interpreted" && (data.enabled !== true || !data.text || data.text.trim().length === 0)) {
+    throw new ApiError("invalid", "服务端 AI 解读合同不匹配，拒绝展示结果。");
+  }
+  return data as AiInterpretation;
+}

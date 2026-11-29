@@ -4,6 +4,7 @@ import { Icon } from "../shared/Icon";
 // QuestionPage uses divination time (Beijing), not birth profile
 import { Link } from "../shared/router";
 import { executeLiuyao, type ExecuteResponse } from "./api";
+import { AiInterpretationSection } from "./AiInterpretationSection";
 import "./question.css";
 
 const labels = ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"];
@@ -383,11 +384,15 @@ export function QuestionPage() {
             </ol>
           </details>
 
-          <div className="ai-quiet-panel live-ai">
-            <span className="ai-symbol">释</span>
-            <div><h3>AI 深度解读仍关闭</h3><p>这不会影响上面的确定性盘面、规则和 Evidence。等真实模型校准通过后再开放。</p></div>
-            <span className="quiet-status">校准中</span>
-          </div>
+          <AiInterpretationSection
+            scene="liuyao"
+            getRequest={() => ({
+              input: {
+                value: `${date}T${time}:00+08:00`,
+                yao_values: yaoValues as number[],
+              },
+            })}
+          />
         </section>
       )}
     </div>

@@ -56,6 +56,10 @@
   border-radius: 8px;
   font-size: 15px;
   cursor: pointer;
+  /* TJ-031.20 Lane C: unselected tab inherited white (night --ink) on the
+     light input card (~2.2:1, nearly invisible). Explicit dark ink matches
+     the card's input text (#27483a) and is unchanged in paper theme. */
+  color: #27483a;
 }
 
 .birth-calendar-tabs button.active {

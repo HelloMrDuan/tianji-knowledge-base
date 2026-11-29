@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { executeBazi, executeBaziProfileScenario, executeTrueSolarComparison, type ExecuteResponse, type TrueSolarComparison } from "./api";
+import { AiInterpretationSection } from "./AiInterpretationSection";
 import { readSavedBirthProfile, saveBirthProfile, clearBirthProfile, getSavedBirthFingerprint, toApiValue, toApiZone, validateBirthInput, onBirthProfileCleared, type BirthProfile } from "./birthProfile";
 import { clearAllLocalData, presentLocalDataLabels } from "./localData";
 import { resetThemeDomToDefault } from "./theme";
@@ -1378,6 +1379,14 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
           </details>
             </details>
           </section>
+          <AiInterpretationSection
+            scene="bazi"
+            getRequest={() => {
+              const input: { value: string; zone?: string; strength_variant?: string; traditional_role?: "male" | "female" } = { value: toApiValue(profile), zone: toApiZone(profile), strength_variant: "ditiansui-root-visibility-v1" };
+              if (dayunRole) input.traditional_role = dayunRole;
+              return { input };
+            }}
+          />
         </section>
       )}
 

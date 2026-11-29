@@ -4,6 +4,7 @@ import { ConsumerResultSummary } from "./ConsumerResultSummary";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { executeCareerScenario, executeBaziProfileScenario, type ScenarioExecuteResponse } from "./api";
+import { AiInterpretationSection } from "./AiInterpretationSection";
 import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
 import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
@@ -1508,6 +1509,19 @@ export function CareerWealthStructurePage() {
               </p>
             </div>
           </div>
+          {submittedBirth && (
+            <AiInterpretationSection
+              scene="career"
+              getRequest={() => ({
+                input: {
+                  birth_value: submittedBirth.value,
+                  birth_zone: submittedBirth.zone,
+                  target_year: targetYear,
+                  ...(dayunRole ? { traditional_role: dayunRole } : {}),
+                },
+              })}
+            />
+          )}
         </section>
       )}
     </div>

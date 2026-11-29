@@ -4,6 +4,7 @@ import { ConsumerResultSummary } from "./ConsumerResultSummary";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { executeRomanceScenario, type ScenarioExecuteResponse } from "./api";
+import { AiInterpretationSection } from "./AiInterpretationSection";
 import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
 import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
@@ -47,6 +48,14 @@ export function RomanceStructurePage() {
   const [time, setTime] = useState(() => readSavedBirthProfile().time);
   const [role, setRole] = useState<"" | "male" | "female">("");
   const [targetYear, setTargetYear] = useState(readSavedTargetYear);
+  // TJ-031.20 (E0428): the exact input the deterministic result was
+  // computed from, so the AI section references the same payload.
+  const [submittedInput, setSubmittedInput] = useState<{
+    birth_value: string;
+    birth_zone?: string;
+    target_year: number;
+    traditional_role?: "male" | "female";
+  } | null>(null);
   const [result, setResult] = useState<ScenarioExecuteResponse | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -113,6 +122,7 @@ export function RomanceStructurePage() {
       })();
       saveTargetYear(targetYear);
       setResult(response);
+      setSubmittedInput(romanceInput);
     } catch (err) {
       if (version === requestVersion.current)
         setError(err instanceof Error ? err.message : "桃花结构计算失败。");
@@ -504,6 +514,12 @@ export function RomanceStructurePage() {
               </p>
             </div>
           </div>
+          {submittedInput && (
+            <AiInterpretationSection
+              scene="romance"
+              getRequest={() => ({ input: submittedInput })}
+            />
+          )}
         </section>
       )}
     </div>

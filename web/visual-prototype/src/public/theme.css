@@ -49,8 +49,34 @@ html[data-theme="paper"] .public-app {
 /* ---------- 夜景可读性兜底：浅色硬编码色面内的标题/眉题保持深墨色 ----------
    审定稿夜景即深底色+浅色卷轴卡；卡片内文字沿用宣纸墨色，本文件不重做卡片美术（归 TJ-008.7/008.8）。 */
 html[data-theme="night"] :is(.scenario-card, .scenario-featured, .question-hero, .bazi-profile-hero, .career-hero, .compat-hero, .daily-hero, .romance-hero, .dream-culture-hero, .dream-culture-library, .life-hero, .period-hero, .yearly-hero) :is(h1, h2, h3, .eyebrow),
-html[data-theme="night"] :is(.romance-entry, .career-entry, .daily-entry, .life-entry, .period-entry, .yearly-entry, .bazi-entry, .compat-entry, .ask-entry, .dream-entry) :is(h1, h2, h3) {
+html[data-theme="night"] :is(.romance-entry, .career-entry, .daily-entry, .life-entry, .period-entry, .yearly-entry, .bazi-entry, .bazi-input-card, .bazi-boundary-card, .entry-workspace, .compat-entry, .compat-person-input, .question-form-card, .ask-entry, .dream-entry, .dream-culture-form, .dream-culture-aside) :is(h1, h2, h3, .eyebrow, .sample-fill, .button.outlined, label) {
   color: #24382e;
+}
+/* TJ-031.20 Lane C：夜景下浅色录入卡内的 .sample-fill 沿用 var(--ink)
+   （夜景为浅金 #f0d6a0），在浅色卡面上仅约 1.4:1，几乎不可读。
+   与卡内标题同一深墨色（中灰卡面约 5.7:1，实色浅卡约 12:1）。
+   容器补齐 .bazi-input-card / .bazi-boundary-card / .entry-workspace /
+   .compat-person-input / .question-form-card：八字页、专业工具页、合盘页与
+   一事占问页的录入卡此前不在覆盖列表内（旧 .bazi-entry / .compat-entry /
+   .ask-entry / .dream-entry 无任何元素命中），其 h2/.eyebrow 同样以浅色墨
+   显示在浅色卡上。注意合盘页只覆盖 .compat-person-input（浅色卡）：
+   其提交行的 .sample-fill 按钮在透明 .compat-input 网格内，直接落在
+   深色页底上，浅金字本来就是对的，不得改深。
+   目标另补 .button.outlined：一事占问页浅色铜钱盒（.coin-casting，位于
+   .question-form-card 内）中的“一次投完六次”启用态仅约 1.6:1；同规则
+   只覆盖浅色录入卡容器，首页 hero、解梦表单、每日回访区与 Lane B 的
+   AI 解读区内的 outlined 按钮均在容器外、落在深色面上，不受影响。
+   目标另补 label、容器另补 .dream-culture-form / .dream-culture-aside：
+   解梦查阅页表单标题“我梦见了……”2.08:1、侧栏 h2“有证据才有解释”
+   2.08:1、侧栏 eyebrow“查阅边界”1.63:1，八字页“不知道出生时间”
+   复选框标签 1.54:1——均在浅色卡上沿用夜景浅金。解梦页表单 label
+   在深色表单内约 10.85:1，本来就是对的，不在容器内，不受影响。
+   合盘双人卡 label 内的 span 另有显式 #5c6d60，不受 label 规则影响，
+   仍属已知偏淡（见下方说明）。 */
+/* 解梦查阅页两张卡的底色更透（#fffdf68c，约 55%），同深墨仅约 4.24:1；
+   单独再深一档 #16241e（约 5.5:1），不碰其他卡。 */
+html[data-theme="night"] :is(.dream-culture-form, .dream-culture-aside) :is(h1, h2, h3, .eyebrow, .sample-fill, .button.outlined, label) {
+  color: #16241e;
 }
 html[data-theme="night"] .music-trigger {
   color: #cbb37f;

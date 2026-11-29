@@ -1,0 +1,465 @@
+"""TJ-031.20 (E0428) Lane A: ai_call_manager contract tests.
+
+All tests use explicitly labelled local test doubles (fake
+providers, temporary authorization records, a fresh MeterStore).
+They are NOT real-model acceptance: no model service is called
+and no vendor credential is read.
+"""
+import asyncio
+import json
+import os
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest.mock import patch
+
+from tianji_kb import ai_call_manager as manager
+from tianji_kb.ai_call_manager import (
+    AiCallResult,
+    AuthorizationError,
+    is_ai_enabled,
+    record_call,
+    validate_authorization_record,
+)
+from tianji_kb.ai_metering import MeterStore
+from tianji_kb.ai_vendor_config import get_vendor
+from tianji_kb.model_client import ModelClientError
+
+
+def _record(**overrides):
+    now = datetime.now(timezone.utc)
+    base = {
+        "authorization_id": "tj0428-test-001",
+        "approver": "user",
+        "platform": "amd-token-factory",
+        "model": "DeepSeek-V4-Flash",
+        "scope": "ai product call",
+        "budget_pts": 0.01,
+        "issued_at": (now - timedelta(hours=1)).isoformat(),
+        "expires_at": (now + timedelta(hours=1)).isoformat(),
+    }
+    base.update(overrides)
+    return base
+
+
+class _CleanEnv(unittest.TestCase):
+    def setUp(self):
+        self._saved = {}
+        for key in list(os.environ):
+            if key.startswith("TIANJI_AI"):
+                self._saved[key] = os.environ.pop(key)
+        manager._CLAIMED_IDS.clear()
+        self._store = MeterStore()
+        self._store_patch = patch.object(
+            manager, "get_meter_store", return_value=self._store
+        )
+        self._store_patch.start()
+
+    def tearDown(self):
+        self._store_patch.stop()
+        manager._CLAIMED_IDS.clear()
+        for key in list(os.environ):
+            if key.startswith("TIANJI_AI"):
+                os.environ.pop(key)
+        os.environ.update(self._saved)
+
+
+class AuthorizationValidationTests(_CleanEnv):
+    def test_valid_record_passes(self):
+        self.assertEqual(
+            validate_authorization_record(
+                _record(), platform="amd-token-factory",
+                model="DeepSeek-V4-Flash",
+            )["authorization_id"],
+            "tj0428-test-001",
+        )
+
+    def test_connector_approved_by_field_accepted(self):
+        record = _record()
+        record.pop("approver")
+        record["approved_by"] = "user"
+        validate_authorization_record(
+            record, platform="amd-token-factory", model="DeepSeek-V4-Flash"
+        )
+
+    def test_wrong_approver_refused(self):
+        with self.assertRaises(AuthorizationError):
+            validate_authorization_record(
+                _record(approver="agent"),
+                platform="amd-token-factory", model="DeepSeek-V4-Flash",
+            )
+
+    def test_wrong_scope_refused_scopes_never_cross(self):
+        with self.assertRaises(AuthorizationError):
+            validate_authorization_record(
+                _record(scope="dream real-model evaluation"),
+                platform="amd-token-factory", model="DeepSeek-V4-Flash",
+            )
+
+    def test_wrong_platform_and_model_refused(self):
+        with self.assertRaises(AuthorizationError):
+            validate_authorization_record(
+                _record(), platform="internai-duanyan",
+                model="DeepSeek-V4-Flash",
+            )
+        with self.assertRaises(AuthorizationError):
+            validate_authorization_record(
+                _record(), platform="amd-token-factory",
+                model="DeepSeek-V4.1-Flash",
+            )
+
+    def test_expired_and_overlong_validity_refused(self):
+        now = datetime.now(timezone.utc)
+        with self.assertRaises(AuthorizationError):
+            validate_authorization_record(
+                _record(expires_at=(now - timedelta(minutes=1)).isoformat()),
+                platform="amd-token-factory", model="DeepSeek-V4-Flash",
+            )
+        with self.assertRaises(AuthorizationError):
+            validate_authorization_record(
+                _record(expires_at=(now + timedelta(hours=25)).isoformat()),
+                platform="amd-token-factory", model="DeepSeek-V4-Flash",
+            )
+
+    def test_budget_cap_refused(self):
+        with self.assertRaises(AuthorizationError):
+            validate_authorization_record(
+                _record(budget_pts=0.02),
+                platform="amd-token-factory", model="DeepSeek-V4-Flash",
+            )
+        with self.assertRaises(AuthorizationError):
+            validate_authorization_record(
+                _record(budget_pts=0),
+                platform="amd-token-factory", model="DeepSeek-V4-Flash",
+            )
+
+    def test_duanyan_cap_must_be_exactly_integer_one(self):
+        record = _record(
+            platform="internai-duanyan",
+            model="deepseek-v4.1-flash-1017",
+            cap_mo_points=1,
+        )
+        record.pop("budget_pts")
+        validate_authorization_record(
+            record, platform="internai-duanyan",
+            model="deepseek-v4.1-flash-1017",
+        )
+        for bad_cap in (1.0, "1", True, 2, None):
+            bad = _record(
+                platform="internai-duanyan",
+                model="deepseek-v4.1-flash-1017",
+                cap_mo_points=bad_cap,
+            )
+            bad.pop("budget_pts")
+            with self.assertRaises(AuthorizationError):
+                validate_authorization_record(
+                    bad, platform="internai-duanyan",
+                    model="deepseek-v4.1-flash-1017",
+                )
+
+
+class IsAiEnabledTests(_CleanEnv):
+    def _write_record(self, record):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name) / "authorization.json"
+        path.write_text(json.dumps(record), encoding="utf-8")
+        return path
+
+    def test_disabled_by_default_no_record(self):
+        self.assertFalse(is_ai_enabled())
+
+    def test_enabled_with_valid_record(self):
+        path = self._write_record(_record())
+        with patch.dict(
+            os.environ,
+            {"TIANJI_AI_AUTHORIZATION_PATH": str(path)},
+        ):
+            self.assertTrue(is_ai_enabled())
+
+    def test_invalid_record_keeps_ai_disabled(self):
+        path = self._write_record(_record(approver="agent"))
+        with patch.dict(
+            os.environ,
+            {"TIANJI_AI_AUTHORIZATION_PATH": str(path)},
+        ):
+            self.assertFalse(is_ai_enabled())
+
+    def test_claim_by_another_process_keeps_ai_disabled(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        record = _record()
+        path = Path(tmp.name) / "authorization.json"
+        path.write_text(json.dumps(record), encoding="utf-8")
+        claims = Path(tmp.name) / "claims"
+        claims.mkdir()
+        (claims / "claim-tj0428-test-001.json").write_text(
+            "{}", encoding="utf-8"
+        )
+        with patch.dict(
+            os.environ,
+            {"TIANJI_AI_AUTHORIZATION_PATH": str(path)},
+        ):
+            self.assertFalse(is_ai_enabled())
+
+    def test_claim_by_this_process_keeps_ai_enabled(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        record = _record()
+        path = Path(tmp.name) / "authorization.json"
+        path.write_text(json.dumps(record), encoding="utf-8")
+        with patch.dict(
+            os.environ,
+            {"TIANJI_AI_AUTHORIZATION_PATH": str(path)},
+        ):
+            self.assertTrue(is_ai_enabled())
+            manager._claim_authorization(record, str(path))
+            self.assertTrue(is_ai_enabled())
+            # A second claim of the same record is refused.
+            manager._CLAIMED_IDS.clear()
+            with self.assertRaises(AuthorizationError):
+                manager._claim_authorization(record, str(path))
+            self.assertFalse(is_ai_enabled())
+
+
+class _FakeProvider:
+    """Explicitly labelled test double for one vendor."""
+
+    def __init__(self, *, text="fake reply", model="DeepSeek-V4-Flash",
+                 usage=None, error=None, chunks=None):
+        self.settings = {"model": model, "key": "test-only-key"}
+        self._text = text
+        self._usage = usage or {"prompt_tokens": 10, "completion_tokens": 5}
+        self._error = error
+        self._chunks = chunks
+        self.calls = 0
+
+    async def chat(self, messages, *, max_tokens, temperature=0):
+        self.calls += 1
+        if self._error is not None:
+            raise self._error
+        return {
+            "text": self._text,
+            "model": self.settings["model"],
+            "usage": dict(self._usage),
+        }
+
+    async def chat_stream(self, messages, *, max_tokens, temperature=0,
+                          usage=None):
+        self.calls += 1
+        if self._error is not None:
+            raise self._error
+        if usage is not None:
+            usage.update(self._usage)
+        for chunk in self._chunks or ["fake ", "reply"]:
+            yield chunk
+
+
+def _patched_manager(test, providers):
+    """Patch the manager to use fake providers + enabled AI."""
+    amd = get_vendor("amd-token-factory")
+    duanyan = get_vendor("internai-duanyan")
+    vendors = {"amd-token-factory": amd, "internai-duanyan": duanyan}
+    built = [(vendors[name], provider) for name, provider in providers]
+    patches = [
+        patch.object(manager, "is_ai_enabled", return_value=True),
+        patch.object(
+            manager, "_build_provider",
+            side_effect=lambda name, **kw: next(
+                (item for item in built if item[0].name == name), None
+            ),
+        ),
+        patch.object(
+            manager, "_claim_authorization", return_value=None
+        ),
+        patch.object(
+            manager, "_authorization_state",
+            return_value=(_record(), "/tmp/authorization.json", "valid_unclaimed"),
+        ),
+    ]
+    for item in patches:
+        item.start()
+        test.addCleanup(item.stop)
+    return built
+
+
+class CompleteTextTests(_CleanEnv):
+    def test_disabled_by_default_returns_error_result_never_raises(self):
+        result = manager.complete_text("hello")
+        self.assertEqual(result.error, "ai_disabled")
+        self.assertEqual(result.text, "")
+        self.assertTrue(result.degraded)
+        self.assertIsInstance(result, AiCallResult)
+
+    def test_invalid_request_shapes(self):
+        _patched_manager(self, [("amd-token-factory", _FakeProvider())])
+        for bad in ("", "   ", None, 123):
+            result = manager.complete_text(bad)
+            self.assertEqual(result.error, "invalid_request")
+            self.assertEqual(result.text, "")
+        self.assertEqual(
+            manager.complete_text("hi", max_tokens=0).error,
+            "invalid_request",
+        )
+        self.assertEqual(
+            manager.complete_text("hi", timeout_s=0).error, "invalid_request"
+        )
+        self.assertEqual(
+            manager.complete_text("hi", timeout_s=121).error,
+            "invalid_request",
+        )
+
+    def test_success_from_primary_vendor_not_degraded(self):
+        fake = _FakeProvider()
+        _patched_manager(self, [("amd-token-factory", fake)])
+        result = manager.complete_text("hello", max_tokens=384)
+        self.assertIsNone(result.error)
+        self.assertEqual(result.text, "fake reply")
+        self.assertEqual(result.provider, "amd-token-factory")
+        self.assertEqual(result.model, "DeepSeek-V4-Flash")
+        self.assertEqual(result.prompt_tokens, 10)
+        self.assertEqual(result.completion_tokens, 5)
+        self.assertFalse(result.degraded)
+        self.assertEqual(fake.calls, 1)
+        self.assertEqual(self._store.summary()["calls"], 1)
+
+    def test_failover_to_second_vendor_is_degraded(self):
+        failing = _FakeProvider(error=ModelClientError("timeout"))
+        fallback = _FakeProvider(text="fallback reply")
+        _patched_manager(
+            self,
+            [("amd-token-factory", failing), ("internai-duanyan", fallback)],
+        )
+        result = manager.complete_text("hello")
+        self.assertIsNone(result.error)
+        self.assertEqual(result.text, "fallback reply")
+        self.assertEqual(result.provider, "internai-duanyan")
+        self.assertTrue(result.degraded)
+        self.assertEqual(failing.calls, 1)
+        self.assertEqual(fallback.calls, 1)
+
+    def test_all_vendors_failing_returns_last_error_never_raises(self):
+        failing = _FakeProvider(error=ModelClientError("server"))
+        _patched_manager(self, [("amd-token-factory", failing)])
+        result = manager.complete_text("hello")
+        self.assertEqual(result.error, "server")
+        self.assertEqual(result.text, "")
+        self.assertTrue(result.degraded)
+
+    def test_unexpected_provider_exception_is_a_failure_result(self):
+        failing = _FakeProvider(error=RuntimeError("boom"))
+        _patched_manager(self, [("amd-token-factory", failing)])
+        result = manager.complete_text("hello")
+        self.assertEqual(result.error, "provider_failed")
+        self.assertEqual(result.text, "")
+
+    def test_no_provider_configured(self):
+        _patched_manager(self, [])
+        result = manager.complete_text("hello")
+        self.assertEqual(result.error, "not_configured")
+
+    def test_key_in_prompt_fails_closed(self):
+        fake = _FakeProvider()
+        _patched_manager(self, [("amd-token-factory", fake)])
+        result = manager.complete_text("my key is test-only-key here")
+        self.assertEqual(result.error, "context_rejected")
+        self.assertEqual(fake.calls, 0)
+
+
+class CompleteTextStreamTests(_CleanEnv):
+    def test_stream_yields_chunks_and_meters(self):
+        fake = _FakeProvider(chunks=["hel", "lo"])
+        _patched_manager(self, [("amd-token-factory", fake)])
+        chunks = list(manager.complete_text_stream("hello"))
+        self.assertEqual(chunks, ["hel", "lo"])
+        self.assertEqual(fake.calls, 1)
+        summary = self._store.summary()
+        self.assertEqual(summary["calls"], 1)
+        self.assertEqual(summary["prompt_tokens"], 10)
+        self.assertEqual(summary["completion_tokens"], 5)
+
+    def test_stream_disabled_yields_nothing(self):
+        chunks = list(manager.complete_text_stream("hello"))
+        self.assertEqual(chunks, [])
+        self.assertEqual(self._store.summary()["calls"], 1)
+        self.assertEqual(self._store.summary()["errors"], 1)
+
+    def test_stream_provider_error_yields_nothing(self):
+        fake = _FakeProvider(error=ModelClientError("timeout"))
+        _patched_manager(self, [("amd-token-factory", fake)])
+        self.assertEqual(list(manager.complete_text_stream("hello")), [])
+        self.assertEqual(self._store.summary()["errors"], 1)
+
+
+class VendorStatusTests(_CleanEnv):
+    def test_status_without_keys_makes_no_network_call(self):
+        status = manager.get_vendor_status()
+        self.assertEqual(
+            [entry["name"] for entry in status],
+            ["amd-token-factory", "internai-duanyan", "zhipu-glm"],
+        )
+        for entry in status:
+            self.assertFalse(entry["access_ok"])
+            self.assertEqual(entry["models"], [])
+            self.assertEqual(entry["quota"], "unknown")
+            self.assertEqual(entry["balance"], "unknown")
+            self.assertEqual(entry["expiry"], "unknown")
+            self.assertIn("notes", entry)
+
+    def test_status_uses_live_probe_when_key_present(self):
+        def fake_probe(vendor, key):
+            if vendor.name == "amd-token-factory":
+                return True, ["DeepSeek-V4-Flash"], "1 pts remaining"
+            return False, [], "unknown"
+
+        with patch.dict(os.environ, {"TIANJI_AI_API_KEY": "test-only-key"}):
+            with patch.object(manager, "_probe_vendor", side_effect=fake_probe):
+                status = manager.get_vendor_status()
+        amd = status[0]
+        self.assertTrue(amd["access_ok"])
+        self.assertEqual(amd["models"], ["DeepSeek-V4-Flash"])
+        self.assertEqual(amd["quota"], "1 pts remaining")
+        self.assertEqual(amd["balance"], "1 pts remaining")
+        self.assertFalse(status[1]["access_ok"])
+
+
+class RecordCallTests(_CleanEnv):
+    def test_record_call_meters_counts_tokens_latency_error_only(self):
+        result = AiCallResult(
+            text="must never be stored",
+            model="DeepSeek-V4-Flash",
+            provider="amd-token-factory",
+            prompt_tokens=1000,
+            completion_tokens=384,
+            latency_ms=250,
+            error=None,
+            degraded=False,
+        )
+        record_call(result)
+        rows = self._store.records()
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].provider, "amd-token-factory")
+        self.assertEqual(rows[0].prompt_tokens, 1000)
+        self.assertEqual(rows[0].completion_tokens, 384)
+        self.assertEqual(rows[0].latency_ms, 250)
+        self.assertIsNone(rows[0].error)
+        self.assertAlmostEqual(rows[0].cost, 0.00024752)
+        blob = json.dumps(rows[0].__dict__, ensure_ascii=False)
+        self.assertNotIn("must never be stored", blob)
+
+    def test_record_call_unknown_provider_degrades_gracefully(self):
+        record_call(
+            AiCallResult(
+                text="", model="", provider="", prompt_tokens=0,
+                completion_tokens=0, latency_ms=0,
+                error="ai_disabled", degraded=True,
+            )
+        )
+        row = self._store.records()[0]
+        self.assertEqual(row.provider, "unknown")
+        self.assertEqual(row.error, "ai_disabled")
+
+
+if __name__ == "__main__":
+    unittest.main()
