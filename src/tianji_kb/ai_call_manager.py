@@ -369,9 +369,10 @@ class _AuthorizationUsage:
 
     ``attempts_used`` counts every provider try including retries.
     ``pts_spent`` is the estimated cost of completed tries (actual
-    vendor-reported usage on success, worst-case reserve on
-    failure, when the cost is unknowable). ``pts_reserved`` is the
-    worst-case cost of tries currently in flight. The semaphore
+    cost on success with complete valid vendor usage, worst-case
+    reserve otherwise -- failure, or unreported/invalid usage --
+    when the cost is unknowable, never zero). ``pts_reserved`` is
+    the worst-case cost of tries currently in flight. The semaphore
     holds ``max_concurrent`` permits: one permit per in-flight try.
     """
 
@@ -390,10 +391,14 @@ class _AttemptGuard:
 
     The guard is created by :func:`_acquire_attempt` only after
     every hard check passed. ``settle`` must be called exactly
-    once (the manager does this in a ``finally``): it removes the
-    worst-case reserve, books the actual cost on success (or the
-    reserve itself on failure, when the cost is unknowable), and
-    frees the concurrency permit.
+    once (the manager does this in a ``finally``, or -- for a
+    stream whose worker is still running when the consumer closes
+    early -- hands it to a background settler thread that joins
+    the worker to completion first): it removes the worst-case
+    reserve, books the actual cost on success with complete valid
+    usage (or the reserve itself on failure, on unreported or
+    invalid usage, or on a zero actual -- when the cost is
+    unknowable, never zero), and frees the concurrency permit.
     """
 
     entry: _AuthorizationUsage
@@ -406,39 +411,74 @@ class _AttemptGuard:
                 return
             self.settled = True
             self.entry.pts_reserved -= self.reserve_pts
-            if success and actual_pts is not None:
+            if success and actual_pts is not None and actual_pts > 0:
                 self.entry.pts_spent += actual_pts
             else:
-                # Failure (or unreported usage): the provider may
-                # have consumed the input already, so the worst
-                # case is booked rather than zero.
+                # Failure, unreported/incomplete usage, or a zero
+                # actual: the provider may have consumed the input
+                # already, so the worst case is booked rather than
+                # zero. A successful call whose vendor reported no
+                # usable usage is settled at the reserve, never at
+                # zero (ChatGPT review round 2, PR #600).
                 self.entry.pts_spent += self.reserve_pts
         self.entry.semaphore.release()
 
 
-def _worst_case_cost_pts(vendor, *, prompt_chars, system_chars,
+# Conservative prompt-token upper bound (ChatGPT review round 2,
+# PR #600). A BPE token is at least one byte long: in byte-level
+# BPE every token decodes to a byte sequence of length >= 1, so
+# the number of tokens in a text can never exceed its UTF-8 byte
+# length. That makes the byte length a sound upper bound -- unlike
+# the old one-token-per-character bound, which under-reserves
+# multibyte/CJK text (one CJK character is three UTF-8 bytes and
+# can tokenize to more than one token: up to one token per byte).
+# Each chat message additionally carries framing tokens (role
+# marker, delimiters, reply priming); _MESSAGE_FRAMING_TOKENS per
+# message is a conservative allowance for that framing.
+_MESSAGE_FRAMING_TOKENS = 8
+
+
+def _prompt_token_upper_bound(prompt_text, system_text):
+    """Conservative upper bound on prompt tokens for one request.
+
+    Sum over the messages actually sent (system first when
+    present, then user): UTF-8 byte length plus framing overhead
+    per message. Never below the real prompt-token count for a
+    byte-level-BPE vendor, by the argument above.
+    """
+    total = 0
+    messages = []
+    if system_text:
+        messages.append(system_text)
+    messages.append(prompt_text)
+    for text in messages:
+        total += len(text.encode("utf-8")) + _MESSAGE_FRAMING_TOKENS
+    return total
+
+
+def _worst_case_cost_pts(vendor, *, prompt_text, system_text,
                          max_tokens):
     """Worst-case pts for one try, or None when unverifiable.
 
-    Prompt tokens are bounded by one token per character (CJK text
-    is about one token per character; ASCII is fewer, so this
-    overestimates rather than underestimates) plus the full output
-    cap. A vendor without published rates (DuanYan: unpriced, no
-    usage API) returns None: its cost cannot be bounded, so no call
-    to it can pass the pre-request budget check.
+    Prompt tokens are bounded by
+    :func:`_prompt_token_upper_bound` (UTF-8 byte length plus
+    per-message framing) plus the full output cap. A vendor
+    without published rates (DuanYan: unpriced, no usage API)
+    returns None: its cost cannot be bounded, so no call to it
+    can pass the pre-request budget check.
     """
     in_rate = vendor.input_pts_per_million
     out_rate = vendor.output_pts_per_million
     if in_rate is None or out_rate is None:
         return None
-    prompt_tokens = max(0, prompt_chars) + max(0, system_chars)
+    prompt_tokens = _prompt_token_upper_bound(prompt_text, system_text)
     return (
         prompt_tokens * in_rate / 1_000_000
         + max_tokens * out_rate / 1_000_000
     )
 
 
-def _acquire_attempt(record, vendor, *, prompt_chars, system_chars,
+def _acquire_attempt(record, vendor, *, prompt_text, system_text,
                      max_tokens):
     """Atomically enforce the hard constraints for ONE provider try.
 
@@ -457,7 +497,7 @@ def _acquire_attempt(record, vendor, *, prompt_chars, system_chars,
     )
     auth_id = record["authorization_id"]
     reserve = _worst_case_cost_pts(
-        vendor, prompt_chars=prompt_chars, system_chars=system_chars,
+        vendor, prompt_text=prompt_text, system_text=system_text,
         max_tokens=max_tokens,
     )
     if reserve is None:
@@ -553,6 +593,29 @@ def _usage_tokens(usage):
     if not isinstance(completion, int) or isinstance(completion, bool):
         completion = 0
     return max(0, prompt), max(0, completion)
+
+
+def _valid_usage_tokens(usage):
+    """(prompt, completion) when the vendor reported complete valid
+    usage, else None.
+
+    Complete means both counts are present as plain ints:
+    prompt_tokens >= 1 (every real call sends a non-empty prompt,
+    so a reported 0 -- or a missing/non-int/negative count -- is
+    not usable usage) and completion_tokens >= 0 (an empty
+    completion is possible). Anything else is unknown usage, and
+    the caller must settle at the reserve, never at zero (ChatGPT
+    review round 2, PR #600).
+    """
+    if not isinstance(usage, dict):
+        return None
+    prompt = usage.get("prompt_tokens")
+    completion = usage.get("completion_tokens")
+    if type(prompt) is not int or prompt < 1:
+        return None
+    if type(completion) is not int or completion < 0:
+        return None
+    return prompt, completion
 
 
 def _run_sync(coro):
@@ -685,8 +748,8 @@ def complete_text(prompt: str, *, system: str | None = None,
             try:
                 guard = _acquire_attempt(
                     record, vendor,
-                    prompt_chars=len(safe_prompt),
-                    system_chars=len(safe_system),
+                    prompt_text=safe_prompt,
+                    system_text=safe_system,
                     max_tokens=max_tokens,
                 )
             except AuthorizationError as error:
@@ -720,10 +783,19 @@ def complete_text(prompt: str, *, system: str | None = None,
             prompt_tokens, completion_tokens = _usage_tokens(
                 reply.get("usage")
             )
+            # Settle at the actual cost only on complete valid
+            # usage; missing/incomplete/invalid usage settles at
+            # the reserve, never at zero (see _valid_usage_tokens
+            # and _AttemptGuard.settle).
+            valid_usage = _valid_usage_tokens(reply.get("usage"))
             guard.settle(
                 success=True,
-                actual_pts=estimate_cost(
-                    vendor.name, prompt_tokens, completion_tokens
+                actual_pts=(
+                    estimate_cost(
+                        vendor.name, valid_usage[0], valid_usage[1]
+                    )
+                    if valid_usage is not None
+                    else None
                 ),
             )
             result = AiCallResult(
@@ -849,8 +921,8 @@ def complete_text_stream(prompt: str, *, system: str | None = None,
     try:
         guard = _acquire_attempt(
             record, vendor,
-            prompt_chars=len(safe_prompt),
-            system_chars=len(safe_system),
+            prompt_text=safe_prompt,
+            system_text=safe_system,
             max_tokens=max_tokens,
         )
     except AuthorizationError as error:
@@ -884,6 +956,64 @@ def complete_text_stream(prompt: str, *, system: str | None = None,
     worker = threading.Thread(target=_pump_sync, daemon=True)
     worker.start()
     error = None
+
+    def _settle_and_record():
+        """Settle the attempt guard and meter the call, once.
+
+        Books the actual cost only on complete valid vendor usage;
+        missing/incomplete/invalid usage settles at the reserve,
+        never at zero (see _valid_usage_tokens). Runs inline when
+        the worker has ended, or from the settler thread after the
+        worker ends; _AttemptGuard.settle is idempotent, so it can
+        never double-book.
+        """
+        prompt_tokens, completion_tokens = _usage_tokens(usage)
+        valid_usage = _valid_usage_tokens(usage)
+        guard.settle(
+            success=(error is None),
+            actual_pts=(
+                estimate_cost(
+                    vendor.name, valid_usage[0], valid_usage[1]
+                )
+                if valid_usage is not None
+                else None
+            ),
+        )
+        result = AiCallResult(
+            text="",
+            model=provider.settings.get("model") or "",
+            provider=vendor.name,
+            prompt_tokens=prompt_tokens,
+            completion_tokens=completion_tokens,
+            latency_ms=int(
+                (time.perf_counter() - stream_started) * 1000
+            ),
+            error=error,
+            degraded=error is not None,
+        )
+        record_call(result)
+
+    def _settle_after_worker():
+        """Background owner of final settlement (design choice for
+        the round-2 streaming fix, PR #600).
+
+        The provider's ``chat_stream`` exposes no cancellation
+        handle, so cancelling the in-flight request would need a
+        new provider contract; instead, when the consumer closes
+        the generator early (or the queue times out) while the
+        worker is still running, settlement is handed to this
+        daemon thread, which joins the worker to completion and
+        then settles exactly once. The permit and the reservation
+        are therefore NEVER released while the background vendor
+        request may still be running -- the old code settled
+        unconditionally after a 1s join, which released the permit
+        (and could book zero) while the request was still in
+        flight. A hung vendor stream holds one permit until it
+        ends; that is fail-closed, bounded by max_concurrent.
+        """
+        worker.join()
+        _settle_and_record()
+
     try:
         while True:
             try:
@@ -901,28 +1031,16 @@ def complete_text_stream(prompt: str, *, system: str | None = None,
                 break
         worker.join(timeout=1)
     finally:
-        # Settle even when the caller closes the generator early,
-        # so the concurrency permit is never leaked.
-        prompt_tokens, completion_tokens = _usage_tokens(usage)
-        guard.settle(
-            success=(error is None),
-            actual_pts=estimate_cost(
-                vendor.name, prompt_tokens, completion_tokens
-            ),
-        )
-    prompt_tokens, completion_tokens = _usage_tokens(usage)
-    latency_ms = int((time.perf_counter() - stream_started) * 1000)
-    result = AiCallResult(
-        text="",
-        model=provider.settings.get("model") or "",
-        provider=vendor.name,
-        prompt_tokens=prompt_tokens,
-        completion_tokens=completion_tokens,
-        latency_ms=latency_ms,
-        error=error,
-        degraded=error is not None,
-    )
-    record_call(result)
+        # Settle inline only once the worker has actually ended.
+        # If it is still alive, hand settlement to the background
+        # settler thread -- never settle (and never release the
+        # permit) while the vendor request may still be running.
+        if worker.is_alive():
+            threading.Thread(
+                target=_settle_after_worker, daemon=True
+            ).start()
+        else:
+            _settle_and_record()
 
 
 def _probe_vendor(vendor, key):

@@ -435,7 +435,8 @@ class AuthorizationHardConstraintTests(_CleanEnv):
     fake provider was never (or no longer) reached, so the block
     is proven by the absence of a request, not by an error string
     alone. Worst-case reserve for "hello" / 384 output tokens on
-    AMD: 5 chars * 0.14 + 384 * 0.28 per 1M pts = 0.00010822 pts.
+    AMD: (5 UTF-8 bytes + 8 framing tokens) * 0.14 + 384 * 0.28
+    per 1M pts = 0.00010934 pts.
     """
 
     def test_budget_exhausted_blocks_before_any_request(self):
@@ -507,9 +508,9 @@ class AuthorizationHardConstraintTests(_CleanEnv):
         self.assertEqual(fallback.calls, 0)
 
     def test_failed_tries_consume_budget_cumulatively(self):
-        # Budget 0.0002 pts, reserve 0.00010822 per try: the first
+        # Budget 0.0002 pts, reserve 0.00010934 per try: the first
         # transient failure books its reserve as spent, so the
-        # retry pre-check (0.00010822 + 0.00010822 > 0.0002) blocks.
+        # retry pre-check (0.00010934 + 0.00010934 > 0.0002) blocks.
         failing = _FakeProvider(error=ModelClientError("timeout"))
         _patched_manager(
             self, [("amd-token-factory", failing)],
@@ -519,7 +520,7 @@ class AuthorizationHardConstraintTests(_CleanEnv):
         self.assertEqual(result.error, "authorization_budget_exhausted")
         self.assertEqual(failing.calls, 1)
         entry = manager._AUTH_LEDGER["tj0428-test-001"]
-        self.assertAlmostEqual(entry.pts_spent, 0.00010822, places=8)
+        self.assertAlmostEqual(entry.pts_spent, 0.00010934, places=8)
         self.assertEqual(entry.attempts_used, 1)
 
     def test_unpriced_vendor_call_blocked_on_unverifiable_budget(self):
@@ -566,6 +567,209 @@ class CompleteTextStreamTests(_CleanEnv):
         _patched_manager(self, [("amd-token-factory", fake)])
         self.assertEqual(list(manager.complete_text_stream("hello")), [])
         self.assertEqual(self._store.summary()["errors"], 1)
+
+
+class _SlowStreamProvider:
+    """Fake stream: one chunk, then a slow background request.
+
+    The request stays in flight for ``stall_s`` after the first
+    chunk, so a consumer that closes the generator early does so
+    while the vendor request is still running. ``finished`` fires
+    when the background request actually ends. ``usage`` (default
+    None: no usage reported) is written into the manager's usage
+    dict only at the end, like the real provider's final usage
+    payload.
+    """
+
+    def __init__(self, *, stall_s=3.0, usage=None):
+        self.settings = {"model": "DeepSeek-V4-Flash", "key": "test-only-key"}
+        self._stall_s = stall_s
+        self._usage = usage
+        self.calls = 0
+        self.finished = threading.Event()
+
+    async def chat_stream(self, messages, *, max_tokens, temperature=0,
+                          usage=None):
+        self.calls += 1
+        yield "first"
+        await asyncio.sleep(self._stall_s)
+        if self._usage is not None and usage is not None:
+            usage.update(self._usage)
+        self.finished.set()
+
+
+class _UsageReportingProvider:
+    """Fake that reports exactly the usage payload it is given
+    (including None / partial / wrong-typed payloads)."""
+
+    def __init__(self, usage):
+        self.settings = {"model": "DeepSeek-V4-Flash", "key": "test-only-key"}
+        self._usage = usage
+        self.calls = 0
+
+    async def chat(self, messages, *, max_tokens, temperature=0):
+        self.calls += 1
+        return {
+            "text": "fake reply",
+            "model": self.settings["model"],
+            "usage": self._usage,
+        }
+
+
+class EarlyStreamCloseTests(_CleanEnv):
+    """ChatGPT review round 2, issue 1 (PR #600): the streaming
+    concurrency permit and budget reservation must be held until
+    the vendor request has actually ended.
+
+    Proves no early release (permit still held right after an
+    early close, while the request is in flight) and no leak
+    (permit released exactly once, reservation settled, after the
+    request ends). All local doubles; no real provider call.
+    """
+
+    def test_early_close_holds_permit_until_request_ends(self):
+        fake = _SlowStreamProvider(stall_s=3.0, usage=None)
+        _patched_manager(self, [("amd-token-factory", fake)])
+        gen = manager.complete_text_stream("hello")
+        self.assertEqual(next(gen), "first")
+        gen.close()
+        entry = manager._AUTH_LEDGER["tj0428-test-001"]
+        # Permit still held while the request is in flight: no
+        # second acquire, and the reserve is still outstanding.
+        self.assertFalse(entry.semaphore.acquire(blocking=False))
+        self.assertGreater(entry.pts_reserved, 0)
+        # Wait for the background request to end, then the permit
+        # is released exactly once and the reservation is settled
+        # (no usage was reported, so at the reserve, not zero).
+        self.assertTrue(fake.finished.wait(timeout=10))
+        reserve = manager._worst_case_cost_pts(
+            get_vendor("amd-token-factory"), prompt_text="hello",
+            system_text="", max_tokens=384,
+        )
+        deadline = time.time() + 5
+        released = False
+        while time.time() < deadline:
+            if (
+                self._store.summary()["calls"] == 1
+                and entry.semaphore.acquire(blocking=False)
+            ):
+                entry.semaphore.release()
+                released = True
+                break
+            time.sleep(0.05)
+        self.assertTrue(
+            released, "permit never released after request ended"
+        )
+        self.assertEqual(entry.pts_reserved, 0)
+        # Exactly once: the reserve booked a single time, not
+        # twice and not zero.
+        self.assertAlmostEqual(entry.pts_spent, reserve, places=9)
+
+
+class MissingUsageSettlementTests(_CleanEnv):
+    """ChatGPT review round 2, issue 2 (PR #600): budget
+    settlement must distinguish real zero usage from unknown
+    usage. Missing / incomplete / invalid vendor usage settles at
+    the reserved budget, never at zero. All local doubles.
+    """
+
+    def test_missing_or_invalid_usage_settles_at_reserve(self):
+        # Worst-case reserve for "hello" / 384 output tokens on AMD
+        # under the byte-length bound, derived from first
+        # principles here (not via the helper under test): (5
+        # UTF-8 bytes + 8 framing tokens) * 0.14 + 384 * 0.28 per
+        # 1M pts = 0.00010934 pts.
+        reserve = 0.00010934
+        fake = _UsageReportingProvider(None)
+        _patched_manager(self, [("amd-token-factory", fake)])
+        bad_usages = [
+            None,
+            {},
+            {"prompt_tokens": 10},
+            {"completion_tokens": 5},
+            {"prompt_tokens": "10", "completion_tokens": 5},
+            {"prompt_tokens": 10, "completion_tokens": "5"},
+            {"prompt_tokens": -1, "completion_tokens": 5},
+            {"prompt_tokens": 0, "completion_tokens": 5},
+            {"prompt_tokens": 10, "completion_tokens": -2},
+            {"prompt_tokens": True, "completion_tokens": 5},
+        ]
+        for usage in bad_usages:
+            with self.subTest(usage=usage):
+                manager._AUTH_LEDGER.clear()
+                fake._usage = usage
+                calls_before = fake.calls
+                result = manager.complete_text("hello", max_tokens=384)
+                self.assertIsNone(result.error)
+                self.assertEqual(fake.calls, calls_before + 1)
+                entry = manager._AUTH_LEDGER["tj0428-test-001"]
+                self.assertEqual(entry.pts_reserved, 0)
+                self.assertAlmostEqual(
+                    entry.pts_spent, reserve, places=9
+                )
+
+    def test_complete_valid_usage_still_settles_at_actual(self):
+        fake = _UsageReportingProvider(
+            {"prompt_tokens": 10, "completion_tokens": 5}
+        )
+        _patched_manager(self, [("amd-token-factory", fake)])
+        result = manager.complete_text("hello", max_tokens=384)
+        self.assertIsNone(result.error)
+        entry = manager._AUTH_LEDGER["tj0428-test-001"]
+        self.assertAlmostEqual(
+            entry.pts_spent,
+            10 * 0.14 / 1_000_000 + 5 * 0.28 / 1_000_000,
+            places=9,
+        )
+
+
+class PromptReservationBoundTests(_CleanEnv):
+    """ChatGPT review round 2, issue 2 (PR #600): the prompt
+    reservation must use a conservative upper bound that counts
+    message-framing overhead and does not assume at most one token
+    per character.
+    """
+
+    def test_cjk_heavy_prompt_reservation_is_conservative(self):
+        vendor = get_vendor("amd-token-factory")
+        text = "这是一个中文测试提示，用于验证预算保留是否充足。" * 2
+        n_chars = len(text)
+        old_bound = n_chars  # old: one token per character
+        new_bound = manager._prompt_token_upper_bound(text, "")
+        # Realistic estimate for CJK-heavy text: common words
+        # tokenize below one token per character, but rare
+        # characters split into two or three byte tokens, so 1.5
+        # tokens per character is a realistic planning figure the
+        # reservation must cover. The old bound misses it.
+        realistic = (n_chars * 3) // 2
+        self.assertLess(
+            old_bound, realistic,
+            "old 1-token-per-char bound under-reserves",
+        )
+        self.assertGreaterEqual(new_bound, realistic)
+        # The new bound is the UTF-8 byte length plus framing for
+        # the one user message: every CJK character is three
+        # UTF-8 bytes, so it also covers the absolute worst case
+        # of one token per byte.
+        self.assertEqual(
+            new_bound, len(text.encode("utf-8")) + 8
+        )
+        reserve = manager._worst_case_cost_pts(
+            vendor, prompt_text=text, system_text="", max_tokens=384,
+        )
+        old_reserve = (old_bound * 0.14 + 384 * 0.28) / 1_000_000
+        self.assertGreater(reserve, old_reserve)
+
+    def test_system_message_counts_bytes_and_framing(self):
+        text = "你好"
+        system = "系统提示"
+        bound = manager._prompt_token_upper_bound(text, system)
+        self.assertEqual(
+            bound,
+            len(text.encode("utf-8"))
+            + len(system.encode("utf-8"))
+            + 2 * 8,
+        )
 
 
 class VendorStatusTests(_CleanEnv):
