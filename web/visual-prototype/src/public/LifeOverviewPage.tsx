@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { executeLifeScenario, executeBaziProfileScenario, type ScenarioExecuteResponse } from "./api";
+import { AiInterpretationSection } from "./AiInterpretationSection";
 import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
 import { readSavedBirthProfile, saveBirthProfile, clearBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
@@ -1483,6 +1484,19 @@ export function LifeOverviewPage() {
             <strong>当前边界</strong>
             <p>这是一份结构聚合报告，不是完整人生预测。旺衰、喜用、格局的呈现仅限已审局部事实（见“旺衰与喜用”屏）；正缘、收入、健康和事件应期等尚未通过完整规则与证据校验的内容不会在这里补写。</p>
           </section>
+          {submittedBirth && (
+            <AiInterpretationSection
+              scene="life"
+              getRequest={() => ({
+                input: {
+                  birth_value: submittedBirth.value,
+                  birth_zone: submittedBirth.zone,
+                  target_year: targetYear,
+                  ...(dayunRole ? { traditional_role: dayunRole } : {}),
+                },
+              })}
+            />
+          )}
         </section>
       )}
     </div>

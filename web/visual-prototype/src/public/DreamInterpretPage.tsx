@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
-import { interpretDream, type DreamInterpretResponse } from "./api";
+import { fetchAiStatus, interpretDream, type AiVendorStatus, type DreamInterpretResponse } from "./api";
+import { AiInterpretationSection } from "./AiInterpretationSection";
 import "./dream-interpret.css";
 
 // Reviewed scene examples. The sentences are the same vetted examples
@@ -28,8 +29,27 @@ export function DreamInterpretPage() {
   const [result, setResult] = useState<DreamInterpretResponse | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Live AI enablement state (same /api/v1/ai/status contract as the
+  // results-area AI section). Fail-closed default: before the fetch
+  // resolves, or when it fails, the page honestly reports 未启用 —
+  // the badge must never claim an enabled state it has not verified.
+  const [aiEnabled, setAiEnabled] = useState(false);
   const requestVersion = useRef(0);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchAiStatus()
+      .then((data: AiVendorStatus) => {
+        if (!cancelled) setAiEnabled(data.ai_enabled);
+      })
+      .catch(() => {
+        if (!cancelled) setAiEnabled(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function changeDream(value: string) {
     requestVersion.current += 1;
@@ -90,7 +110,7 @@ export function DreamInterpretPage() {
       <section className="dream-interpret-hero">
         <span className="eyebrow">梦境有象 · 典籍可查</span>
         <h1>解读你的梦境</h1>
-        <p>从传统梦文化角度探索梦中的意象与象征。以下解读来自已经人工审核的传统梦象条目，逐条附有典籍出处；AI 解读尚未启用，本页不生成 AI 内容，也不预测现实吉凶。</p>
+        <p>从传统梦文化角度探索梦中的意象与象征。以下解读来自已经人工审核的传统梦象条目，逐条附有典籍出处；{aiEnabled ? "AI 解读已启用，可结合已审核条目生成文化解读，也不预测现实吉凶。" : "AI 解读尚未启用，本页不生成 AI 内容，也不预测现实吉凶。"}</p>
         <span className="dream-interpret-stamp" aria-hidden="true">梦</span>
       </section>
 
@@ -142,7 +162,7 @@ export function DreamInterpretPage() {
           <div className="dream-interpret-form-bottom">
             <span>{dream.length} / 500 字 · 内容仅用于本次解读，不在本站保存</span>
             <span className="dream-interpret-ai-state" role="status">
-              AI 解读：未启用
+              {aiEnabled ? "AI 解读：已启用" : "AI 解读：未启用"}
             </span>
           </div>
           <div className="dream-interpret-actions">
@@ -273,11 +293,10 @@ export function DreamInterpretPage() {
             </aside>
           )}
 
-          <section className="dream-interpret-ai" aria-label="AI 解读状态">
-            <span className="eyebrow">AI 解读</span>
-            <h3>未启用</h3>
-            <p>{result.ai_interpretation.message}</p>
-          </section>
+          <AiInterpretationSection
+            scene="dream"
+            getRequest={() => ({ dream_text: submittedDream })}
+          />
 
           <section className="dream-interpret-boundaries" aria-label="解释边界">
             <span className="eyebrow">解释边界</span>

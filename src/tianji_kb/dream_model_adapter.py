@@ -41,8 +41,11 @@ import re
 
 from jsonschema import Draft202012Validator, ValidationError
 
-from .ai_providers import provider_from_environment
-from .dream_provider_config import load_dream_provider_config
+from .ai_providers import provider_from_environment, provider_from_vendor
+from .dream_provider_config import (
+    load_dream_provider_config,
+    load_vendor_provider_config,
+)
 from .model_client import ModelClientError, sanitize_context
 
 logger = logging.getLogger(__name__)
@@ -366,7 +369,11 @@ class DreamModelAdapter:
     omitted it is resolved from the trusted environment at ``explain()``
     time (``provider_from_environment()``), so a deployment without
     credentials simply reports ``not_configured`` instead of calling
-    anything. Tests inject an explicitly labelled test double.
+    anything. A provider given as a vendor-name string (for example
+    ``"amd-token-factory"``) is resolved through the unified vendor
+    registry (``provider_from_vendor``); an unconfigured or disabled
+    vendor name resolves to no provider and the adapter reports
+    ``not_configured``. Tests inject an explicitly labelled test double.
     """
 
     def __init__(self, provider=None, *, config=None, timeout=None):
@@ -399,17 +406,26 @@ class DreamModelAdapter:
                 "abstained_no_reviewed_interpretation",
                 "no audited scene matched this dream narrative",
             )
-        config = (
-            self._config
-            if self._config is not None
-            else load_dream_provider_config()
-        )
+        config = self._config
+        if config is None:
+            # A vendor-name provider resolves its config from the
+            # unified vendor registry; anything else uses the
+            # default single-provider environment.
+            if isinstance(self._provider, str):
+                config = load_vendor_provider_config(self._provider)
+            else:
+                config = load_dream_provider_config()
         if not config.get("configured"):
             return _refusal(
                 "not_configured",
                 config.get("reason") or "no model provider is configured",
             )
         provider = self._provider
+        if isinstance(provider, str):
+            try:
+                provider = provider_from_vendor(provider)
+            except Exception:  # noqa: BLE001 - unconfigured vendor
+                provider = None
         if provider is None:
             provider = provider_from_environment()
         if provider is None:

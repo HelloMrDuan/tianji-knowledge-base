@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Icon } from "../shared/Icon";
-import { fetchAdminProvider, type AdminProviderRecord } from "./adminApi";
+import { fetchAdminProvider, fetchAiVendorStatus, type AdminProviderRecord, type AiVendorStatus } from "./adminApi";
 import "./governance-assets.css";
 
 const tokenKey = "tianji.admin.read.token.v1";
@@ -34,6 +34,76 @@ export function ProviderGovernancePage() {
   const [connected, setConnected] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  // TJ-031.20 (E0428): AI 解读服务供应商状态（公开只读端点，不用令牌）。
+  const [vendorStatus, setVendorStatus] = useState<AiVendorStatus | null>(null);
+  const [vendorLoading, setVendorLoading] = useState(true);
+  const [vendorError, setVendorError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchAiVendorStatus()
+      .then((data) => {
+        if (!cancelled) {
+          setVendorStatus(data);
+          setVendorLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setVendorError(err instanceof Error ? err.message : "AI 供应商状态读取失败。");
+          setVendorLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function renderVendorStatus() {
+    return (
+      <section className="admin-card governance-asset-card" aria-label="AI 解读服务状态">
+        <div className="admin-card-heading">
+          <div>
+            <h2>AI 解读服务状态</h2>
+            <p>只读：来自公开端点 GET /api/v1/ai/status，不返回凭据，不发起模型调用。</p>
+          </div>
+          {vendorStatus && (
+            <span className={`admin-status ${vendorStatus.ai_enabled ? "success" : "neutral"}`}>
+              {vendorStatus.ai_enabled ? "AI 解读已启用" : "AI 解读尚未启用"}
+            </span>
+          )}
+        </div>
+        {vendorLoading && <p>正在读取 AI 供应商状态…</p>}
+        {vendorError && !vendorLoading && (
+          <p role="status">AI 供应商状态暂不可用：{vendorError}</p>
+        )}
+        {vendorStatus && !vendorLoading && (
+          <>
+            <p>{vendorStatus.message}</p>
+            {vendorStatus.vendors.length === 0 ? (
+              <p>暂无供应商记录：供应商配置尚未就绪。</p>
+            ) : (
+              <dl className="admin-detail-fields">
+                {vendorStatus.vendors.map((vendor) => (
+                  <div key={vendor.name || "unknown"}>
+                    <dt>{vendor.name || "未命名供应商"}</dt>
+                    <dd>
+                      {vendor.access_ok ? "可访问" : "不可访问"}
+                      {vendor.models && vendor.models.length > 0
+                        ? ` · 模型：${vendor.models.join("、")}`
+                        : " · 模型：未列出"}
+                      {vendor.quota ? ` · 剩余额度：${vendor.quota}` : ""}
+                      {vendor.notes ? ` · ${vendor.notes}` : ""}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </>
+        )}
+      </section>
+    );
+  }
 
   async function load(nextToken: string) {
     if (!nextToken.trim()) {
@@ -132,6 +202,7 @@ export function ProviderGovernancePage() {
             本页不会发起模型网络请求，也不会把 API Key、完整带路径 Endpoint 或凭据写入前端。
           </div>
         </section>
+        {renderVendorStatus()}
       </>
     );
   }
@@ -184,6 +255,8 @@ export function ProviderGovernancePage() {
               服务端只返回 Key 是否存在，不返回 Key 值；Endpoint 只返回 origin/host，不返回可能包含部署细节的完整路径。
             </div>
           </section>
+
+          {renderVendorStatus()}
 
           <div className="asset-boundary-note">
             <Icon name="shield" size={18} />

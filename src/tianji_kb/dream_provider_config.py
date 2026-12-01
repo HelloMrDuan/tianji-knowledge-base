@@ -14,6 +14,7 @@ adapter then fails closed (``explain=false``, ``ai_enabled`` stays
 user-facing AI and does NOT perform any model call.
 """
 from .ai_providers import settings_from_environment
+from .ai_vendor_config import describe_vendor, get_vendor, load_vendor_settings
 from .explanation import ExplanationFailure
 from .model_client import _safe_url
 
@@ -97,3 +98,39 @@ def provider_configured():
     model-client tests do; this function never writes the environment.
     """
     return bool(load_dream_provider_config().get("configured"))
+
+
+def load_vendor_provider_config(name):
+    """Return the dream-adapter config shape for a named vendor.
+
+    Same keys as :func:`load_dream_provider_config`
+    (``configured``, ``driver``, ``endpoint``, ``model``,
+    ``timeout``, ``max_tokens``, ``reason``, ``settings``), built
+    from the unified vendor registry (``ai_vendor_config``) instead
+    of the single-provider environment. A disabled vendor, a vendor
+    without a key, or an unknown name reports
+    ``configured=False`` instead of raising, so the adapter fails
+    closed the same way it does for an unconfigured default
+    provider. The ``settings`` dict carries the key and must be
+    passed straight to the transport, never logged or serialised.
+    """
+    vendor = get_vendor(name)
+    if vendor is None or not vendor.enabled:
+        return {**_NOT_CONFIGURED, "reason": "invalid_configuration"}
+    try:
+        settings = load_vendor_settings(name)
+    except (ExplanationFailure, ValueError):
+        return {**_NOT_CONFIGURED, "reason": "invalid_configuration"}
+    description = describe_vendor(vendor)
+    return {
+        "configured": True,
+        "driver": settings["driver"],
+        "endpoint": settings["endpoint"],
+        "model": settings["model"],
+        "timeout": settings["timeout"],
+        "max_tokens": settings["max_tokens"],
+        "reason": None,
+        "settings": settings,
+        "vendor": description["name"],
+        "quota_kind": vendor.quota_kind,
+    }

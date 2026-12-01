@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { executeBaziProfileScenario, executeCompatibilityScenario, type ScenarioExecuteResponse } from "./api";
+import { AiInterpretationSection } from "./AiInterpretationSection";
 import { readSavedBirthProfile, saveBirthProfile, clearBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime, regionToTimezone, REGION_OPTIONS } from "./birthProfile";
 import "./compatibility-structure.css";
@@ -291,6 +292,16 @@ export function CompatibilityStructurePage() {
   const [bRegion, setBRegion] = useState("中国大陆");
   const [bRole, setBRole] = useState<"" | "male" | "female">("");
   const [result, setResult] = useState<ScenarioExecuteResponse | null>(null);
+  // TJ-031.20 (E0428): the exact input the deterministic result was
+  // computed from, so the AI section references the same payload.
+  const [submittedInput, setSubmittedInput] = useState<{
+    person_a_birth_value: string;
+    person_b_birth_value: string;
+    person_a_zone?: string;
+    person_b_zone?: string;
+    person_a_traditional_role?: "male" | "female";
+    person_b_traditional_role?: "male" | "female";
+  } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   // TJ-0427 Lane D: each person's approved presentations, lifted from a
@@ -395,6 +406,7 @@ export function CompatibilityStructurePage() {
       })();
       setResultNames({a: aName.trim() || "我", b: bName.trim() || "对方"});
       setResult(next);
+      setSubmittedInput(input);
       // Lift each person's approved presentations (strength / pattern /
       // xiyong / first-period dayun) from bazi-profile for the same
       // birth input. The traditional role is only sent when the user
@@ -996,6 +1008,12 @@ export function CompatibilityStructurePage() {
               ))}
             </ol>
           </details>
+          {submittedInput && (
+            <AiInterpretationSection
+              scene="compatibility"
+              getRequest={() => ({ input: submittedInput })}
+            />
+          )}
         </section>
       )}
     </div>

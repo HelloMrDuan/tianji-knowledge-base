@@ -1,0 +1,46 @@
+/* TJ-031.20 (E0428, Lane B): AI 解读共用区块。样式沿用各页既有的
+   eyebrow / button 语汇，不引入新视觉体系。 */
+.ai-interpretation {
+  border-top: 1px solid var(--hatch-widget-border, #e5ddd0);
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+}
+
+.ai-interpretation h3 {
+  margin: 0.5rem 0;
+}
+
+.ai-interpretation p {
+  line-height: 1.8;
+}
+
+.ai-interpretation-text {
+  white-space: pre-wrap;
+}
+
+.ai-interpretation-citations {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ai-interpretation-citations li {
+  border-left: 3px solid var(--hatch-widget-accent, #8a6d3b);
+  padding-left: 0.75rem;
+}
+
+.ai-interpretation-citations li small {
+  display: block;
+  opacity: 0.8;
+}
+
+.ai-interpretation-notice {
+  font-size: 0.9em;
+  opacity: 0.85;
+}
+
+.ai-interpretation-error {
+  color: #9b2c2c;
+}

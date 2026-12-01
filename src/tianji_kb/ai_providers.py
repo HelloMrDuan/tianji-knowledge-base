@@ -3,7 +3,7 @@ import json,math,os
 from urllib.parse import urlsplit
 import httpx
 from .explanation import ExplanationFailure
-from .model_client import MAX_ATTEMPTS,ControlledModelClient
+from .model_client import MAX_ATTEMPTS,MAX_RESPONSE_BYTES,ControlledModelClient,ModelClientError,classify_status
 
 DRIVERS=('disabled','json-http','openai-compatible')
 
@@ -70,6 +70,66 @@ class OpenAICompatibleProvider(HttpProvider):
         if message.get('tool_calls'):raise ValueError('Provider tool calls are not supported')
         return json.loads(message['content'])
 
+    def _chat_url(self):
+        endpoint=self.settings['endpoint'].rstrip('/')
+        if not endpoint.endswith('/chat/completions'):endpoint+='/chat/completions'
+        return endpoint
+
+    async def chat(self,messages,*,max_tokens,temperature=0):
+        """One plain chat completion (TJ-031.20).
+
+        Returns ``{'text': str, 'model': str, 'usage': dict}``.
+        Transport is the same controlled client as ``explain``:
+        transient failures retry (at most ``max_attempts`` attempts
+        in total), auth / malformed replies never retry, the key is
+        sent only as a Bearer header. Tool calls and non-string
+        content are contract failures, never returned as text.
+        """
+        response=await self.post(self._chat_url(),{'model':self.settings['model'],'temperature':temperature,
+            'max_tokens':max_tokens,'messages':messages})
+        message=response['choices'][0]['message']
+        if message.get('tool_calls'):raise ValueError('Provider tool calls are not supported')
+        content=message.get('content')
+        if not isinstance(content,str):raise ValueError('Provider reply content is not text')
+        usage=response.get('usage')
+        return {'text':content,'model':response.get('model') or self.settings['model'],
+            'usage':usage if isinstance(usage,dict) else {}}
+
+    async def chat_stream(self,messages,*,max_tokens,temperature=0,usage=None):
+        """Stream a chat completion as text chunks (TJ-031.20).
+
+        Yields content-delta strings. When the gateway sends a final
+        usage payload (``stream_options.include_usage``), it is
+        written into the caller-supplied ``usage`` dict in place, so
+        the caller can meter the streamed call without a second
+        request. Single attempt only: a stream cannot be safely
+        replayed once chunks have been yielded, so a mid-stream
+        failure ends the stream instead of retrying. Total streamed
+        bytes are capped at ``MAX_RESPONSE_BYTES``.
+        """
+        body={'model':self.settings['model'],'temperature':temperature,'max_tokens':max_tokens,
+            'stream':True,'stream_options':{'include_usage':True},'messages':messages}
+        size=0
+        async with httpx.AsyncClient(timeout=self.settings['timeout'],trust_env=True,
+                transport=self.transport,follow_redirects=False) as client:
+            async with client.stream('POST',self._chat_url(),json=body,headers={
+                    'Authorization':'Bearer '+self.settings['key'],'Accept':'application/json'}) as response:
+                code=classify_status(response.status_code)
+                if code is not None:raise ModelClientError(code,f'HTTP {response.status_code}')
+                async for line in response.aiter_lines():
+                    size+=len(line.encode('utf-8'))
+                    if size>MAX_RESPONSE_BYTES:raise ModelClientError('invalid_response','response exceeds allowed size')
+                    if not line.startswith('data:'):continue
+                    data=line[len('data:'):].strip()
+                    if not data or data=='[DONE]':continue
+                    try:payload=json.loads(data)
+                    except (json.JSONDecodeError,UnicodeDecodeError) as error:raise ModelClientError('invalid_response','stream chunk is not valid JSON') from error
+                    if isinstance(payload.get('usage'),dict) and usage is not None:
+                        usage.clear();usage.update(payload['usage'])
+                    for choice in payload.get('choices') or []:
+                        delta=(choice.get('delta') or {}).get('content')
+                        if isinstance(delta,str) and delta:yield delta
+
 
 def provider_from_environment():
     settings=settings_from_environment()
@@ -77,3 +137,16 @@ def provider_from_environment():
     factory=JsonHttpProvider if settings['driver']=='json-http' else OpenAICompatibleProvider
     # Explanation path only: bounded retry (transient failures, max 3 attempts).
     return factory(settings,max_attempts=MAX_ATTEMPTS)
+
+
+def provider_from_vendor(name,*,transport=None,max_attempts=MAX_ATTEMPTS):
+    """Build an OpenAI-compatible provider for a registered vendor.
+
+    Settings come from ``ai_vendor_config.load_vendor_settings``
+    (server-side environment only, key never logged). All
+    registered vendors are OpenAI-compatible; the chat path is the
+    one ``ai_call_manager`` uses for plain and streamed calls.
+    """
+    from .ai_vendor_config import load_vendor_settings
+    settings=load_vendor_settings(name)
+    return OpenAICompatibleProvider(settings,transport=transport,max_attempts=max_attempts)

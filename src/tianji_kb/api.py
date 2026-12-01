@@ -103,6 +103,38 @@ class PublicDreamAiInterpretation(BaseModel):
     enabled: Literal[False] = False
     message: str = 'AI 解读尚未启用。本页展示的是已审传统梦文化检索结果，不是 AI 生成；待公开 AI 获批后才会在此呈现受控 AI 解读。'
 
+class AiInterpretRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    scene: StrictStr = Field(min_length=1, max_length=32)
+    input: dict[str, Any] | None = None
+    dream_text: StrictStr | None = Field(default=None, min_length=2, max_length=500)
+
+class AiInterpretCitation(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    quote: str
+    source_title: str
+
+class AiInterpretResponse(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    api_version: Literal['v1'] = 'v1'
+    scene: str
+    status: Literal['not_enabled', 'interpreted', 'degraded']
+    enabled: bool
+    text: str | None = None
+    citations: list[AiInterpretCitation] = Field(default_factory=list)
+    notice: str
+    model_calls: int
+    reason: str | None = None
+    basis: dict[str, Any] = Field(default_factory=dict)
+
+class AiVendorStatusResponse(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    api_version: Literal['v1'] = 'v1'
+    ai_enabled: bool
+    vendor_available: bool
+    vendors: list[dict[str, Any]] = Field(default_factory=list)
+    message: str
+
 class PublicDreamInterpretResponse(BaseModel):
     model_config = ConfigDict(extra='forbid')
     api_version: Literal['v1'] = 'v1'
@@ -647,6 +679,117 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
             symbols=symbols, relations=relations, unreviewed_topics=input_topics,
             boundaries=list(boundaries))
         return JSONResponse(content=response.model_dump(),headers={'Cache-Control':'no-store'})
+
+    @app.get('/api/v1/ai/status', response_model=AiVendorStatusResponse,
+              tags=['ai-interpretation'])
+    def ai_vendor_status():
+        # TJ-031.20 (E0428, Lane B): read-only AI vendor status for the
+        # admin AI config page and the public AI sections. Lane A's
+        # manager is read lazily; when it is absent the response says
+        # so honestly instead of inventing values. No secrets, no
+        # keys, no model calls: this endpoint never calls a model.
+        from .ai_interpretation import get_vendor_status, is_ai_enabled
+        vendor = get_vendor_status()
+        enabled = is_ai_enabled()
+        if vendor is None:
+            return AiVendorStatusResponse(
+                ai_enabled=False, vendor_available=False, vendors=[],
+                message='AI 供应商状态暂不可用：供应商配置尚未就绪。')
+        vendors = vendor.get('vendors') or []
+        return AiVendorStatusResponse(
+            ai_enabled=enabled, vendor_available=bool(vendors),
+            vendors=vendors,
+            message='AI 解读已启用。' if enabled else 'AI 解读尚未启用。')
+
+    @app.post('/api/v1/ai/interpret', response_model=AiInterpretResponse,
+              tags=['ai-interpretation'])
+    async def ai_interpret(request: AiInterpretRequest):
+        # TJ-031.20 (E0428, Lane B): AI INTERPRETS ONLY. The
+        # deterministic payload is re-executed server-side from the
+        # scene + input (never trusted from the client); the model is
+        # called only when Lane A's gate reports enabled, and only
+        # through the injected call_fn. With the gate closed the
+        # response is the honest not_enabled shape with zero model
+        # calls. The deterministic result is never modified.
+        from .ai_interpretation import (
+            interpret_scene, is_ai_enabled, resolve_call_fn)
+        from .ai_interpret_prompts import SCENES
+        scene = request.scene
+        if scene not in SCENES:
+            raise HTTPException(422, detail={'code': 'unsupported_ai_scene',
+                                             'message': 'Unsupported AI scene'})
+        spec = SCENES[scene]
+        deterministic = None
+        evidence = None
+        dream_text = None
+        if spec['kind'] == 'dream':
+            if not request.dream_text or len(request.dream_text.strip()) < 2:
+                raise HTTPException(422, detail={'code': 'invalid_dream_input',
+                                                 'message': 'Describe the dream in 2–500 characters'})
+            dream_text = request.dream_text.strip()
+            try:
+                deterministic = await run_in_threadpool(
+                    retrieve_dream_culture, dream_text)
+            except RetrievalUnavailable:
+                raise HTTPException(503, detail={'code': 'reviewed_retrieval_unavailable',
+                                                 'message': 'Reviewed dream lookup temporarily unavailable'})
+            except RuntimeUnavailable:
+                raise
+            except (ValueError, TypeError):
+                raise HTTPException(422, detail={'code': 'invalid_dream_input',
+                                                 'message': 'Invalid dream narrative'})
+            if (deterministic.get('mode') != 'research'
+                    or deterministic.get('public_enabled') is not False
+                    or deterministic.get('ai_enabled') is not False
+                    or deterministic.get('chart_generated') is not False):
+                raise HTTPException(503, detail={'code': 'dream_review_contract_mismatch',
+                                                 'message': 'Reviewed cultural lookup unavailable'})
+            evidence = deterministic.get('evidence') or {}
+        elif spec['kind'] == 'scenario':
+            if not isinstance(request.input, dict):
+                raise HTTPException(422, detail={'code': 'invalid_scenario_input',
+                                                 'message': 'Scenario input is required'})
+            try:
+                raw = await run_in_threadpool(
+                    execute_scenario, spec['scenario_id'], dict(request.input))
+            except RuntimeUnavailable:
+                raise
+            except (ValueError, TypeError) as error:
+                raise HTTPException(422, detail={'code': 'invalid_scenario_input',
+                                                 'message': str(error)}) from error
+            if scenario_unverified_period_years(
+                    dict(request.input), spec['scenario_id']):
+                raise HTTPException(422, detail={'code': UNVERIFIED_PERIOD_CODE,
+                                                 'message': UNVERIFIED_PERIOD_MESSAGE})
+            deterministic = raw.get('result') or {}
+            evidence = raw.get('evidence') or {}
+        else:  # domain scenes (liuyao / yijing)
+            if not isinstance(request.input, dict):
+                raise HTTPException(422, detail={'code': 'invalid_input',
+                                                 'message': 'Domain input is required'})
+            try:
+                raw = await run_in_threadpool(
+                    execute, spec['domain'], dict(request.input),
+                    spec['variant'], allow_research=False)
+            except RuntimeUnavailable:
+                raise
+            except (ValueError, TypeError) as error:
+                raise HTTPException(422, detail={'code': 'invalid_input',
+                                                 'message': str(error)}) from error
+            deterministic = {'chart': raw.get('result') or {}}
+            evidence = raw.get('evidence') or {}
+        enabled = is_ai_enabled()
+        call_fn = resolve_call_fn() if enabled else None
+
+        def _run():
+            import asyncio as _asyncio
+            return _asyncio.run(interpret_scene(
+                scene, deterministic, call_fn=call_fn, ai_enabled=enabled,
+                evidence=evidence, dream_text=dream_text))
+        result = await run_in_threadpool(_run)
+        response = AiInterpretResponse.model_validate(result)
+        return JSONResponse(content=response.model_dump(),
+                            headers={'Cache-Control': 'no-store'})
 
     @app.post('/api/v1/admin/research/dream',tags=['admin'])
     async def admin_research_dream(request: AdminDreamResearchRequest,
