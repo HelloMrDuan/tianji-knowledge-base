@@ -13,10 +13,11 @@ hour pillars follow the standard day-stem clock arithmetic.
 """
 
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from tianji_kb.bazi_calendar_precision_audit import audit_birth_instant
+from tianji_kb.bazi_true_solar_time import apparent_solar_time, tzdb_offset_hours
 from tianji_kb.calendar import calendar
 from tianji_kb.calendar_tz import DEFAULT_ZONE, calendar_for_zone
 from tianji_kb.engine import prepare_inputs
@@ -125,6 +126,47 @@ class CivilTimeValidationTests(unittest.TestCase):
         self.assertIn("contradicts", str(ctx.exception))
         cal = calendar_for_zone("1988-07-01T12:00:00+09:00", "Asia/Shanghai")
         self.assertEqual(cal["hour_ganzhi"], "丙午")
+
+    def test_june_1990_shanghai_dst_offset_is_nine_not_eight(self):
+        """Launch fix D1: a June 1990 Asia/Shanghai civil time is +09:00.
+
+        China observed daylight saving time April-September 1986-1991,
+        so the Dec 1 acceptance reading of the displayed +09:00/135° as
+        a timezone error was a misdiagnosis: it is the correct civil
+        time. The true-solar conversion gives the DST-correct apparent
+        times (Beijing 116.4E 07:15:19, Urumqi 87.6E 05:20:07 for the
+        08:30 input), and the product's own calendar rules reject a
+        +08:00 claim for this civil time. Forcing +08:00 for China
+        would be a product-policy adjudication, not a launch bug fix.
+        """
+        summer = datetime(1990, 6, 15, 8, 30,
+                          tzinfo=timezone(timedelta(hours=9)))
+        self.assertEqual(tzdb_offset_hours('Asia/Shanghai', summer), 9.0)
+        winter = datetime(1990, 1, 15, 8, 30,
+                          tzinfo=timezone(timedelta(hours=8)))
+        self.assertEqual(tzdb_offset_hours('Asia/Shanghai', winter), 8.0)
+        beijing = apparent_solar_time(summer, 116.4, 9)
+        self.assertEqual(beijing['tz_offset_hours'], 9.0)
+        self.assertEqual(beijing['standard_meridian_deg'], 135.0)
+        apparent = beijing['apparent_solar_time']
+        self.assertEqual((apparent.hour, apparent.minute, apparent.second),
+                         (7, 15, 19))
+        self.assertAlmostEqual(beijing['total_correction_minutes'],
+                               -74.67, places=2)
+        urumqi = apparent_solar_time(summer, 87.6, 9)
+        self.assertEqual(urumqi['standard_meridian_deg'], 135.0)
+        apparent = urumqi['apparent_solar_time']
+        self.assertEqual((apparent.hour, apparent.minute, apparent.second),
+                         (5, 20, 7))
+        self.assertAlmostEqual(urumqi['total_correction_minutes'],
+                               -189.87, places=2)
+        with self.assertRaises(ValueError) as ctx:
+            audit_birth_instant('1990-06-15T08:30:00+08:00',
+                                tz_name='Asia/Shanghai')
+        self.assertIn('contradicts', str(ctx.exception))
+        accepted = audit_birth_instant('1990-06-15T08:30:00+09:00',
+                                       tz_name='Asia/Shanghai')
+        self.assertEqual(accepted['civil_classification'], 'unique')
 
     def test_fixed_offset_ambiguity_accepted_via_offset(self):
         # A fixed-offset input carries its own fold disambiguation, so the

@@ -504,8 +504,16 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
   };
   // 边界区去重后的默认视图行：先 domain 警告/限制（转述后），再强度
   // 范围/限制（转述后）；调候/病药/大运原文行保持原样、不参与去重。
+  // Launch fix D2：密封八字执行契约的 unresolved 列表仍含已过时的
+  // “真太阳时未实现。”一行（真太阳时研究对照自 E0427 已实现并接线）。
+  // 在密封契约本身修正之前，渲染时只丢弃这一句精确文本，其余限制
+  // 一律保留；后端原文不改。
+  const STALE_TRUE_SOLAR_LIMITATION = "真太阳时未实现。";
   const boundaryDomainWarnings = (result?.warnings || []).map(plainUserText).filter(firstBoundaryLine);
-  const boundaryDomainLimitations = (result?.limitations || []).map(plainUserText).filter(firstBoundaryLine);
+  const boundaryDomainLimitations = (result?.limitations || [])
+    .map(plainUserText)
+    .filter((text) => text !== STALE_TRUE_SOLAR_LIMITATION)
+    .filter(firstBoundaryLine);
   const boundaryStrengthScope = strengthPresentation
     ? (firstBoundaryLine(plainUserText(strengthPresentation.scope_statement)) ? plainUserText(strengthPresentation.scope_statement) : null)
     : null;

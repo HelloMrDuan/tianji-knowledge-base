@@ -602,6 +602,36 @@ class TrueSolarLiveTests(unittest.TestCase):
         self.assertIsInstance(tz_validation["tzdb_version"], str)
         self.assertTrue(tz_validation["tzdb_version"])
 
+    def test_june_1990_shanghai_dst_resolves_to_plus_nine(self):
+        # Launch fix D1 (live): the dropdown-selected Asia/Shanghai
+        # zone is honored via tzdb, and a June 1990 civil time resolves
+        # to +09:00/135° (China DST 1986-1991) -- not +08:00/120°.
+        # The Dec 1 acceptance read the displayed +09:00 as a timezone
+        # error; it is the correct civil time. Skips in the public
+        # checkout (no sealed data/).
+        for inputs, expected in (
+                ({"value": "1990-06-15T08:30:00+09:00",
+                  "longitude_deg": 116.4, "tz_name": "Asia/Shanghai"},
+                 (7, 15, 19)),
+                ({"value": "1990-06-15T08:30:00+09:00",
+                  "longitude_deg": 87.6, "tz_name": "Asia/Shanghai"},
+                 (5, 20, 7))):
+            with self.subTest(inputs=inputs):
+                envelope = _live(self, inputs)
+                record = envelope["result"]["true_solar_comparison"]
+                _assert_frontend_shape(self, record)
+                conversion = record["conversion"]
+                self.assertEqual(conversion["tz_offset_hours"], 9.0)
+                self.assertEqual(conversion["standard_meridian_deg"], 135.0)
+                apparent = conversion["apparent_solar_time"]
+                self.assertEqual(
+                    (apparent.hour, apparent.minute, apparent.second),
+                    expected)
+                tz_validation = record["tz_validation"]
+                self.assertEqual(tz_validation["status"],
+                                 "resolved_from_tzdb")
+                self.assertEqual(tz_validation["tz_name"], "Asia/Shanghai")
+
     def test_live_projected_envelope_passes_frontend_shape(self):
         envelope = _live(self, BEIJING)
         projected = project_execution(envelope)

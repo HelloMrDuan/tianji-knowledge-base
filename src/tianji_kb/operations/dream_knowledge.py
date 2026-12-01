@@ -54,6 +54,33 @@ _SCENE_PARAPHRASES = {
 _SCENE_PARAPHRASES = {key: tuple(re.compile(p) for p in patterns)
                       for key, patterns in _SCENE_PARAPHRASES.items()}
 
+# Launch fix D3: the dream-frame prefix for conventional
+# "梦见 + reviewed scene name" input ("梦见蛇咬人"). The literal
+# aliases ("蛇咬我", "被蛇咬") and the bounded paraphrases do not cover
+# a clause that names the reviewed scene itself after the frame.
+_DREAM_FRAME_PREFIX = re.compile(r'^(?:我|自己)?梦(?:见|到)')
+
+
+def _dream_frame_scene_name(clause_text, scene_name):
+    """Return the reviewed scene name when it directly follows a dream frame.
+
+    "梦见蛇咬人" / "我梦见蛇咬人" name the reviewed scene itself after
+    the frame. Only a scene name at the start of the frame-stripped
+    remainder counts, so a bare mention elsewhere in the clause, or a
+    classifier-interposed form ("梦见一条蛇咬人"), does not match. The
+    caller keeps the existing affirmation guards (negation, reported
+    context, other subjects), so this adds one bounded literal form and
+    no general paraphrase inference.
+    """
+    if not isinstance(scene_name, str) or not scene_name:
+        return None
+    prefix = _DREAM_FRAME_PREFIX.match(clause_text)
+    if prefix is None:
+        return None
+    if clause_text[prefix.end():].startswith(scene_name):
+        return scene_name
+    return None
+
 # Input-only modern subjects are NOT classical interpretations, sourced facts,
 # or citations. This public-safe whitelist contains everyday language labels;
 # it is intentionally unrelated to pending private research candidate records.
@@ -160,7 +187,14 @@ def _scene_matches(term_id, attrs, clauses):
                         continue
                 matches.append({'method':'literal_reviewed_scene_alias', 'alias':alias,
                                 'input_spans':[_span(clause,alias)]})
+        scene_name_hit = None
         if not any(alias in clause['text'] for alias in attrs['scene_aliases']):
+            scene_name_hit = _dream_frame_scene_name(clause['text'], attrs.get('scene'))
+            if scene_name_hit is not None:
+                matches.append({'method': 'literal_reviewed_scene_name_after_dream_frame',
+                                'alias': None, 'input_spans': [_span(clause, scene_name_hit)]})
+        if (not any(alias in clause['text'] for alias in attrs['scene_aliases'])
+                and scene_name_hit is None):
             for pattern in _SCENE_PARAPHRASES.get(term_id, ()):
                 match = pattern.search(clause['text'])
                 if match:
@@ -257,7 +291,7 @@ def retrieve(dream_text, *, variant=VARIANT, root=ROOT):
             'chart_generated': False, 'public_enabled': False, 'ai_enabled': False,
             'limitations': [f"仅审核 {len(policy['reviewed_term_ids'])} 个具体传统梦场景；有限句式识别不是完整自然语言理解。",
                             '否定、假设、间接叙述或语义不清时保守不采纳；同一实体不等于同一梦义。',
-                            '仅支持固定审核场景的第一人称有限同义句及单蛇追我后紧邻咬我；不作一般指代推理或组合释义。',
+                            '仅支持固定审核场景的第一人称有限同义句、梦框后直接点名已审核场景名（如“梦见蛇咬人”）及单蛇追我后紧邻咬我；不作一般指代推理或组合释义。',
                             '被追只是输入动作观察，不生成文化解释；未命中不调用 LLM。']}
 
 
