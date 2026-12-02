@@ -89,6 +89,32 @@ function formatMinutes(value: unknown): string {
   return `${rounded > 0 ? "+" : ""}${rounded} 分钟`;
 }
 
+// D1 正式裁定（2026-12-01）：1986—1991 年中国实行夏令时，出生
+// 时刻落在该期间的，在时间对照区明示历史夏令时及实际 UTC 偏移，
+// 避免把正确的 +9 误读成时区错误。只按服务端已返回的时区校验
+// 数据判断（时区名 + tzdb 偏移 + 时刻年份 + 对照显示的偏移），
+// 前端不计算任何时区偏移、不猜测历史时区。
+const CHINA_DST_ZONE_NAMES = new Set([
+  "Asia/Shanghai",
+  "Asia/Chongqing",
+  "Asia/Chungking",
+  "Asia/Harbin",
+  "Asia/Urumqi",
+  "Asia/Kashgar",
+]);
+const CHINA_DST_HINT =
+  "提示：这个出生日期正值中国实行夏令时的年份（1986—1991 年），当时当地的标准时间是 UTC+9，比现在的 UTC+8 快 1 小时；上面显示的时区偏移 +9 是对的，不是算错了。";
+function chinaDstHint(tzValidation: any, displayedOffsetHours: unknown): string | null {
+  if (!tzValidation || typeof tzValidation !== "object") return null;
+  if (!CHINA_DST_ZONE_NAMES.has(tzValidation.tz_name)) return null;
+  if (tzValidation.tzdb_offset_hours !== 9) return null;
+  if (displayedOffsetHours !== 9) return null;
+  const instant = typeof tzValidation.instant === "string" ? tzValidation.instant : "";
+  const year = Number(instant.slice(0, 4));
+  if (!Number.isInteger(year) || year < 1986 || year > 1991) return null;
+  return CHINA_DST_HINT;
+}
+
 // TJ-031.19 P0-3：出生地时区选择。第一项“与出生资料同一时区”是
 // 默认——出生资料的时区即出生地时区；其余为常见 IANA 时区，供出生
 // 地与出生资料地区不一致时改选。服务端按 tzdb 解析校验区名，
@@ -504,8 +530,16 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
   };
   // 边界区去重后的默认视图行：先 domain 警告/限制（转述后），再强度
   // 范围/限制（转述后）；调候/病药/大运原文行保持原样、不参与去重。
+  // Launch fix D2：密封八字执行契约的 unresolved 列表仍含已过时的
+  // “真太阳时未实现。”一行（真太阳时研究对照自 E0427 已实现并接线）。
+  // 在密封契约本身修正之前，渲染时只丢弃这一句精确文本，其余限制
+  // 一律保留；后端原文不改。
+  const STALE_TRUE_SOLAR_LIMITATION = "真太阳时未实现。";
   const boundaryDomainWarnings = (result?.warnings || []).map(plainUserText).filter(firstBoundaryLine);
-  const boundaryDomainLimitations = (result?.limitations || []).map(plainUserText).filter(firstBoundaryLine);
+  const boundaryDomainLimitations = (result?.limitations || [])
+    .map(plainUserText)
+    .filter((text) => text !== STALE_TRUE_SOLAR_LIMITATION)
+    .filter(firstBoundaryLine);
   const boundaryStrengthScope = strengthPresentation
     ? (firstBoundaryLine(plainUserText(strengthPresentation.scope_statement)) ? plainUserText(strengthPresentation.scope_statement) : null)
     : null;
@@ -1205,6 +1239,13 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               <div className="bazi-true-solar-result" aria-label="真太阳时对照结果">
                 <p>标准时间（出生时刻）：{formatSolarTime(trueSolarResult.conversion.input_local_time)}；真太阳时（出生地地方太阳时）：{formatSolarTime(trueSolarResult.conversion.apparent_solar_time)}。</p>
                 <p>总修正 {formatMinutes(trueSolarResult.conversion.total_correction_minutes)}（经度修正 {formatMinutes(trueSolarResult.conversion.longitude_correction_minutes)}，均时差 {formatMinutes(trueSolarResult.conversion.equation_of_time_minutes)}）；出生地经度 {trueSolarResult.conversion.longitude_deg}°，时区偏移 UTC{typeof trueSolarResult.conversion.tz_offset_hours === "number" && trueSolarResult.conversion.tz_offset_hours >= 0 ? "+" : ""}{trueSolarResult.conversion.tz_offset_hours}，标准子午线 {trueSolarResult.conversion.standard_meridian_deg}°{trueSolarResult.conversion.date_shifted ? `；地方太阳日期移动了 ${trueSolarResult.conversion.date_shift_days} 天。` : "；地方太阳日期未移动。"}</p>
+                {(() => {
+                  const hint = chinaDstHint(
+                    trueSolarResult.tz_validation,
+                    trueSolarResult.conversion.tz_offset_hours,
+                  );
+                  return hint ? <p>{hint}</p> : null;
+                })()}
                 <p>{(() => {
                   const changed = trueSolarResult.pillar_comparison.pillars.filter((row: any) => row.changed).map((row: any) => pillarNames[row.name] || row.name);
                   return changed.length > 0 ? `与公开排盘相比，真太阳时排盘有变化的柱：${changed.join("、")}；其余柱相同。` : "与公开排盘相比，真太阳时排盘四柱相同。";

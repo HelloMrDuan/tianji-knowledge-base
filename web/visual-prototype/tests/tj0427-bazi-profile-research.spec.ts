@@ -321,6 +321,112 @@ test("P0-3 真太阳时对照：输入经度与时区后显示对照结果", asy
   );
 });
 
+// D1 正式裁定（2026-12-01）：1986—1991 年夏令时期间出生的，在
+// 时间对照区明示历史夏令时及实际 UTC 偏移。响应夹具是固定回放
+// （渲染契约测试，不证明后端计算）：只改写时区校验与换算块的
+// 值，换算值取自后端已钉定的 1990-06-15 北京结果
+//（test_tz_birth_calendar.py：tzdb +9、子午线 135°、真太阳时 07:15:19）。
+const DST_HINT =
+  "提示：这个出生日期正值中国实行夏令时的年份（1986—1991 年），当时当地的标准时间是 UTC+9，比现在的 UTC+8 快 1 小时；上面显示的时区偏移 +9 是对的，不是算错了。";
+
+function cloneTrueSolarWith(
+  mutate: (body: Record<string, any>) => void,
+) {
+  const body = JSON.parse(JSON.stringify(TRUE_SOLAR));
+  mutate(body);
+  return body;
+}
+
+async function showTrueSolarResult(page: Page, trueSolarBody: unknown) {
+  await page.route("**/api/v1/public/execute", async (route) => {
+    await route.fulfill({ status: 200, json: DOMAIN });
+  });
+  await page.route("**/api/v1/scenarios/public", async (route) => {
+    const body = route.request().postDataJSON() as {
+      scenario_id?: string;
+    };
+    if (body?.scenario_id === "true-solar") {
+      await route.fulfill({ status: 200, json: trueSolarBody });
+      return;
+    }
+    await route.fulfill({ status: 200, json: SCENARIO });
+  });
+  await submitBirth(page);
+  await page.getByLabel("出生地经度（东经为正，西经为负）").fill("116.4");
+  await page.getByRole("button", { name: "计算真太阳时对照" }).click();
+  const result = page.locator(".bazi-true-solar-result");
+  await expect(result).toBeVisible();
+  return result;
+}
+
+test("P0-3 夏令时提示：1986—1991 年出生显示历史夏令时提示", async ({ page }) => {
+  const dstBody = cloneTrueSolarWith((body) => {
+    body.tz_validation.tz_name = "Asia/Shanghai";
+    body.tz_validation.instant = "1990-06-14T23:30:00+00:00";
+    body.tz_validation.tzdb_offset_hours = 9;
+    body.tz_validation.tzdb_offset = "+09:00";
+    body.tz_validation.supplied_offset_hours = 9;
+    body.tz_validation.supplied_offset = "+09:00";
+    body.tz_validation.matches = true;
+    body.conversion.tz_offset_hours = 9;
+    body.conversion.standard_meridian_deg = 135;
+    body.conversion.input_local_time = "1990-06-15T08:30:00+09:00";
+    body.conversion.apparent_solar_time = "1990-06-15T07:15:19+09:00";
+    body.input.tz_offset_hours = 9;
+    body.input.standard_meridian_deg = 135;
+    body.input.birth_local_time = "1990-06-15T08:30:00+09:00";
+  });
+  const result = await showTrueSolarResult(page, dstBody);
+  await expect(result).toContainText("标准时间（出生时刻）：1990-06-15 08:30:00+09:00");
+  await expect(result).toContainText("真太阳时（出生地地方太阳时）：1990-06-15 07:15:19+09:00");
+  await expect(result).toContainText("时区偏移 UTC+9，标准子午线 135°");
+  await expect(result).toContainText(DST_HINT);
+});
+
+test("P0-3 夏令时提示：非夏令时出生不显示提示（1990 年 1 月）", async ({ page }) => {
+  const winterBody = cloneTrueSolarWith((body) => {
+    body.tz_validation.tz_name = "Asia/Shanghai";
+    body.tz_validation.instant = "1990-01-15T00:30:00+00:00";
+    body.tz_validation.tzdb_offset_hours = 8;
+    body.tz_validation.tzdb_offset = "+08:00";
+    body.tz_validation.supplied_offset_hours = 8;
+    body.tz_validation.supplied_offset = "+08:00";
+    body.tz_validation.matches = true;
+    body.conversion.tz_offset_hours = 8;
+    body.conversion.standard_meridian_deg = 120;
+    body.conversion.input_local_time = "1990-01-15T08:30:00+08:00";
+    body.conversion.apparent_solar_time = "1990-01-15T07:15:19+08:00";
+    body.input.tz_offset_hours = 8;
+    body.input.standard_meridian_deg = 120;
+    body.input.birth_local_time = "1990-01-15T08:30:00+08:00";
+  });
+  const result = await showTrueSolarResult(page, winterBody);
+  await expect(result).toContainText("时区偏移 UTC+8，标准子午线 120°");
+  await expect(result).not.toContainText(DST_HINT);
+});
+
+test("P0-3 夏令时提示：夏令时结束后同月出生不显示提示（1992 年 6 月）", async ({ page }) => {
+  const postDstBody = cloneTrueSolarWith((body) => {
+    body.tz_validation.tz_name = "Asia/Shanghai";
+    body.tz_validation.instant = "1992-06-15T00:30:00+00:00";
+    body.tz_validation.tzdb_offset_hours = 8;
+    body.tz_validation.tzdb_offset = "+08:00";
+    body.tz_validation.supplied_offset_hours = 8;
+    body.tz_validation.supplied_offset = "+08:00";
+    body.tz_validation.matches = true;
+    body.conversion.tz_offset_hours = 8;
+    body.conversion.standard_meridian_deg = 120;
+    body.conversion.input_local_time = "1992-06-15T08:30:00+08:00";
+    body.conversion.apparent_solar_time = "1992-06-15T07:15:19+08:00";
+    body.input.tz_offset_hours = 8;
+    body.input.standard_meridian_deg = 120;
+    body.input.birth_local_time = "1992-06-15T08:30:00+08:00";
+  });
+  const result = await showTrueSolarResult(page, postDstBody);
+  await expect(result).toContainText("时区偏移 UTC+8，标准子午线 120°");
+  await expect(result).not.toContainText(DST_HINT);
+});
+
 test("P0-3 经度越界不发请求并提示", async ({ page }) => {
   let trueSolarCalls = 0;
   await page.route("**/api/v1/public/execute", async (route) => {

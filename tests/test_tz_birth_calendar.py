@@ -13,10 +13,13 @@ hour pillars follow the standard day-stem clock arithmetic.
 """
 
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from tianji_kb.bazi_calendar_precision_audit import audit_birth_instant
+from tianji_kb.bazi_dayun_classical import sanming_convert_measurement
+from tianji_kb.bazi_dayun_jie import adjacent_jie_distance
+from tianji_kb.bazi_true_solar_time import apparent_solar_time, tzdb_offset_hours
 from tianji_kb.calendar import calendar
 from tianji_kb.calendar_tz import DEFAULT_ZONE, calendar_for_zone
 from tianji_kb.engine import prepare_inputs
@@ -125,6 +128,47 @@ class CivilTimeValidationTests(unittest.TestCase):
         self.assertIn("contradicts", str(ctx.exception))
         cal = calendar_for_zone("1988-07-01T12:00:00+09:00", "Asia/Shanghai")
         self.assertEqual(cal["hour_ganzhi"], "丙午")
+
+    def test_june_1990_shanghai_dst_offset_is_nine_not_eight(self):
+        """Launch fix D1: a June 1990 Asia/Shanghai civil time is +09:00.
+
+        China observed daylight saving time April-September 1986-1991,
+        so the Dec 1 acceptance reading of the displayed +09:00/135° as
+        a timezone error was a misdiagnosis: it is the correct civil
+        time. The true-solar conversion gives the DST-correct apparent
+        times (Beijing 116.4E 07:15:19, Urumqi 87.6E 05:20:07 for the
+        08:30 input), and the product's own calendar rules reject a
+        +08:00 claim for this civil time. Forcing +08:00 for China
+        would be a product-policy adjudication, not a launch bug fix.
+        """
+        summer = datetime(1990, 6, 15, 8, 30,
+                          tzinfo=timezone(timedelta(hours=9)))
+        self.assertEqual(tzdb_offset_hours('Asia/Shanghai', summer), 9.0)
+        winter = datetime(1990, 1, 15, 8, 30,
+                          tzinfo=timezone(timedelta(hours=8)))
+        self.assertEqual(tzdb_offset_hours('Asia/Shanghai', winter), 8.0)
+        beijing = apparent_solar_time(summer, 116.4, 9)
+        self.assertEqual(beijing['tz_offset_hours'], 9.0)
+        self.assertEqual(beijing['standard_meridian_deg'], 135.0)
+        apparent = beijing['apparent_solar_time']
+        self.assertEqual((apparent.hour, apparent.minute, apparent.second),
+                         (7, 15, 19))
+        self.assertAlmostEqual(beijing['total_correction_minutes'],
+                               -74.67, places=2)
+        urumqi = apparent_solar_time(summer, 87.6, 9)
+        self.assertEqual(urumqi['standard_meridian_deg'], 135.0)
+        apparent = urumqi['apparent_solar_time']
+        self.assertEqual((apparent.hour, apparent.minute, apparent.second),
+                         (5, 20, 7))
+        self.assertAlmostEqual(urumqi['total_correction_minutes'],
+                               -189.87, places=2)
+        with self.assertRaises(ValueError) as ctx:
+            audit_birth_instant('1990-06-15T08:30:00+08:00',
+                                tz_name='Asia/Shanghai')
+        self.assertIn('contradicts', str(ctx.exception))
+        accepted = audit_birth_instant('1990-06-15T08:30:00+09:00',
+                                       tz_name='Asia/Shanghai')
+        self.assertEqual(accepted['civil_classification'], 'unique')
 
     def test_fixed_offset_ambiguity_accepted_via_offset(self):
         # A fixed-offset input carries its own fold disambiguation, so the
@@ -312,6 +356,71 @@ class ScenarioContractTests(unittest.TestCase):
             "person_b_zone": "Asia/Shanghai"}
         self.assert_contract_accepts("compatibility", payload)
         self.assert_contract_rejects_bogus_key("compatibility", payload)
+
+
+class SingleInstantDstTests(unittest.TestCase):
+    """D1 正式裁定（2026-12-01）：大运、节气、标准时间与真太阳时
+    共用同一真实出生瞬时，夏令时只算一次，不重复扣减。
+
+    1990-06-15 08:30 北京：tzdb 偏移 +9（中国夏令时 1986–1991）。
+    同一瞬时 1990-06-14T23:30:00Z 喂给四路消费：审计、标准时间
+    与节气（calendar_for_zone）、真太阳时（apparent_solar_time）、
+    大运节距（adjacent_jie_distance → sanming 换算；大运组合入口
+    直接消费该测量，见 bazi_dayun_compose.py）。四路读数在 UTC
+    时间线上必须完全一致：节气戳带 +09:00，节距秒数等于
+    （小暑 UTC − 出生 UTC）。任一路把出生读成 +08:00（漏扣夏令
+    时）或把节气读成 +08:00（重复扣减），秒数就差正好 3600。
+    """
+
+    def test_dst_birth_single_instant(self):
+        birth = "1990-06-15T08:30:00+09:00"
+        birth_utc = datetime(1990, 6, 14, 23, 30, tzinfo=timezone.utc)
+        instant = datetime(1990, 6, 15, 8, 30,
+                           tzinfo=ZoneInfo("Asia/Shanghai"))
+        self.assertEqual(instant.astimezone(timezone.utc), birth_utc)
+
+        # (1) 审计：同一民用时间只对应一个真实瞬时，偏移 +9。
+        audit = audit_birth_instant(birth, tz_name="Asia/Shanghai")
+        self.assertEqual(audit["utc_instant"], "1990-06-14T23:30:00+00:00")
+        self.assertEqual(audit["civil_classification"], "unique")
+        self.assertEqual(tzdb_offset_hours("Asia/Shanghai", instant), 9.0)
+
+        # (2) 标准时间与节气：同一瞬时的日历读数，节气戳带 +09:00。
+        cal = calendar_for_zone(birth, "Asia/Shanghai")
+        self.assertEqual(cal["month_ganzhi"], "壬午")
+        self.assertTrue(cal["solar_term_started_at"].endswith("+09:00"),
+                        cal["solar_term_started_at"])
+
+        # (3) 真太阳时：同一瞬时换算，偏移 +9、子午线 135°。
+        apparent = apparent_solar_time(instant, 116.4, 9)
+        self.assertEqual(apparent["tz_offset_hours"], 9.0)
+        self.assertEqual(apparent["standard_meridian_deg"], 135.0)
+        solar = apparent["apparent_solar_time"]
+        self.assertEqual((solar.hour, solar.minute, solar.second),
+                         (7, 15, 19))
+        self.assertEqual(apparent["input_local_time"], instant)
+
+        # (4) 大运：节距测量与三命换算共用同一瞬时，夏令时只算一次。
+        measured = adjacent_jie_distance(
+            birth, "forward", expected_month_ganzhi="壬午")
+        self.assertEqual(measured["birth_local_datetime"], birth)
+        self.assertEqual(measured["next_jie"],
+                         {"name": "小暑", "at": "1990-07-07T17:00:28+09:00"})
+        next_utc = datetime.fromisoformat(
+            measured["next_jie"]["at"]).astimezone(timezone.utc)
+        self.assertEqual(
+            int((next_utc - birth_utc).total_seconds()),
+            measured["elapsed_seconds"])
+        self.assertEqual(measured["elapsed_seconds"], 1931428)
+        converted = sanming_convert_measurement(
+            measured, birth_time_precision="second", periods=1)
+        self.assertEqual(converted["status"], "converted")
+        self.assertEqual(converted["counted_jie"],
+                         {"name": "小暑", "at": "1990-07-07T17:00:28+09:00"})
+        self.assertEqual(converted["birth_instant"], birth)
+        self.assertEqual(converted["duration_interval_days"],
+                         {"min_days": 2680, "max_days": 2690,
+                          "max_inclusive": False})
 
 
 if __name__ == "__main__":

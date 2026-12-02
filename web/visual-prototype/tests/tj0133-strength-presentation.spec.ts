@@ -492,7 +492,9 @@ test("final close-out: boundary section has no duplicated lines", async ({ page 
   const sanxing = texts.filter((t) => t.includes("三刑存在明确流派分歧"));
   expect(sanxing).toHaveLength(1);
   // 不同事实一律保留：domain 限制、调候范围、强度转述范围、固定分界约定都在场。
-  await expect(boundary).toContainText("真太阳时未实现。");
+  // Launch fix D2：真太阳时已实现（E0427），过时的“真太阳时未实现。”
+  // 一行不得出现在当前分析边界中；桩数据仍含该行，正好验证渲染层过滤。
+  await expect(boundary).not.toContainText("真太阳时未实现。");
   await expect(boundary).toContainText("本呈现只含调候");
   await expect(boundary).toContainText(SCOPE_STATEMENT);
   await expect(boundary).toContainText("分界约定：年柱以立春交节为界");

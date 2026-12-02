@@ -73,6 +73,11 @@ jobs:
       # B018 dream demand matrix view contract (pure file parsing of the
       # DreamCulturePage matrix section, no backend or data required).
       - run: python -m unittest discover -s tests -p 'test_b018_dream_matrix.py' -v
+      # Launch fix D3: dream-frame scene-name matcher (pure matcher
+      # functions only, no resolver, no sealed data). End-to-end
+      # coverage with real records lives in
+      # test_public_dream_culture_api.py (offline acceptance only).
+      - run: PYTHONPATH=src python -m unittest discover -s tests -p 'test_dream_frame_scene_name.py' -v
       # F-1 timezone-aware birth calendar (lunar-python + zoneinfo only,
       # no private data or sealed runtime; scenario end-to-end coverage
       # lives in test_tz_scenario_offline.py, offline acceptance only).

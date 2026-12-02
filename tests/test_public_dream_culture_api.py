@@ -48,6 +48,40 @@ class PublicDreamCultureTests(unittest.TestCase):
                 self.assertEqual(data["matches"], [])
                 self.assertFalse(data["ai_enabled"])
 
+    def test_dream_frame_scene_name_hits_and_unknown_dream_stays_fail_closed(self):
+        # Launch fix D3: conventional "梦见 + reviewed scene name" input
+        # ("梦见蛇咬人") must hit the reviewed "蛇咬人" entry, and the
+        # page example sentence must keep hitting. An unknown dream
+        # ("梦见考试迟到") must still return explicit no-interpretation
+        # with no invented explanation.
+        response = self.client.post(PUBLIC, json={"dream_text": "梦见蛇咬人"})
+        self.assertEqual(response.status_code, 200, response.text)
+        data = response.json()
+        self.assertEqual(data["status"], "reviewed_cultural_matches")
+        self.assertEqual(len(data["matches"]), 1)
+        match = data["matches"][0]
+        self.assertEqual(match["scene"], "蛇咬人")
+        self.assertEqual(match["matched_texts"], ["蛇咬人"])
+        self.assertEqual(match["short_quote"], "蛇咬人主得大财")
+        self.assertFalse(data["ai_enabled"])
+        self.assertFalse(data["personal_prediction"])
+
+        example = self.client.post(
+            PUBLIC, json={"dream_text": "我梦见一条蛇咬住我的手"})
+        self.assertEqual(example.status_code, 200, example.text)
+        self.assertEqual(example.json()["status"], "reviewed_cultural_matches")
+        self.assertEqual([m["short_quote"] for m in example.json()["matches"]],
+                         ["蛇咬人主得大财"])
+
+        unknown = self.client.post(PUBLIC, json={"dream_text": "梦见考试迟到"})
+        self.assertEqual(unknown.status_code, 200, unknown.text)
+        unknown_data = unknown.json()
+        self.assertEqual(unknown_data["status"], "no_reviewed_interpretation")
+        self.assertEqual(unknown_data["matches"], [])
+        self.assertFalse(unknown_data["ai_enabled"])
+        self.assertFalse(unknown_data["personal_prediction"])
+        self.assertNotIn("蛇咬人主得大财", unknown.text)
+
     def test_public_mixed_dream_only_displays_new_affirmed_reviewed_scene(self):
         narrative = '我梦见没有被蛇咬但我梦见我捡到了钱'
         response = self.client.post(PUBLIC, json={'dream_text': narrative})
