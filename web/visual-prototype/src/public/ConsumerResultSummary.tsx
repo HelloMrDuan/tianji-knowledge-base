@@ -120,7 +120,11 @@ export function ConsumerResultSummary({
   const report = buildConsumerReport(scenario, response);
   const sources = verifiedEvidenceCount(response);
   return (
-    <section className="consumer-result-summary" aria-label="本次测算摘要">
+    <section
+      className="consumer-result-summary"
+      aria-label="本次测算摘要"
+      data-testid="consumer-result-summary"
+    >
       <div className="consumer-result-summary-header">
         <span className="eyebrow">先读这份结果 · 真实数据</span>
         <span className="consumer-result-status">限定版 · 不编吉凶</span>

@@ -18,6 +18,13 @@ import {
   executeZiwei,
 } from "./api";
 import type { ExecuteResponse } from "./api";
+import {
+  CoreInterpretation,
+  DualLayer,
+  DualLayerToggle,
+  EvidenceSection,
+  TechnicalOnly,
+} from "./DualLayer";
 import "./pages.css";
 
 const resultSections: Record<string, [string, string[]]> = {
@@ -267,6 +274,25 @@ export function ResultTemplatePage({ page }: { page: DomainPage }) {
       return (chart.limitations || []).join("；") || "天将未实现";
     return "";
   }
+  // TJ-031.22：真实结果的核心解读标题与白话说明，只组合后端已返回的
+  // 字段，不推断、不编造；与下方分栏展示的同一份字段保持一致。
+  function coreHeadline(): string {
+    if (!result) return "";
+    if (page.id === "yijing") return `本卦 ${hexText(result.chart.original)}`;
+    if (page.id === "liuren")
+      return `月将 ${result.chart.month_general?.name || "—"}（${result.chart.month_general?.branch || "—"}） · 取传 ${result.chart.method || "—"} · 初传 ${result.chart.transmissions?.[0] || "—"} · 中传 ${result.chart.transmissions?.[1] || "—"} · 末传 ${result.chart.transmissions?.[2] || "—"}`;
+    if (page.id === "ziwei")
+      return `命宫 ${result.chart.life_palace || "—"} · 身宫 ${result.chart.body_palace || "—"} · ${result.chart.bureau ? `${result.chart.bureau.element}${result.chart.bureau.number}局` : "—"}`;
+    if (page.id === "qimen")
+      return `${result.chart.dun || "—"}第${result.chart.bureau || "—"}局 · 值符 ${(result.chart.chief_star?.names || []).join(" / ") || "—"} · 值使 ${result.chart.chief_door?.name || "—"}`;
+    return `${result.chart.degrees ?? "—"}° · ${result.chart.mountain || "—"}（${result.chart.mountain_element || "—"}） · 对向 ${result.chart.opposite || "—"}`;
+  }
+  function coreBody(): string {
+    if (!result) return "";
+    if (page.id === "yijing") return "仅卦象结构，不作吉凶推断。";
+    if (page.id === "liuren") return (result.chart.limitations || []).join("；");
+    return (result.limitations || []).join("；");
+  }
   return (
     <div className="template-result">
       <div className="breadcrumb">
@@ -307,6 +333,7 @@ export function ResultTemplatePage({ page }: { page: DomainPage }) {
       </div>
       )}
       <div className="result-layout">
+        <DualLayer>
         <div className="result-content">
           <section className="result-basic">
             <div className="result-section-heading">
@@ -372,25 +399,11 @@ export function ResultTemplatePage({ page }: { page: DomainPage }) {
               <Diagram page={page} />
               {realMode && result ? (
                 <div className="template-state" role="status">
-                  <span className="eyebrow">真实计算完成</span>
-                  <h3>
-                    {page.id === "yijing"
-                      ? `本卦 ${hexText(result.chart.original)}`
-                      : page.id === "liuren"
-                        ? `月将 ${result.chart.month_general?.name || "—"}（${result.chart.month_general?.branch || "—"}） · 取传 ${result.chart.method || "—"} · 初传 ${result.chart.transmissions?.[0] || "—"} · 中传 ${result.chart.transmissions?.[1] || "—"} · 末传 ${result.chart.transmissions?.[2] || "—"}`
-                        : page.id === "ziwei"
-                          ? `命宫 ${result.chart.life_palace || "—"} · 身宫 ${result.chart.body_palace || "—"} · ${result.chart.bureau ? `${result.chart.bureau.element}${result.chart.bureau.number}局` : "—"}`
-                          : page.id === "qimen"
-                            ? `${result.chart.dun || "—"}第${result.chart.bureau || "—"}局 · 值符 ${(result.chart.chief_star?.names || []).join(" / ") || "—"} · 值使 ${result.chart.chief_door?.name || "—"}`
-                            : `${result.chart.degrees ?? "—"}° · ${result.chart.mountain || "—"}（${result.chart.mountain_element || "—"}） · 对向 ${result.chart.opposite || "—"}`}
-                  </h3>
-                  <p>
-                    {page.id === "yijing"
-                      ? "仅卦象结构，不作吉凶推断。"
-                      : page.id === "liuren"
-                        ? (result.chart.limitations || []).join("；")
-                        : (result.limitations || []).join("；")}
-                  </p>
+                  <DualLayerToggle />
+                  <CoreInterpretation eyebrow="真实计算完成" title={coreHeadline()}>
+                    {coreBody() ? <p>{coreBody()}</p> : null}
+                    <p>先看核心结论，再按各栏核对盘面；详细推演过程见下方折叠区。</p>
+                  </CoreInterpretation>
                   <ResultWarnings warnings={result.warnings} />
                   <Link className="text-action" href={"/" + page.id}>
                     前往资料录入
@@ -489,26 +502,33 @@ export function ResultTemplatePage({ page }: { page: DomainPage }) {
               </p>
             </section>
           ))}
-          <details className="trace-section">
-            <summary>
-              查看推演过程
-              <Icon name="chevron" size={16} />
-            </summary>
+          <EvidenceSection
+            id="result-trace"
+            title="推演过程"
+            summary={
+              realMode && result
+                ? "按顺序记录输入校验、采用版本、规则执行与输出追踪"
+                : "真实服务接入后呈现推演过程"
+            }
+          >
             {realMode && result ? (
-              <ol>
-                {result.trace.map((step, i) => (
-                  <li key={i}>
-                    {step.step || `计算步骤 ${String(i + 1).padStart(2, "0")}`}
-                  </li>
-                ))}
-              </ol>
+              <TechnicalOnly>
+                <ol>
+                  {result.trace.map((step, i) => (
+                    <li key={i}>
+                      {step.step || `计算步骤 ${String(i + 1).padStart(2, "0")}`}
+                    </li>
+                  ))}
+                </ol>
+              </TechnicalOnly>
             ) : (
               <p>
                 真实服务接入后，按顺序呈现输入校验、采用版本、规则执行与输出追踪。
               </p>
             )}
-          </details>
+          </EvidenceSection>
         </div>
+        </DualLayer>
         <aside className="template-aside">
           <span className="eyebrow">阅读次序</span>
           <h2>先核盘，后释义。</h2>

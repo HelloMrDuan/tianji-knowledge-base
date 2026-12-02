@@ -22,6 +22,12 @@ import {
   lunarToSolar,
   validateLunarDate,
 } from "./lunarConvert";
+import {
+  CoreInterpretation,
+  DualLayer,
+  DualLayerToggle,
+  ProfessionalSection,
+} from "./DualLayer";
 import "./domain-home.css";
 
 const lineLabels = ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"];
@@ -602,16 +608,33 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
             </p>
           )}
           {result && page.id === "yijing" && (
+            <DualLayer>
             <section
               className="entry-summary entry-result"
               aria-label="周易真实计算结果"
               role="status"
             >
+              <DualLayerToggle />
               <div>
                 <Icon name="check" size={19} />
                 <h3>真实计算结果</h3>
                 <span>仅卦象结构 · 不作吉凶推断</span>
               </div>
+              <CoreInterpretation eyebrow="真实计算 · 仅卦象结构" title="周易 · 本次起卦结果">
+                <p className="dual-core-lead">
+                  本卦{hexText(result.chart.original)}；变卦{hexText(result.chart.change)}。
+                </p>
+                <p>
+                  错卦{hexText(result.chart.opposite)}；综卦{hexText(result.chart.inverse)}；互卦
+                  {hexText(result.chart.nuclear)}。
+                </p>
+                <p>仅卦象结构，不作吉凶推断。</p>
+              </CoreInterpretation>
+              <ProfessionalSection
+                id="yijing-chart"
+                title="完整卦象"
+                summary="本卦、变卦、错卦、综卦与互卦的全部排盘数据"
+              >
               <dl>
                 <div>
                   <dt>本卦</dt>
@@ -634,23 +657,45 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                   <dd>{hexText(result.chart.nuclear)}</dd>
                 </div>
               </dl>
+              </ProfessionalSection>
               <Link href={resultHref} className="text-action">
                 查看完整结果页
                 <Icon name="arrow" size={16} />
               </Link>
             </section>
+            </DualLayer>
           )}
           {result && page.id === "liuren" && (
+            <DualLayer>
             <section
               className="entry-summary entry-result"
               aria-label="六壬真实计算结果"
               role="status"
             >
+              <DualLayerToggle />
               <div>
                 <Icon name="check" size={19} />
                 <h3>真实计算结果</h3>
                 <span>仅盘面结构 · 不作吉凶推断</span>
               </div>
+              <CoreInterpretation eyebrow="真实计算 · 仅盘面结构" title="大六壬 · 本次占时结果">
+                <p className="dual-core-lead">
+                  月将{result.chart.month_general?.name || "—"}（
+                  {result.chart.month_general?.branch || "—"}） · 取传法
+                  {result.chart.method || "—"}。
+                </p>
+                <p>
+                  初传 {result.chart.transmissions?.[0] || "—"} · 中传{" "}
+                  {result.chart.transmissions?.[1] || "—"} · 末传{" "}
+                  {result.chart.transmissions?.[2] || "—"}。
+                </p>
+                <p>仅盘面结构，不作吉凶推断。</p>
+              </CoreInterpretation>
+              <ProfessionalSection
+                id="liuren-chart"
+                title="完整盘面"
+                summary="月将、取传法、三传、四课与天地盘的全部排盘数据"
+              >
               <dl>
                 <div>
                   <dt>月将</dt>
@@ -693,6 +738,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                   </dd>
                 </div>
               </dl>
+              </ProfessionalSection>
               {(result.chart.limitations || []).map((line: string) => (
                 <p key={line}>{line}</p>
               ))}
@@ -701,18 +747,40 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                 <Icon name="arrow" size={16} />
               </Link>
             </section>
+            </DualLayer>
           )}
           {result && page.id === "ziwei" && (
+            <DualLayer>
             <section
               className="entry-summary entry-result"
               aria-label="紫微真实计算结果"
               role="status"
             >
+              <DualLayerToggle />
               <div>
                 <Icon name="check" size={19} />
                 <h3>真实计算结果</h3>
                 <span>仅安星结构 · 不作吉凶推断</span>
               </div>
+              <CoreInterpretation eyebrow="真实计算 · 仅安星结构" title="紫微斗数 · 本次安星结果">
+                <p className="dual-core-lead">
+                  命宫 {result.chart.life_palace || "—"} · 身宫{" "}
+                  {result.chart.body_palace || "—"} · 命宫干支{" "}
+                  {result.chart.life_ganzhi || "—"}。
+                </p>
+                <p>
+                  {result.chart.bureau
+                    ? `${result.chart.bureau.element}${result.chart.bureau.number}局`
+                    : "—"}
+                  ；排盘历法 {ganzhiCalendarText(result.calendar)}。
+                </p>
+                <p>仅安星结构，不作吉凶推断。</p>
+              </CoreInterpretation>
+              <ProfessionalSection
+                id="ziwei-chart"
+                title="完整星盘"
+                summary="十二宫、主星、辅星、四化与排盘历法的全部安星数据"
+              >
               <dl>
                 <div>
                   <dt>命宫与身宫</dt>
@@ -780,6 +848,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                   <dd>{ganzhiCalendarText(result.calendar)}</dd>
                 </div>
               </dl>
+              </ProfessionalSection>
               {result.chart.input_scope && <p>{result.chart.input_scope}</p>}
               {result.chart.mutagen_evidence && (
                 <p>{result.chart.mutagen_evidence}</p>
@@ -796,18 +865,41 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                 <Icon name="arrow" size={16} />
               </Link>
             </section>
+            </DualLayer>
           )}
           {result && page.id === "qimen" && (
+            <DualLayer>
             <section
               className="entry-summary entry-result"
               aria-label="奇门真实计算结果"
               role="status"
             >
+              <DualLayerToggle />
               <div>
                 <Icon name="check" size={19} />
                 <h3>真实计算结果</h3>
                 <span>仅盘面结构 · 不作吉凶推断</span>
               </div>
+              <CoreInterpretation eyebrow="真实计算 · 仅盘面结构" title="奇门遁甲 · 本次起局结果">
+                <p className="dual-core-lead">
+                  {result.chart.dun || "—"} · 第{result.chart.bureau || "—"}局 ·{" "}
+                  {result.chart.yuan || "—"} · 节气{" "}
+                  {result.chart.calendar?.solar_term || "—"}。
+                </p>
+                <p>
+                  值符{" "}
+                  {(result.chart.chief_star?.names || []).join(" / ") || "—"}（
+                  {result.chart.chief_star?.palace || "—"}宫） · 值使{" "}
+                  {result.chart.chief_door?.name || "—"}（
+                  {result.chart.chief_door?.palace || "—"}宫）。
+                </p>
+                <p>仅盘面结构，不作吉凶推断。</p>
+              </CoreInterpretation>
+              <ProfessionalSection
+                id="qimen-chart"
+                title="完整盘面"
+                summary="局法、值符值使、九星、八门与八神的全部排盘数据"
+              >
               <dl>
                 <div>
                   <dt>局法</dt>
@@ -860,6 +952,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                   </dd>
                 </div>
               </dl>
+              </ProfessionalSection>
               {result.chart.scope && <p>{result.chart.scope}</p>}
               {result.chart.center_star_policy && (
                 <p>{result.chart.center_star_policy}</p>
@@ -874,18 +967,39 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                 <Icon name="arrow" size={16} />
               </Link>
             </section>
+            </DualLayer>
           )}
           {result && page.id === "fengshui" && (
+            <DualLayer>
             <section
               className="entry-summary entry-result"
               aria-label="风水真实计算结果"
               role="status"
             >
+              <DualLayerToggle />
               <div>
                 <Icon name="check" size={19} />
                 <h3>真实计算结果</h3>
                 <span>仅方位结构 · 不作吉凶推断</span>
               </div>
+              <CoreInterpretation eyebrow="真实计算 · 仅方位结构" title="风水 · 本次测向结果">
+                <p className="dual-core-lead">
+                  测量角度 {result.chart.degrees ?? "—"}° · 二十四山{" "}
+                  {result.chart.mountain || "—"}（
+                  {result.chart.mountain_element || "—"}）。
+                </p>
+                <p>
+                  卦 {result.chart.trigram || "—"}（
+                  {result.chart.trigram_element || "—"}） · 对向{" "}
+                  {result.chart.opposite || "—"}。
+                </p>
+                <p>仅方位结构，不作吉凶推断。</p>
+              </CoreInterpretation>
+              <ProfessionalSection
+                id="fengshui-chart"
+                title="完整测向"
+                summary="测量角度、二十四山、卦象与对向的全部测向数据"
+              >
               <dl>
                 <div>
                   <dt>测量角度</dt>
@@ -910,6 +1024,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                   <dd>{result.chart.opposite || "—"}</dd>
                 </div>
               </dl>
+              </ProfessionalSection>
               <p>
                 绝对元运未接入生产：本结果不含元运期数；元运口径需显式研究纪元，另立任务确立。
               </p>
@@ -922,6 +1037,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                 <Icon name="arrow" size={16} />
               </Link>
             </section>
+            </DualLayer>
           )}
         </section>
         <aside className="entry-aside">

@@ -904,3 +904,39 @@
   font-size: 14px;
   cursor: default;
 }
+
+/* TJ-031.22 Lane E：工具结果区的双层模式与纸面语言对齐。
+ * 只作用于 .entry-result 内的共享双层组件，不改 foundation 的
+ * DualLayer / dual-layer.css；圆角收为工具页惯用的 3px，切换条
+ * 不受 .entry-summary > div 的通用 flex 规则干扰。 */
+.entry-result .dual-layer-toggle {
+  display: inline-flex;
+  margin: 4px 0 18px;
+}
+.entry-result .dual-core,
+.entry-result .dual-professional {
+  border-radius: 3px;
+}
+.entry-result .dual-core {
+  background: #f6f3ea;
+  border-color: var(--entry-border);
+}
+.entry-result .dual-professional {
+  background: var(--entry-surface);
+  border-color: var(--entry-border);
+}
+.entry-result .dual-professional-body {
+  padding: 18px;
+}
+.entry-result .dual-professional-body dl {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .entry-result .dual-layer-toggle {
+    display: flex;
+    width: 100%;
+  }
+  .entry-result .dual-professional-body {
+    padding: 14px;
+  }
+}
