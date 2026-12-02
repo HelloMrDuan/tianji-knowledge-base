@@ -163,7 +163,9 @@ const LIMITATIONS = [
 ];
 
 async function directChildSectionLabels(page: Page): Promise<(string | null)[]> {
-  return page.evaluate(() => [...document.querySelectorAll(".bazi-live-result > section")]
+  // TJ-031.22：各节现为 DualLayer 提供的 .dual-layer div 的直接子节，
+  // 不再是 .bazi-live-result 的直接子节。
+  return page.evaluate(() => [...document.querySelectorAll(".bazi-live-result .dual-layer > section")]
     .map((el) => el.getAttribute("aria-label")));
 }
 
@@ -199,26 +201,28 @@ test("presented strong renders the retitled structure section in reading order",
   await expect(section).not.toContainText("bazi.phase2");
   await expect(section).not.toContainText("喜用神为");
 
-  // 默认阅读顺序：概览 → 结构 → 研究列：现代强度模型（Q1=C，2026-11-28
-  // 批准的独立研究栏目） → 五行分布与日主（详批第 1 节） → 旺衰因素
-  // （默认折叠的扩展知识区，仍为直接子节） → 调候病药 → 扶抑现代层
-  // 研究（Q2=C，2026-11-28 批准的独立研究栏目） → 真太阳时对照
-  // （研究）（P0-3：占位 details 改为带标题的真实对照节，故进入
-  // 阅读顺序；未计算时只含输入表单，不含对照结果） → 边界 → 审计
-  // → AI 解读（TJ-031.20/E0428 新增的真实栏目，位于审计之后；未启用
-  // 时只呈现诚实未启用态，不生成内容）。
+  // TJ-031.22 双层统一阅读顺序：核心解读 → AI 解读状态 → 结构 →
+  // 五行分布与日主（详批第 1 节） → 旺衰因素（默认折叠的扩展知识区，
+  // 仍为直接子节） → 调候病药 → 命盘概览（可视化，移到分类分析之后）
+  // → 真太阳时对照（研究）（P0-3：占位 details 改为带标题的真实对照
+  // 节，故进入阅读顺序；未计算时只含输入表单，不含对照结果） →
+  // 研究列：现代强度模型（Q1=C，2026-11-28 批准的独立研究栏目） →
+  // 扶抑现代层研究（Q2=C，同批批准的独立研究栏目） → 边界 → 审计。
+  // AI 解读（TJ-031.20/E0428）从审计之后移到核心解读之后，未启用时
+  // 只呈现诚实未启用态，不生成内容。
   expect(await directChildSectionLabels(page)).toEqual([
-    "命盘概览",
+    "核心解读",
+    "AI 解读状态",
     "命盘结构分析",
-    "研究列：现代强度模型",
     "五行分布与日主",
     "旺衰因素与通根候选",
     "调候与病药取用依据",
-    "扶抑现代层研究",
+    "命盘概览",
     "真太阳时对照（研究）",
+    "研究列：现代强度模型",
+    "扶抑现代层研究",
     "当前分析边界",
     "专业审计视图",
-    "AI 解读状态",
   ]);
 
   // 调候/病药区块仍在场且结构不变；未选传统口径时大运区块缺席。
@@ -363,15 +367,22 @@ test("audit view expands on demand and collapses again", async ({ page }) => {
   await stubApis(page, c.domain, c.scenario);
   await submitCase(page, c);
 
+  // TJ-031.22：规则编号只在专业详解模式进 DOM；专业模式下审计视图
+  // 默认展开，因此先断言展开态，再点 summary 收起、再点开，保留“按需
+  // 展开/收起”的原意。
+  await page.getByTestId("dual-layer-toggle").getByRole("tab", { name: "专业详解" }).click();
+
   const summary = page.locator(".bazi-audit-details > summary");
   await expect(summary).toContainText("专业审计视图");
-  await summary.click();
   await expect(page.locator(".bazi-audit-view .live-rule").first()).toBeVisible();
   await expect(page.locator(".bazi-audit-view .live-rule").first()).toContainText("R01");
   await expect(page.locator(".bazi-audit-view .live-evidence").first()).toBeVisible();
   await summary.click();
   await expect(page.locator(".bazi-audit-view .live-rule").first()).toBeHidden();
   await expect(page.locator(".bazi-audit-view .live-evidence").first()).toBeHidden();
+  await summary.click();
+  await expect(page.locator(".bazi-audit-view .live-rule").first()).toBeVisible();
+  await expect(page.locator(".bazi-audit-view .live-evidence").first()).toBeVisible();
 });
 
 test("evidence entries expand and collapse per conclusion", async ({ page }) => {

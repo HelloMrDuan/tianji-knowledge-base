@@ -1123,7 +1123,7 @@ export function LifeOverviewPage() {
               </button>
             ))}
           </nav>
-          <div className="slice-year-stepper" aria-label="切换观察年份">
+          <div className="slice-year-stepper" aria-label="切换年份">
             <button type="button" onClick={() => runCalculation(targetYear - 1)} disabled={loading || !isValidTargetYear(targetYear - 1)}>← {targetYear - 1} 年</button>
             <strong>{targetYear} 年</strong>
             <button type="button" onClick={() => runCalculation(targetYear + 1)} disabled={loading || !isValidTargetYear(targetYear + 1)}>{targetYear + 1} 年 →</button>

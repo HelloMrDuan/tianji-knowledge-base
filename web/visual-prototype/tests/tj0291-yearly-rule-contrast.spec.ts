@@ -85,6 +85,8 @@ async function submitYearly(page: Page) {
   await page.locator(".yearly-result").waitFor({ state: "visible", timeout: 30000 });
   await expect(page.locator(".yearly-rule").first()).toBeVisible();
   await page.waitForTimeout(300);
+  // TJ-031.22：规则编号只在专业详解模式进 DOM，对比断言前先切到专业模式。
+  await page.getByTestId("dual-layer-toggle").getByRole("tab", { name: "专业详解" }).click();
 }
 
 async function assertNoOverflow(page: Page, tag: string) {
