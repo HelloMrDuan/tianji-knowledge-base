@@ -20,6 +20,12 @@ html[data-theme="night"] .public-app {
   --ink-soft: #bfa87e;
   --gold: #e2bb79;
   --paper: #0b1c23;
+  /* TJ-031.22 双层模式面板 token：夜色不用灰色面板，深青底 + 浅金字，
+     正文 #f0d6a0 / #10262e 约 11:1，次要 #b9c4c2 / #10262e 约 7:1，均过 AA。 */
+  --panel: #10262e;
+  --panel-ink: #f0d6a0;
+  --panel-border: rgba(226, 183, 121, 0.35);
+  --panel-muted: #b9c4c2;
   --hair: rgba(226, 183, 121, 0.25);
   --entry-surface: rgba(240, 214, 160, 0.06);
   --entry-border: rgba(226, 183, 121, 0.35);
@@ -43,6 +49,12 @@ html[data-theme="paper"] .public-app {
   --ink-soft: #435d50;
   --gold: #86612e;
   --paper: #f7f4ec;
+  /* TJ-031.22 双层模式面板 token：宣纸米白底 + 深墨字，
+     正文 #24382e / #fffdf6 约 12:1，次要 #435d50 / #fffdf6 约 5.9:1，均过 AA。 */
+  --panel: #fffdf6;
+  --panel-ink: #24382e;
+  --panel-border: #dddcd1;
+  --panel-muted: #435d50;
   --hair: #dddcd1;
 }
 
