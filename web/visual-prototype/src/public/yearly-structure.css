@@ -12,6 +12,11 @@
 .yearly-branch-no-hit,.yearly-branch-boundary{font-size:12px;line-height:1.8;color:#5a6b5c}
 .yearly-branch-boundary{margin:13px 0 0}
 
+/* TJ-031.22 Lane A: 典籍依据从浅色 .live-section 卡片移入深色 dual-evidence
+   面板后，证据条目仍用浅色不透明卡片承载（引文 #3d5844 等深色文字按浅底
+   设计），否则深绿文字落在深色面板上对比度仅约 2:1，不满足 AA。 */
+.dual-evidence .live-evidence{background:#fffdf6;color:#3d4a3f;border:1px solid #d9dfd0;border-radius:6px;padding:12px 14px;margin:12px 0}
+
 
 .yearly-branch-sources{margin-top:12px;border-top:1px solid #dedfd4;padding-top:10px}
 .yearly-branch-sources summary{cursor:pointer;color:#436a50;font-size:12px;font-weight:500;list-style:disclosure-closed}
@@ -45,3 +50,7 @@
     padding-top: 16px;
   }
 }
+
+/* TJ-031.22 Lane A: 双层组件与独立边界卡的纵向节奏 */
+.yearly-result>.dual-evidence,.yearly-result>.dual-professional{margin-top:16px}
+.yearly-result>.live-section.yearly-limits{margin-top:16px}

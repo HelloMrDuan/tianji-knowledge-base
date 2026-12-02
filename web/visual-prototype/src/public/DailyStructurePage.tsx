@@ -4,6 +4,8 @@ import { ConsumerResultSummary } from "./ConsumerResultSummary";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { executeDailyScenario, type ScenarioExecuteResponse } from "./api";
+import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly } from "./DualLayer";
+import { joinSentences, dayMasterLine } from "./plainSummary";
 import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import "./daily-structure.css";
@@ -122,6 +124,24 @@ export function DailyStructurePage() {
     Number(Boolean(activation.year_branch_basis?.matched)) +
     Number(Boolean(activation.day_branch_basis?.matched));
 
+  // TJ-031.22 Lane A: 核心解读只组合本次真实返回的字段，不推断、不编造。
+  const dailyDayMaster = natal.day_master?.stem || null;
+  const dailyCoreLead = joinSentences([
+    target.ganzhi ? `${target.date || targetDate}的干支是${target.ganzhi}。` : null,
+    dayMasterLine(dailyDayMaster),
+  ]);
+  const dailyCorePoints = [
+    target.stem && target.stem_ten_god && dailyDayMaster
+      ? `当日天干${target.stem}，相对日主${dailyDayMaster}为${target.stem_ten_god}。`
+      : null,
+    `咸池查表：年支与日支两个基准中，命中 ${hitCount} 项。`,
+    branchStructure
+      ? branchHits.length > 0
+        ? `当日地支${branchStructure.flow_branch}与出生四柱对照，命中 ${branchHits.length} 条已审核的六合、六害或六冲。`
+        : "当日地支与出生四柱对照，未命中本版审核的六合、六害或六冲。"
+      : null,
+  ].filter((line): line is string => line !== null);
+
   return (
     <div className="daily-page">
       <div className="breadcrumb">
@@ -208,10 +228,17 @@ export function DailyStructurePage() {
 
       {result && (
         <section className="daily-result">
+          <DualLayer>
+          <DualLayerToggle />
+          <CoreInterpretation eyebrow="今日运势" title={`${target.ganzhi || "—"} · ${target.date || targetDate}`}>
+            <p className="dual-core-lead">{dailyCoreLead}</p>
+            {dailyCorePoints.map((line, index) => <p key={index}>{line}</p>)}
+          </CoreInterpretation>
+          {/* TJ-031.22 Lane F: AI 解读区插入点 */}
           <ConsumerResultSummary scenario="daily" response={result} />
           <header className="daily-result-head">
             <div>
-              <span className="eyebrow">真实 Scenario Engine · daily_structure_only</span>
+              <TechnicalOnly><span className="eyebrow">真实 Scenario Engine · daily_structure_only</span></TechnicalOnly>
               <h2>{target.date || targetDate} · {target.ganzhi || "—"}</h2>
               <p>
                 日主 <strong>{natal.day_master?.stem || "—"}</strong>
@@ -252,7 +279,7 @@ export function DailyStructurePage() {
                       <article key={hit.rule_id + "-" + hit.natal_pillar + "-" + index}>
                         <b>{relationNames[hit.relation_type] || hit.relation_type}</b>
                         <strong>{hit.flow_branch} ↔ {hit.natal_branch}</strong>
-                        <span>{pillarNames[hit.natal_pillar] || hit.natal_pillar} · {hit.rule_id}</span>
+                        <span>{pillarNames[hit.natal_pillar] || hit.natal_pillar}<TechnicalOnly>{` · ${hit.rule_id}`}</TechnicalOnly></span>
                         {linked.length ? (
                           <details>
                             <summary>对应原典依据（{linked.length}）</summary>
@@ -299,13 +326,9 @@ export function DailyStructurePage() {
               <Link className="text-action" href="/romance-structure">查看桃花结构 <Icon name="arrow" size={15} /></Link>
             </section>
 
-            <section className="daily-section">
-              <div className="result-section-heading">
-                <div><span>二</span><h2>典籍依据</h2></div>
-                <small>{evidence.length} 条去重 Evidence</small>
-              </div>
+            <EvidenceSection id="daily-evidence" title="典籍依据" summary={`本次共 ${evidence.length} 条可核验的典籍短引，含书名、原文与证据等级。`}>
               <div className="daily-evidence-list">
-                {evidence.slice(0, 4).map((item) => (
+                {evidence.map((item) => (
                   <article className="live-evidence" key={item.id}>
                     <div><strong>{item.title}</strong><span>{item.grade}</span></div>
                     <blockquote>{item.quote}{item.excerpt ? "（节选）" : ""}</blockquote>
@@ -313,7 +336,7 @@ export function DailyStructurePage() {
                   </article>
                 ))}
               </div>
-            </section>
+            </EvidenceSection>
           </div>
 
           <section className="daily-return">
@@ -328,26 +351,31 @@ export function DailyStructurePage() {
             </div>
           </section>
 
-          <details className="trace-section daily-trace">
-            <summary>
-              <span className="trace-icon"><Icon name="layers" size={19} /></span>
-              <div><strong>查看今日计算过程</strong><small>{result.trace.length} 个 deterministic steps</small></div>
-              <Icon name="chevron" size={18} />
-            </summary>
-            <ol>
-              {result.trace.map((step, index) => (
-                <li key={index}>
-                  <span>{String(index + 1).padStart(2, "0")}</span>
-                  {step.step || step.rule_id || "deterministic"}
-                </li>
-              ))}
-            </ol>
-          </details>
+          <ProfessionalSection id="daily-trace" title="计算过程" summary="服务端按确定性步骤计算，步骤清单只在专业详解里展开。">
+            <TechnicalOnly>
+              <details className="trace-section daily-trace">
+                <summary>
+                  <span className="trace-icon"><Icon name="layers" size={19} /></span>
+                  <div><strong>查看今日计算过程</strong><small>{result.trace.length} 个 deterministic steps</small></div>
+                  <Icon name="chevron" size={18} />
+                </summary>
+                <ol>
+                  {result.trace.map((step, index) => (
+                    <li key={index}>
+                      <span>{String(index + 1).padStart(2, "0")}</span>
+                      {step.step || step.rule_id || "deterministic"}
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            </TechnicalOnly>
+          </ProfessionalSection>
 
           <section className="daily-boundary">
             <strong>当前不是“今日吉凶”</strong>
             <p>{result.limitations.join(" ")}</p>
           </section>
+          </DualLayer>
         </section>
       )}
     </div>

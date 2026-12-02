@@ -8,6 +8,8 @@ import {
   type ScenarioExecuteResponse,
 } from "./api";
 import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
+import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly } from "./DualLayer";
+import { joinSentences, dayMasterLine } from "./plainSummary";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import "./period-structure.css";
 
@@ -115,6 +117,37 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
   const branchDates: Array<any> = Array.isArray(summary.branch_relation_dates) ? summary.branch_relation_dates : [];
   const branchCounts = summary.branch_relation_counts || {};
   const verifiedEvidence = result?.evidence || {};
+  // TJ-031.22 Lane A: 周期内所有引文去重后进 EvidenceSection；逐条关系
+  // 下的折叠引文保留不动（period-branch-evidence.spec.ts 覆盖）。
+  const periodEvidence = Object.entries(verifiedEvidence)
+    .map(([id, record]) => {
+      if (!record || typeof record !== "object") return null;
+      const source = record as Record<string, any>;
+      const title = source.classic_title || source.title || source.source_title;
+      const quote = source.original_text;
+      if (typeof title !== "string" || !title.trim() ||
+          typeof quote !== "string" || !quote.trim()) return null;
+      return { id, title, quote,
+        grade: typeof source.evidence_level === "string" ? source.evidence_level : "未标注",
+        excerpt: source.original_text_excerpt === true || source.classic_title_excerpt === true };
+    })
+    .filter((row): row is NonNullable<typeof row> => row !== null);
+
+  // TJ-031.22 Lane A: 核心解读只组合本次真实返回的字段，不推断、不编造。
+  const periodDayMaster = payload.natal?.day_master?.stem || null;
+  const periodCoreLead = joinSentences([
+    `${title}共 ${days.length} 天。`,
+    dayMasterLine(periodDayMaster),
+  ]);
+  const tenGodDistribution = (Object.entries(groupLabel) as Array<[string, string]>)
+    .map(([id, label]) => `${label}${counts[id] || 0}天`).join("、");
+  const periodCorePoints = [
+    `十神结构分布：${tenGodDistribution}。`,
+    `咸池查表命中 ${xianchiDates.length} 天。`,
+    summary.branch_relation_counts
+      ? `六合 ${branchCounts.six_harmony || 0} 条、六害 ${branchCounts.harm || 0} 条、六冲 ${branchCounts.clash || 0} 条，出现于 ${branchDates.length} 个日期。`
+      : null,
+  ].filter((line): line is string => line !== null);
 
   return (
     <div className="period-page">
@@ -205,9 +238,16 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
 
       {result && (
         <section className="period-result">
+          <DualLayer>
+          <DualLayerToggle />
+          <CoreInterpretation eyebrow={title} title={isWeekly ? `${period.start_date || "—"} → ${period.end_date || "—"}` : period.target_month || targetMonth}>
+            <p className="dual-core-lead">{periodCoreLead}</p>
+            {periodCorePoints.map((line, index) => <p key={index}>{line}</p>)}
+          </CoreInterpretation>
+          {/* TJ-031.22 Lane F: AI 解读区插入点 */}
           <header className="period-result-head">
             <div>
-              <span className="eyebrow">真实 Scenario Engine · {payload.release_scope}</span>
+              <TechnicalOnly><span className="eyebrow">真实 Scenario Engine · {payload.release_scope}</span></TechnicalOnly>
               <h2>
                 {isWeekly
                   ? `${period.start_date || "—"} → ${period.end_date || "—"}`
@@ -313,6 +353,20 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
             </section>
           )}
 
+          {periodEvidence.length > 0 && (
+            <EvidenceSection id="period-evidence" title="典籍依据" summary={`本周期共 ${periodEvidence.length} 条可核验的典籍短引，含书名、原文与证据等级。`}>
+              <div className="period-evidence-list">
+                {periodEvidence.map((item) => (
+                  <article className="live-evidence" key={item.id}>
+                    <div><strong>{item.title}</strong><span>{item.grade}</span></div>
+                    <blockquote>{item.quote}{item.excerpt ? "（节选）" : ""}</blockquote>
+                    <small>{item.id}</small>
+                  </article>
+                ))}
+              </div>
+            </EvidenceSection>
+          )}
+
           <section className="period-return">
             <div>
               <span className="eyebrow">周期入口已经连起来</span>
@@ -327,26 +381,31 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
             </div>
           </section>
 
-          <details className="trace-section period-trace">
-            <summary>
-              <span className="trace-icon"><Icon name="layers" size={19} /></span>
-              <div><strong>查看周期计算过程</strong><small>{result.trace.length} 个日级 Trace</small></div>
-              <Icon name="chevron" size={18} />
-            </summary>
-            <ol>
-              {result.trace.map((step, index) => (
-                <li key={index}>
-                  <span>{String(index + 1).padStart(2, "0")}</span>
-                  {step.date || "—"} · {step.facts?.ganzhi || "—"} · {step.facts?.ten_god || "—"}
-                </li>
-              ))}
-            </ol>
-          </details>
+          <ProfessionalSection id="period-trace" title="计算过程" summary="服务端按日逐条确定性计算，步骤清单只在专业详解里展开。">
+            <TechnicalOnly>
+              <details className="trace-section period-trace">
+                <summary>
+                  <span className="trace-icon"><Icon name="layers" size={19} /></span>
+                  <div><strong>查看周期计算过程</strong><small>{result.trace.length} 个日级 Trace</small></div>
+                  <Icon name="chevron" size={18} />
+                </summary>
+                <ol>
+                  {result.trace.map((step, index) => (
+                    <li key={index}>
+                      <span>{String(index + 1).padStart(2, "0")}</span>
+                      {step.date || "—"} · {step.facts?.ganzhi || "—"} · {step.facts?.ten_god || "—"}
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            </TechnicalOnly>
+          </ProfessionalSection>
 
           <section className="period-boundary">
             <strong>当前边界</strong>
             <p>{result.limitations.join(" ")}</p>
           </section>
+          </DualLayer>
         </section>
       )}
     </div>
