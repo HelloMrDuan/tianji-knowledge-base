@@ -807,7 +807,7 @@ test("yearly-structure: deterministic result readable, no AI section, zero inter
   expectNoInterpretCalls(interpretCalls);
 });
 
-test("dream-culture: deterministic lookup readable, no AI section, zero interpret calls", async ({ page }) => {
+test("dream-culture: deterministic lookup readable, AI section wired and not_enabled, zero interpret calls", async ({ page }) => {
   const { interpretCalls } = await installAiOff(page);
   await installDeterministic(page);
   await page.goto("/dream-culture");
@@ -816,13 +816,15 @@ test("dream-culture: deterministic lookup readable, no AI section, zero interpre
   await expect(page.getByRole("heading", { name: "梦象查阅结果" })).toBeVisible();
   await expect(page.locator(".dream-culture-match")).toHaveCount(1);
   await expect(page.locator(".dream-culture-match").first()).toContainText("蛇咬人主得大财");
-  await expectNoAiSection(page);
+  // TJ-031.22 integration wires the dream scene here (Lane F handoff
+  // §2.2): the section is present and honestly not_enabled.
+  await expectAiSectionNotEnabled(page);
   expectNoInterpretCalls(interpretCalls);
 });
 
 // --- DomainHome tools ---
 
-test("yijing tool: deterministic result readable, no AI section, zero interpret calls", async ({ page }) => {
+test("yijing tool: deterministic result readable, AI section wired and not_enabled, zero interpret calls", async ({ page }) => {
   const { interpretCalls } = await installAiOff(page);
   await installDeterministic(page);
   await page.goto("/yijing");
@@ -831,7 +833,9 @@ test("yijing tool: deterministic result readable, no AI section, zero interpret 
   const result = page.getByLabel("周易真实计算结果");
   await expect(result).toBeVisible();
   await expect(result).toContainText("乾为天");
-  await expectNoAiSection(page);
+  // TJ-031.22 integration wires the yijing scene here (Lane F handoff
+  // §2.1): the section is present and honestly not_enabled.
+  await expectAiSectionNotEnabled(page);
   expectNoInterpretCalls(interpretCalls);
 });
 

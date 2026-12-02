@@ -222,6 +222,7 @@ async function switchToPro(page: Page) {
 
 test("dream-culture: dual-layer order, fail-closed matching, clean public mode", async ({ page }) => {
   await stubDreamCulture(page);
+  await stubAiStatusOff(page);
   await page.goto("/dream-culture");
   await page.getByLabel("梦境叙述").fill("梦见蛇咬人");
   await page.getByRole("button", { name: "查阅梦象" }).click();
@@ -234,10 +235,15 @@ test("dream-culture: dual-layer order, fail-closed matching, clean public mode",
   await expect(core).toContainText("周公解梦");
   await expect(page.locator(".dream-culture-match")).toHaveCount(1);
 
-  // No AI section was added by Lane D (Lane F wires it later; the slot
-  // comment lives in the source, verified by grep, because React does
-  // not render JSX comments into the DOM).
-  await expect(page.getByTestId("ai-interpretation-section")).toHaveCount(0);
+  // TJ-031.22 integration wires the dream scene here (Lane F handoff
+  // §2.2): the AI section is present and honestly not_enabled — no
+  // interpret call, no generated text.
+  const ai = page.getByTestId("ai-interpretation-section");
+  await expect(ai).toHaveCount(1);
+  await expect(ai).toHaveAttribute("data-ai-status", "not_enabled");
+  await expect(ai).toContainText("未启用");
+  await expect(ai).toContainText("AI 解读尚未启用");
+  await expect(page.getByRole("button", { name: "生成 AI 解读" })).toHaveCount(0);
 
   // Evidence section collapsed by default in public mode, expandable.
   const evidence = page.getByTestId("evidence-section");
