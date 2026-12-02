@@ -90,7 +90,10 @@
 }
 .dual-professional-summary {
   flex: 1;
-  min-width: 200px;
+  /* No fixed min-width: the summary row wraps, and a 200px floor
+     overflowed the 195px / 180px layout viewports at 200% zoom
+     (b0084 zoom-equivalence failures on /liuyao/result). */
+  min-width: 0;
   color: var(--panel-muted);
   font-size: 14px;
   line-height: 1.6;
