@@ -4,6 +4,15 @@ import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { fetchAiStatus, interpretDream, type AiVendorStatus, type DreamInterpretResponse } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
+import {
+  CoreInterpretation,
+  DualLayer,
+  DualLayerToggle,
+  EvidenceSection,
+  ProfessionalSection,
+  UndecidedNote,
+} from "./DualLayer";
+import { joinSentences } from "./plainSummary";
 import "./dream-interpret.css";
 
 // Reviewed scene examples. The sentences are the same vetted examples
@@ -204,6 +213,8 @@ export function DreamInterpretPage() {
 
       {result && (
         <section className="dream-interpret-results" aria-live="polite">
+          <DualLayer>
+          <DualLayerToggle />
           <div className="dream-interpret-result-head">
             <div>
               <span className="eyebrow">已审核典籍 · 文化参考</span>
@@ -211,6 +222,32 @@ export function DreamInterpretPage() {
             </div>
             <span>{result.symbols.length} 个梦象</span>
           </div>
+
+          <CoreInterpretation title="核心解读">
+            {result.symbols.length === 0 ? (
+              <>
+                <p className="dual-core-lead">本次没有查到与你描述严格匹配的已审核梦象。</p>
+                <p>你可以补充梦中的具体动作，再解读一次，或从下方继续探索其他梦象。</p>
+              </>
+            ) : (
+              <>
+                <p className="dual-core-lead">{`本次解读识别出 ${result.symbols.length} 个有据可查的梦象。`}</p>
+                {result.symbols.slice(0, 3).map((item, index) => (
+                  <p key={index}>
+                    {joinSentences([
+                      `“${item.scene}”：“${item.short_quote}”`,
+                      item.source_title ? `，出自《${item.source_title}》。` : "。",
+                    ])}
+                  </p>
+                ))}
+              </>
+            )}
+          </CoreInterpretation>
+
+          <AiInterpretationSection
+            scene="dream"
+            getRequest={() => ({ dream_text: submittedDream })}
+          />
 
           <article className="dream-interpret-summary">
             <span className="eyebrow">梦境摘要</span>
@@ -226,7 +263,7 @@ export function DreamInterpretPage() {
           {result.symbols.length === 0 ? (
             <div className="dream-interpret-empty">
               <h3>暂无可核验的对应条目</h3>
-              <p>现有知识库尚未审核与你描述严格匹配的梦境场景，因此不会猜测或编造含义。你可以补充梦中的具体动作，再解读一次，或从下方继续探索其他梦象。</p>
+              <UndecidedNote text="现有知识库尚未审核与你描述严格匹配的梦境场景，因此不会猜测或编造含义。你可以补充梦中的具体动作，再解读一次，或从下方继续探索其他梦象。" />
             </div>
           ) : (
             <>
@@ -260,21 +297,38 @@ export function DreamInterpretPage() {
                   <p>各梦象分属不同典籍，解释各自独立，不强行建立联系。</p>
                 )}
               </section>
-
-              <section className="dream-interpret-sources" aria-label="经典文献与解释依据">
-                <span className="eyebrow">经典依据</span>
-                <h3>解释所引的典籍</h3>
-                <ul>
-                  {distinctSources.map((item) => (
-                    <li key={item.source_title || item.scene}>
-                      <strong>{item.source_title || "未标注"}</strong>
-                      <span>“{item.short_quote}”</span>
-                      <small>审核证据等级 {item.evidence_level}</small>
-                    </li>
-                  ))}
-                </ul>
-              </section>
             </>
+          )}
+
+          <ProfessionalSection
+            id="dream-interpret-boundaries"
+            title="需要注意的限制"
+            summary="解读只作传统文化参考，不预测现实吉凶；适用范围见详情。"
+          >
+            <ul>
+              {result.boundaries.map((line, index) => (
+                <li key={index}>{line}</li>
+              ))}
+            </ul>
+            <p className="dream-interpret-notice">文化限界：{result.notice}</p>
+          </ProfessionalSection>
+
+          {result.symbols.length > 0 && (
+            <EvidenceSection
+              id="dream-interpret-evidence"
+              title="解释所引的典籍"
+              summary={`本次解读引用了 ${distinctSources.length} 处典籍的已审核短引。`}
+            >
+              <ul>
+                {distinctSources.map((item) => (
+                  <li key={item.source_title || item.scene}>
+                    <strong>{item.source_title || "未标注"}</strong>
+                    <span>“{item.short_quote}”</span>
+                    <small>审核证据等级 {item.evidence_level}</small>
+                  </li>
+                ))}
+              </ul>
+            </EvidenceSection>
           )}
 
           {result.unreviewed_topics.length > 0 && (
@@ -292,22 +346,6 @@ export function DreamInterpretPage() {
               </ul>
             </aside>
           )}
-
-          <AiInterpretationSection
-            scene="dream"
-            getRequest={() => ({ dream_text: submittedDream })}
-          />
-
-          <section className="dream-interpret-boundaries" aria-label="解释边界">
-            <span className="eyebrow">解释边界</span>
-            <h3>需要注意的限制</h3>
-            <ul>
-              {result.boundaries.map((line, index) => (
-                <li key={index}>{line}</li>
-              ))}
-            </ul>
-            <p className="dream-interpret-notice">文化限界：{result.notice}</p>
-          </section>
 
           {exploreExamples.length > 0 && (
             <section className="dream-interpret-explore" aria-label="继续探索相关梦象">
@@ -340,6 +378,7 @@ export function DreamInterpretPage() {
               再解一梦
             </button>
           </div>
+          </DualLayer>
         </section>
       )}
     </div>

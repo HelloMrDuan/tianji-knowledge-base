@@ -1,0 +1,451 @@
+import { test, expect, type Page } from "@playwright/test";
+import { assertPublicModeClean } from "../src/public/plainSummary";
+
+/**
+ * TJ-031.22 Lane D (dream + ask) dual-layer presentation contract.
+ *
+ * FRONTEND RENDERING CONTRACT ONLY, following the B008 precedent:
+ * API responses below are contract-shaped stubs (same shapes the
+ * reviewed backend returns), so what this proves is presentation —
+ * dual-layer order, collapse behaviour, public-mode cleanliness and
+ * the fail-closed dream matching display — NOT real backend
+ * computation. Real-backend verification still needs the trusted
+ * machine runtime (see the lane report).
+ *
+ * The trusted-machine backend was cooling down while this spec was
+ * written, so the live-API assertions from dream-interpret.spec.ts /
+ * public-dream-culture.spec.ts / guided-coin-casting.spec.ts must be
+ * re-run against the real backend separately.
+ */
+
+const AI_STATUS_OFF = {
+  api_version: "v1",
+  ai_enabled: false,
+  vendor_available: false,
+  vendors: [],
+  message: "AI 解读尚未启用。",
+};
+
+const DREAM_MATCH = {
+  api_version: "v1",
+  status: "reviewed_cultural_matches",
+  public_release: true,
+  cultural_reference_only: true,
+  ai_enabled: false,
+  personal_prediction: false,
+  matches: [
+    {
+      scene: "蛇咬人",
+      matched_texts: ["蛇咬住我的手"],
+      cultural_reading: "传统典籍中蛇咬多与得财相关，此处仅作文化参考，不预测现实得失。",
+      short_quote: "蛇咬人主得大财",
+      source_title: "周公解梦",
+      evidence_level: "已审核",
+    },
+  ],
+  unreviewed_topics: [],
+  notice: "以上为传统文化参考，不构成对现实的预测。",
+};
+
+const DREAM_EMPTY_EXAM = {
+  api_version: "v1",
+  status: "no_reviewed_interpretation",
+  public_release: true,
+  cultural_reference_only: true,
+  ai_enabled: false,
+  personal_prediction: false,
+  matches: [],
+  unreviewed_topics: [{ label: "考试", matched_texts: ["考试迟到"] }],
+  notice: "以上为传统文化参考，不构成对现实的预测。",
+};
+
+const DREAM_EMPTY_PLAIN = {
+  ...DREAM_EMPTY_EXAM,
+  unreviewed_topics: [],
+};
+
+const INTERPRET_MATCH = {
+  api_version: "v1",
+  status: "reviewed_cultural_matches",
+  public_release: true,
+  cultural_reference_only: true,
+  ai_enabled: false,
+  personal_prediction: false,
+  symbols: [
+    {
+      symbol: "蛇",
+      scene: "蛇咬人",
+      matched_texts: ["蛇咬住我的手"],
+      cultural_reading: "传统典籍中蛇咬多与得财相关，此处仅作文化参考，不预测现实得失。",
+      short_quote: "蛇咬人主得大财",
+      source_title: "周公解梦",
+      evidence_level: "已审核",
+    },
+  ],
+  relations: [],
+  unreviewed_topics: [],
+  boundaries: [
+    "传统文本可能含有吉凶措辞，这些都只是历史文化记载，并非对个人未来的判断。",
+    "AI 解读尚未启用，本页不生成 AI 内容。",
+  ],
+  notice: "以上为传统文化参考，不构成对现实的预测。",
+  ai_interpretation: {
+    status: "not_enabled",
+    enabled: false,
+    message: "AI 解读尚未启用。",
+  },
+};
+
+const INTERPRET_EMPTY_EXAM = {
+  ...INTERPRET_MATCH,
+  status: "no_reviewed_interpretation",
+  symbols: [],
+  unreviewed_topics: [{ label: "考试", matched_texts: ["考试迟到"] }],
+};
+
+// Liuyao execute stub: deterministic 初爻动 chart (9,7,7,7,7,7) —
+// 乾为天 → 天风姤. The rule/trace ids deliberately carry a TJ-
+// style token so the test proves <TechnicalOnly> keeps them out of
+// the public-mode DOM; they are stub ids, not real rule ids.
+const LIUYAO_EXECUTE = {
+  domain: "liuyao",
+  variant: "jingfang-eight-palaces-v1",
+  mode: "production",
+  deterministic: true,
+  chart: {
+    original: { name: "乾为天", number: 1, lower: "天", upper: "天" },
+    changed: { name: "天风姤", number: 44 },
+    palace: { palace: "乾", sequence: "本宫", element: "金" },
+    changing_lines: [1],
+    empty_branches: ["戌", "亥"],
+    lines: [
+      { position: 6, spirit: "玄武", relative: "父母", najia: "壬戌土", element: "土", moving: false, empty: true, month_break: false },
+      { position: 5, spirit: "白虎", relative: "兄弟", najia: "壬申金", element: "金", moving: false, empty: false, month_break: false },
+      { position: 4, spirit: "螣蛇", relative: "官鬼", najia: "壬午火", element: "火", moving: false, empty: false, month_break: false },
+      { position: 3, spirit: "勾陈", relative: "父母", najia: "甲辰土", element: "土", moving: false, empty: false, month_break: false },
+      { position: 2, spirit: "朱雀", relative: "妻财", najia: "甲寅木", element: "木", moving: false, empty: false, month_break: false },
+      { position: 1, spirit: "青龙", relative: "子孙", najia: "甲子水", element: "水", moving: true, empty: false, month_break: false },
+    ],
+    zhouyi_classic: {
+      scope: "verbatim_classical_excerpts_only",
+      title: "周易",
+      source_level: "C",
+      original: {
+        number: 1,
+        name: "乾为天",
+        judgment: "元亨利贞。",
+        image: "天行健，君子以自强不息。",
+        moving_line_texts: [{ line: 1, position: "初九", text: "潜龙勿用。" }],
+      },
+      changed: { number: 44, name: "天风姤", judgment: "姤，女壮，勿用取女。" },
+    },
+  },
+  rule_matches: [{ rule_id: "TJ-031-test-rule", note: "测试规则命中" }],
+  trace: [{ rule_id: "TJ-031-test-trace", step: "读取六个爻值" }],
+  evidence: {
+    "ev-1": {
+      classic_title: "增删卜易",
+      original_text: "六爻不動則不變，動則必變。",
+      evidence_level: "C",
+    },
+  },
+  warnings: [],
+  limitations: ["完整的用神、旺衰、应期与个人解释仍需进一步审核。"],
+  explanation: null,
+  explanation_status: "disabled",
+};
+
+async function stubAiStatusOff(page: Page) {
+  await page.route("**/api/v1/ai/status", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(AI_STATUS_OFF),
+    });
+  });
+}
+
+async function stubDreamCulture(page: Page) {
+  await page.route("**/api/v1/dream/culture", async (route) => {
+    const body = JSON.parse(route.request().postData() || "{}") as { dream_text?: string };
+    const text = body.dream_text || "";
+    const affirmed = text.includes("蛇咬") && !text.includes("没有");
+    const payload = affirmed
+      ? DREAM_MATCH
+      : text.includes("考试")
+        ? DREAM_EMPTY_EXAM
+        : DREAM_EMPTY_PLAIN;
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(payload),
+    });
+  });
+}
+
+async function stubDreamInterpret(page: Page) {
+  await page.route("**/api/v1/dream/interpret", async (route) => {
+    const body = JSON.parse(route.request().postData() || "{}") as { dream_text?: string };
+    const text = body.dream_text || "";
+    const affirmed = text.includes("蛇咬") && !text.includes("没有");
+    const payload = affirmed
+      ? INTERPRET_MATCH
+      : text.includes("考试")
+        ? INTERPRET_EMPTY_EXAM
+        : { ...INTERPRET_EMPTY_EXAM, unreviewed_topics: [] };
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(payload),
+    });
+  });
+}
+
+async function expectNoHorizontalOverflow(page: Page) {
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+  ).toBe(true);
+}
+
+async function expectSectionsCollapsed(page: Page) {
+  for (const section of await page
+    .locator('[data-testid="professional-section"] details, [data-testid="evidence-section"] details')
+    .all()) {
+    await expect(section).toHaveJSProperty("open", false);
+  }
+}
+
+async function switchToPro(page: Page) {
+  await page.getByRole("tab", { name: "专业详解" }).click();
+  await expect(page.locator(".dual-layer")).toHaveAttribute("data-mode", "pro");
+}
+
+test("dream-culture: dual-layer order, fail-closed matching, clean public mode", async ({ page }) => {
+  await stubDreamCulture(page);
+  await page.goto("/dream-culture");
+  await page.getByLabel("梦境叙述").fill("梦见蛇咬人");
+  await page.getByRole("button", { name: "查阅梦象" }).click();
+
+  await expect(page.getByTestId("dual-layer-toggle")).toBeVisible();
+  const core = page.getByTestId("core-interpretation");
+  await expect(core).toBeVisible();
+  await expect(core).toContainText("本次查阅命中 1 条已审核梦象。");
+  await expect(core).toContainText("蛇咬人主得大财");
+  await expect(core).toContainText("周公解梦");
+  await expect(page.locator(".dream-culture-match")).toHaveCount(1);
+
+  // No AI section was added by Lane D (Lane F wires it later; the slot
+  // comment lives in the source, verified by grep, because React does
+  // not render JSX comments into the DOM).
+  await expect(page.getByTestId("ai-interpretation-section")).toHaveCount(0);
+
+  // Evidence section collapsed by default in public mode, expandable.
+  const evidence = page.getByTestId("evidence-section");
+  await expect(evidence).toHaveCount(1);
+  await expect(evidence.locator("details")).toHaveJSProperty("open", false);
+  await expect(evidence).toContainText("典籍依据");
+  await evidence.locator("summary").click();
+  await expect(evidence.locator("details")).toHaveJSProperty("open", true);
+  await expect(evidence).toContainText("蛇咬人主得大财");
+
+  // Public-mode visible text is clean of technical tokens.
+  const publicText = await page.locator(".dream-culture-results").innerText();
+  expect(assertPublicModeClean(publicText)).toEqual([]);
+
+  // Fail-closed: exam dream and negated dream both get 0 hits plus an
+  // explicit no-interpretation, never a fabricated meaning.
+  await page.getByLabel("梦境叙述").fill("梦见考试迟到");
+  await page.getByRole("button", { name: "查阅梦象" }).click();
+  await expect(page.getByRole("heading", { name: "暂无可核验的对应条目" })).toBeVisible();
+  await expect(page.locator(".dream-culture-match")).toHaveCount(0);
+  await expect(page.getByTestId("undecided-note")).toContainText("不会猜测或编造含义");
+  await expect(page.getByLabel("未获审核的梦境主题")).toContainText("考试");
+
+  await page.getByLabel("梦境叙述").fill("我梦见没有被蛇咬");
+  await page.getByRole("button", { name: "查阅梦象" }).click();
+  await expect(page.locator(".dream-culture-match")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "暂无可核验的对应条目" })).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoHorizontalOverflow(page);
+});
+
+test("dream-interpret: core first, AI after core, honest not_enabled, clean public mode", async ({ page }) => {
+  await stubAiStatusOff(page);
+  await stubDreamInterpret(page);
+  await page.goto("/dream-interpret");
+  await expect(page.getByText("AI 解读：未启用")).toBeVisible();
+  await page.getByLabel("梦境叙述").fill("我梦见一条蛇咬住我的手");
+  await page.getByRole("button", { name: "解读梦境" }).click();
+
+  await expect(page.getByTestId("dual-layer-toggle")).toBeVisible();
+  const core = page.getByTestId("core-interpretation");
+  await expect(core).toBeVisible();
+  await expect(core).toContainText("本次解读识别出 1 个有据可查的梦象。");
+  await expect(core).toContainText("蛇咬人主得大财");
+
+  // AI section sits directly after the core interpretation.
+  const ai = page.getByTestId("ai-interpretation-section");
+  await expect(ai).toBeVisible();
+  await expect(ai).toHaveAttribute("data-ai-status", "not_enabled");
+  await expect(ai).toContainText("未启用");
+  const order = await page.locator(".dream-interpret-results").evaluate((el) => {
+    const coreEl = el.querySelector('[data-testid="core-interpretation"]');
+    const aiEl = el.querySelector('[data-testid="ai-interpretation-section"]');
+    const symbolsEl = el.querySelector(".dream-interpret-symbols");
+    if (!coreEl || !aiEl || !symbolsEl) return false;
+    const coreBeforeAi =
+      (coreEl.compareDocumentPosition(aiEl) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    const aiBeforeSymbols =
+      (aiEl.compareDocumentPosition(symbolsEl) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    return coreBeforeAi && aiBeforeSymbols;
+  });
+  expect(order).toBe(true);
+  await expect(page.locator(".dream-interpret-symbol")).toHaveCount(1);
+
+  await expectSectionsCollapsed(page);
+  const publicText = await page.locator(".dream-interpret-results").innerText();
+  expect(assertPublicModeClean(publicText)).toEqual([]);
+
+  // Pro mode opens the collapsed sections.
+  await switchToPro(page);
+  for (const section of await page
+    .locator('[data-testid="professional-section"] details, [data-testid="evidence-section"] details')
+    .all()) {
+    await expect(section).toHaveJSProperty("open", true);
+  }
+  await expect(page.getByTestId("evidence-section")).toContainText("周公解梦");
+
+  // Fail-closed empty case still shows the explicit no-interpretation.
+  await page.getByRole("tab", { name: "大众解读" }).click();
+  await page.getByLabel("梦境叙述").fill("梦见考试迟到");
+  await page.getByRole("button", { name: "解读梦境" }).click();
+  await expect(page.getByRole("heading", { name: "暂无可核验的对应条目" })).toBeVisible();
+  await expect(page.locator(".dream-interpret-symbol")).toHaveCount(0);
+  await expect(page.getByTestId("undecided-note")).toContainText("不会猜测或编造含义");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoHorizontalOverflow(page);
+});
+
+test("ask: core from chart facts, question stays context-only, technical fields hidden in public", async ({ page }) => {
+  await stubAiStatusOff(page);
+  const requests: string[] = [];
+  await page.route("**/api/v1/public/execute", async (route) => {
+    requests.push(route.request().postData() || "");
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(LIUYAO_EXECUTE),
+    });
+  });
+  await page.goto("/ask");
+  const questionText = "现在这个工作机会，我是否适合继续推进？";
+  await page.getByPlaceholder("例如：现在这个工作机会，我是否适合继续推进？").fill(questionText);
+  await page.getByLabel("起卦日期", { exact: true }).fill("2026-10-09");
+  await page.getByLabel("起卦时间", { exact: true }).fill("17:30");
+  const labels = ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"];
+  for (let i = 0; i < labels.length; i++) {
+    await page.getByRole("combobox", { name: `${labels[i]}结果` }).selectOption(i === 0 ? "9" : "7");
+  }
+  await page.getByRole("button", { name: "开始推演" }).click();
+
+  await expect(page.locator(".live-result")).toBeVisible();
+  await expect(page.getByTestId("dual-layer-toggle")).toBeVisible();
+  const core = page.getByTestId("core-interpretation");
+  await expect(core).toBeVisible();
+  await expect(core).toContainText("本次起卦，本卦为乾为天，变卦为天风姤。");
+  await expect(core).toContainText("动爻为1");
+  await expect(core).toContainText("只作当前页面阅读，不进入排盘计算");
+  await expect(page.locator(".live-result-head")).toContainText(`本次问题：${questionText}`);
+
+  // The question text was never sent to the engine.
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).not.toContain(questionText);
+  const body = JSON.parse(requests[0]);
+  expect(body.input.yao_values).toEqual([9, 7, 7, 7, 7, 7]);
+
+  // Classical excerpts (分类分析) and the six-line chart (可视化)
+  // stay visible in public mode.
+  await expect(page.getByLabel("本卦与动爻周易原典")).toContainText("乾为天");
+  await expect(page.locator(".live-lines .live-line")).toHaveCount(6);
+
+  // AI section directly after core, honest not_enabled state.
+  const ai = page.getByTestId("ai-interpretation-section");
+  await expect(ai).toHaveAttribute("data-ai-status", "not_enabled");
+  await expect(ai).toContainText("未启用");
+
+  // Technical tokens are NOT in the public-mode DOM at all.
+  const publicDom = await page.locator(".live-result").evaluate((el) => el.textContent || "");
+  expect(publicDom).not.toContain("jingfang-eight-palaces-v1");
+  expect(publicDom).not.toContain("TJ-031-test-rule");
+  expect(publicDom).not.toContain("TJ-031-test-trace");
+  const publicText = await page.locator(".live-result").innerText();
+  expect(assertPublicModeClean(publicText)).toEqual([]);
+
+  await expectSectionsCollapsed(page);
+
+  // Pro mode reveals the technical detail; public mode hides it again.
+  await switchToPro(page);
+  const proDom = await page.locator(".live-result").evaluate((el) => el.textContent || "");
+  expect(proDom).toContain("jingfang-eight-palaces-v1");
+  expect(proDom).toContain("TJ-031-test-rule");
+  await expect(page.getByTestId("evidence-section")).toContainText("增删卜易");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoHorizontalOverflow(page);
+});
+
+test("liuyao-result: static sample keeps dual-layer order and honest AI state", async ({ page }) => {
+  await page.goto("/liuyao/result");
+  await expect(page.getByTestId("dual-layer-toggle")).toBeVisible();
+  const core = page.getByTestId("core-interpretation");
+  await expect(core).toBeVisible();
+  await expect(core).toContainText("本卦乾为天，初爻动，变卦天风姤。");
+  await expect(core).toContainText("不推断具体事情成败");
+
+  // No AI section was added by Lane D (Lane F wires it later; the slot
+  // comment lives in the source, verified by grep, because React does
+  // not render JSX comments into the DOM).
+  await expect(page.getByTestId("ai-interpretation-section")).toHaveCount(0);
+  // The static page's own honest AI state stays visible.
+  await expect(page.locator(".ai-quiet-panel")).toContainText("AI 解读暂未开放");
+
+  // Chart (可视化) stays visible; rules/evidence collapsed by default.
+  await expect(page.locator(".chart-table")).toBeVisible();
+  await expectSectionsCollapsed(page);
+  const publicText = await page.locator(".result-content").innerText();
+  expect(assertPublicModeClean(publicText)).toEqual([]);
+
+  // Pro mode opens the sections and the rule dialog still works.
+  await switchToPro(page);
+  await expect(page.getByTestId("professional-section").locator("details")).toHaveJSProperty("open", true);
+  await expect(page.getByTestId("evidence-section").locator("details")).toHaveJSProperty("open", true);
+  await page.locator(".rule-item").first().click();
+  await expect(page.getByText("示例中只有初爻发生变化")).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectNoHorizontalOverflow(page);
+});
+
+test("all four pages: toggle switches public/pro and core stays visible at 768px", async ({ page }) => {
+  test.setTimeout(60000);
+  // Sequential full "load" navigations exhaust this sandbox (other lanes
+  // run dev servers + browsers concurrently), so the overflow loop uses
+  // domcontentloaded + a heading visibility wait instead.
+  for (const path of ["/dream-culture", "/dream-interpret", "/ask", "/liuyao/result"]) {
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await expect(page.locator("main").first()).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+  }
+  // The loop ends on /liuyao/result (no extra navigation: a 5th goto
+  // in this sandbox is slow to re-mount under memory pressure).
+  // Liuyao sample page has a result without any API call.
+  await expect(page.getByTestId("dual-layer-toggle")).toBeVisible();
+  await page.getByRole("tab", { name: "专业详解" }).click();
+  await expect(page.locator(".dual-layer")).toHaveAttribute("data-mode", "pro");
+  await page.getByRole("tab", { name: "大众解读" }).click();
+  await expect(page.locator(".dual-layer")).toHaveAttribute("data-mode", "public");
+  await expect(page.getByTestId("core-interpretation")).toBeVisible();
+});

@@ -5,6 +5,15 @@ import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { executeLiuyao, type ExecuteResponse } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
+import {
+  CoreInterpretation,
+  DualLayer,
+  DualLayerToggle,
+  EvidenceSection,
+  ProfessionalSection,
+  TechnicalOnly,
+} from "./DualLayer";
+import { joinSentences } from "./plainSummary";
 import "./question.css";
 
 const labels = ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"];
@@ -150,6 +159,17 @@ export function QuestionPage() {
       ? classic.original.special_use
       : undefined;
   const lines = Array.isArray(chart.lines) ? chart.lines : [];
+  // Core interpretation: plain-Chinese facts only, composed from the
+  // executed chart. The question text is page context only and never
+  // enters the computation; the technical chart variant lives in
+  // <TechnicalOnly> below and never shows in public mode.
+  const originalName = original.name || (original.number ? `第 ${original.number} 卦` : "—");
+  const changedName = changed.name || (changed.number ? `第 ${changed.number} 卦` : "—");
+  const changingLines = Array.isArray(chart.changing_lines) ? chart.changing_lines : [];
+  const emptyBranches = Array.isArray(chart.empty_branches) ? chart.empty_branches : [];
+  const evidenceCount = result
+    ? Object.values(result.evidence).filter((row) => displayEvidence(row)).length
+    : 0;
 
   return (
     <div className="question-page">
@@ -271,21 +291,43 @@ export function QuestionPage() {
 
       {result && (
         <section className="live-result">
+          <DualLayer>
+          <DualLayerToggle />
           <div className="live-result-head">
             <div>
-              <span className="eyebrow">确定性结果 · {result.variant}</span>
+              <span className="eyebrow">确定性结果</span>
               <h2>{original.name || `第 ${original.number || "—"} 卦`} → {changed.name || `第 ${changed.number || "—"} 卦`}</h2>
               {question && <p>本次问题：{question}</p>}
             </div>
             <span className="live-badge">真实 API</span>
           </div>
 
-          <div className="live-summary-grid">
-            <article><small>本卦</small><strong>{original.name || original.number || "—"}</strong><span>{original.lower || "—"}下 · {original.upper || "—"}上</span></article>
-            <article><small>所属宫</small><strong>{palace.palace || "—"}宫</strong><span>{palace.sequence || "—"} · 五行 {palace.element || "—"}</span></article>
-            <article><small>动爻</small><strong>{(chart.changing_lines || []).join("、") || "无"}</strong><span>自下而上计数</span></article>
-            <article><small>旬空</small><strong>{(chart.empty_branches || []).join("、") || "—"}</strong><span>由后端历法计算</span></article>
-          </div>
+          <CoreInterpretation title="核心解读">
+            <p className="dual-core-lead">{`本次起卦，本卦为${originalName}，变卦为${changedName}。`}</p>
+            <p>
+              {joinSentences([
+                original.lower && original.upper
+                  ? `本卦${originalName}，${original.lower}下 · ${original.upper}上；`
+                  : null,
+                palace.palace ? `所属${palace.palace}宫${palace.element ? `，五行${palace.element}` : ""}。` : null,
+                changingLines.length > 0
+                  ? `动爻为${changingLines.join("、")}，自下而上计数。`
+                  : "本次六爻均为静爻，无动爻。",
+                emptyBranches.length > 0 ? `旬空为${emptyBranches.join("、")}。` : null,
+              ])}
+            </p>
+            <p>你写下的问题只作当前页面阅读，不进入排盘计算；排盘只使用起卦时间与六爻值。</p>
+          </CoreInterpretation>
+
+          <AiInterpretationSection
+            scene="liuyao"
+            getRequest={() => ({
+              input: {
+                value: `${date}T${time}:00+08:00`,
+                yao_values: yaoValues as number[],
+              },
+            })}
+          />
 
           {classic?.scope === "verbatim_classical_excerpts_only" && (
             <section className="question-classical-report" aria-label="本卦与动爻周易原典">
@@ -330,6 +372,13 @@ export function QuestionPage() {
             </section>
           )}
 
+          <div className="live-summary-grid">
+            <article><small>本卦</small><strong>{original.name || original.number || "—"}</strong><span>{original.lower || "—"}下 · {original.upper || "—"}上</span></article>
+            <article><small>所属宫</small><strong>{palace.palace || "—"}宫</strong><span>{palace.sequence || "—"} · 五行 {palace.element || "—"}</span></article>
+            <article><small>动爻</small><strong>{changingLines.join("、") || "无"}</strong><span>自下而上计数</span></article>
+            <article><small>旬空</small><strong>{emptyBranches.join("、") || "—"}</strong><span>由后端历法计算</span></article>
+          </div>
+
           <div className="live-section">
             <div className="result-section-heading"><div><span>三</span><h2>六爻盘面</h2></div><small>自下而上</small></div>
             <div className="live-lines">
@@ -346,53 +395,64 @@ export function QuestionPage() {
             </div>
           </div>
 
-          <div className="live-columns">
-            <section className="live-section">
-              <div className="result-section-heading"><div><span>四</span><h2>规则命中</h2></div></div>
-              {result.rule_matches.length ? result.rule_matches.map((rule, index) => (
-                <article className="live-rule" key={index}>
-                  <strong>{rule.rule_id || `规则 ${index + 1}`}</strong>
-                  <p>{Object.entries(rule).filter(([key]) => key !== "rule_id").map(([key, value]) => `${key}: ${String(value)}`).join(" · ") || "本规则已命中。"}</p>
-                </article>
-              )) : <p className="live-muted">本次没有额外条件规则命中；盘面计算仍然有效。</p>}
-            </section>
+          <ProfessionalSection
+            id="question-rules"
+            title="规则命中"
+            summary={result.rule_matches.length > 0
+              ? `本次命中 ${result.rule_matches.length} 条条件规则，详情见专业详解。`
+              : "本次没有额外条件规则命中；盘面计算仍然有效。"}
+          >
+            {result.rule_matches.length ? (
+              <TechnicalOnly>
+                {result.rule_matches.map((rule, index) => (
+                  <article className="live-rule" key={index}>
+                    <strong>{rule.rule_id || `规则 ${index + 1}`}</strong>
+                    <p>{Object.entries(rule).filter(([key]) => key !== "rule_id").map(([key, value]) => `${key}: ${String(value)}`).join(" · ") || "本规则已命中。"}</p>
+                  </article>
+                ))}
+              </TechnicalOnly>
+            ) : (
+              <p className="live-muted">本次没有额外条件规则命中；盘面计算仍然有效。</p>
+            )}
+          </ProfessionalSection>
 
-            <section className="live-section">
-              <div className="result-section-heading"><div><span>五</span><h2>典籍依据</h2></div></div>
-              {Object.entries(result.evidence).map(([id, raw]) => {
-                const evidence = displayEvidence(raw);
-                if (!evidence) return null;
-                return <article className="live-evidence" key={id}>
-                  <div><strong>{evidence.title}</strong><span>{evidence.grade}</span></div>
-                  <blockquote>{evidence.quote}{evidence.excerpt ? "（节选）" : ""}</blockquote>
-                </article>;
-              })}
-              {!Object.values(result.evidence).some((row) => displayEvidence(row)) &&
-                <p className="live-muted">本次没有可核验的古籍短引，无法据此作额外解释。</p>}
-            </section>
-          </div>
+          <EvidenceSection
+            id="question-evidence"
+            title="典籍依据"
+            summary={evidenceCount > 0
+              ? `本次有 ${evidenceCount} 条可核验的古籍短引。`
+              : "本次没有可核验的古籍短引，无法据此作额外解释。"}
+          >
+            {Object.entries(result.evidence).map(([id, raw]) => {
+              const evidence = displayEvidence(raw);
+              if (!evidence) return null;
+              return <article className="live-evidence" key={id}>
+                <div><strong>{evidence.title}</strong><span>{evidence.grade}</span></div>
+                <blockquote>{evidence.quote}{evidence.excerpt ? "（节选）" : ""}</blockquote>
+              </article>;
+            })}
+            {evidenceCount === 0 &&
+              <p className="live-muted">本次没有可核验的古籍短引，无法据此作额外解释。</p>}
+          </EvidenceSection>
 
           {result.warnings.length > 0 && <div className="live-warning">{result.warnings.join("；")}</div>}
           {result.limitations.length > 0 && <div className="live-limit"><strong>当前边界：</strong>{result.limitations.join("；")}</div>}
 
-          <details className="trace-section">
-            <summary><span className="trace-icon"><Icon name="layers" size={19} /></span><div><strong>查看推演过程</strong><small>公开计算步骤摘要，默认折叠</small></div><Icon name="chevron" size={18} /></summary>
-            <ol>
-              {result.trace.map((step, index) => (
-                <li key={index}><span>{String(index + 1).padStart(2, "0")}</span>{step.rule_id || step.step || step.operation || JSON.stringify(step)}</li>
-              ))}
-            </ol>
-          </details>
-
-          <AiInterpretationSection
-            scene="liuyao"
-            getRequest={() => ({
-              input: {
-                value: `${date}T${time}:00+08:00`,
-                yao_values: yaoValues as number[],
-              },
-            })}
-          />
+          <ProfessionalSection
+            id="question-trace"
+            title="推演过程"
+            summary="按步骤了解这张盘的来由，技术细节只在专业详解中展开。"
+          >
+            <TechnicalOnly>
+              <p className="live-muted">排盘口径：{result.variant}</p>
+              <ol>
+                {result.trace.map((step, index) => (
+                  <li key={index}><span>{String(index + 1).padStart(2, "0")}</span>{step.rule_id || step.step || step.operation || JSON.stringify(step)}</li>
+                ))}
+              </ol>
+            </TechnicalOnly>
+          </ProfessionalSection>
+          </DualLayer>
         </section>
       )}
     </div>

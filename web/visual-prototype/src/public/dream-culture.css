@@ -91,12 +91,64 @@
 .dream-culture-unreviewed li small { margin-left: auto; color: #8a8f81; }
 @media (max-width: 730px) { .dream-culture-unreviewed { padding: 17px; } .dream-culture-unreviewed li small { margin-left: 0; width: 100%; } }
 
+/* TJ-031.22 Lane D: 双层组件沿用本页书卷纸卡视觉（只套用本页已有
+   的纸色与边框色），不改原有布局、配色与字体语言。 */
+.dream-culture-results .dual-core,
+.dream-culture-results .dual-professional,
+.dream-culture-results .dual-evidence {
+  background: #fffdf680;
+  border-color: #d5ddce;
+}
+.dream-culture-results .dual-core h2 {
+  font: 23px "Noto Serif CJK SC", serif;
+  font-weight: 500;
+}
+.dream-culture-results .dual-core-body p {
+  line-height: 1.95;
+}
+.dream-culture-empty .dual-undecided {
+  color: #637668;
+  line-height: 2;
+  margin: 0;
+}
+.dream-culture-evidence-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 9px;
+}
+.dream-culture-evidence-list li {
+  display: grid;
+  gap: 3px;
+  padding: 11px 13px;
+  background: #fffdf8;
+  border: 1px solid #e2e3d9;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.dream-culture-evidence-list li strong { color: #3b5d4d; }
+.dream-culture-evidence-list li span { color: #677365; }
+.dream-culture-evidence-list li small { color: #8a8f81; }
+
 /* Night theme readability (TJ-021.3): paper result cards need dark ink text
    on opaque paper in night mode, same treatment as other paper cards in
    theme.css. Without this, night gold text on the 50%-transparent match
    card blends to medium gray and fails WCAG AA contrast. */
 html[data-theme="night"] .dream-culture-match {
   background: #fffdf6;
+  color: #24382e;
+}
+html[data-theme="night"] .dream-culture-results .dual-core,
+html[data-theme="night"] .dream-culture-results .dual-professional,
+html[data-theme="night"] .dream-culture-results .dual-evidence {
+  background: #fffdf6;
+  color: #24382e;
+}
+html[data-theme="night"] .dream-culture-results .dual-core h2 {
+  color: #24382e;
+}
+html[data-theme="night"] .dream-culture-empty .dual-undecided {
   color: #24382e;
 }
 html[data-theme="night"] .dream-culture-match h3 {

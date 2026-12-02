@@ -2,6 +2,13 @@ import { useCallback, useState } from "react";
 import { Dialog } from "../shared/Dialog";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
+import {
+  CoreInterpretation,
+  DualLayer,
+  DualLayerToggle,
+  EvidenceSection,
+  ProfessionalSection,
+} from "./DualLayer";
 import { matchedEvidence, sampleLines, sampleRules } from "./fixtures";
 
 function Yao({ yang, moving = false }: { yang: boolean; moving?: boolean }) {
@@ -74,6 +81,17 @@ export function LiuyaoResultPage({
       </div>
       <div className="result-layout">
         <div className="result-content">
+          <DualLayer>
+          <DualLayerToggle />
+          <CoreInterpretation title="核心解读">
+            <p className="dual-core-lead">本卦乾为天，初爻动，变卦天风姤。</p>
+            <p>六爻皆阳，世在上爻，应在三爻。</p>
+            <p>初爻阳动转阴，变卦为天风姤。</p>
+            <p>此处不推断具体事情成败，也不补写应期。</p>
+          </CoreInterpretation>
+
+          {/* TJ-031.22 Lane F: AI 解读区插入点 */}
+
           <section className="result-basic">
             <SectionTitle number="一" title="基础信息" />
             <div className="basic-grid">
@@ -226,8 +244,11 @@ export function LiuyaoResultPage({
               </article>
             </div>
           </section>
-          <section className="rules-section" id="rules">
-            <SectionTitle number="四" title="规则命中" note="与这张盘面相关" />
+          <ProfessionalSection
+            id="rules"
+            title="规则命中"
+            summary="本次示例关联 3 条规则，详情见专业详解。"
+          >
             <div className="rule-list">
               {sampleRules.map((rule, index) => (
                 <button
@@ -247,13 +268,12 @@ export function LiuyaoResultPage({
                 </button>
               ))}
             </div>
-          </section>
-          <section className="evidence-section" id="evidence">
-            <SectionTitle
-              number="五"
-              title="典籍依据"
-              note="仅限本次示例相关片段"
-            />
+          </ProfessionalSection>
+          <EvidenceSection
+            id="evidence"
+            title="典籍依据"
+            summary="本次示例引用 2 处典籍片段，仅限相关原文。"
+          >
             <div className="evidence-cards">
               {matchedEvidence.map((item) => (
                 <article className="evidence-card" key={item.id}>
@@ -278,7 +298,7 @@ export function LiuyaoResultPage({
             <p className="evidence-boundary">
               仅呈现这次推演相关的必要原文；不提供整本古籍或全量证据浏览。
             </p>
-          </section>
+          </EvidenceSection>
           <section className="ai-section" id="ai">
             <SectionTitle number="六" title="AI 解读" />
             <div className="ai-quiet-panel">
@@ -320,6 +340,7 @@ export function LiuyaoResultPage({
               这是一份示例过程说明，不展示内部调试数据。
             </p>
           </details>
+          </DualLayer>
         </div>
         <aside className="result-aside">
           <div className="result-toc">
