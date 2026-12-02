@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
+import { AiInterpretationSection } from "./AiInterpretationSection";
 import { lookupDreamCulture, type DreamCultureResponse } from "./api";
 import {
   CoreInterpretation,
@@ -225,7 +226,10 @@ export function DreamCulturePage() {
             )}
           </CoreInterpretation>
 
-          {/* TJ-031.22 Lane F: AI 解读区插入点 */}
+          <AiInterpretationSection
+            scene="dream"
+            getRequest={() => ({ dream_text: dream.trim() })}
+          />
 
           {result.matches.length === 0 ? (
             <div className="dream-culture-empty">

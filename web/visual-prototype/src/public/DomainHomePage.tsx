@@ -22,6 +22,7 @@ import {
   lunarToSolar,
   validateLunarDate,
 } from "./lunarConvert";
+import { AiInterpretationSection } from "./AiInterpretationSection";
 import {
   CoreInterpretation,
   DualLayer,
@@ -630,6 +631,15 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                 </p>
                 <p>仅卦象结构，不作吉凶推断。</p>
               </CoreInterpretation>
+              <AiInterpretationSection
+                scene="yijing"
+                getRequest={() => ({
+                  input: {
+                    bits: YIJING_HEXAGRAM_BITS[values.hexagram],
+                    changing_lines: YIJING_LINE_TO_CHANGING[values.line] ?? [],
+                  },
+                })}
+              />
               <ProfessionalSection
                 id="yijing-chart"
                 title="完整卦象"
