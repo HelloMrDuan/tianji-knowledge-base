@@ -5,6 +5,7 @@ import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { executeRomanceScenario, type ScenarioExecuteResponse } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
+import { DualLayer, DualLayerToggle, CoreInterpretation, TechnicalOnly } from "./DualLayer";
 import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
 import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
@@ -249,6 +250,24 @@ export function RomanceStructurePage() {
 
       {result && (
         <section className="romance-result">
+          <DualLayer>
+          <DualLayerToggle />
+          {/* TJ-031.22：核心解读在第一屏——只组合本次已返回的计算字段。 */}
+          <CoreInterpretation eyebrow="桃花姻缘 · 本次已算出" title="两套咸池结果，先看这几句">
+            <p className="dual-core-lead">年支咸池目标 {targets.year_branch || "—"}，日支咸池目标 {targets.day_branch || "—"}；{targetYear} 年流年 {flowYear.ganzhi || "—"}。</p>
+            <p>年支起查：原局{yearMatches.length ? "有结构命中" : "未见结构命中"}，{targetYear} 流年{activation.year_branch_basis?.matched ? "命中目标支" : "未命中目标支"}。</p>
+            <p>日支起查：原局{dayMatches.length ? "有结构命中" : "未见结构命中"}，{targetYear} 流年{activation.day_branch_basis?.matched ? "命中目标支" : "未命中目标支"}。</p>
+            <p>{spouseRelations.length
+              ? `日支 ${spousePalace?.natal_day_branch || "—"} 与流年 ${spousePalace?.target_year_branch || "—"}：${spouseRelations.map((item: any) => relationNames[item.relation_type] || item.relation_type).join("、")}。`
+              : "日支与流年地支未命中已审六合、六冲、六害。"}</p>
+            <p>夫妻宫喜忌、配偶星强弱与婚姻关系质量暂不可判：没有已获批的推理输出。</p>
+          </CoreInterpretation>
+          {submittedInput && (
+            <AiInterpretationSection
+              scene="romance"
+              getRequest={() => ({ input: submittedInput })}
+            />
+          )}
           <ConsumerResultSummary scenario="romance" response={result} />
           <header className="romance-result-head">
             <div>
@@ -490,7 +509,7 @@ export function RomanceStructurePage() {
                 <article className="live-evidence" key={item.id}>
                   <div><strong>{item.title}</strong><span>{item.grade}</span></div>
                   <blockquote>{item.quote}{item.excerpt ? "（节选）" : ""}</blockquote>
-                  <small>{item.id}</small>
+                  <TechnicalOnly><small>{item.id}</small></TechnicalOnly>
                 </article>
               ))}
             </section>
@@ -514,12 +533,7 @@ export function RomanceStructurePage() {
               </p>
             </div>
           </div>
-          {submittedInput && (
-            <AiInterpretationSection
-              scene="romance"
-              getRequest={() => ({ input: submittedInput })}
-            />
-          )}
+          </DualLayer>
         </section>
       )}
     </div>
