@@ -185,7 +185,13 @@ test("bazi result limitations layer always renders and states the boundary conve
   await page.goto("/bazi-profile");
   await page.getByRole("button", { name: "填入示例" }).click();
   await page.getByRole("button", { name: "生成基础档案" }).click();
+  // TJ-031.22 整改 #2：边界/限制区收进默认折叠的专业区（ProfessionalSection），
+  // 大众模式默认隐藏、内容完整保留在专业模式。先切到专业模式，再断言可见
+  // 与三句口径；断言本身未放宽，仍要求三句口径全部在场。
   const layer = page.locator(".result-limitations");
+  await expect(layer).toBeHidden();
+  await page.getByTestId("dual-layer-toggle").getByRole("tab", { name: "专业详解" }).click();
+  await expect(page.getByTestId("dual-layer-toggle")).toHaveAttribute("data-mode", "pro");
   await expect(layer).toBeVisible();
   await expect(layer).toContainText("年柱以立春交节为界");
   await expect(layer).toContainText("日柱以午夜 0 点为界");
