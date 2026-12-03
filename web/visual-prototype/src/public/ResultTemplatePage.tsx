@@ -3,6 +3,7 @@ import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import {
   Diagram,
+  TOOL_CORE_EXPLAIN,
   ganzhiCalendarText,
   hexText,
   lessonText,
@@ -23,6 +24,7 @@ import {
   DualLayer,
   DualLayerToggle,
   EvidenceSection,
+  ProfessionalSection,
   TechnicalOnly,
 } from "./DualLayer";
 import "./pages.css";
@@ -287,11 +289,20 @@ export function ResultTemplatePage({ page }: { page: DomainPage }) {
       return `${result.chart.dun || "—"}第${result.chart.bureau || "—"}局 · 值符 ${(result.chart.chief_star?.names || []).join(" / ") || "—"} · 值使 ${result.chart.chief_door?.name || "—"}`;
     return `${result.chart.degrees ?? "—"}° · ${result.chart.mountain || "—"}（${result.chart.mountain_element || "—"}） · 对向 ${result.chart.opposite || "—"}`;
   }
+  // TJ-031.22 remediation Lane E：核心正文先给一句白话说明（各派生项
+  // 是怎样从本卦、本局、测量角度得出的，见 DomainHomePage 的
+  // TOOL_CORE_EXPLAIN），再给原有的边界/限界行。coreHeadline 仍是
+  // <h2> 标题，只承载本次计算的关键字段值，不再拉长。
   function coreBody(): string {
     if (!result) return "";
-    if (page.id === "yijing") return "仅卦象结构，不作吉凶推断。";
-    if (page.id === "liuren") return (result.chart.limitations || []).join("；");
-    return (result.limitations || []).join("；");
+    const explain = TOOL_CORE_EXPLAIN[page.id] || "";
+    const rest =
+      page.id === "yijing"
+        ? "仅卦象结构，不作吉凶推断。"
+        : page.id === "liuren"
+          ? (result.chart.limitations || []).join("；")
+          : (result.limitations || []).join("；");
+    return [explain, rest].filter(Boolean).join("");
   }
   return (
     <div className="template-result">
@@ -460,6 +471,17 @@ export function ResultTemplatePage({ page }: { page: DomainPage }) {
                 </div>
               )}
             </div>
+            {/* TJ-031.22 remediation Lane E：逐栏盘面原来在默认视图里
+                把核心标题的同一份字段值再列一遍。收进默认折叠的
+                ProfessionalSection，大众模式只留一句摘要，专业模式
+                再展开核对。内容仍在 DOM 里（口径 variant id 仍是盘面
+                本身的读数，不进 TechnicalOnly），tj0318 的
+                toContainText 断言不受影响。 */}
+            <ProfessionalSection
+              id="result-fields"
+              title="各栏盘面"
+              summary="按各栏核对盘面：与核心解读同一份计算结果"
+            >
             <div className="result-field-slots">
               {fields.map((field, i) => (
                 <div key={field}>
@@ -477,6 +499,7 @@ export function ResultTemplatePage({ page }: { page: DomainPage }) {
                 </div>
               ))}
             </div>
+            </ProfessionalSection>
           </section>
           {[
             ["三", "结构摘要", "待计算完成后展示本次盘面的结构说明。"],

@@ -252,6 +252,28 @@ export function hexText(hex: Record<string, unknown> | undefined): string {
   if (!hex || typeof hex.name !== "string") return "—";
   return `${hex.name} · 第${hex.number}卦 · 下卦${hex.lower} / 上卦${hex.upper}`;
 }
+/**
+ * TJ-031.22 remediation Lane E：每门工具核心解读的白话说明句，只描述
+ * 结构本身（各派生项是怎样从本卦、本局、测量角度得出的），不作吉凶
+ * 推断。依据：后端 transform 对 opposite/inverse/nuclear 的位运算定义
+ * （src/tianji_kb/operations/yijing.py:12-17：错卦逐爻翻转、综卦倒序、
+ * 互卦取中间四爻）；liuren_chart.py:96-98 的 method/transmissions 取传；
+ * ziwei_chart.py:7 的十二宫表；qimen_chart.py:31-33 的
+ * chief_star/chief_door；fengshui.py:17-27 的半开扇区表。
+ * ResultTemplatePage 共用同一份文案，不在 plainSummary.ts 里另起一份。
+ */
+export const TOOL_CORE_EXPLAIN: Record<string, string> = {
+  yijing:
+    "错卦是本卦六爻阴阳全部互换所得之卦；综卦是把本卦上下颠倒所得之卦；互卦是取本卦中间四爻另成之卦。",
+  liuren:
+    "月将由本次占时的节气定出；三传是按取传法依次取出的三个传，初传、中传、末传按顺序排列。",
+  ziwei:
+    "命宫与身宫是十二宫中的两个宫位；安星就是把各星曜按宫位落到对应的地支上，命宫干支标出命宫所在的地支。",
+  qimen:
+    "值符是本局的主星，值使是本局的主门；局数与元标出本次起局所用的局法。",
+  fengshui:
+    "二十四山是把罗盘一周划为二十四个方位扇区：测量角度落入哪一扇区，便属哪一山；对向是与本向相对的另一山。",
+};
 export function lessonText(lesson: Record<string, unknown> | undefined): string {
   if (!lesson) return "—";
   return `${lesson.upper} / ${lesson.lower}`;
@@ -629,6 +651,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                   错卦{hexText(result.chart.opposite)}；综卦{hexText(result.chart.inverse)}；互卦
                   {hexText(result.chart.nuclear)}。
                 </p>
+                <p>{TOOL_CORE_EXPLAIN.yijing}</p>
                 <p>仅卦象结构，不作吉凶推断。</p>
               </CoreInterpretation>
               <AiInterpretationSection
@@ -699,6 +722,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                   {result.chart.transmissions?.[1] || "—"} · 末传{" "}
                   {result.chart.transmissions?.[2] || "—"}。
                 </p>
+                <p>{TOOL_CORE_EXPLAIN.liuren}</p>
                 <p>仅盘面结构，不作吉凶推断。</p>
               </CoreInterpretation>
               <ProfessionalSection
@@ -784,6 +808,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                     : "—"}
                   ；排盘历法 {ganzhiCalendarText(result.calendar)}。
                 </p>
+                <p>{TOOL_CORE_EXPLAIN.ziwei}</p>
                 <p>仅安星结构，不作吉凶推断。</p>
               </CoreInterpretation>
               <ProfessionalSection
@@ -903,6 +928,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                   {result.chart.chief_door?.name || "—"}（
                   {result.chart.chief_door?.palace || "—"}宫）。
                 </p>
+                <p>{TOOL_CORE_EXPLAIN.qimen}</p>
                 <p>仅盘面结构，不作吉凶推断。</p>
               </CoreInterpretation>
               <ProfessionalSection
@@ -1003,6 +1029,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                   {result.chart.trigram_element || "—"}） · 对向{" "}
                   {result.chart.opposite || "—"}。
                 </p>
+                <p>{TOOL_CORE_EXPLAIN.fengshui}</p>
                 <p>仅方位结构，不作吉凶推断。</p>
               </CoreInterpretation>
               <ProfessionalSection
