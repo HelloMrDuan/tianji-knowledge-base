@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { FormEvent } from "react";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
-import { DualLayer, DualLayerToggle, CoreInterpretation, TechnicalOnly, UndecidedNote, useDualLayerMode } from "./DualLayer";
-import { formatPillars, dayMasterLine, wuxingLine, dayunLine, oneUndecidedLine } from "./plainSummary";
+import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly, UndecidedNote, useDualLayerMode } from "./DualLayer";
+import { formatPillars, dayMasterMeaningLine, tenGodMeaningLine, wuxingLine, wuxingCountMeaningLine, dayunLine, oneUndecidedLine } from "./plainSummary";
 import { executeBazi, executeBaziProfileScenario, executeTrueSolarComparison, type ExecuteResponse, type TrueSolarComparison } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
 import { readSavedBirthProfile, saveBirthProfile, clearBirthProfile, getSavedBirthFingerprint, toApiValue, toApiZone, validateBirthInput, onBirthProfileCleared, type BirthProfile } from "./birthProfile";
@@ -605,27 +605,42 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
   })() : null;
 
   // TJ-031.22：核心解读只组合本次已返回的计算字段，不推断、不编造。
+  // TJ-031.22 remediation fix #1：核心先解释每个数据指什么（日主、
+  // 五行计数、十神、藏干），再给读数；fix #4：大运定位状态原样传给
+  // dayunLine，交运区间内的待定归属绝不写成“当前”。
   const corePillars = formatPillars(pillars);
-  const coreDayMaster = dayMasterLine(chart.day_master?.stem);
+  const coreDayMaster = dayMasterMeaningLine(chart.day_master?.stem);
   const coreWuxing = wuxingCounts ? wuxingLine(wuxingCounts.totals) : null;
   const coreDayun = (() => {
     if (!dayun) return null;
     const located = locateCurrentPeriod(dayun, dayunMethod);
-    const index = located.status === "current"
-      ? located.periodIndex
-      : located.status === "ambiguous"
-        ? located.toPeriodIndex
-        : null;
-    if (index == null) return null;
-    const entry = (dayun.methods?.[dayunMethod]?.entries || [])
-      .find((e: any) => e.period_index === index);
-    if (!entry || !entry.ganzhi) return null;
-    return dayunLine({
-      period_index: entry.period_index,
-      ganzhi: entry.ganzhi,
-      start_label: entry.start_interval?.earliest ?? null,
-      end_label: entry.start_interval?.latest ?? null,
-    });
+    const entries = dayun.methods?.[dayunMethod]?.entries || [];
+    if (located.status === "current") {
+      const entry = entries.find((e: any) => e.period_index === located.periodIndex);
+      if (!entry || !entry.ganzhi) return null;
+      return dayunLine({
+        status: "current",
+        period_index: entry.period_index,
+        ganzhi: entry.ganzhi,
+        interval_earliest: entry.start_interval?.earliest ?? null,
+        interval_latest: entry.start_interval?.latest ?? null,
+      });
+    }
+    if (located.status === "ambiguous") {
+      const entry = entries.find((e: any) => e.period_index === located.toPeriodIndex);
+      if (!entry || !entry.ganzhi) return null;
+      return dayunLine({
+        status: "ambiguous",
+        from_period_index: located.fromPeriodIndex,
+        from_ganzhi: located.fromGanzhi,
+        to_period_index: located.toPeriodIndex,
+        to_ganzhi: located.toGanzhi,
+        interval_earliest: entry.start_interval?.earliest ?? null,
+        interval_latest: entry.start_interval?.latest ?? null,
+      });
+    }
+    // before_first / unknown：不渲染大运句（fail-closed，与此前一致）。
+    return null;
   })();
 
   // TJ-0422 phase 2 slice A: the dayun section (method tabs + the
@@ -832,7 +847,8 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
           <CoreInterpretation eyebrow="八字 · 四柱已算出" title="四柱与日主，先看清这几句">
             <p className="dual-core-lead">{corePillars ? `四柱为${corePillars}。` : "四柱已算出。"}</p>
             {coreDayMaster && <p>{coreDayMaster}</p>}
-            {coreWuxing && <p>{coreWuxing}</p>}
+            {coreWuxing && <p>{coreWuxing} {wuxingCountMeaningLine()}</p>}
+            <p>{tenGodMeaningLine()}藏干是地支里面藏着的天干；下面各节出现的藏干只数位置。</p>
             {coreDayun && <p>{coreDayun}</p>}
           </CoreInterpretation>
           <AiInterpretationSection
@@ -847,6 +863,8 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
           {/* UX overhaul：命盘结构分析是默认阅读顺序第 2 位（命盘概览之后、
               调候病药之前）。只转写后端 strength_presentation，前端不计算
               任何命理；无该键的旧信封、或未知状态一律不渲染本节。 */}
+          {/* TJ-031.22 remediation fix #2：强度与格局局部研究收进默认折叠的专业区；大众模式只见摘要，内容仍在 DOM 内。 */}
+          <ProfessionalSection id="bazi-strength-pattern" title="命盘结构分析" summary="只覆盖一个已审局部形态与一个寅月局部真格事实，结论与边界见展开内容。">
           {strengthPresentation && strengthPresentation.status === "presented" && (
             <section className="bazi-strength-presentation" aria-label="命盘结构分析">
               <span className="eyebrow">命盘结构 · 仅限一个已审局部形态</span>
@@ -966,12 +984,14 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               ))}
             </section>
           )}
+          </ProfessionalSection>
 
           {/* TJ-031.19 Lane A：五行分布与日主（详批第 1 节）。只对已返
               回的四柱作确定性计数，不作任何旺衰/喜用/格局/吉凶判断；
               无四柱数据时不渲染本节。计数与核心解读共用同一份
               wuxingCounts，两处读数一致。 */}
           {wuxingCounts && (
+          <ProfessionalSection id="bazi-wuxing" title="五行分布与日主" summary="确定性计数，不作旺衰、喜用、格局或吉凶判断。">
               <section className="bazi-detail-section" aria-label="五行分布与日主">
                 <span className="eyebrow">命盘结构 · 确定性计数</span>
                 <h3>五行分布与日主</h3>
@@ -987,6 +1007,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
                 </div>
                 <p className="bazi-strength-scope">以上只是确定性计数，不作旺衰、喜用、格局或吉凶判断。</p>
               </section>
+          </ProfessionalSection>
           )}
 
           {strength && (
@@ -1022,6 +1043,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
           )}
 
           {xiyong && (
+          <ProfessionalSection id="bazi-xiyong" title="调候与病药取用依据" summary="调候与病药两体系并列呈现，不作统一喜用结论。">
             <section className="bazi-xiyong-presentation" aria-label="调候与病药取用依据">
               <span className="eyebrow">已注册取用依据 · 两体系并列呈现</span>
               <h3>调候与病药：原文依据怎么说？</h3>
@@ -1063,13 +1085,6 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
                   {xiyong.relations.map((item: any) => (
                     <p key={item.stem}>{relationLine(item)}</p>
                   ))}
-                  {/* TJ-031.22：同一主题的多条未决原因合并成一句，不逐干堆积。 */}
-                  {(() => {
-                    const lines = xiyong.relations
-                      .map((item: any) => item.not_judgeable_line)
-                      .filter((line: unknown): line is string => typeof line === "string" && line.trim().length > 0);
-                    return lines.length > 0 ? <UndecidedNote text={oneUndecidedLine(lines)} /> : null;
-                  })()}
                   <p className="bazi-xiyong-closing">{xiyong.relations_closing_line}</p>
                 </>
               )}
@@ -1089,7 +1104,15 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
                 )}
               </details>
             </section>
+          </ProfessionalSection>
           )}
+          {/* TJ-031.22 remediation fix #2：同一主题的未决原因合并成一句，留在大众模式可见；详情在上方专业区内。 */}
+          {xiyong && xiyong.relations.length > 0 && (() => {
+            const lines = xiyong.relations
+              .map((item: any) => item.not_judgeable_line)
+              .filter((line: unknown): line is string => typeof line === "string" && line.trim().length > 0);
+            return lines.length > 0 ? <UndecidedNote text={oneUndecidedLine(lines)} /> : null;
+          })()}
 
           {/* TJ-031.22：可视化——四柱卡片原样保留，移到分类分析之后。 */}
           <section className="bazi-overview" aria-label="命盘概览">
@@ -1136,6 +1159,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               按 research_dual_time_chart / compare_pillars 计算对照；
               公开排盘口径不变，对照结果只在本次结果区内呈现，不替换
               公开排盘、不保存。请求失败只进入错误态，不伪造对照。 */}
+          <ProfessionalSection id="bazi-true-solar" title="真太阳时对照（研究）" summary="研究入口，不改变公开排盘口径。">
           <section className="bazi-detail-section bazi-research-column" aria-label="真太阳时对照（研究）">
             <span className="eyebrow">命盘结构 · 研究（与公开排盘分开）</span>
             <h3>真太阳时对照（研究）</h3>
@@ -1210,6 +1234,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               </div>
             )}
           </section>
+          </ProfessionalSection>
 
           {/* TJ-031.19 P0-1 + 2026-11-28 Q1=C：研究列：现代强度模型，
               取自同一场景信封的 profile_presentation。只转写后端研究
@@ -1218,6 +1243,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               不扩展任何古典裁定。分数是工程模型内部总分，不是百分位、
               不是概率、不是古典旺衰定论。研究参考未返回时如实说明
               未附带，不伪造分数。 */}
+          <ProfessionalSection id="bazi-modern-strength" title="研究列：现代强度模型" summary="工程模型研究参考，不是古典旺衰定论。">
           <section className="bazi-detail-section bazi-research-column" aria-label="研究列：现代强度模型">
             <span className="eyebrow">命盘结构 · 研究列（与已审结论分开呈现）</span>
             <h3>研究列：现代强度模型</h3>
@@ -1279,6 +1305,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               <p className="bazi-detail-undecided">{profilePresentation ? "现代强度模型研究输出未附带，研究列暂不呈现。" : "本次结果未附带详批呈现，研究列暂不呈现。"}</p>
             )}
           </section>
+          </ProfessionalSection>
 
           {/* TJ-031.19 P0-2 + 2026-11-28 Q2=C：扶抑现代层研究（研究）。
               取自同一场景信封的 profile_presentation，与公开的调候/
@@ -1287,6 +1314,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               候选不是确定用神；格局用神暂不可判，14 格就绪表不公开
               呈现；统一喜用结论暂不可判。研究参考未返回时如实说明
               未附带，不伪造候选。 */}
+          <ProfessionalSection id="bazi-fuyi" title="扶抑现代层研究" summary="研究模型候选，不是确定用神。">
           <section className="bazi-detail-section bazi-research-column" aria-label="扶抑现代层研究">
             <span className="eyebrow">喜用 · 研究（与公开呈现分开）</span>
             <h3>扶抑现代层研究</h3>
@@ -1357,10 +1385,12 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
             <p>格局用神：暂不可判；14 格就绪表不公开呈现，用神恒未审，不捏造用神。</p>
             <p className="bazi-strength-scope">研究参考：以下内容来自已批研究模型，不是古典结论，不作公开判断。</p>
           </section>
+          </ProfessionalSection>
 
           {/* TJ-031.4（Track B F3）：当前分析边界是结果四层结构的第 4 层，
               有结果即须在场，不再随 warnings/limitations 是否为空而消失；
               分界约定在此明示，不用技术字段名。 */}
+          <ProfessionalSection id="bazi-boundary" title="当前分析边界" summary="已审结论只覆盖这些范围，其余暂不可判。">
           <section className="live-section result-limitations" aria-label="当前分析边界">
             <h3>当前分析边界</h3>
             {strengthPresentation && strengthPresentation.status === "presented" && (
@@ -1430,6 +1460,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               </>
             )}
           </section>
+          </ProfessionalSection>
 
           <section className="bazi-audit-view" aria-label="专业审计视图">
             <BaziAuditDetails version={result.variant}>
@@ -1463,6 +1494,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
             </section>
             </TechnicalOnly>
 
+            <EvidenceSection id="bazi-audit-evidence" title="典籍依据" summary="本次呈现引用的古籍原文。">
             <section className="live-section">
               <div className="result-section-heading"><div><span>四</span><h2>典籍依据</h2></div></div>
               {xiyong && xiyong.blocks.tiaohou.evidence?.quote && (
@@ -1485,6 +1517,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
                 </article>
               ))}
             </section>
+            </EvidenceSection>
           </div>
           <TechnicalOnly>
           <details className="trace-section bazi-trace">

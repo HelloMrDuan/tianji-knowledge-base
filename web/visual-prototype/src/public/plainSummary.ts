@@ -21,6 +21,19 @@ export function dayMasterLine(dayMaster: string | null | undefined): string | nu
   return dayMaster ? `日主为${dayMaster}。` : null;
 }
 
+/**
+ * 日主含义（纯结构描述，不推断）：日主是日柱的天干；十神是其他干支
+ * 相对日主的关系类别。只解释“日主”这个词指什么，不给任何命理结论。
+ */
+export function dayMasterMeaningLine(dayMaster: string | null | undefined): string | null {
+  return dayMaster ? `日主为${dayMaster}。日主是日柱的天干；十神是其他干支相对日主的关系类别。` : null;
+}
+
+/** 十神含义（纯结构描述）：十神是干支相对日主的关系类别，只说明关系。 */
+export function tenGodMeaningLine(): string {
+  return "十神是干支相对日主的关系类别，只说明两者的关系，不判断吉凶。";
+}
+
 export function wuxingLine(counts: Record<string, number> | null | undefined): string | null {
   if (!counts) return null;
   const order = ["木", "火", "土", "金", "水"];
@@ -30,16 +43,95 @@ export function wuxingLine(counts: Record<string, number> | null | undefined): s
   return parts.length > 0 ? `五行分布：${parts.join("、")}。` : null;
 }
 
-export function dayunLine(period: {
-  period_index?: number;
-  ganzhi?: string;
-  start_label?: string | null;
-  end_label?: string | null;
+/**
+ * 五行分布含义（纯结构描述）：四柱的天干、地支、藏干按固定五行配属
+ * 数出的个数，只是确定性计数。措辞与八字页已审的边界句一致
+ * （“以上只是确定性计数，不作旺衰、喜用、格局或吉凶判断。”）。
+ */
+export function wuxingCountMeaningLine(): string {
+  return "五行分布是四柱的天干、地支、藏干按固定五行配属数出的个数，只是确定性计数，不作旺衰、喜用、格局或吉凶判断。";
+}
+
+/**
+ * 财星 / 官杀含义（纯结构定义）：财星是日主所克的十神类
+ * （正财、偏财），官杀是克日主的十神类（正官、七杀）；这里只数
+ * 它们在天干明见、地支藏干的位置，不判断吉凶。
+ */
+export function wealthAuthorityMeaningLine(): string {
+  return "财星是日主所克的十神类（正财、偏财），官杀是克日主的十神类（正官、七杀）；这里只数它们在天干明见、地支藏干的位置，不判断吉凶。";
+}
+
+/** 藏干含义（纯结构描述）：藏干是地支里面藏着的天干，只数位置。 */
+export function hiddenStemMeaningLine(): string {
+  return "藏干是地支里面藏着的天干；藏干只数位置，不表示已经发挥作用。";
+}
+
+/**
+ * 咸池含义（纯结构描述）：咸池是按已审核的传统查表查出的目标支；
+ * “命中”只表示查表命中。措辞与桃花页已审的边界句一致
+ * （“不把咸池命中等同于桃花旺”）。
+ */
+export function xianchiMeaningLine(): string {
+  return "咸池是按已审核的传统查表查出的目标支；“命中”只表示查表命中，不把命中等同于桃花旺。";
+}
+
+/**
+ * 夫妻宫含义（纯结构描述）：夫妻宫看的是日支这个位置。措辞与桃花页
+ * 已审的边界句一致（“当前夫妻宫仅观察日支位置与流年的已审六合、
+ * 六冲、六害，不代表现实婚恋结果。”）。
+ */
+export function spousePalaceMeaningLine(): string {
+  return "夫妻宫看的是日支这个位置：日支是传统夫妻宫位置，只观察它与流年地支的已审六合、六冲、六害，不代表现实婚恋结果。";
+}
+
+export type DayunLocationStatus = "current" | "ambiguous" | "before_first" | "unknown";
+
+/**
+ * 大运定位句（TJ-031.22 remediation fix #4）：调用方必须把定位状态
+ * 显式传进来，本函数绝不把“交运区间内的待定归属”写成“当前”。
+ * - current：今日已在某运区间之后、下一运区间之前，该运确实已开始。
+ * - ambiguous：今日落在某运的交运区间内，交运是否已经发生暂不可判；
+ *   只写“可能处于交运前后”，并把区间显式标为“交运区间”，绝不用
+ *   裸露的“（A–B）”写法——那会被误读成整段大运的起止。
+ * - before_first / unknown：返回 null，调用方不渲染大运句（fail-closed）。
+ * start_interval 本身只是交运窗口（通常只有几天到几周），不是约十年的
+ * 运段跨度；本函数从不把它写成运段的起止。
+ */
+export function dayunLine(location: {
+  status: DayunLocationStatus;
+  period_index?: number | null;
+  ganzhi?: string | null;
+  from_period_index?: number | null;
+  from_ganzhi?: string | null;
+  to_period_index?: number | null;
+  to_ganzhi?: string | null;
+  interval_earliest?: string | null;
+  interval_latest?: string | null;
 } | null | undefined): string | null {
-  if (!period || !period.ganzhi) return null;
-  const index = typeof period.period_index === "number" ? `第 ${period.period_index} 运` : "当前大运";
-  const range = period.start_label && period.end_label ? `（${period.start_label}–${period.end_label}）` : "";
-  return `当前大运为${index}${period.ganzhi}${range}。`;
+  if (!location) return null;
+  const interval =
+    location.interval_earliest && location.interval_latest
+      ? `交运区间：${location.interval_earliest} 至 ${location.interval_latest}（不含上限）。`
+      : null;
+  if (location.status === "current") {
+    if (typeof location.period_index !== "number" || !location.ganzhi) return null;
+    return joinSentences([
+      `当前大运为第 ${location.period_index} 运${location.ganzhi}。`,
+      interval,
+    ]);
+  }
+  if (location.status === "ambiguous") {
+    if (typeof location.to_period_index !== "number" || !location.to_ganzhi) return null;
+    const span =
+      location.from_period_index != null
+        ? `第 ${location.from_period_index} 运 → 第 ${location.to_period_index} 运`
+        : `第 ${location.to_period_index} 运`;
+    return joinSentences([
+      `可能处于交运前后（${span}交运区间内），交运是否已经发生暂不可判。`,
+      interval,
+    ]);
+  }
+  return null;
 }
 
 /**
@@ -92,172 +184,4 @@ export function assertPublicModeClean(text: string): string[] {
     if (match) hits.push(match[0]);
   }
   return hits;
-}
-
-/**
- * TJ-031.22 (E0430, Lane F): 各场景确定性白话核心解读。
- *
- * 与本文件上方的 helpers 相同口径：纯函数，只组合调用方给出的
- * 已有计算字段，不计算、不推断、不编造任何结论，不给吉凶、财富、
- * 婚期预测；关键识别字段缺失时返回 null，由调用方跳过本段。
- * 这些是 AI 未启用时各页 核心解读（CoreInterpretation）里展示的
- * 确定性白话摘要；AI 启用后由 AiInterpretationSection 另行呈现
- * 受控 AI 解读，两者不混用。
- */
-export type PlainSummary = {
-  lead: string;
-  points: string[];
-};
-
-function nonEmpty(value: string | null | undefined): string | null {
-  if (typeof value !== "string") return null;
-  const text = value.trim();
-  return text.length > 0 ? text : null;
-}
-
-function countLine(label: string, count: number | null | undefined, unit = "条"): string | null {
-  if (typeof count !== "number" || !Number.isFinite(count) || count < 0) return null;
-  return `${label}${count} ${unit}。`;
-}
-
-/** 今日结构：目标日干支、相对日主的十神、咸池与地支命中数。 */
-export function dailySummary(facts: {
-  targetDate?: string | null;
-  targetGanzhi?: string | null;
-  dayMaster?: string | null;
-  stemTenGod?: string | null;
-  xianchiHits?: number | null;
-  branchHits?: number | null;
-} | null | undefined): PlainSummary | null {
-  if (!facts) return null;
-  const date = nonEmpty(facts.targetDate);
-  const ganzhi = nonEmpty(facts.targetGanzhi);
-  if (!date && !ganzhi) return null;
-  const lead = joinSentences([date, ganzhi ? ` · ${ganzhi}` : null]) + "的干支结构。";
-  const points = [
-    facts.dayMaster && facts.stemTenGod
-      ? `当日天干相对日主 ${facts.dayMaster} 为${facts.stemTenGod}。`
-      : null,
-    countLine("咸池查表命中", facts.xianchiHits, "项"),
-    countLine("当日地支与原局四柱已审关系命中", facts.branchHits),
-  ].filter((point): point is string => point !== null);
-  return { lead, points };
-}
-
-/** 本周 / 本月结构：周期跨度、日数、咸池命中日数。 */
-export function periodSummary(facts: {
-  label?: string | null;
-  range?: string | null;
-  days?: number | null;
-  xianchiHitDays?: number | null;
-  dayMaster?: string | null;
-} | null | undefined): PlainSummary | null {
-  if (!facts) return null;
-  const label = nonEmpty(facts.label);
-  const range = nonEmpty(facts.range);
-  if (!label && !range) return null;
-  const lead = joinSentences([label, range ? `（${range}）` : null]) + "的周期结构分布。";
-  const points = [
-    typeof facts.days === "number" ? `共 ${facts.days} 天，每天都有干支与十神结构。` : null,
-    countLine("咸池查表命中日", facts.xianchiHitDays, "天"),
-    facts.dayMaster ? `日主为${facts.dayMaster}，每天的关系都相对同一日主核对。` : null,
-  ].filter((point): point is string => point !== null);
-  return { lead, points };
-}
-
-/** 流年结构：目标年干支、相对日主的十神、地支命中数。 */
-export function yearlySummary(facts: {
-  targetYear?: number | null;
-  annualGanzhi?: string | null;
-  dayMaster?: string | null;
-  stemTenGod?: string | null;
-  branchHits?: number | null;
-} | null | undefined): PlainSummary | null {
-  if (!facts) return null;
-  const ganzhi = nonEmpty(facts.annualGanzhi);
-  if (typeof facts.targetYear !== "number" && !ganzhi) return null;
-  const lead = joinSentences([
-    typeof facts.targetYear === "number" ? `${facts.targetYear} 年` : null,
-    ganzhi ? ` · ${ganzhi}` : null,
-  ]) + "的流年结构。";
-  const points = [
-    facts.dayMaster && facts.stemTenGod
-      ? `流年天干相对日主 ${facts.dayMaster} 为${facts.stemTenGod}。`
-      : null,
-    countLine("流年地支与原局四柱已审关系命中", facts.branchHits),
-  ].filter((point): point is string => point !== null);
-  return { lead, points };
-}
-
-/**
- * 梦象查阅：只复述已审核条目给出的场景、短引、出处与文化说法；
- * 无已审核条目（match 为 null）时返回 null，调用方展示“暂无可核验
- * 的对应条目”，绝不由本函数补写解释。
- */
-export function dreamSummary(match: {
-  scene?: string | null;
-  matchedTexts?: string[] | null;
-  culturalReading?: string | null;
-  shortQuote?: string | null;
-  sourceTitle?: string | null;
-  evidenceLevel?: string | null;
-} | null | undefined): PlainSummary | null {
-  if (!match) return null;
-  const scene = nonEmpty(match.scene);
-  if (!scene) return null;
-  const quote = nonEmpty(match.shortQuote);
-  const source = nonEmpty(match.sourceTitle);
-  const lead = `梦见「${scene}」，已有审核的传统条目可查。`;
-  const points = [
-    quote ? `古籍短引：「${quote}」${source ? `（${source}）` : ""}` : null,
-    nonEmpty(match.culturalReading),
-    Array.isArray(match.matchedTexts) && match.matchedTexts.length > 0
-      ? `对应梦中原话：${match.matchedTexts.filter(Boolean).join("、")}。`
-      : null,
-  ].filter((point): point is string => point !== null);
-  return { lead, points };
-}
-
-/** 一事占问（六爻）：本卦、变卦、动爻与所属宫，只陈述盘面事实。 */
-export function askSummary(facts: {
-  originalName?: string | null;
-  changedName?: string | null;
-  changingLines?: number[] | null;
-  palace?: string | null;
-} | null | undefined): PlainSummary | null {
-  if (!facts) return null;
-  const original = nonEmpty(facts.originalName);
-  const changed = nonEmpty(facts.changedName);
-  if (!original && !changed) return null;
-  const lead = joinSentences([
-    original ? `本卦${original}` : null,
-    changed ? ` → 变卦${changed}` : null,
-  ]) + "。";
-  const points = [
-    Array.isArray(facts.changingLines) && facts.changingLines.length > 0
-      ? `动爻：第 ${facts.changingLines.join("、")} 爻。`
-      : "本次六爻均为静爻。",
-    facts.palace ? `所属宫：${facts.palace}宫。` : null,
-  ].filter((point): point is string => point !== null);
-  return { lead, points };
-}
-
-/**
- * 专业工具页（周易 / 六壬 / 紫微 / 奇门 / 风水等）通用摘要：
- * 只组合工具页已经算出的标题行与事实行；headline 缺失时返回 null。
- */
-export function toolSummary(facts: {
-  toolName?: string | null;
-  headline?: string | null;
-  lines?: Array<string | null | undefined> | null;
-} | null | undefined): PlainSummary | null {
-  if (!facts) return null;
-  const headline = nonEmpty(facts.headline);
-  if (!headline) return null;
-  const tool = nonEmpty(facts.toolName);
-  const lead = tool ? `${tool}：${headline}` : headline;
-  const points = (Array.isArray(facts.lines) ? facts.lines : [])
-    .map((line) => nonEmpty(line))
-    .filter((line): line is string => line !== null);
-  return { lead, points };
 }
