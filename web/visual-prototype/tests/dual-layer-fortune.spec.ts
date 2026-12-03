@@ -7,16 +7,24 @@
  * to tj-core-01, NOT the public repo checkout). No mocked request handlers:
  * every assertion below is grounded in the actual scenario response.
  *
- * Run locally with:
- *   npx playwright test --config=playwright.lane.config.ts tests/dual-layer-fortune.spec.ts
+ * Run locally with a temporary config (baseURL http://127.0.0.1:4181,
+ * dev server on 4181, backend on 127.0.0.1:8000 via the SSH tunnel):
+ *   npx playwright test --config=playwright.lane.tmp.config.ts tests/dual-layer-fortune.spec.ts --workers=1
+ * Delete the temporary config before committing; it is never committed.
  *
  * What it proves per page:
  * - the dual-layer toggle exists, defaults to public, and flips data-mode;
  * - the core interpretation is visible in public mode and is composed only
  *   from fields of the real API response (ganzhi / day master / ten god /
  *   pillars / branch hits / counts);
+ * - the core EXPLAINS each datum in plain Chinese (日主代表本人, 十神是
+ *   相对日主的关系类别, 咸池命中只是查表相等, 六合/六害/六冲只是已审核
+ *   的结构关系), never a fortune verdict;
  * - professional + evidence sections are collapsed by default in public
  *   mode and expandable, and open by default in pro mode;
+ * - the remediation-collapsed blocks (detail cards, branch evidence,
+ *   boundary sections) are hidden in public mode and present in pro mode,
+ *   with one short public boundary line per page;
  * - public-mode result text passes assertPublicModeClean (zero hits) and
  *   carries no technical identifiers (rule ids, scope tokens, trace);
  * - no horizontal overflow at 390px;
@@ -75,18 +83,21 @@ async function assertDualLayer(page: Page, resultSelector: string) {
   await expect(core.locator("p").first()).not.toBeEmpty();
 
   // Professional + evidence sections exist and are collapsed by default.
+  // Remediation added more ProfessionalSections per page (detail cards,
+  // branch evidence, boundaries), so assert on ALL of them, not a count.
   const professional = page.getByTestId("professional-section");
-  await expect(professional).toHaveCount(1);
+  await expect(professional).not.toHaveCount(0);
+  const proCount = await professional.count();
   const evidence = page.getByTestId("evidence-section");
   await expect(evidence).toHaveCount(1);
-  expect(await detailsOpenStates(page, "professional-section")).toEqual([false]);
+  expect(await detailsOpenStates(page, "professional-section")).toEqual(new Array(proCount).fill(false));
   expect(await detailsOpenStates(page, "evidence-section")).toEqual([false]);
 
   // A collapsed professional section is expandable by the reader.
   await professional.locator("summary").first().click();
-  expect(await detailsOpenStates(page, "professional-section")).toEqual([true]);
+  expect((await detailsOpenStates(page, "professional-section"))[0]).toBe(true);
   await professional.locator("summary").first().click();
-  expect(await detailsOpenStates(page, "professional-section")).toEqual([false]);
+  expect(await detailsOpenStates(page, "professional-section")).toEqual(new Array(proCount).fill(false));
 
   // Public-mode text is clean of technical identifiers.
   const text = await layer.innerText();
@@ -104,15 +115,26 @@ async function assertDualLayer(page: Page, resultSelector: string) {
   await toggle.getByRole("tab", { name: "专业详解" }).click();
   await expect(toggle).toHaveAttribute("data-mode", "pro");
   await expect(layer).toHaveAttribute("data-mode", "pro");
-  expect(await detailsOpenStates(page, "professional-section")).toEqual([true]);
+  expect(await detailsOpenStates(page, "professional-section")).toEqual(new Array(proCount).fill(true));
   expect(await detailsOpenStates(page, "evidence-section")).toEqual([true]);
   await expect(core).toBeVisible();
 
   // Switch back to public: technical content leaves the DOM again.
   await toggle.getByRole("tab", { name: "大众解读" }).click();
   await expect(toggle).toHaveAttribute("data-mode", "public");
-  expect(await detailsOpenStates(page, "professional-section")).toEqual([false]);
+  expect(await detailsOpenStates(page, "professional-section")).toEqual(new Array(proCount).fill(false));
   expect(await detailsOpenStates(page, "evidence-section")).toEqual([false]);
+}
+
+/** Remediation contract for one collapsed block: summary line visible and
+ * content hidden in public mode; content visible in pro mode. */
+async function assertCollapsedBlock(page: Page, contentSelector: string) {
+  const content = page.locator(contentSelector);
+  await expect(content).toBeHidden();
+  await page.getByTestId("dual-layer-toggle").getByRole("tab", { name: "专业详解" }).click();
+  await expect(content).toBeVisible();
+  await page.getByTestId("dual-layer-toggle").getByRole("tab", { name: "大众解读" }).click();
+  await expect(content).toBeHidden();
 }
 
 async function assertNoOverflowAt390(page: Page) {
@@ -143,8 +165,25 @@ test("daily dual-layer: core from real response, clean public mode, pro reveals 
   await expect(core).toContainText(natal.day_master.stem);
   if (day.stem_ten_god) await expect(core).toContainText(day.stem_ten_god);
   await expect(core).toContainText("咸池查表");
+  // Remediation fix #1: the core explains what the data mean, in plain words.
+  await expect(core).toContainText("代表本人");
+  await expect(core).toContainText("只表示关系命中");
+  await expect(core).toContainText("不等于桃花或感情事件一定发生");
+  // Remediation fix #2/#3: detail cards + branch detail + full boundary are
+  // collapsed in public mode; only one short boundary line stays visible.
+  await expect(page.locator(".daily-main-card")).toBeHidden();
+  const dailyBranch = page.locator(".daily-branch-structure");
+  const hasDailyBranch = (await dailyBranch.count()) > 0;
+  if (hasDailyBranch) await expect(dailyBranch).toBeHidden();
+  await expect(page.locator(".daily-boundary")).toBeHidden();
+  await expect(page.locator(".daily-boundary-line")).toBeVisible();
+  await expect(page.locator(".daily-boundary-line")).toContainText("不作今日吉凶判断");
 
   await assertDualLayer(page, ".daily-result");
+  // Same collapsed blocks present in pro mode.
+  await assertCollapsedBlock(page, ".daily-main-card");
+  if (hasDailyBranch) await assertCollapsedBlock(page, ".daily-branch-structure");
+  await assertCollapsedBlock(page, ".daily-boundary");
   // In pro mode the gated trace is back in the DOM; in public it is not.
   await expect(page.locator(".daily-trace")).toHaveCount(0);
   await page.getByTestId("dual-layer-toggle").getByRole("tab", { name: "专业详解" }).click();
@@ -188,11 +227,26 @@ for (const entry of [
     await expect(core).toContainText(`共 ${days.length} 天`);
     await expect(core).toContainText("十神结构分布");
     await expect(core).toContainText("咸池查表命中");
+    // Remediation fix #1: plain-language explanations in the core.
+    await expect(core).toContainText("代表本人");
+    await expect(core).toContainText("只数分布");
+    await expect(core).toContainText("不等于感情事件一定发生");
+    // Remediation fix #2/#3: distribution grid, branch evidence and the
+    // full boundary are collapsed in public mode; one short line stays.
+    await expect(page.locator(".period-summary")).toBeHidden();
+    await expect(page.locator(".period-boundary")).toBeHidden();
+    await expect(page.locator(".period-boundary-line")).toBeVisible();
+    const branch = page.locator(".period-branch-evidence");
+    const hasBranch = (await branch.count()) > 0;
+    if (hasBranch) await expect(branch).toBeHidden();
     if (entry.mode === "monthly") {
       await expect(page.locator(".period-days article")).toHaveCount(31);
     }
 
     await assertDualLayer(page, ".period-result");
+    await assertCollapsedBlock(page, ".period-summary");
+    await assertCollapsedBlock(page, ".period-boundary");
+    if (hasBranch) await assertCollapsedBlock(page, ".period-branch-evidence");
     await expect(page.locator(".period-trace")).toHaveCount(0);
     await page.getByTestId("dual-layer-toggle").getByRole("tab", { name: "专业详解" }).click();
     await expect(page.locator(".period-trace")).toHaveCount(1);
@@ -220,10 +274,30 @@ test("yearly dual-layer: core from real response, rule ids gated to pro mode", a
     await expect(core).toContainText(pillar.ganzhi);
   }
   if (annual.stem_ten_god) await expect(core).toContainText(annual.stem_ten_god);
+  // Remediation fix #1: plain-language explanations in the core.
+  await expect(core).toContainText("代表本人");
+  await expect(core).toContainText("只表示关系命中");
+  await expect(core).toContainText("四柱就是年、月、日、时四组干支");
+  // Remediation fix #2/#3: flow/natal cards, branch detail, limits and the
+  // "what's missing" block are collapsed in public mode; one short line stays.
+  await expect(page.locator(".yearly-core")).toBeHidden();
+  await expect(page.locator(".yearly-branch-section")).toBeHidden();
+  await expect(page.locator(".yearly-limits")).toBeHidden();
+  await expect(page.locator(".yearly-future")).toBeHidden();
+  await expect(page.locator(".yearly-boundary-line")).toBeVisible();
+  await expect(page.locator(".yearly-boundary-line")).toContainText("不作全年吉凶判断");
+  // Remediation: the dayun-location section now lives inside the DualLayer
+  // flow (same honest six-status rendering, still visible in public mode).
+  await expect(page.locator(".dual-layer .yearly-dayun-location")).toHaveCount(1);
+  await expect(page.locator(".yearly-dayun-location")).toBeVisible();
 
   // Rule ids are technical: absent from the public DOM, present in pro.
   await expect(page.locator(".yearly-rule:not(.yearly-branch-section) article strong")).toHaveCount(0);
   await assertDualLayer(page, ".yearly-result");
+  await assertCollapsedBlock(page, ".yearly-core");
+  await assertCollapsedBlock(page, ".yearly-branch-section");
+  await assertCollapsedBlock(page, ".yearly-limits");
+  await assertCollapsedBlock(page, ".yearly-future");
   await page.getByTestId("dual-layer-toggle").getByRole("tab", { name: "专业详解" }).click();
   const ruleIds = page.locator(".yearly-rule:not(.yearly-branch-section) article strong");
   await expect(ruleIds).not.toHaveCount(0);

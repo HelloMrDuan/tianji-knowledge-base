@@ -125,19 +125,25 @@ export function DailyStructurePage() {
     Number(Boolean(activation.day_branch_basis?.matched));
 
   // TJ-031.22 Lane A: 核心解读只组合本次真实返回的字段，不推断、不编造。
+  // 释义句只转述已审页面文字或纯结构事实：日主是日柱天干（见
+  // BaziProfilePage.tsx:1126 日主与干支的对照写法）；十神是五行生克与
+  // 阴阳结构（CompatibilityStructurePage.tsx:721）；咸池命中只表示地支
+  // 与固定目标相等（CompatibilityStructurePage.tsx:793）；六合/六害/六冲
+  // 命中仅为已审核的结构关系（YearlyStructurePage.tsx:518）。
   const dailyDayMaster = natal.day_master?.stem || null;
   const dailyCoreLead = joinSentences([
     target.ganzhi ? `${target.date || targetDate}的干支是${target.ganzhi}。` : null,
     dayMasterLine(dailyDayMaster),
+    dailyDayMaster ? "日主就是日柱的天干，在本页代表本人，是其他干支对照的基准。" : null,
   ]);
   const dailyCorePoints = [
     target.stem && target.stem_ten_god && dailyDayMaster
-      ? `当日天干${target.stem}，相对日主${dailyDayMaster}为${target.stem_ten_god}。`
+      ? `当日天干${target.stem}，相对日主${dailyDayMaster}为${target.stem_ten_god}。十神是按五行生克与阴阳，把这根天干相对日主归入的类别，只表示关系命中，不判定吉凶。`
       : null,
-    `咸池查表：年支与日支两个基准中，命中 ${hitCount} 项。`,
+    `咸池查表：年支与日支两个基准中，命中 ${hitCount} 项。命中只表示当天地支等于查出的固定目标支，不等于桃花或感情事件一定发生。`,
     branchStructure
       ? branchHits.length > 0
-        ? `当日地支${branchStructure.flow_branch}与出生四柱对照，命中 ${branchHits.length} 条已审核的六合、六害或六冲。`
+        ? `当日地支${branchStructure.flow_branch}与出生四柱对照，命中 ${branchHits.length} 条已审核的六合、六害或六冲。六合、六害、六冲是三类已审核的地支成对结构关系，命中不代表吉凶或事件必然发生。`
         : "当日地支与出生四柱对照，未命中本版审核的六合、六害或六冲。"
       : null,
   ].filter((line): line is string => line !== null);
@@ -249,6 +255,9 @@ export function DailyStructurePage() {
             <span className="daily-limited">每日结构</span>
           </header>
 
+          {/* TJ-031.22 remediation: 当日干支卡片与地支对照逐项重复核心解读，
+              收进专业详解；大众模式只看核心解读里的结论与释义。 */}
+          <ProfessionalSection id="daily-detail" title="当日干支与地支对照" summary="天干十神与当日地支冲合害的逐项对照，结论见上方核心解读。">
           <section className="daily-main-card">
             <div className="daily-ganzhi">
               <small>目标日干支</small>
@@ -299,6 +308,7 @@ export function DailyStructurePage() {
               <p className="daily-note">结构命中不是吉凶、宜忌、婚期或投资建议。</p>
             </section>
           )}
+          </ProfessionalSection>
 
           <div className="daily-double">
             <section className="daily-section">
@@ -371,10 +381,15 @@ export function DailyStructurePage() {
             </TechnicalOnly>
           </ProfessionalSection>
 
+          {/* TJ-031.22 remediation: 完整边界说明收进专业详解；大众模式只留
+              一句短边界线。 */}
+          <p className="daily-boundary-line">本页只作结构对照，不作今日吉凶判断。</p>
+          <ProfessionalSection id="daily-boundary" title="当前边界" summary="本页不作今日吉凶判断，完整限制只在专业详解里展开。">
           <section className="daily-boundary">
             <strong>当前不是“今日吉凶”</strong>
             <p>{result.limitations.join(" ")}</p>
           </section>
+          </ProfessionalSection>
           </DualLayer>
         </section>
       )}
