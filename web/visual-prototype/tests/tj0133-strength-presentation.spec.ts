@@ -81,6 +81,15 @@ async function submitCase(page: Page, c: (typeof CASES)["strong"]) {
   await expect(page.locator(".bazi-live-result")).toBeVisible();
 }
 
+// TJ-031.22 remediation fix #2：强度 / 调候病药 / 研究列 / 边界收进
+// 默认折叠的 ProfessionalSection；大众模式只见摘要行，内容须先切到
+// 专业详解才可见、可点。内容本身未动，断言不变；默认视图的断言
+// （无规则编号、折叠态、去重）仍在未切换的大众模式下跑。
+async function switchToPro(page: Page) {
+  await page.getByTestId("dual-layer-toggle").getByRole("tab", { name: "专业详解" }).click();
+  await expect(page.getByTestId("dual-layer-toggle")).toHaveAttribute("data-mode", "pro");
+}
+
 async function submitCaseWithDayun(page: Page, c: (typeof CASES)["strong"]) {
   await page.goto("/bazi-profile");
   const selects = page.locator("form.bazi-input-card select");
@@ -173,6 +182,7 @@ test("presented strong renders the retitled structure section in reading order",
   const c = CASES.strong;
   await stubApis(page, c.domain, c.scenario);
   await submitCase(page, c);
+  await switchToPro(page);
 
   const section = page.locator(".bazi-strength-presentation");
   await expect(section).toBeVisible();
@@ -240,6 +250,7 @@ test("presented weak renders the weak form without ever writing 身弱", async (
   const c = CASES.weak;
   await stubApis(page, c.domain, c.scenario);
   await submitCase(page, c);
+  await switchToPro(page);
 
   const section = page.locator(".bazi-strength-presentation");
   await expect(section).toBeVisible();
@@ -255,6 +266,7 @@ test("not_judgeable shows 暂不可判 and no classification or lean", async ({ 
   const c = CASES.notJudgeable;
   await stubApis(page, c.domain, c.scenario);
   await submitCase(page, c);
+  await switchToPro(page);
 
   const section = page.locator(".bazi-strength-presentation");
   await expect(section).toBeVisible();
@@ -273,6 +285,7 @@ test("conflict shows an undecided conflict and no classification", async ({ page
   const c = CASES.conflict;
   await stubApis(page, c.domain, c.scenario);
   await submitCase(page, c);
+  await switchToPro(page);
 
   const section = page.locator(".bazi-strength-presentation");
   await expect(section).toBeVisible();
@@ -293,6 +306,7 @@ test("section is absent when the scenario response carries no strength key", asy
   delete without.result.strength_presentation;
   await stubApis(page, CASES.strong.domain, without);
   await submitCase(page, CASES.strong);
+  await switchToPro(page);
   await expect(page.locator(".bazi-pillars article")).toHaveCount(4);
   await expect(page.locator(".bazi-strength-presentation")).toHaveCount(0);
   await expect(page.locator(".bazi-xiyong-presentation")).toBeVisible();
@@ -306,6 +320,7 @@ test("scenario-only failure shows an error state distinct from 暂不可判", as
   });
   await page.route("**/api/v1/scenarios/public", (route) => route.abort());
   await submitCase(page, CASES.strong);
+  await switchToPro(page);
 
   // Domain 成功：结果区在场，且无全局错误。
   await expect(page.locator(".bazi-live-result")).toBeVisible();
@@ -389,6 +404,7 @@ test("evidence entries expand and collapse per conclusion", async ({ page }) => 
   const c = CASES.strong;
   await stubApis(page, c.domain, c.scenario);
   await submitCase(page, c);
+  await switchToPro(page);
 
   // 结构节：展开见说明与适用边界，收起后不可见。
   const strengthEntry = page.locator(".bazi-strength-presentation .bazi-evidence-entry");
@@ -556,6 +572,7 @@ for (const width of [390, 360, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await stubApis(page, CASES.strong.domain, CASES.strong.scenario);
     await submitCase(page, CASES.strong);
+    await switchToPro(page);
     const section = page.locator(".bazi-strength-presentation");
     await expect(section).toBeVisible();
     await expect(section).toContainText("命盘结构分析");

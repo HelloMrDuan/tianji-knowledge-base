@@ -1,0 +1,313 @@
+{
+  "scenario_id": "yearly",
+  "status": "production_limited",
+  "public_release": false,
+  "deterministic": true,
+  "result": {
+    "natal": {
+      "pillars": [
+        {
+          "name": "year",
+          "ganzhi": "己卯",
+          "stem": {
+            "value": "己",
+            "element": "土",
+            "polarity": "阴",
+            "ten_god": "正财"
+          },
+          "branch": {
+            "value": "卯",
+            "hidden_stems": [
+              {
+                "stem": "乙",
+                "ten_god": "劫财"
+              }
+            ]
+          }
+        },
+        {
+          "name": "month",
+          "ganzhi": "丁丑",
+          "stem": {
+            "value": "丁",
+            "element": "火",
+            "polarity": "阴",
+            "ten_god": "伤官"
+          },
+          "branch": {
+            "value": "丑",
+            "hidden_stems": [
+              {
+                "stem": "己",
+                "ten_god": "正财"
+              },
+              {
+                "stem": "癸",
+                "ten_god": "正印"
+              },
+              {
+                "stem": "辛",
+                "ten_god": "正官"
+              }
+            ]
+          }
+        },
+        {
+          "name": "day",
+          "ganzhi": "甲子",
+          "stem": {
+            "value": "甲",
+            "element": "木",
+            "polarity": "阳",
+            "ten_god": "日主"
+          },
+          "branch": {
+            "value": "子",
+            "hidden_stems": [
+              {
+                "stem": "癸",
+                "ten_god": "正印"
+              }
+            ]
+          }
+        },
+        {
+          "name": "hour",
+          "ganzhi": "庚午",
+          "stem": {
+            "value": "庚",
+            "element": "金",
+            "polarity": "阳",
+            "ten_god": "七杀"
+          },
+          "branch": {
+            "value": "午",
+            "hidden_stems": [
+              {
+                "stem": "丁",
+                "ten_god": "伤官"
+              },
+              {
+                "stem": "己",
+                "ten_god": "正财"
+              }
+            ]
+          }
+        }
+      ],
+      "day_master": {
+        "stem": "甲",
+        "element": "木",
+        "polarity": "阳"
+      }
+    },
+    "target_year": {
+      "year": 2026,
+      "ganzhi": "丙午",
+      "stem": "丙",
+      "branch": "午",
+      "stem_ten_god": "食神",
+      "calendar_provider": "lunar-python==1.4.8",
+      "year_boundary": "solar-term year; reference date fixed to July 1 for stable annual stem/branch selection"
+    },
+    "annual_branch_interactions": {
+      "flow_branch": "午",
+      "natal_branches_checked": [
+        {
+          "pillar": "year",
+          "branch": "卯"
+        },
+        {
+          "pillar": "month",
+          "branch": "丑"
+        },
+        {
+          "pillar": "day",
+          "branch": "子"
+        },
+        {
+          "pillar": "hour",
+          "branch": "午"
+        }
+      ],
+      "hits": [
+        {
+          "relation_type": "harm",
+          "rule_id": "R01",
+          "flow_branch": "午",
+          "natal_pillar": "month",
+          "natal_branch": "丑",
+          "branches": [
+            "午",
+            "丑"
+          ],
+          "evidence_ids": [
+            "E08"
+          ]
+        },
+        {
+          "relation_type": "clash",
+          "rule_id": "R02",
+          "flow_branch": "午",
+          "natal_pillar": "day",
+          "natal_branch": "子",
+          "branches": [
+            "午",
+            "子"
+          ],
+          "evidence_ids": [
+            "E09",
+            "E10"
+          ]
+        }
+      ],
+      "counts": {
+        "six_harmony": 0,
+        "harm": 1,
+        "clash": 1
+      },
+      "evaluated_pairs": 4,
+      "rule_ids": [
+        "R03",
+        "R01",
+        "R02"
+      ],
+      "evidence_ids": [
+        "E07",
+        "E08",
+        "E09",
+        "E10"
+      ],
+      "interpretation_allowed": false,
+      "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+    },
+    "release_scope": "annual_structure_only"
+  },
+  "rule_matches": [
+    {
+      "rule_id": "R04",
+      "matched": true,
+      "kind": "scenario_composition",
+      "evidence_scope": "C：单一可追溯《渊海子平》短引；禁止据单项十神直接占断。",
+      "evidence_ids": [
+        "E01",
+        "E02",
+        "E03",
+        "E04",
+        "E05",
+        "E06",
+        "E07",
+        "E08",
+        "E09",
+        "E10"
+      ]
+    },
+    {
+      "rule_id": "R05",
+      "matched": true,
+      "kind": "scenario_composition",
+      "evidence_scope": "仅复用已验证六合、六害、六冲规则的地支成对结构，不推断作用强弱和吉凶。",
+      "evidence_ids": [
+        "E07",
+        "E08",
+        "E09",
+        "E10"
+      ]
+    }
+  ],
+  "trace": [
+    {
+      "step": "计算步骤 01"
+    },
+    {
+      "step": "计算步骤 02"
+    },
+    {
+      "step": "计算步骤 03"
+    },
+    {
+      "step": "计算步骤 04"
+    }
+  ],
+  "evidence": {
+    "E01": {
+      "classic_title": "渊海子平",
+      "original_text": "以甲为例★见甲:为比肩、兄弟。\n 见乙:为劫财、败财,剋父及妻。\n 见丙:为食神、天厨、寿星,为男。\n 见丁:为伤官、退财、耗气,子甥。\n 见戊:为偏财、偏妻、偏妾,剋子。\n 见己:为正财、正妻,剋母,为合神。\n 见庚:为偏官、七杀、官鬼、",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": true
+    },
+    "E02": {
+      "classic_title": "渊海子平",
+      "original_text": "以乙为例★见甲:为劫财、逐马,剋妻。\n 见乙:为比肩、兄弟、朋友。\n 见丙:为伤官、小人、盗气,为姪。\n 见丁:为食神、天厨、寿星,子孙。\n 见戊:为正财、正妻,剋母。\n 见己:为偏财、偏妻、偏妾,剋子。\n 见庚:为正官、禄马,剋父母。\n ",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": true
+    },
+    "E03": {
+      "classic_title": "渊海子平",
+      "original_text": "又云,伤官者,我生彼之谓也;以阳见阴,阴见阳,亦名盗气。",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": false
+    },
+    "E04": {
+      "classic_title": "渊海子平",
+      "original_text": "何谓之正财?犹如正官之意;是阴见阳财,阳见阴财。",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": false
+    },
+    "E05": {
+      "classic_title": "渊海子平",
+      "original_text": "夫正官者,甲见辛之类;乃阴见阳为官,阳见阴为鬼,阴阳配合成其道也。",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": false
+    },
+    "E06": {
+      "classic_title": "渊海子平",
+      "original_text": "夫印綬者,生我之谓也,亦名生气。以阳见阴,以阴见阳,谓之正印;阳见阳,阴见阴,谓之偏印。",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": false
+    },
+    "E07": {
+      "classic_title": "钦定协纪辨方书",
+      "original_text": "子与丑合寅与亥合卯与戌合辰与酉合巳与申合午与未合",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": false
+    },
+    "E08": {
+      "classic_title": "钦定协纪辨方书",
+      "original_text": "月害者月中六害也假令夘辰相害者夘以乙旺之木害辰墓之土辰以墓土却害夘中癸水也寅巳相害者谓寅以旺甲害巳中戊土而巳以生庚害寅中旺甲也丑午相害者丑以癸水害午中丁火午以巳土害丑中癸水也子未相害者子以所生之辛金害未中墓木未以旺土害子中旺水也申亥相害者亥",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": true
+    },
+    "E09": {
+      "classic_title": "钦定协纪辨方书",
+      "original_text": "洞源经曰对七为冲隔三为破选择家所谓辰破丑而丑冲未亥破寅而寅冲申午破夘而夘冲酉酉破子而子冲午申破巳而巳冲亥戌破未而未冲丑是也",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": false
+    },
+    "E10": {
+      "classic_title": "钦定协纪辨方书",
+      "original_text": "假如建在子前三为平为夘后三为收为酉夘酉冲也建在丑前三为平为辰后三为收为戌辰戌冲也推之十二辰莫不皆然",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": false
+    }
+  },
+  "warnings": [
+    "年度结构运行层已可用，但当前不对普通用户自动发布年度吉凶解释。"
+  ],
+  "limitations": [
+    "只描述目标干支年相对日主的十神，以及流年地支与原局四柱地支的已审核六合、六害、六冲结构，不等同于年度运势。",
+    "已核六合、六害、六冲仅列成对匹配；三合、刑、破、合化效力、冲害应事、旺衰、喜用神和大运均未在此裁定。",
+    "不输出桃花、婚恋、事业、财富、健康或事件应期判断。",
+    "AI 不参与本场景计算。"
+  ]
+}

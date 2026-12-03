@@ -42,9 +42,18 @@ async function submitG1(page: Page) {
   await expect(page.locator(".bazi-live-result")).toBeVisible();
 }
 
+// TJ-031.22 remediation fix #2：调候/病药节收进默认折叠的
+// ProfessionalSection；大众模式只见摘要行，内容须先切到专业详解
+// 才可见。内容本身未动，断言不变。
+async function switchToPro(page: Page) {
+  await page.getByTestId("dual-layer-toggle").getByRole("tab", { name: "专业详解" }).click();
+  await expect(page.getByTestId("dual-layer-toggle")).toHaveAttribute("data-mode", "pro");
+}
+
 test("presentation section renders both systems, relations and layers", async ({ page }) => {
   await stubApis(page, scenarioFixture);
   await submitG1(page);
+  await switchToPro(page);
 
   const section = page.locator(".bazi-xiyong-presentation");
   await expect(section).toBeVisible();

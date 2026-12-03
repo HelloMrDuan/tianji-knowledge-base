@@ -1,0 +1,42 @@
+name: TJ-031.22 Dual-Layer Display Playwright
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/tj03122-dual-layer-playwright.yml"
+      - "web/visual-prototype/**"
+      - "docs/product/TASK_STATUS.md"
+      - "docs/product/TASK_HISTORY.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dual-layer-playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/visual-prototype/package-lock.json
+      - name: Install frontend
+        working-directory: web/visual-prototype
+        run: npm ci
+      - name: Install Chromium
+        working-directory: web/visual-prototype
+        run: npx playwright install --with-deps chromium
+      - name: Run dual-layer display tests (stub contract; every API reply is a page.route test double, no backend, no secrets, no tunnel)
+        working-directory: web/visual-prototype
+        run: CI=true npm test -- tests/dual-layer-bazi-career-romance.spec.ts tests/dual-layer-compat-life.spec.ts tests/dual-layer-dream-ask.spec.ts tests/dual-layer-tools-home.spec.ts tests/dual-layer-ai.spec.ts tests/dual-layer-fortune-stubbed.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: tj03122-dual-layer-browser-failures
+          path: web/visual-prototype/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

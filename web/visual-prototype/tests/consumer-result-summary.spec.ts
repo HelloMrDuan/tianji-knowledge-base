@@ -29,8 +29,9 @@ for (const entry of [
     const summary = page.getByRole("region", { name: "本次测算摘要" });
     await expect(summary).toBeVisible();
     await expect(summary).toContainText(entry.title);
-    await expect(summary.locator("dl dt").first()).toBeVisible();
-    await expect(summary.locator("dl dd").first()).not.toBeEmpty();
+    // TJ-031.22 remediation fix #3 (Lane E)：摘要不再复述场景事实，
+    // <dl> 事实表已删——断言它确实不在场，而不是要求它在场。
+    await expect(summary.locator("dl")).toHaveCount(0);
     await expect(summary).toContainText("目前不能断言");
     await expect(summary).toContainText("审核");
     await expect(summary).not.toContainText("好运指数");
@@ -56,8 +57,11 @@ test("TJ-008.3 selected year is not merely relabelled in the summary", async ({ 
   expect(response.request().postDataJSON().input.target_year).toBe(2027);
   const payload = await response.json();
   expect(payload.result.target_year.ganzhi).toBeTruthy();
+  // TJ-031.22 remediation fix #3 (Lane E)：摘要不再复述场景事实，流年
+  // 干支只在上方核心解读里；此处只验证请求确按 2027 发出、响应确含
+  // 干支，不再要求摘要复述干支。
   const summary = page.getByRole("region", { name: "本次测算摘要" });
-  await expect(summary).toContainText(payload.result.target_year.ganzhi);
+  await expect(summary).toContainText("目前不能断言");
 });
 
 test("TJ-008.3 cannot display a personal outcome before real submission", async ({ page }) => {

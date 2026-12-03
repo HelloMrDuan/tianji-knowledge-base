@@ -18,7 +18,10 @@ const test = baseTest.extend({
       // this the renderer crashes ("Target crashed") on heavy pages.
       args: ["--no-sandbox", "--disable-dev-shm-usage"],
     });
-    const context = await browser.newContext({ baseURL: "http://127.0.0.1:4180" });
+    // TJ-031.22 remediation fix #7：用仓库默认配置的 baseURL（dev server
+    // 4174），不要 4180——4180 是 lane 临时配置的端口，仓库里没有
+    // 那个配置，CI 下打到 4180 只会遇到死端口。
+    const context = await browser.newContext({ baseURL: "http://127.0.0.1:4174" });
     const page = await context.newPage();
     await use(page);
     // Teardown must reap the browser even after a renderer crash, or

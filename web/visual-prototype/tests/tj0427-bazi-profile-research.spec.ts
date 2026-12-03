@@ -64,6 +64,14 @@ async function submitBirth(page: Page) {
   await expect(page.locator(".bazi-live-result")).toBeVisible();
 }
 
+// TJ-031.22 remediation fix #2：研究列（现代强度模型 / 扶抑现代层 /
+// 真太阳时对照）收进默认折叠的 ProfessionalSection；大众模式只见
+// 摘要行，内容须先切到专业详解才可见、可填。内容本身未动，断言不变。
+async function switchToPro(page: Page) {
+  await page.getByTestId("dual-layer-toggle").getByRole("tab", { name: "专业详解" }).click();
+  await expect(page.getByTestId("dual-layer-toggle")).toHaveAttribute("data-mode", "pro");
+}
+
 // 深拷贝 SCENARIO 夹具并改写两块研究参考（sections 是按 id 查找
 // 的列表），供弃判/0 分等渲染分支测试使用；只改研究参考字段，
 // 不改四柱与已审呈现。
@@ -84,6 +92,7 @@ function cloneScenarioWithResearch(
 test("P0-1 现代强度模型显示真实分数与分项", async ({ page }) => {
   await stubBaziApis(page, SCENARIO);
   await submitBirth(page);
+  await switchToPro(page);
 
   const research = page.locator(
     ".bazi-detail-section[aria-label='研究列：现代强度模型']",
@@ -118,6 +127,7 @@ test("P0-1 现代强度模型显示真实分数与分项", async ({ page }) => {
 test("P0-2 扶抑现代层显示候选方向与候选干", async ({ page }) => {
   await stubBaziApis(page, SCENARIO);
   await submitBirth(page);
+  await switchToPro(page);
 
   const research = page.locator(
     ".bazi-detail-section[aria-label='扶抑现代层研究']",
@@ -178,6 +188,7 @@ test("P0-1/P0-2 模型弃判且无分时显示中文弃判原因，不渲染空�
   });
   await stubBaziApis(page, abstainBody);
   await submitBirth(page);
+  await switchToPro(page);
 
   const strength = page.locator(
     ".bazi-detail-section[aria-label='研究列：现代强度模型']",
@@ -280,6 +291,7 @@ test("P0-3 真太阳时对照：输入经度与时区后显示对照结果", asy
     await route.fulfill({ status: 200, json: SCENARIO });
   });
   await submitBirth(page);
+  await switchToPro(page);
 
   const section = page.locator(
     ".bazi-detail-section[aria-label='真太阳时对照（研究）']",
@@ -352,6 +364,7 @@ async function showTrueSolarResult(page: Page, trueSolarBody: unknown) {
     await route.fulfill({ status: 200, json: SCENARIO });
   });
   await submitBirth(page);
+  await switchToPro(page);
   await page.getByLabel("出生地经度（东经为正，西经为负）").fill("116.4");
   await page.getByRole("button", { name: "计算真太阳时对照" }).click();
   const result = page.locator(".bazi-true-solar-result");
@@ -440,6 +453,7 @@ test("P0-3 经度越界不发请求并提示", async ({ page }) => {
     await route.fulfill({ status: 200, json: SCENARIO });
   });
   await submitBirth(page);
+  await switchToPro(page);
 
   await page.getByLabel("出生地经度（东经为正，西经为负）").fill("200");
   await page.getByRole("button", { name: "计算真太阳时对照" }).click();
@@ -464,6 +478,7 @@ test("P0-3 对照请求失败时进入错误态，不伪造结果", async ({ pag
     await route.fulfill({ status: 200, json: SCENARIO });
   });
   await submitBirth(page);
+  await switchToPro(page);
 
   await page.getByLabel("出生地经度（东经为正，西经为负）").fill("116.4");
   await page.getByRole("button", { name: "计算真太阳时对照" }).click();
