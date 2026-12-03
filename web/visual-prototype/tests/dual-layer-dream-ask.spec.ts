@@ -16,6 +16,13 @@ import { assertPublicModeClean } from "../src/public/plainSummary";
  * written, so the live-API assertions from dream-interpret.spec.ts /
  * public-dream-culture.spec.ts / guided-coin-casting.spec.ts must be
  * re-run against the real backend separately.
+ *
+ * TJ-031.22 remediation (Lane D): cores now explain what each datum
+ * means; the classical report + summary board on /ask and the
+ * unreviewed-topic detail on both dream pages are collapsed into
+ * ProfessionalSection/EvidenceSection in public mode; dream match
+ * cards are compact <details> rows (full quote on expand) and the
+ * core shows only the first match's meaning + quote.
  */
 
 const AI_STATUS_OFF = {
@@ -235,6 +242,26 @@ test("dream-culture: dual-layer order, fail-closed matching, clean public mode",
   await expect(core).toContainText("周公解梦");
   await expect(page.locator(".dream-culture-match")).toHaveCount(1);
 
+  // Remediation: the core explains what a matched entry is, and shows
+  // only the first match's meaning + quote (the full card list below
+  // is compact rows now).
+  await expect(core).toContainText("已经人工审核的传统梦象条目");
+  await expect(core).toContainText("不是对现实的预测");
+  await expect(core).toContainText("第一条“蛇咬人”");
+  await expect(core).toContainText("传统典籍中蛇咬多与得财相关");
+  await expect(core).toContainText("古籍短引：“蛇咬人主得大财”");
+
+  // Match card is a compact row in public mode: the scene heading is
+  // visible, the full quote/detail is hidden until expanded.
+  const match = page.locator(".dream-culture-match").first();
+  await expect(match.locator("summary")).toBeVisible();
+  await expect(match.locator("summary")).toContainText("蛇咬人");
+  await expect(match.locator("blockquote")).toBeHidden();
+  await match.locator("summary").click();
+  await expect(match.locator("blockquote")).toBeVisible();
+  await expect(match).toContainText("蛇咬人主得大财");
+  await expect(match).toContainText("对应梦中原话");
+
   // TJ-031.22 integration wires the dream scene here (Lane F handoff
   // §2.2): the AI section is present and honestly not_enabled — no
   // interpret call, no generated text.
@@ -265,7 +292,17 @@ test("dream-culture: dual-layer order, fail-closed matching, clean public mode",
   await expect(page.getByRole("heading", { name: "暂无可核验的对应条目" })).toBeVisible();
   await expect(page.locator(".dream-culture-match")).toHaveCount(0);
   await expect(page.getByTestId("undecided-note")).toContainText("不会猜测或编造含义");
-  await expect(page.getByLabel("未获审核的梦境主题")).toContainText("考试");
+  // Remediation: the core explains what the empty state means, and the
+  // unreviewed detail is collapsed in public mode (one summary line).
+  await expect(core).toContainText("“暂无可核验的对应条目”只说明现有知识库尚未审核");
+  const unreviewed = page.getByLabel("未获审核的梦境主题");
+  await expect(unreviewed).toContainText("有些梦境细节尚无审核解释");
+  await expect(unreviewed.locator("li").first()).toBeHidden();
+  // Pro mode opens it: the topic row is complete and visible.
+  await switchToPro(page);
+  await expect(unreviewed.locator("li").first()).toBeVisible();
+  await expect(unreviewed).toContainText("考试");
+  await page.getByRole("tab", { name: "大众解读" }).click();
 
   await page.getByLabel("梦境叙述").fill("我梦见没有被蛇咬");
   await page.getByRole("button", { name: "查阅梦象" }).click();
@@ -290,6 +327,14 @@ test("dream-interpret: core first, AI after core, honest not_enabled, clean publ
   await expect(core).toContainText("本次解读识别出 1 个有据可查的梦象。");
   await expect(core).toContainText("蛇咬人主得大财");
 
+  // Remediation: the core explains what a matched entry is, and shows
+  // only the first match's meaning + quote.
+  await expect(core).toContainText("已经人工审核的传统梦象条目");
+  await expect(core).toContainText("不是对现实的预测");
+  await expect(core).toContainText("第一条“蛇咬人”");
+  await expect(core).toContainText("传统典籍中蛇咬多与得财相关");
+  await expect(core).toContainText("古籍短引：“蛇咬人主得大财”");
+
   // AI section sits directly after the core interpretation.
   const ai = page.getByTestId("ai-interpretation-section");
   await expect(ai).toBeVisible();
@@ -308,6 +353,18 @@ test("dream-interpret: core first, AI after core, honest not_enabled, clean publ
   });
   expect(order).toBe(true);
   await expect(page.locator(".dream-interpret-symbol")).toHaveCount(1);
+
+  // Remediation: the symbol card is a compact row in public mode — the
+  // scene heading is visible, the full quote/detail is hidden until
+  // expanded.
+  const symbol = page.locator(".dream-interpret-symbol").first();
+  await expect(symbol.locator("summary")).toBeVisible();
+  await expect(symbol.locator("summary")).toContainText("蛇 · 蛇咬人");
+  await expect(symbol.locator("blockquote")).toBeHidden();
+  await symbol.locator("summary").click();
+  await expect(symbol.locator("blockquote")).toBeVisible();
+  await expect(symbol).toContainText("蛇咬人主得大财");
+  await expect(symbol).toContainText("对应梦中原话");
 
   await expectSectionsCollapsed(page);
   const publicText = await page.locator(".dream-interpret-results").innerText();
@@ -329,6 +386,16 @@ test("dream-interpret: core first, AI after core, honest not_enabled, clean publ
   await expect(page.getByRole("heading", { name: "暂无可核验的对应条目" })).toBeVisible();
   await expect(page.locator(".dream-interpret-symbol")).toHaveCount(0);
   await expect(page.getByTestId("undecided-note")).toContainText("不会猜测或编造含义");
+  // Remediation: the core explains the empty state, and the unreviewed
+  // detail is collapsed in public mode (one summary line).
+  await expect(core).toContainText("“暂无可核验的对应条目”只说明现有知识库尚未审核");
+  const unreviewed = page.getByLabel("未获审核的梦境主题");
+  await expect(unreviewed).toContainText("有些梦境细节尚无审核解释");
+  await expect(unreviewed.locator("li").first()).toBeHidden();
+  // Pro mode opens it: the topic row is complete and visible.
+  await switchToPro(page);
+  await expect(unreviewed.locator("li").first()).toBeVisible();
+  await expect(unreviewed).toContainText("考试");
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoHorizontalOverflow(page);
@@ -363,6 +430,11 @@ test("ask: core from chart facts, question stays context-only, technical fields 
   await expect(core).toContainText("本次起卦，本卦为乾为天，变卦为天风姤。");
   await expect(core).toContainText("动爻为1");
   await expect(core).toContainText("只作当前页面阅读，不进入排盘计算");
+  // Remediation: the core explains what each chart datum means.
+  await expect(core).toContainText("本卦是六次起卦直接得到的卦");
+  await expect(core).toContainText("变卦由此次动爻翻转计算，不代表未来事件已经注定");
+  await expect(core).toContainText("所属宫是本卦在京房八宫中的归属");
+  await expect(core).toContainText("只标示盘面结构，不等同于吉凶结论");
   await expect(page.locator(".live-result-head")).toContainText(`本次问题：${questionText}`);
 
   // The question text was never sent to the engine.
@@ -371,9 +443,16 @@ test("ask: core from chart facts, question stays context-only, technical fields 
   const body = JSON.parse(requests[0]);
   expect(body.input.yao_values).toEqual([9, 7, 7, 7, 7, 7]);
 
-  // Classical excerpts (分类分析) and the six-line chart (可视化)
-  // stay visible in public mode.
-  await expect(page.getByLabel("本卦与动爻周易原典")).toContainText("乾为天");
+  // Remediation: the classical report (classical evidence) and the
+  // four-card board are collapsed in public mode — summary line
+  // visible, quoted/detail content hidden. The six-line chart
+  // (visualisation) stays visible.
+  const classical = page.getByLabel("本卦与动爻周易原典");
+  await expect(classical).toContainText("本次起出的卦，《周易》原文怎么说？");
+  await expect(classical.locator("blockquote").first()).toBeHidden();
+  const board = page.getByLabel("起卦结果一览");
+  await expect(board).toContainText("本卦、所属宫、动爻与旬空");
+  await expect(board.locator(".live-summary-grid article").first()).toBeHidden();
   await expect(page.locator(".live-lines .live-line")).toHaveCount(6);
 
   // AI section directly after core, honest not_enabled state.
@@ -396,13 +475,27 @@ test("ask: core from chart facts, question stays context-only, technical fields 
   const proDom = await page.locator(".live-result").evaluate((el) => el.textContent || "");
   expect(proDom).toContain("jingfang-eight-palaces-v1");
   expect(proDom).toContain("TJ-031-test-rule");
-  await expect(page.getByTestId("evidence-section")).toContainText("增删卜易");
+  // Remediation: /ask now has two EvidenceSections (classical report +
+  // 典籍依据), so scope by the section label instead of the shared testid.
+  await expect(page.getByLabel("典籍依据")).toContainText("增删卜易");
+
+  // Pro mode shows the moved content complete: classical excerpts and
+  // the four-card board.
+  await expect(classical.locator("blockquote").first()).toBeVisible();
+  await expect(classical).toContainText("元亨利贞");
+  await expect(classical).toContainText("潜龙勿用");
+  await expect(board.locator(".live-summary-grid article").first()).toBeVisible();
+  await expect(board).toContainText("乾宫");
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoHorizontalOverflow(page);
 });
 
 test("liuyao-result: static sample keeps dual-layer order and honest AI state", async ({ page }) => {
+  // Remediation: no page change — the static sample is already concise
+  // (4-line core; the three one-line conclusion cards are the page's
+  // numbered section 三, not a prose repeat), so the contract below is
+  // unchanged.
   await page.goto("/liuyao/result");
   await expect(page.getByTestId("dual-layer-toggle")).toBeVisible();
   const core = page.getByTestId("core-interpretation");

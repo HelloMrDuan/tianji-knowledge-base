@@ -316,6 +316,7 @@ export function QuestionPage() {
                 emptyBranches.length > 0 ? `旬空为${emptyBranches.join("、")}。` : null,
               ])}
             </p>
+            <p>本卦是六次起卦直接得到的卦，变卦是动爻翻转后得到的卦；动爻是六爻中发生变化的那一爻，变卦由此次动爻翻转计算，不代表未来事件已经注定。所属宫是本卦在京房八宫中的归属，旬空是本次排盘中被标为空亡的地支；这两项只标示盘面结构，不等同于吉凶结论。</p>
             <p>你写下的问题只作当前页面阅读，不进入排盘计算；排盘只使用起卦时间与六爻值。</p>
           </CoreInterpretation>
 
@@ -330,7 +331,12 @@ export function QuestionPage() {
           />
 
           {classic?.scope === "verbatim_classical_excerpts_only" && (
-            <section className="question-classical-report" aria-label="本卦与动爻周易原典">
+            <EvidenceSection
+              id="question-classical-report"
+              title="本卦与动爻周易原典"
+              summary="本次起出的卦，《周易》原文怎么说？详情见专业详解。"
+            >
+            <div className="question-classical-report">
               <header>
                 <span className="eyebrow">真实命盘 × 审核原典</span>
                 <h3>本次起出的卦，《周易》原文怎么说？</h3>
@@ -369,15 +375,22 @@ export function QuestionPage() {
                 )}
               </section>
               <p className="question-classical-limit">这些文字是经过收录的传世古籍原文，并不是针对你所提问题的吉凶判断。完整的用神、旺衰、应期与个人解释仍需进一步审核。</p>
-            </section>
+            </div>
+            </EvidenceSection>
           )}
 
-          <div className="live-summary-grid">
-            <article><small>本卦</small><strong>{original.name || original.number || "—"}</strong><span>{original.lower || "—"}下 · {original.upper || "—"}上</span></article>
-            <article><small>所属宫</small><strong>{palace.palace || "—"}宫</strong><span>{palace.sequence || "—"} · 五行 {palace.element || "—"}</span></article>
-            <article><small>动爻</small><strong>{changingLines.join("、") || "无"}</strong><span>自下而上计数</span></article>
-            <article><small>旬空</small><strong>{emptyBranches.join("、") || "—"}</strong><span>由后端历法计算</span></article>
-          </div>
+          <ProfessionalSection
+            id="question-summary-grid"
+            title="起卦结果一览"
+            summary="本卦、所属宫、动爻与旬空四项盘面事实，详情见专业详解。"
+          >
+            <div className="live-summary-grid">
+              <article><small>本卦</small><strong>{original.name || original.number || "—"}</strong><span>{original.lower || "—"}下 · {original.upper || "—"}上</span></article>
+              <article><small>所属宫</small><strong>{palace.palace || "—"}宫</strong><span>{palace.sequence || "—"} · 五行 {palace.element || "—"}</span></article>
+              <article><small>动爻</small><strong>{changingLines.join("、") || "无"}</strong><span>自下而上计数</span></article>
+              <article><small>旬空</small><strong>{emptyBranches.join("、") || "—"}</strong><span>由后端历法计算</span></article>
+            </div>
+          </ProfessionalSection>
 
           <div className="live-section">
             <div className="result-section-heading"><div><span>三</span><h2>六爻盘面</h2></div><small>自下而上</small></div>

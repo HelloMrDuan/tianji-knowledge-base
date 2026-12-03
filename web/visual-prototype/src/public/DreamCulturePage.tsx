@@ -9,6 +9,7 @@ import {
   DualLayer,
   DualLayerToggle,
   EvidenceSection,
+  ProfessionalSection,
   UndecidedNote,
 } from "./DualLayer";
 import { joinSentences } from "./plainSummary";
@@ -209,19 +210,20 @@ export function DreamCulturePage() {
             {result.matches.length === 0 ? (
               <>
                 <p className="dual-core-lead">本次没有查到与你描述严格匹配的已审核梦象。</p>
+                <p>“暂无可核验的对应条目”只说明现有知识库尚未审核与你描述严格匹配的梦境场景，因此不会猜测或编造含义。</p>
                 <p>你可以补充梦中的具体动作，再查阅一次。</p>
               </>
             ) : (
               <>
                 <p className="dual-core-lead">{`本次查阅命中 ${result.matches.length} 条已审核梦象。`}</p>
-                {result.matches.slice(0, 3).map((item, index) => (
-                  <p key={index}>
-                    {joinSentences([
-                      `“${item.scene}”：“${item.short_quote}”`,
-                      item.source_title ? `，出自《${item.source_title}》。` : "。",
-                    ])}
-                  </p>
-                ))}
+                <p>每条梦象是一条已经人工审核的传统梦象条目：它只说明古籍里如何记载这个梦中画面，并附一句原文短引与出处；这是一句可以读的文化说法，不是对现实的预测。</p>
+                <p>{`第一条“${result.matches[0].scene}”：${result.matches[0].cultural_reading}`}</p>
+                <p>
+                  {joinSentences([
+                    `古籍短引：“${result.matches[0].short_quote}”`,
+                    result.matches[0].source_title ? `，出自《${result.matches[0].source_title}》。` : "。",
+                  ])}
+                </p>
               </>
             )}
           </CoreInterpretation>
@@ -237,9 +239,11 @@ export function DreamCulturePage() {
               <UndecidedNote text="现有知识库尚未审核与你描述严格匹配的梦境场景，因此不会猜测或编造含义。你可以补充梦中的具体动作，再查阅一次。" />
             </div>
           ) : result.matches.map((item, index) => (
-            <article key={index} className="dream-culture-match">
-              <span className="dream-culture-match-index">梦象 {String(index + 1).padStart(2, "0")}</span>
-              <h3>{item.scene}</h3>
+            <details key={index} className="dream-culture-match">
+              <summary>
+                <span className="dream-culture-match-index">梦象 {String(index + 1).padStart(2, "0")}</span>
+                <h3>{item.scene}</h3>
+              </summary>
               {item.matched_texts?.length > 0 && (
                 <p className="dream-culture-input-proof">
                   <strong>对应梦中原话：</strong>{item.matched_texts.join("；")}
@@ -248,11 +252,14 @@ export function DreamCulturePage() {
               <p>{item.cultural_reading}</p>
               <blockquote>“{item.short_quote}”</blockquote>
               <small>出处：{item.source_title || "未标注"} · 审核证据等级 {item.evidence_level} · 传统文化用语</small>
-            </article>
+            </details>
           ))}
           {result.unreviewed_topics.length > 0 && (
-            <aside className="dream-culture-unreviewed" aria-label="未获审核的梦境主题">
-              <h3>有些梦境细节尚无审核解释</h3>
+            <ProfessionalSection
+              id="dream-culture-unreviewed"
+              title="未获审核的梦境主题"
+              summary="有些梦境细节尚无审核解释，详情见专业详解。"
+            >
               <p>以下只是您输入中的主题识别，不是古籍解释，也不代表这些事情会发生。</p>
               <ul>
                 {result.unreviewed_topics.map((topic) => (
@@ -263,7 +270,7 @@ export function DreamCulturePage() {
                   </li>
                 ))}
               </ul>
-            </aside>
+            </ProfessionalSection>
           )}
           {result.matches.length > 0 && (
             <EvidenceSection
