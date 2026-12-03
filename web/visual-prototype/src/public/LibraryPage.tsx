@@ -20,7 +20,7 @@ export function LibraryPage({
     (domain === "全部工具" || domain === "六爻") &&
     "乾为天 天风姤 六爻 固定视觉示例".includes(query.trim());
   return (
-    <div className="library-page">
+    <div className="library-page" data-testid="library-page" data-kind={kind}>
       <div className="breadcrumb">
         <Link href="/">天机</Link>
         <Icon name="chevron" size={12} />
@@ -44,7 +44,7 @@ export function LibraryPage({
         </div>
         <Icon name={kind === "history" ? "clock" : "star"} size={48} />
       </header>
-      {kind === "favorites" && <div className="library-toolbar">
+      {kind === "favorites" && <div className="library-toolbar" data-testid="library-toolbar">
         <label>
           <Icon name="search" size={18} />
           <input
@@ -65,7 +65,7 @@ export function LibraryPage({
         </select>
       </div>}
       {visible ? (
-        <section className="journal-list">
+        <section className="journal-list" data-testid="library-journal-list">
           <div className="journal-date">
             <span>演示收藏（非真实推演历史）</span>
             <small>DEMO · 固定样例</small>
@@ -94,7 +94,7 @@ export function LibraryPage({
           </article>
         </section>
       ) : (
-        <div className="library-empty">
+        <div className="library-empty" data-testid="library-empty">
           <Icon name={kind === "favorites" ? "star" : "search"} size={42} />
           <h2>
             {kind === "history"

@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { FormEvent } from "react";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
+import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly, UndecidedNote, useDualLayerMode } from "./DualLayer";
+import { formatPillars, dayMasterMeaningLine, tenGodMeaningLine, wuxingLine, wuxingCountMeaningLine, dayunLine, oneUndecidedLine } from "./plainSummary";
 import { executeBazi, executeBaziProfileScenario, executeTrueSolarComparison, type ExecuteResponse, type TrueSolarComparison } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
 import { readSavedBirthProfile, saveBirthProfile, clearBirthProfile, getSavedBirthFingerprint, toApiValue, toApiZone, validateBirthInput, onBirthProfileCleared, type BirthProfile } from "./birthProfile";
@@ -173,9 +175,10 @@ const strengthPredicateLabels: Record<string, string> = {
 };
 
 // 最终收尾：后端 scope/limitations 原文仍可能带工程措辞（充分谓词、
-// Variant 编号、strength_variant 参数名）；默认视图在渲染时就地转述
-// 为通俗中文，后端原文本身不改。调候/病药/大运区块不经过本函数，
-// 内容保持原样；专业审计视图内的技术信息也不经过本函数。
+// Variant 编号、strength_variant 参数名、traditional_role 参数名）；
+// 默认视图在渲染时就地转述为通俗中文，后端原文本身不改。调候/病药/
+// 大运区块不经过本函数，内容保持原样；专业审计视图内的技术信息也
+// 不经过本函数。
 function plainUserText(text: string): string {
   return text
     .replace(/充分谓词家族/g, "局部形态条件类型")
@@ -183,6 +186,7 @@ function plainUserText(text: string): string {
     .replace(/谓词已注册/g, "这一类已通过审核")
     .replace(/谓词/g, "局部形态条件")
     .replace(/strength_variant/g, "强度因素口径")
+    .replace(/traditional_role/g, "传统口径")
     .replace(/[a-z][a-z0-9-]*-v\d+/g, "")
     .replace(/Variant/g, "版本")
     .replace(/\s{2,}/g, " ")
@@ -257,6 +261,23 @@ function displayEvidence(id: string, value: Record<string, any>) {
     grade: typeof value.evidence_level === "string" ? value.evidence_level : "未标注",
     excerpt: value.original_text_excerpt === true || value.classic_title_excerpt === true,
   };
+}
+
+// TJ-031.22：专业审计视图的折叠容器。大众模式默认折叠，只给一句白话
+// 说明与计算版本；规则编号与计算过程只在专业详解模式进 DOM，
+// 典籍依据原文仍可展开查看。专业模式默认展开。
+function BaziAuditDetails({ version, children }: { version: string; children: ReactNode }) {
+  const { isPro } = useDualLayerMode();
+  return (
+    <details className="bazi-audit-details" open={isPro}>
+      <summary>专业审计视图</summary>
+      <p className="bazi-audit-note">{isPro
+        ? "这里是完整的技术核查信息：规则命中、典籍依据与计算过程。平时不需要展开；展开后可见规则编号与原始记录。"
+        : "这里是完整的技术核查信息：典籍依据与计算版本。规则命中与计算过程只在专业详解模式可见。"}</p>
+      <p className="bazi-audit-note">计算版本：{version}</p>
+      {children}
+    </details>
+  );
 }
 
 export function BaziProfilePage({
@@ -555,6 +576,73 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
     ? (patternPresentation.limitations || []).map(plainUserText).filter(firstBoundaryLine)
     : [];
 
+  // TJ-031.22：五行分布计数（核心解读与详批第 1 节共用）。只对已返回
+  // 的四柱作确定性计数（天干、地支、藏干的固定五行配属），不作任何
+  // 旺衰/喜用/格局/吉凶判断；无四柱数据时为 null，两处一律不渲染。
+  const wuxingCounts = pillars.length === 4 ? (() => {
+    const stemCounts: Record<string, number> = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
+    const branchCounts: Record<string, number> = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
+    const hiddenCounts: Record<string, number> = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
+    pillars.forEach((item: any) => {
+      const stemEl = STEM_ELEMENTS[item.stem?.value];
+      if (stemEl) stemCounts[stemEl] += 1;
+      const branchEl = BRANCH_ELEMENTS[item.branch?.value];
+      if (branchEl) branchCounts[branchEl] += 1;
+      (item.branch?.hidden_stems || []).forEach((hidden: any) => {
+        const hiddenEl = STEM_ELEMENTS[hidden.stem];
+        if (hiddenEl) hiddenCounts[hiddenEl] += 1;
+      });
+    });
+    const dayElement = STEM_ELEMENTS[chart.day_master?.stem] || "";
+    const sameStems = pillars
+      .map((item: any) => item.stem?.value)
+      .filter((stem: string) => STEM_ELEMENTS[stem] === dayElement);
+    const totals: Record<string, number> = {};
+    FIVE_ELEMENTS.forEach((element) => {
+      totals[element] = stemCounts[element] + branchCounts[element] + hiddenCounts[element];
+    });
+    return { stemCounts, branchCounts, hiddenCounts, dayElement, sameStems, totals };
+  })() : null;
+
+  // TJ-031.22：核心解读只组合本次已返回的计算字段，不推断、不编造。
+  // TJ-031.22 remediation fix #1：核心先解释每个数据指什么（日主、
+  // 五行计数、十神、藏干），再给读数；fix #4：大运定位状态原样传给
+  // dayunLine，交运区间内的待定归属绝不写成“当前”。
+  const corePillars = formatPillars(pillars);
+  const coreDayMaster = dayMasterMeaningLine(chart.day_master?.stem);
+  const coreWuxing = wuxingCounts ? wuxingLine(wuxingCounts.totals) : null;
+  const coreDayun = (() => {
+    if (!dayun) return null;
+    const located = locateCurrentPeriod(dayun, dayunMethod);
+    const entries = dayun.methods?.[dayunMethod]?.entries || [];
+    if (located.status === "current") {
+      const entry = entries.find((e: any) => e.period_index === located.periodIndex);
+      if (!entry || !entry.ganzhi) return null;
+      return dayunLine({
+        status: "current",
+        period_index: entry.period_index,
+        ganzhi: entry.ganzhi,
+        interval_earliest: entry.start_interval?.earliest ?? null,
+        interval_latest: entry.start_interval?.latest ?? null,
+      });
+    }
+    if (located.status === "ambiguous") {
+      const entry = entries.find((e: any) => e.period_index === located.toPeriodIndex);
+      if (!entry || !entry.ganzhi) return null;
+      return dayunLine({
+        status: "ambiguous",
+        from_period_index: located.fromPeriodIndex,
+        from_ganzhi: located.fromGanzhi,
+        to_period_index: located.toPeriodIndex,
+        to_ganzhi: located.toGanzhi,
+        interval_earliest: entry.start_interval?.earliest ?? null,
+        interval_latest: entry.start_interval?.latest ?? null,
+      });
+    }
+    // before_first / unknown：不渲染大运句（fail-closed，与此前一致）。
+    return null;
+  })();
+
   // TJ-0422 phase 2 slice A: the dayun section (method tabs + the
   // interactive timeline). Rendered from a fresh calculation, or —
   // when sessionOnly — from the session-shared presentation after a
@@ -753,46 +841,30 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
 
       {result && (
         <section className="bazi-live-result">
-          <section className="bazi-overview" aria-label="命盘概览">
-            <span className="eyebrow">命盘概览</span>
-          <header className="bazi-result-head">
-            <div>
-              <span className="eyebrow">真实 API</span>
-              <h2>{pillars.map((item: any) => item.ganzhi).join(" · ")}</h2>
-              <p>
-                {calendar.solar_term ? `节气：${calendar.solar_term} · ` : ""}
-                日主：{chart.day_master?.stem || "—"} · {chart.day_master?.element || "—"} · {chart.day_master?.polarity || "—"}
-              </p>
-            </div>
-            <span className="live-badge">确定性结果</span>
-          </header>
-          <div className="bazi-pillars">
-            {pillars.map((item: any) => (
-              <article key={item.name} className={item.name === "day" ? "day-pillar" : ""}>
-                <span>{pillarNames[item.name] || item.name}</span>
-                <strong>{item.ganzhi}</strong>
-                <div className="bazi-stem">
-                  <small>天干</small>
-                  <b>{item.stem?.value}</b>
-                  <em>{item.stem?.ten_god}</em>
-                </div>
-                <div className="bazi-branch">
-                  <small>地支</small>
-                  <b>{item.branch?.value}</b>
-                  <div>
-                    {(item.branch?.hidden_stems || []).map((hidden: any) => (
-                      <span key={hidden.stem}>{hidden.stem}<i>{hidden.ten_god}</i></span>
-                    ))}
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-          </section>
+          <DualLayer>
+          <DualLayerToggle />
+          {/* TJ-031.22：核心解读在第一屏——只组合本次已返回的计算字段。 */}
+          <CoreInterpretation eyebrow="八字 · 四柱已算出" title="四柱与日主，先看清这几句">
+            <p className="dual-core-lead">{corePillars ? `四柱为${corePillars}。` : "四柱已算出。"}</p>
+            {coreDayMaster && <p>{coreDayMaster}</p>}
+            {coreWuxing && <p>{coreWuxing} {wuxingCountMeaningLine()}</p>}
+            <p>{tenGodMeaningLine()}藏干是地支里面藏着的天干；下面各节出现的藏干只数位置。</p>
+            {coreDayun && <p>{coreDayun}</p>}
+          </CoreInterpretation>
+          <AiInterpretationSection
+            scene="bazi"
+            getRequest={() => {
+              const input: { value: string; zone?: string; strength_variant?: string; traditional_role?: "male" | "female" } = { value: toApiValue(profile), zone: toApiZone(profile), strength_variant: "ditiansui-root-visibility-v1" };
+              if (dayunRole) input.traditional_role = dayunRole;
+              return { input };
+            }}
+          />
 
           {/* UX overhaul：命盘结构分析是默认阅读顺序第 2 位（命盘概览之后、
               调候病药之前）。只转写后端 strength_presentation，前端不计算
               任何命理；无该键的旧信封、或未知状态一律不渲染本节。 */}
+          {/* TJ-031.22 remediation fix #2：强度与格局局部研究收进默认折叠的专业区；大众模式只见摘要，内容仍在 DOM 内。 */}
+          <ProfessionalSection id="bazi-strength-pattern" title="命盘结构分析" summary="只覆盖一个已审局部形态与一个寅月局部真格事实，结论与边界见展开内容。">
           {strengthPresentation && strengthPresentation.status === "presented" && (
             <section className="bazi-strength-presentation" aria-label="命盘结构分析">
               <span className="eyebrow">命盘结构 · 仅限一个已审局部形态</span>
@@ -856,71 +928,6 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
             </section>
           )}
 
-          {/* TJ-031.19 P0-1 + 2026-11-28 Q1=C：研究列：现代强度模型，
-              取自同一场景信封的 profile_presentation。只转写后端研究
-              参考字段（模型结论、总分、分项贡献、计算依据、不确定性
-              与适用边界），与已审结论分开呈现、互不覆盖；不改权重，
-              不扩展任何古典裁定。分数是工程模型内部总分，不是百分位、
-              不是概率、不是古典旺衰定论。研究参考未返回时如实说明
-              未附带，不伪造分数。 */}
-          <section className="bazi-detail-section bazi-research-column" aria-label="研究列：现代强度模型">
-            <span className="eyebrow">命盘结构 · 研究列（与已审结论分开呈现）</span>
-            <h3>研究列：现代强度模型</h3>
-            <p>现代强度模型是独立的研究列，与已审结论分开呈现，互不覆盖；现代模型结论永不改写已审结论。</p>
-            <p>模型分数是工程模型内部总分（总分域 [-35, 105]），不是百分位，不是概率，不是古典旺衰定论，不作科学预测。</p>
-            <p>未校准条件：土日主与丁日主得地分只计余根、未校准；四库月得令分记 0 是缺失条件的暂定处理，不代表已证明月令无作用。</p>
-            {modernStrength && modernStrength.verdict !== "abstain" && modernStrengthHasScore && (
-              <>
-                <p>模型：{modernStrength.model_id || "现代强度模型"}（研究模型，不是古典结论）。</p>
-                <p>模型结论：{modernVerdictLabels[modernStrength.verdict] || modernStrength.verdict}（{modernStrength.verdict}），总分 {modernStrength.score} 分（总分域 [{modernStrength.score_range?.[0] ?? -35}, {modernStrength.score_range?.[1] ?? 105}]{modernStrength.score_band ? `，分数档位 ${modernStrength.score_band}` : ""}）。</p>
-                {Array.isArray(modernStrength.components) && modernStrength.components.length > 0 && (
-                  <div className="bazi-research-table" aria-label="现代强度模型分项贡献">
-                    {modernStrength.components.map((component: any) => (
-                      <div key={component.key} className="bazi-research-row">
-                        <b>{component.label}</b>
-                        <span>{formatSignedScore(component.score)} 分</span>
-                        <span>{component.detail || ""}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <p>分项说明：得令、得地、得势（显干生扶）、得助（藏干生扶）、克泄耗；每项分数为该因素对模型结果的贡献。</p>
-                {modernStrength.classification_status && (
-                  <p>分类状态：{modernStrength.classification_status}{modernStrength.classification_status !== "definite" ? "；分数为研究性暂定分，不输出确定旺衰分类。" : "。"}{modernStrength.definite_classification ? `确定分类：${modernStrength.definite_classification}。` : ""}</p>
-                )}
-                {(modernStrength.uncertainty_lines || []).map((line: string, i: number) => (
-                  <p key={`mu-${i}`} className="bazi-detail-undecided">{line}</p>
-                ))}
-                {(modernStrength.limitations || []).map((line: string, i: number) => (
-                  <p key={`ml-${i}`} className="bazi-strength-scope">适用边界：{line}</p>
-                ))}
-                {modernStrengthSection?.basis && (
-                  <p className="bazi-strength-scope">计算依据：{modernStrengthSection.basis}</p>
-                )}
-                {modernStrengthSection?.caliber && (
-                  <p className="bazi-strength-scope">适用口径：{modernStrengthSection.caliber}</p>
-                )}
-              </>
-            )}
-            {modernStrength && modernStrength.verdict !== "abstain" && !modernStrengthHasScore && (
-              <p>现代模型未给出分数，暂不呈现分数。</p>
-            )}
-            {modernStrength && modernStrength.verdict === "abstain" && (
-              <>
-                <p>现代模型弃判{modernStrengthAbstainReason ? `（${modernStrengthAbstainReason}）` : "（未注明原因）"}；不输出模型分数与分项。</p>
-                {(modernStrength.uncertainty_lines || []).map((line: string, i: number) => (
-                  <p key={`mu-${i}`} className="bazi-detail-undecided">{line}</p>
-                ))}
-                {(modernStrength.limitations || []).map((line: string, i: number) => (
-                  <p key={`ml-${i}`} className="bazi-strength-scope">适用边界：{line}</p>
-                ))}
-              </>
-            )}
-            {!modernStrength && (
-              <p className="bazi-detail-undecided">{profilePresentation ? "现代强度模型研究输出未附带，研究列暂不呈现。" : "本次结果未附带详批呈现，研究列暂不呈现。"}</p>
-            )}
-          </section>
-
           {/* TJ-012.3 Stage B：格局局部研究是命盘结构分析内的一小节，
               与强度节同一版式、不是独立大卡。只转写后端
               pattern_presentation，前端不计算任何命理；无该键的旧信封、
@@ -977,46 +984,31 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               ))}
             </section>
           )}
+          </ProfessionalSection>
 
           {/* TJ-031.19 Lane A：五行分布与日主（详批第 1 节）。只对已返
               回的四柱作确定性计数，不作任何旺衰/喜用/格局/吉凶判断；
-              无四柱数据时不渲染本节。 */}
-          {pillars.length === 4 && (() => {
-            const stemCounts: Record<string, number> = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
-            const branchCounts: Record<string, number> = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
-            const hiddenCounts: Record<string, number> = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
-            pillars.forEach((item: any) => {
-              const stemEl = STEM_ELEMENTS[item.stem?.value];
-              if (stemEl) stemCounts[stemEl] += 1;
-              const branchEl = BRANCH_ELEMENTS[item.branch?.value];
-              if (branchEl) branchCounts[branchEl] += 1;
-              (item.branch?.hidden_stems || []).forEach((hidden: any) => {
-                const hiddenEl = STEM_ELEMENTS[hidden.stem];
-                if (hiddenEl) hiddenCounts[hiddenEl] += 1;
-              });
-            });
-            const dayElement = STEM_ELEMENTS[chart.day_master?.stem] || "";
-            const sameStems = pillars
-              .map((item: any) => item.stem?.value)
-              .filter((stem: string) => STEM_ELEMENTS[stem] === dayElement);
-            return (
+              无四柱数据时不渲染本节。计数与核心解读共用同一份
+              wuxingCounts，两处读数一致。 */}
+          {wuxingCounts && (
+          <ProfessionalSection id="bazi-wuxing" title="五行分布与日主" summary="确定性计数，不作旺衰、喜用、格局或吉凶判断。">
               <section className="bazi-detail-section" aria-label="五行分布与日主">
                 <span className="eyebrow">命盘结构 · 确定性计数</span>
                 <h3>五行分布与日主</h3>
-                <p>日主{chart.day_master?.stem || "—"}属{dayElement || "—"}；天干中与日主同五行的干有 {sameStems.length} 个{sameStems.length ? `（${sameStems.join("、")}）` : ""}。</p>
+                <p>日主{chart.day_master?.stem || "—"}属{wuxingCounts.dayElement || "—"}；天干中与日主同五行的干有 {wuxingCounts.sameStems.length} 个{wuxingCounts.sameStems.length ? `（${wuxingCounts.sameStems.join("、")}）` : ""}。</p>
                 <div className="bazi-five-elements">
                   {FIVE_ELEMENTS.map((element) => (
                     <div key={element}>
                       <b>{element}</b>
-                      <span>天干 {stemCounts[element]} · 地支 {branchCounts[element]} · 藏干 {hiddenCounts[element]}</span>
-                      <span>合计 {stemCounts[element] + branchCounts[element] + hiddenCounts[element]}</span>
+                      <span>天干 {wuxingCounts.stemCounts[element]} · 地支 {wuxingCounts.branchCounts[element]} · 藏干 {wuxingCounts.hiddenCounts[element]}</span>
+                      <span>合计 {wuxingCounts.totals[element]}</span>
                     </div>
                   ))}
                 </div>
                 <p className="bazi-strength-scope">以上只是确定性计数，不作旺衰、喜用、格局或吉凶判断。</p>
               </section>
-            );
-          })()}
+          </ProfessionalSection>
+          )}
 
           {strength && (
             <section className="bazi-strength-observations" aria-label="旺衰因素与通根候选">
@@ -1051,6 +1043,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
           )}
 
           {xiyong && (
+          <ProfessionalSection id="bazi-xiyong" title="调候与病药取用依据" summary="调候与病药两体系并列呈现，不作统一喜用结论。">
             <section className="bazi-xiyong-presentation" aria-label="调候与病药取用依据">
               <span className="eyebrow">已注册取用依据 · 两体系并列呈现</span>
               <h3>调候与病药：原文依据怎么说？</h3>
@@ -1092,9 +1085,6 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
                   {xiyong.relations.map((item: any) => (
                     <p key={item.stem}>{relationLine(item)}</p>
                   ))}
-                  {xiyong.relations.map((item: any) => item.not_judgeable_line ? (
-                    <p key={`nj-${item.stem}`} className="bazi-xiyong-not-judgeable">{item.not_judgeable_line}</p>
-                  ) : null)}
                   <p className="bazi-xiyong-closing">{xiyong.relations_closing_line}</p>
                 </>
               )}
@@ -1114,82 +1104,52 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
                 )}
               </details>
             </section>
+          </ProfessionalSection>
           )}
+          {/* TJ-031.22 remediation fix #2：同一主题的未决原因合并成一句，留在大众模式可见；详情在上方专业区内。 */}
+          {xiyong && xiyong.relations.length > 0 && (() => {
+            const lines = xiyong.relations
+              .map((item: any) => item.not_judgeable_line)
+              .filter((line: unknown): line is string => typeof line === "string" && line.trim().length > 0);
+            return lines.length > 0 ? <UndecidedNote text={oneUndecidedLine(lines)} /> : null;
+          })()}
 
-          {/* TJ-031.19 P0-2 + 2026-11-28 Q2=C：扶抑现代层研究（研究）。
-              取自同一场景信封的 profile_presentation，与公开的调候/
-              病药节分开的独立研究节：当前模型强度方向、扶抑候选方向、
-              候选干、候选形成理由，与已审的调候/病药结果并列呈现。
-              候选不是确定用神；格局用神暂不可判，14 格就绪表不公开
-              呈现；统一喜用结论暂不可判。研究参考未返回时如实说明
-              未附带，不伪造候选。 */}
-          <section className="bazi-detail-section bazi-research-column" aria-label="扶抑现代层研究">
-            <span className="eyebrow">喜用 · 研究（与公开呈现分开）</span>
-            <h3>扶抑现代层研究</h3>
-            <p>调候体系（已审）：{xiyong ? (xiyong.blocks.tiaohou.state === "presented" ? "取用顺序见上节。" : "条目在审定文本中不存在，该组合调候暂不可判。") : "公开呈现未附带，暂不可判。"}</p>
-            <p>病药体系（已审）：{xiyong ? `两对结构候选，去病效力未裁定${(xiyong.blocks.bingyao.pairs || []).filter((pair: any) => pair.status === "triggered").length > 0 ? `；已触发：${(xiyong.blocks.bingyao.pairs || []).filter((pair: any) => pair.status === "triggered").map((pair: any) => pair.pair_id).join("、")}` : ""}，见上节。` : "公开呈现未附带，暂不可判。"}</p>
-            <p>扶抑古典层：十行方向表逐行核对后可建行数为 0 行（已裁定关闭），不给方向结论。</p>
-            {fuyiResearch && (
-              <>
-                {fuyiResearch.input_verdict === "abstain" ? (
-                  <p>当前模型强度方向：现代强度模型弃判，未给出模型分数；该结论只是工程模型输出，不是古典旺衰定论。</p>
-                ) : fuyiResearch.input_verdict && !fuyiHasInputScore ? (
-                  <p>当前模型强度方向：现代强度模型结论为 {modernVerdictLabels[fuyiResearch.input_verdict] || fuyiResearch.input_verdict}（{fuyiResearch.input_verdict}），未给出模型分数；该结论只是工程模型输出，不是古典旺衰定论。</p>
-                ) : fuyiResearch.input_verdict ? (
-                  <p>当前模型强度方向：现代强度模型结论为 {modernVerdictLabels[fuyiResearch.input_verdict] || fuyiResearch.input_verdict}（{fuyiResearch.input_verdict}，{fuyiResearch.input_score} 分）；该结论只是工程模型输出，不是古典旺衰定论。</p>
-                ) : (
-                  <p>当前模型强度方向：现代层未给模型强度方向。</p>
-                )}
-                {fuyiResearch.direction_cn ? (
-                  <>
-                    <p>扶抑候选方向：{fuyiResearch.direction_cn}（{fuyiResearch.direction}；研究模型候选，不是确定用神）。</p>
-                    {Array.isArray(fuyiResearch.direction_elements) && fuyiResearch.direction_elements.length > 0 && (
-                      <p>方向元素：{fuyiResearch.direction_elements.join("、")}；十神类：{(fuyiResearch.ten_god_classes || []).join("、") || "—"}。</p>
-                    )}
-                    {Array.isArray(fuyiResearch.candidate_stems) && fuyiResearch.candidate_stems.length > 0 ? (
-                      <div className="bazi-research-table" aria-label="扶抑候选干">
-                        {fuyiResearch.candidate_stems.map((candidate: any) => (
-                          <div key={`${candidate.pillar}-${candidate.stem}`} className="bazi-research-row">
-                            <b>{candidate.stem}</b>
-                            <span>{fuyiPillarLabels[candidate.pillar] || candidate.pillar}</span>
-                            <span>{candidate.ten_god || ""}{candidate.element ? ` · ${candidate.element}` : ""}</span>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p>候选干：本盘显干中无方向元素之干，候选为空。</p>
-                    )}
-                    {Array.isArray(fuyiResearch.formation_reasons) && fuyiResearch.formation_reasons.length > 0 && (
-                      <>
-                        <p>候选形成理由（分项符号读数，不构成独立的方向结论）：</p>
-                        {fuyiResearch.formation_reasons.map((reason: any, i: number) => (
-                          <p key={`fr-${i}`}>{reason.note}</p>
-                        ))}
-                      </>
-                    )}
-                  </>
-                ) : (
-                  <p>扶抑候选方向：现代层未给方向（balanced 只是中间分数带，不是古典中和裁决）；候选干暂不呈现。</p>
-                )}
-                {fuyiResearch.confidence && (
-                  <p>候选可信度：{fuyiConfidenceLabels[fuyiResearch.confidence] || fuyiResearch.confidence}。</p>
-                )}
-                {(fuyiResearch.uncertainty || []).map((line: string, i: number) => (
-                  <p key={`fu-${i}`} className="bazi-detail-undecided">{typeof line === "string" ? line : JSON.stringify(line)}</p>
-                ))}
-                {fuyiResearch.reason && <p className="bazi-strength-scope">模型说明：{fuyiResearch.reason}</p>}
-                {fuyiResearchSection?.basis && (
-                  <p className="bazi-strength-scope">计算依据：{fuyiResearchSection.basis}</p>
-                )}
-                <p>候选不是确定用神：扶抑现代层只给候选方向与候选干，不作确定用神结论。</p>
-              </>
-            )}
-            {!fuyiResearch && (
-              <p className="bazi-detail-undecided">{profilePresentation ? "扶抑现代层研究输出未附带，候选方向与候选干暂不呈现。" : "本次结果未附带详批呈现，候选方向与候选干暂不呈现。"}</p>
-            )}
-            <p>三体系口径不同，并列呈现，不合并为统一结论；统一喜用结论暂不可判。</p>
-            <p>格局用神：暂不可判；14 格就绪表不公开呈现，用神恒未审，不捏造用神。</p>
-            <p className="bazi-strength-scope">研究参考：以下内容来自已批研究模型，不是古典结论，不作公开判断。</p>
+          {/* TJ-031.22：可视化——四柱卡片原样保留，移到分类分析之后。 */}
+          <section className="bazi-overview" aria-label="命盘概览">
+            <span className="eyebrow">命盘概览</span>
+          <header className="bazi-result-head">
+            <div>
+              <span className="eyebrow">真实 API</span>
+              <h2>{pillars.map((item: any) => item.ganzhi).join(" · ")}</h2>
+              <p>
+                {calendar.solar_term ? `节气：${calendar.solar_term} · ` : ""}
+                日主：{chart.day_master?.stem || "—"} · {chart.day_master?.element || "—"} · {chart.day_master?.polarity || "—"}
+              </p>
+            </div>
+            <span className="live-badge">确定性结果</span>
+          </header>
+          <div className="bazi-pillars">
+            {pillars.map((item: any) => (
+              <article key={item.name} className={item.name === "day" ? "day-pillar" : ""}>
+                <span>{pillarNames[item.name] || item.name}</span>
+                <strong>{item.ganzhi}</strong>
+                <div className="bazi-stem">
+                  <small>天干</small>
+                  <b>{item.stem?.value}</b>
+                  <em>{item.stem?.ten_god}</em>
+                </div>
+                <div className="bazi-branch">
+                  <small>地支</small>
+                  <b>{item.branch?.value}</b>
+                  <div>
+                    {(item.branch?.hidden_stems || []).map((hidden: any) => (
+                      <span key={hidden.stem}>{hidden.stem}<i>{hidden.ten_god}</i></span>
+                    ))}
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
           </section>
 
           {dayun && renderDayunSection(dayun, false)}
@@ -1199,6 +1159,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               按 research_dual_time_chart / compare_pillars 计算对照；
               公开排盘口径不变，对照结果只在本次结果区内呈现，不替换
               公开排盘、不保存。请求失败只进入错误态，不伪造对照。 */}
+          <ProfessionalSection id="bazi-true-solar" title="真太阳时对照（研究）" summary="研究入口，不改变公开排盘口径。">
           <section className="bazi-detail-section bazi-research-column" aria-label="真太阳时对照（研究）">
             <span className="eyebrow">命盘结构 · 研究（与公开排盘分开）</span>
             <h3>真太阳时对照（研究）</h3>
@@ -1273,10 +1234,163 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               </div>
             )}
           </section>
+          </ProfessionalSection>
+
+          {/* TJ-031.19 P0-1 + 2026-11-28 Q1=C：研究列：现代强度模型，
+              取自同一场景信封的 profile_presentation。只转写后端研究
+              参考字段（模型结论、总分、分项贡献、计算依据、不确定性
+              与适用边界），与已审结论分开呈现、互不覆盖；不改权重，
+              不扩展任何古典裁定。分数是工程模型内部总分，不是百分位、
+              不是概率、不是古典旺衰定论。研究参考未返回时如实说明
+              未附带，不伪造分数。 */}
+          <ProfessionalSection id="bazi-modern-strength" title="研究列：现代强度模型" summary="工程模型研究参考，不是古典旺衰定论。">
+          <section className="bazi-detail-section bazi-research-column" aria-label="研究列：现代强度模型">
+            <span className="eyebrow">命盘结构 · 研究列（与已审结论分开呈现）</span>
+            <h3>研究列：现代强度模型</h3>
+            <p>现代强度模型是独立的研究列，与已审结论分开呈现，互不覆盖；现代模型结论永不改写已审结论。</p>
+            <p>模型分数是工程模型内部总分（总分域 [-35, 105]），不是百分位，不是概率，不是古典旺衰定论，不作科学预测。</p>
+            <p>未校准条件：土日主与丁日主得地分只计余根、未校准；四库月得令分记 0 是缺失条件的暂定处理，不代表已证明月令无作用。</p>
+            {modernStrength && modernStrength.verdict !== "abstain" && modernStrengthHasScore && (
+              <>
+                <TechnicalOnly>
+                  <p>模型：{modernStrength.model_id || "现代强度模型"}（研究模型，不是古典结论）。</p>
+                </TechnicalOnly>
+                <p>模型结论：{modernVerdictLabels[modernStrength.verdict] || modernStrength.verdict}（{modernStrength.verdict}），总分 {modernStrength.score} 分（总分域 [{modernStrength.score_range?.[0] ?? -35}, {modernStrength.score_range?.[1] ?? 105}]{modernStrength.score_band ? `，分数档位 ${modernStrength.score_band}` : ""}）。</p>
+                {Array.isArray(modernStrength.components) && modernStrength.components.length > 0 && (
+                  <div className="bazi-research-table" aria-label="现代强度模型分项贡献">
+                    {modernStrength.components.map((component: any) => (
+                      <div key={component.key} className="bazi-research-row">
+                        <b>{component.label}</b>
+                        <span>{formatSignedScore(component.score)} 分</span>
+                        <span>{component.detail || ""}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p>分项说明：得令、得地、得势（显干生扶）、得助（藏干生扶）、克泄耗；每项分数为该因素对模型结果的贡献。</p>
+                {modernStrength.classification_status && (
+                  <p>分类状态：{modernStrength.classification_status}{modernStrength.classification_status !== "definite" ? "；分数为研究性暂定分，不输出确定旺衰分类。" : "。"}{modernStrength.definite_classification ? `确定分类：${modernStrength.definite_classification}。` : ""}</p>
+                )}
+                {(modernStrength.uncertainty_lines || []).map((line: string, i: number) => (
+                  <p key={`mu-${i}`} className="bazi-detail-undecided">{line}</p>
+                ))}
+                {(modernStrength.limitations || []).map((line: string, i: number) => (
+                  <p key={`ml-${i}`} className="bazi-strength-scope">适用边界：{line}</p>
+                ))}
+                {modernStrengthSection?.basis && (
+                  <p className="bazi-strength-scope">计算依据：{modernStrengthSection.basis}</p>
+                )}
+                {modernStrengthSection?.caliber && (
+                  <TechnicalOnly>
+                    <p className="bazi-strength-scope">适用口径：{modernStrengthSection.caliber}</p>
+                  </TechnicalOnly>
+                )}
+              </>
+            )}
+            {modernStrength && modernStrength.verdict !== "abstain" && !modernStrengthHasScore && (
+              <p>现代模型未给出分数，暂不呈现分数。</p>
+            )}
+            {modernStrength && modernStrength.verdict === "abstain" && (
+              <>
+                <p>现代模型弃判{modernStrengthAbstainReason ? `（${modernStrengthAbstainReason}）` : "（未注明原因）"}；不输出模型分数与分项。</p>
+                {(modernStrength.uncertainty_lines || []).map((line: string, i: number) => (
+                  <p key={`mu-${i}`} className="bazi-detail-undecided">{line}</p>
+                ))}
+                {(modernStrength.limitations || []).map((line: string, i: number) => (
+                  <p key={`ml-${i}`} className="bazi-strength-scope">适用边界：{line}</p>
+                ))}
+              </>
+            )}
+            {!modernStrength && (
+              <p className="bazi-detail-undecided">{profilePresentation ? "现代强度模型研究输出未附带，研究列暂不呈现。" : "本次结果未附带详批呈现，研究列暂不呈现。"}</p>
+            )}
+          </section>
+          </ProfessionalSection>
+
+          {/* TJ-031.19 P0-2 + 2026-11-28 Q2=C：扶抑现代层研究（研究）。
+              取自同一场景信封的 profile_presentation，与公开的调候/
+              病药节分开的独立研究节：当前模型强度方向、扶抑候选方向、
+              候选干、候选形成理由，与已审的调候/病药结果并列呈现。
+              候选不是确定用神；格局用神暂不可判，14 格就绪表不公开
+              呈现；统一喜用结论暂不可判。研究参考未返回时如实说明
+              未附带，不伪造候选。 */}
+          <ProfessionalSection id="bazi-fuyi" title="扶抑现代层研究" summary="研究模型候选，不是确定用神。">
+          <section className="bazi-detail-section bazi-research-column" aria-label="扶抑现代层研究">
+            <span className="eyebrow">喜用 · 研究（与公开呈现分开）</span>
+            <h3>扶抑现代层研究</h3>
+            <p>调候体系（已审）：{xiyong ? (xiyong.blocks.tiaohou.state === "presented" ? "取用顺序见上节。" : "条目在审定文本中不存在，该组合调候暂不可判。") : "公开呈现未附带，暂不可判。"}</p>
+            <p>病药体系（已审）：{xiyong ? `两对结构候选，去病效力未裁定${(xiyong.blocks.bingyao.pairs || []).filter((pair: any) => pair.status === "triggered").length > 0 ? `；已触发：${(xiyong.blocks.bingyao.pairs || []).filter((pair: any) => pair.status === "triggered").map((pair: any) => pair.pair_id).join("、")}` : ""}，见上节。` : "公开呈现未附带，暂不可判。"}</p>
+            <p>扶抑古典层：十行方向表逐行核对后可建行数为 0 行（已裁定关闭），不给方向结论。</p>
+            {fuyiResearch && (
+              <>
+                {fuyiResearch.input_verdict === "abstain" ? (
+                  <p>当前模型强度方向：现代强度模型弃判，未给出模型分数；该结论只是工程模型输出，不是古典旺衰定论。</p>
+                ) : fuyiResearch.input_verdict && !fuyiHasInputScore ? (
+                  <p>当前模型强度方向：现代强度模型结论为 {modernVerdictLabels[fuyiResearch.input_verdict] || fuyiResearch.input_verdict}（{fuyiResearch.input_verdict}），未给出模型分数；该结论只是工程模型输出，不是古典旺衰定论。</p>
+                ) : fuyiResearch.input_verdict ? (
+                  <p>当前模型强度方向：现代强度模型结论为 {modernVerdictLabels[fuyiResearch.input_verdict] || fuyiResearch.input_verdict}（{fuyiResearch.input_verdict}，{fuyiResearch.input_score} 分）；该结论只是工程模型输出，不是古典旺衰定论。</p>
+                ) : (
+                  <p>当前模型强度方向：现代层未给模型强度方向。</p>
+                )}
+                {fuyiResearch.direction_cn ? (
+                  <>
+                    <p>扶抑候选方向：{fuyiResearch.direction_cn}（{fuyiResearch.direction}；研究模型候选，不是确定用神）。</p>
+                    {Array.isArray(fuyiResearch.direction_elements) && fuyiResearch.direction_elements.length > 0 && (
+                      <p>方向元素：{fuyiResearch.direction_elements.join("、")}；十神类：{(fuyiResearch.ten_god_classes || []).join("、") || "—"}。</p>
+                    )}
+                    {Array.isArray(fuyiResearch.candidate_stems) && fuyiResearch.candidate_stems.length > 0 ? (
+                      <div className="bazi-research-table" aria-label="扶抑候选干">
+                        {fuyiResearch.candidate_stems.map((candidate: any) => (
+                          <div key={`${candidate.pillar}-${candidate.stem}`} className="bazi-research-row">
+                            <b>{candidate.stem}</b>
+                            <span>{fuyiPillarLabels[candidate.pillar] || candidate.pillar}</span>
+                            <span>{candidate.ten_god || ""}{candidate.element ? ` · ${candidate.element}` : ""}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p>候选干：本盘显干中无方向元素之干，候选为空。</p>
+                    )}
+                    {Array.isArray(fuyiResearch.formation_reasons) && fuyiResearch.formation_reasons.length > 0 && (
+                      <>
+                        <p>候选形成理由（分项符号读数，不构成独立的方向结论）：</p>
+                        {fuyiResearch.formation_reasons.map((reason: any, i: number) => (
+                          <p key={`fr-${i}`}>{reason.note}</p>
+                        ))}
+                      </>
+                    )}
+                  </>
+                ) : (
+                  <p>扶抑候选方向：现代层未给方向（balanced 只是中间分数带，不是古典中和裁决）；候选干暂不呈现。</p>
+                )}
+                {fuyiResearch.confidence && (
+                  <p>候选可信度：{fuyiConfidenceLabels[fuyiResearch.confidence] || fuyiResearch.confidence}。</p>
+                )}
+                {(fuyiResearch.uncertainty || []).map((line: any, i: number) => (
+                  typeof line === "string"
+                    ? <p key={`fu-${i}`} className="bazi-detail-undecided">{line}</p>
+                    : <TechnicalOnly key={`fu-${i}`}><p className="bazi-detail-undecided">{JSON.stringify(line)}</p></TechnicalOnly>
+                ))}
+                {fuyiResearch.reason && <p className="bazi-strength-scope">模型说明：{fuyiResearch.reason}</p>}
+                {fuyiResearchSection?.basis && (
+                  <p className="bazi-strength-scope">计算依据：{fuyiResearchSection.basis}</p>
+                )}
+                <p>候选不是确定用神：扶抑现代层只给候选方向与候选干，不作确定用神结论。</p>
+              </>
+            )}
+            {!fuyiResearch && (
+              <p className="bazi-detail-undecided">{profilePresentation ? "扶抑现代层研究输出未附带，候选方向与候选干暂不呈现。" : "本次结果未附带详批呈现，候选方向与候选干暂不呈现。"}</p>
+            )}
+            <p>三体系口径不同，并列呈现，不合并为统一结论；统一喜用结论暂不可判。</p>
+            <p>格局用神：暂不可判；14 格就绪表不公开呈现，用神恒未审，不捏造用神。</p>
+            <p className="bazi-strength-scope">研究参考：以下内容来自已批研究模型，不是古典结论，不作公开判断。</p>
+          </section>
+          </ProfessionalSection>
 
           {/* TJ-031.4（Track B F3）：当前分析边界是结果四层结构的第 4 层，
               有结果即须在场，不再随 warnings/limitations 是否为空而消失；
               分界约定在此明示，不用技术字段名。 */}
+          <ProfessionalSection id="bazi-boundary" title="当前分析边界" summary="已审结论只覆盖这些范围，其余暂不可判。">
           <section className="live-section result-limitations" aria-label="当前分析边界">
             <h3>当前分析边界</h3>
             {strengthPresentation && strengthPresentation.status === "presented" && (
@@ -1346,13 +1460,12 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               </>
             )}
           </section>
+          </ProfessionalSection>
 
           <section className="bazi-audit-view" aria-label="专业审计视图">
-            <details className="bazi-audit-details">
-              <summary>专业审计视图</summary>
-              <p className="bazi-audit-note">这里是完整的技术核查信息：规则命中、典籍依据与计算过程。平时不需要展开；展开后可见规则编号与原始记录。</p>
-              <p className="bazi-audit-note">计算版本：{result.variant}</p>
+            <BaziAuditDetails version={result.variant}>
           <div className="bazi-result-columns">
+            <TechnicalOnly>
             <section className="live-section">
               <div className="result-section-heading"><div><span>三</span><h2>规则命中</h2></div></div>
               {result.rule_matches.map((rule, index) => {
@@ -1379,7 +1492,9 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
                 );
               })}
             </section>
+            </TechnicalOnly>
 
+            <EvidenceSection id="bazi-audit-evidence" title="典籍依据" summary="本次呈现引用的古籍原文。">
             <section className="live-section">
               <div className="result-section-heading"><div><span>四</span><h2>典籍依据</h2></div></div>
               {xiyong && xiyong.blocks.tiaohou.evidence?.quote && (
@@ -1398,11 +1513,13 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
                 <article className="live-evidence" key={item.id}>
                   <div><strong>{item.title}</strong><span>{item.grade}</span></div>
                   <blockquote>{item.quote}{item.excerpt ? "（节选）" : ""}</blockquote>
-                  <small>{item.id}</small>
+                  <TechnicalOnly><small>{item.id}</small></TechnicalOnly>
                 </article>
               ))}
             </section>
+            </EvidenceSection>
           </div>
+          <TechnicalOnly>
           <details className="trace-section bazi-trace">
             <summary>
               <span className="trace-icon"><Icon name="layers" size={19} /></span>
@@ -1418,16 +1535,10 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               ))}
             </ol>
           </details>
-            </details>
+          </TechnicalOnly>
+            </BaziAuditDetails>
           </section>
-          <AiInterpretationSection
-            scene="bazi"
-            getRequest={() => {
-              const input: { value: string; zone?: string; strength_variant?: string; traditional_role?: "male" | "female" } = { value: toApiValue(profile), zone: toApiZone(profile), strength_variant: "ditiansui-root-visibility-v1" };
-              if (dayunRole) input.traditional_role = dayunRole;
-              return { input };
-            }}
-          />
+          </DualLayer>
         </section>
       )}
 

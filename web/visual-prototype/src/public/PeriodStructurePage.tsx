@@ -8,6 +8,8 @@ import {
   type ScenarioExecuteResponse,
 } from "./api";
 import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
+import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly } from "./DualLayer";
+import { joinSentences, dayMasterLine } from "./plainSummary";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import "./period-structure.css";
 
@@ -115,6 +117,43 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
   const branchDates: Array<any> = Array.isArray(summary.branch_relation_dates) ? summary.branch_relation_dates : [];
   const branchCounts = summary.branch_relation_counts || {};
   const verifiedEvidence = result?.evidence || {};
+  // TJ-031.22 Lane A: 周期内所有引文去重后进 EvidenceSection；逐条关系
+  // 下的折叠引文保留不动（period-branch-evidence.spec.ts 覆盖）。
+  const periodEvidence = Object.entries(verifiedEvidence)
+    .map(([id, record]) => {
+      if (!record || typeof record !== "object") return null;
+      const source = record as Record<string, any>;
+      const title = source.classic_title || source.title || source.source_title;
+      const quote = source.original_text;
+      if (typeof title !== "string" || !title.trim() ||
+          typeof quote !== "string" || !quote.trim()) return null;
+      return { id, title, quote,
+        grade: typeof source.evidence_level === "string" ? source.evidence_level : "未标注",
+        excerpt: source.original_text_excerpt === true || source.classic_title_excerpt === true };
+    })
+    .filter((row): row is NonNullable<typeof row> => row !== null);
+
+  // TJ-031.22 Lane A: 核心解读只组合本次真实返回的字段，不推断、不编造。
+  // 释义句只转述已审页面文字或纯结构事实：日主是日柱天干（见
+  // BaziProfilePage.tsx:1126）；十神是五行生克与阴阳结构
+  // （CompatibilityStructurePage.tsx:721）；咸池命中只表示查表结构相同
+  // （PeriodStructurePage.tsx:316，LifeOverviewPage.tsx:1513）；六合/
+  // 六害/六冲只是结构分布，不判断作用效力（PeriodStructurePage.tsx:365）。
+  const periodDayMaster = payload.natal?.day_master?.stem || null;
+  const periodCoreLead = joinSentences([
+    `${title}共 ${days.length} 天。`,
+    dayMasterLine(periodDayMaster),
+    periodDayMaster ? "日主就是日柱的天干，在本页代表本人，是每天对照的基准。" : null,
+  ]);
+  const tenGodDistribution = (Object.entries(groupLabel) as Array<[string, string]>)
+    .map(([id, label]) => `${label}${counts[id] || 0}天`).join("、");
+  const periodCorePoints = [
+    `十神结构分布：${tenGodDistribution}。十神是按五行生克与阴阳，把每天的天干相对日主归入的类别，这里只数分布，不判定吉凶。`,
+    `咸池查表命中 ${xianchiDates.length} 天。命中只表示当天干支等于固定查表目标，不等于感情事件一定发生。`,
+    summary.branch_relation_counts
+      ? `六合 ${branchCounts.six_harmony || 0} 条、六害 ${branchCounts.harm || 0} 条、六冲 ${branchCounts.clash || 0} 条，出现于 ${branchDates.length} 个日期。六合、六害、六冲是三类已审核的地支成对结构关系，这里只数出现情况，不判断作用效力。`
+      : null,
+  ].filter((line): line is string => line !== null);
 
   return (
     <div className="period-page">
@@ -205,9 +244,16 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
 
       {result && (
         <section className="period-result">
+          <DualLayer>
+          <DualLayerToggle />
+          <CoreInterpretation eyebrow={title} title={isWeekly ? `${period.start_date || "—"} → ${period.end_date || "—"}` : period.target_month || targetMonth}>
+            <p className="dual-core-lead">{periodCoreLead}</p>
+            {periodCorePoints.map((line, index) => <p key={index}>{line}</p>)}
+          </CoreInterpretation>
+          {/* TJ-031.22 Lane F: AI 解读区插入点 */}
           <header className="period-result-head">
             <div>
-              <span className="eyebrow">真实 Scenario Engine · {payload.release_scope}</span>
+              <TechnicalOnly><span className="eyebrow">真实 Scenario Engine · {payload.release_scope}</span></TechnicalOnly>
               <h2>
                 {isWeekly
                   ? `${period.start_date || "—"} → ${period.end_date || "—"}`
@@ -224,6 +270,9 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
             <span className="period-limited">{title}</span>
           </header>
 
+          {/* TJ-031.22 remediation: 五类十神计数与核心解读的分布句逐字重复，
+              收进专业详解；日历本身仍在下方可见。 */}
+          <ProfessionalSection id="period-distribution" title="十神结构分布" summary="五类十神各出现多少天，分布结论见上方核心解读。">
           <section className="period-summary">
             {Object.entries(groupLabel).map(([id, label]) => (
               <article key={id}>
@@ -233,6 +282,7 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
               </article>
             ))}
           </section>
+          </ProfessionalSection>
 
           <section className="period-section">
             <div className="result-section-heading">
@@ -268,6 +318,9 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
           )}
 
           {summary.branch_relation_counts && (
+            /* TJ-031.22 remediation: 周期地支冲合害逐条证据重复核心解读的
+               计数句，收进专业详解；日历上的冲合害标记仍在下方可见。 */
+            <ProfessionalSection id="period-branch" title="周期地支冲合害" summary="六合、六害、六冲出现在哪几天，逐条依据只在专业详解里展开。">
             <section className="period-section period-branch-evidence" aria-label="周期地支关系">
               <div className="result-section-heading">
                 <div><span>支</span><h2>周期地支冲合害</h2></div>
@@ -311,6 +364,21 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
               ) : <p>本周期未命中本版审核的三类成对结构，不等于没有其他关系。</p>}
               <p className="period-note">只是结构分布，不判断作用效力、宜忌、财富或婚恋事件。</p>
             </section>
+            </ProfessionalSection>
+          )}
+
+          {periodEvidence.length > 0 && (
+            <EvidenceSection id="period-evidence" title="典籍依据" summary={`本周期共 ${periodEvidence.length} 条可核验的典籍短引，含书名、原文与证据等级。`}>
+              <div className="period-evidence-list">
+                {periodEvidence.map((item) => (
+                  <article className="live-evidence" key={item.id}>
+                    <div><strong>{item.title}</strong><span>{item.grade}</span></div>
+                    <blockquote>{item.quote}{item.excerpt ? "（节选）" : ""}</blockquote>
+                    <small>{item.id}</small>
+                  </article>
+                ))}
+              </div>
+            </EvidenceSection>
           )}
 
           <section className="period-return">
@@ -327,26 +395,36 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
             </div>
           </section>
 
-          <details className="trace-section period-trace">
-            <summary>
-              <span className="trace-icon"><Icon name="layers" size={19} /></span>
-              <div><strong>查看周期计算过程</strong><small>{result.trace.length} 个日级 Trace</small></div>
-              <Icon name="chevron" size={18} />
-            </summary>
-            <ol>
-              {result.trace.map((step, index) => (
-                <li key={index}>
-                  <span>{String(index + 1).padStart(2, "0")}</span>
-                  {step.date || "—"} · {step.facts?.ganzhi || "—"} · {step.facts?.ten_god || "—"}
-                </li>
-              ))}
-            </ol>
-          </details>
+          <ProfessionalSection id="period-trace" title="计算过程" summary="服务端按日逐条确定性计算，步骤清单只在专业详解里展开。">
+            <TechnicalOnly>
+              <details className="trace-section period-trace">
+                <summary>
+                  <span className="trace-icon"><Icon name="layers" size={19} /></span>
+                  <div><strong>查看周期计算过程</strong><small>{result.trace.length} 个日级 Trace</small></div>
+                  <Icon name="chevron" size={18} />
+                </summary>
+                <ol>
+                  {result.trace.map((step, index) => (
+                    <li key={index}>
+                      <span>{String(index + 1).padStart(2, "0")}</span>
+                      {step.date || "—"} · {step.facts?.ganzhi || "—"} · {step.facts?.ten_god || "—"}
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            </TechnicalOnly>
+          </ProfessionalSection>
 
+          {/* TJ-031.22 remediation: 完整边界说明收进专业详解；大众模式只留
+              一句短边界线（咸池命中日期区的说明仍在上方可见）。 */}
+          <p className="period-boundary-line">本页只作周期结构分布，不判定吉凶或事件。</p>
+          <ProfessionalSection id="period-boundary" title="当前边界" summary="本页不判定吉凶或事件，完整限制只在专业详解里展开。">
           <section className="period-boundary">
             <strong>当前边界</strong>
             <p>{result.limitations.join(" ")}</p>
           </section>
+          </ProfessionalSection>
+          </DualLayer>
         </section>
       )}
     </div>

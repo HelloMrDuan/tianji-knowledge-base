@@ -78,10 +78,15 @@ test("real single-scene interpretation shows symbols, sources and AI status", as
   await expect(page.locator(".dream-interpret-symbol")).toHaveCount(1);
   await expect(page.locator(".dream-interpret-symbol")).toContainText("蛇咬人主得大财");
   await expect(page.locator(".dream-interpret-symbol")).toContainText("对应梦中原话");
-  await expect(page.locator(".dream-interpret-sources")).toContainText("周公解梦");
-  await expect(page.locator(".dream-interpret-ai")).toContainText("未启用");
-  await expect(page.locator(".dream-interpret-ai")).toContainText("AI 解读尚未启用");
-  await expect(page.locator(".dream-interpret-boundaries")).toBeVisible();
+  // TJ-031.22：来源现收进 EvidenceSection（testid evidence-section），
+  // 边界现收进默认折叠的 ProfessionalSection，AI 区现为共用的
+  // AiInterpretationSection（testid ai-interpretation-section）。
+  await expect(page.getByTestId("evidence-section")).toContainText("周公解梦");
+  await expect(page.getByTestId("ai-interpretation-section")).toContainText("未启用");
+  await expect(page.getByTestId("ai-interpretation-section")).toContainText("AI 解读尚未启用");
+  await page.getByTestId("dual-layer-toggle").getByRole("tab", { name: "专业详解" }).click();
+  // TJ-031.22：边界区现为 ProfessionalSection（id 保留为 dream-interpret-boundaries）。
+  await expect(page.locator("#dream-interpret-boundaries")).toBeVisible();
   expect(calls).toHaveLength(1);
   expect(JSON.parse(calls[0])).toEqual({ dream_text: "我梦见被蛇咬了" });
   expect(adminCalls).toEqual([]);
@@ -107,7 +112,9 @@ test("no reviewed interpretation gives an honest empty state", async ({ page }) 
   await page.getByRole("button", { name: "解读梦境" }).click();
   await expect(page.getByRole("heading", { name: "暂无可核验的对应条目" })).toBeVisible();
   await expect(page.locator(".dream-interpret-symbol")).toHaveCount(0);
-  await expect(page.locator(".dream-interpret-ai")).toContainText("未启用");
+  // TJ-031.22：AI 区现为共用的 AiInterpretationSection（testid
+  // ai-interpretation-section）；旧 .dream-interpret-ai 选择器在基线已不存在。
+  await expect(page.getByTestId("ai-interpretation-section")).toContainText("未启用");
 });
 
 test("three viewports render the real result page without horizontal overflow", async ({ page }) => {

@@ -4,6 +4,8 @@ import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { executeLifeScenario, executeBaziProfileScenario, type ScenarioExecuteResponse } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
+import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly, UndecidedNote } from "./DualLayer";
+import { joinSentences, formatPillars, dayMasterLine, oneUndecidedLine } from "./plainSummary";
 import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
 import { readSavedBirthProfile, saveBirthProfile, clearBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
@@ -471,6 +473,13 @@ function sliceRenderFullDayun(props: {
   const view = fullDayun.methods[method];
   const resolved = sliceResolveCurrentDayun(view.entries, Date.now());
   const currentIndex = resolved?.kind === "current" ? resolved.entry.period_index : null;
+  // Heading must not claim "当前" when the state is ambiguous,
+  // not-started, or unknown — the body text was already honest.
+  const dayunCurrentTitle =
+    resolved?.kind === "current" ? "当前大运"
+    : resolved?.kind === "ambiguous" ? "大运 · 可能处于交运前后"
+    : resolved?.kind === "not_started" ? "大运 · 尚未进入第 1 运"
+    : "大运 · 暂不可判";
   return (
     <div>
       <p className="slice-dayun-source">完整 8 运时间线取自八字命理场景（bazi-profile）同一出生资料的真实请求；与本页场景的首运呈现口径相同，不合并、不改写。交运时间只给区间，不折算起运岁数或单点日期。</p>
@@ -495,8 +504,8 @@ function sliceRenderFullDayun(props: {
           <p>
             大运方向：{view.direction.label}（{view.direction.counting_target === "future_jie" ? "数至出生后之节" : "数至出生前之节"}：{view.direction.counted_jie.name} {view.direction.counted_jie.at}）。
           </p>
-          <div className="slice-dayun-current" aria-label="当前大运">
-            <h4>当前大运</h4>
+          <div className="slice-dayun-current" aria-label={dayunCurrentTitle}>
+            <h4>{dayunCurrentTitle}</h4>
             {resolved?.kind === "current" && (
               <>
                 <p>
@@ -581,6 +590,29 @@ const lifeThemeTitles: Record<string, string> = {
   compatibility: "缘分合盘",
 };
 
+// TJ-031.22 Lane C: backend status enums are never rendered raw in mass
+// mode — map them to plain Chinese. Unknown statuses render nothing.
+const lifeThemeStatusLabels: Record<string, string> = {
+  presented: "已呈现",
+  not_provided: "未提供",
+  not_presented: "未呈现",
+  not_assembled: "未聚合",
+  not_applicable: "不适用",
+  not_judgeable: "暂不可判",
+  conflict: "有冲突",
+  abstained: "不作呈现",
+};
+
+// TJ-031.22 Lane C: a few backend-composed summary lines embed English
+// status tokens (e.g. "candidate 3 格、conflict 2 格、not_judgeable 9 格").
+// Render them in plain Chinese; meaning and counts are unchanged.
+function cleanLifeThemeLine(line: string): string {
+  return line
+    .replace(/\bnot_judgeable\b/g, "不可判")
+    .replace(/\bcandidate\b/g, "候选")
+    .replace(/\bconflict\b/g, "冲突");
+}
+
 function lifeThemeSummary(key: string, theme: any) {
   if (!theme || typeof theme !== "object") return null;
   if (theme.status === "not_presented" || theme.status === "not_applicable") {
@@ -598,12 +630,14 @@ function lifeThemeSummary(key: string, theme: any) {
       {sections.map((section: any) => (
         <div key={section.id}>
           <strong>{section.title}</strong>
-          {typeof section.status === "string" && <span>{section.status}</span>}
+          {typeof section.status === "string" && lifeThemeStatusLabels[section.status] && (
+            <span>{lifeThemeStatusLabels[section.status]}</span>
+          )}
           {Array.isArray(section.lines) && section.lines.slice(0, 2).map((line: string, i: number) => (
-            <p key={i}>{line}</p>
+            <p key={i}>{cleanLifeThemeLine(line)}</p>
           ))}
           {Array.isArray(section.facts) && section.facts.slice(0, 3).map((fact: any, i: number) => (
-            <p key={i}>{fact.label}：{fact.value}</p>
+            <p key={i}>{fact.label}：{typeof fact.value === "string" ? cleanLifeThemeLine(fact.value) : fact.value}</p>
           ))}
         </div>
       ))}
@@ -899,6 +933,48 @@ export function LifeOverviewPage() {
   }, {});
   const reviewedEvidence = result?.evidence || {};
 
+  // TJ-031.22 Lane C: core interpretation, composed ONLY from this page's
+  // actual API response fields — one lead sentence up front, then the
+  // pillars, the day master, the target year, and the four-thread
+  // consistency fact. No wealth/marriage/health/lifespan prediction,
+  // no life score.
+  const lifeCoreLead = integrated?.headline
+    || joinSentences([
+      formatPillars(pillars) ? `四柱 ${formatPillars(pillars)}。` : null,
+      dayMasterLine(profile.day_master?.stem),
+    ]);
+  const lifeCoreYear = joinSentences([
+    yearTarget.ganzhi ? `${targetYear} 年${yearTarget.ganzhi}` : `${targetYear} 年`,
+    yearTarget.stem_ten_god ? `，流年天干相对日主${yearTarget.stem_ten_god}。` : "。",
+  ]);
+  // Plain-language meaning, grounded in reviewed page text only:
+  // "不把单个十神直接解释为全年吉凶" (dayun screen, :1359) and
+  // "这是同一套证据的交叉核查，不算新增独立印证" (proof overview, :1211).
+  const lifeCoreYearMeaning = yearTarget.stem_ten_god
+    ? `“流年天干相对日主为${yearTarget.stem_ten_god}”只说这一年的天干与日主之间按固定规则定出的十神名，不直接解释为全年吉凶。`
+    : null;
+  const lifeThreadsConsistent = Boolean(
+    provenance?.all_natal_charts_identical && provenance?.all_target_years_identical,
+  );
+  const lifeCoreConsistencyMeaning = lifeThreadsConsistent
+    ? `这句话的意思是：四条线用的出生资料和目标年份是同一份，并且已经互相核对过一致——它只是来源核对，不是新的独立证据。`
+    : null;
+  const integratedEvidence = integrated
+    ? reviewedExcerpts(integrated.evidence_ids, reviewedEvidence)
+    : [];
+  // One consolidated undecided line: genuine not-available reasons
+  // first, then the page's own boundary statements. Rendered only
+  // when at least one real reason exists — never fabricated.
+  const lifeUndecidedReasons = [
+    ...(Array.isArray(payload.condition_markers) ? payload.condition_markers : [])
+      .filter((item: any) => item.condition === "not_available" && typeof item.reason === "string")
+      .map((item: any) => item.reason),
+    ...(Array.isArray(lifePresentation?.undecided) ? lifePresentation.undecided : [])
+      .filter((item: any) => typeof item?.reason === "string")
+      .map((item: any) => item.reason),
+    ...(result?.limitations || []),
+  ].filter((reason: any) => typeof reason === "string" && reason.trim().length > 0);
+
   return (
     <div className="life-page">
       <div className="breadcrumb">
@@ -1010,6 +1086,7 @@ export function LifeOverviewPage() {
       )}
 
       {result && (
+        <DualLayer>
         <section className="life-result">
           <header className="life-result-head">
             <div>
@@ -1025,6 +1102,32 @@ export function LifeOverviewPage() {
             </div>
             <span className="life-limited">总览内测</span>
           </header>
+          <DualLayerToggle />
+          <CoreInterpretation eyebrow="核心解读" title="一句话看总览">
+            <p className="dual-core-lead">{lifeCoreLead}</p>
+            {integrated?.headline && (
+              <p>四柱：{formatPillars(pillars) || "—"}。{dayMasterLine(profile.day_master?.stem) || ""}</p>
+            )}
+            <p>{lifeCoreYear}</p>
+            {lifeCoreYearMeaning && <p>{lifeCoreYearMeaning}</p>}
+            {lifeThreadsConsistent && (
+              <p>八字、流年、桃花、事业财运四条线共用同一份出生资料与同一个目标年份，已跨场景核对一致。</p>
+            )}
+            {lifeCoreConsistencyMeaning && <p>{lifeCoreConsistencyMeaning}</p>}
+          </CoreInterpretation>
+          {submittedBirth && (
+            <AiInterpretationSection
+              scene="life"
+              getRequest={() => ({
+                input: {
+                  birth_value: submittedBirth.value,
+                  birth_zone: submittedBirth.zone,
+                  target_year: targetYear,
+                  ...(dayunRole ? { traditional_role: dayunRole } : {}),
+                },
+              })}
+            />
+          )}
 
           <nav className="slice-life-nav" role="tablist" aria-label="总览分屏">
             {([["overview", "① 命盘概况"], ["strength", "② 旺衰与喜用"], ["dayun", "③ 大运流年"], ["career", "④ 事业财运"], ["romance", "⑤ 桃花姻缘"]] as const).map(([id, label]) => (
@@ -1040,7 +1143,7 @@ export function LifeOverviewPage() {
               </button>
             ))}
           </nav>
-          <div className="slice-year-stepper" aria-label="切换观察年份">
+          <div className="slice-year-stepper" aria-label="切换年份">
             <button type="button" onClick={() => runCalculation(targetYear - 1)} disabled={loading || !isValidTargetYear(targetYear - 1)}>← {targetYear - 1} 年</button>
             <strong>{targetYear} 年</strong>
             <button type="button" onClick={() => runCalculation(targetYear + 1)} disabled={loading || !isValidTargetYear(targetYear + 1)}>{targetYear + 1} 年 →</button>
@@ -1096,8 +1199,11 @@ export function LifeOverviewPage() {
                 </article>
               ))}
             </div>
-            <div className="slice-five-elements" aria-label="天干五行分布与阴阳">
-              <h3>天干五行分布与阴阳</h3>
+            <ProfessionalSection
+              id="life-five-elements"
+              title="天干五行分布与阴阳"
+              summary="只统计四柱天干自带的五行与阴阳，不据此判断旺衰。"
+            >
               <p>以下只统计四柱天干自带的五行与阴阳（后端四柱原字段），地支五行不在本呈现内，不据此判断旺衰。</p>
               <ul>
                 {pillars.map((item: any) => (
@@ -1105,7 +1211,7 @@ export function LifeOverviewPage() {
                 ))}
               </ul>
               <p>五行计数（天干）：{Object.entries(stemElementCounts).map(([element, count]) => `${element}${count}`).join("、") || "—"}</p>
-            </div>
+            </ProfessionalSection>
           </section>          {integrated && strengthContext && (
             <section className="life-integrated-report" aria-label="旺衰因素与年度综合解读">
               <span className="eyebrow">有出处的综合观察 · 不推断吉凶</span>
@@ -1139,15 +1245,23 @@ export function LifeOverviewPage() {
                   </ul>
                 </section>
               )}
-              <details>
-                <summary>核查以上结论引用的古籍证据</summary>
-                {reviewedExcerpts(integrated.evidence_ids, reviewedEvidence).map((item) => (
-                  <blockquote key={item.id}><small>{item.title} · {item.level}</small><p>{item.original}{item.excerpt ? "（节选）" : ""}</p></blockquote>
-                ))}
-              </details>
+              {integratedEvidence.length > 0 && (
+                <EvidenceSection
+                  id="life-integrated-evidence"
+                  title="综合解读的古籍依据"
+                  summary="综合解读引用的古籍短引，可逐条展开核对。"
+                >
+                  {integratedEvidence.map((item) => (
+                    <blockquote key={item.id}><small>{item.title} · {item.level}</small><p>{item.original}{item.excerpt ? "（节选）" : ""}</p></blockquote>
+                  ))}
+                </EvidenceSection>
+              )}
               {Array.isArray(payload.condition_markers) && payload.condition_markers.length > 0 && (
-                <section className="life-condition-markers" aria-label="逐项条件说明">
-                  <h3>逐项条件说明</h3>
+                <ProfessionalSection
+                  id="life-condition-markers"
+                  title="逐项条件说明"
+                  summary="每条结果的条件与适用范围，逐项说明。"
+                >
                   <ul>
                     {payload.condition_markers.map((item: any) => (
                       <li key={item.dimension}>
@@ -1160,12 +1274,16 @@ export function LifeOverviewPage() {
                       </li>
                     ))}
                   </ul>
-                </section>
+                </ProfessionalSection>
               )}
-              <aside aria-label="大运与强弱未决边界">
+              <ProfessionalSection
+                id="life-dayun-strength-boundary"
+                title="大运与强弱未决边界"
+                summary="大运与旺衰仍未裁定；综合解读的边界见展开。"
+              >
                 <strong>大运与旺衰仍未裁定</strong>
                 <p>{integrated.dayun}</p><p>{integrated.boundary}</p>
-              </aside>
+              </ProfessionalSection>
             </section>
           )}
             </section>
@@ -1178,9 +1296,15 @@ export function LifeOverviewPage() {
                 <h2>旺衰与喜用</h2>
                 <p>以下三项取自本次计算顶层字段（与八字命理场景同一组呈现对象），只转述后端结论、依据与适用限制；统一裁决弃判。</p>
               </div>
-              {sliceRenderStrength(strengthPresentation)}
-              {sliceRenderXiyong(xiyongPresentation)}
-              {sliceRenderPattern(patternPresentation)}
+              <ProfessionalSection
+                id="life-strength"
+                title="已审旺衰形态与取用依据"
+                summary="只呈现已审局部事实：一个已审旺衰形态、寅月真格试点与调候病药原文依据；统一裁决弃判，格局用神仍未裁定。"
+              >
+                {sliceRenderStrength(strengthPresentation)}
+                {sliceRenderXiyong(xiyongPresentation)}
+                {sliceRenderPattern(patternPresentation)}
+              </ProfessionalSection>
             </section>
           )}
 
@@ -1447,6 +1571,10 @@ export function LifeOverviewPage() {
             </section>
           )}
 
+          {lifeUndecidedReasons.length > 0 && (
+            <UndecidedNote text={oneUndecidedLine(lifeUndecidedReasons)} />
+          )}
+
           <section className="life-next">
             <div>
               <span className="eyebrow">接下来想看什么</span>
@@ -1464,6 +1592,7 @@ export function LifeOverviewPage() {
             </div>
           </section>
 
+          <TechnicalOnly>
           <details className="trace-section life-trace">
             <summary>
               <span className="trace-icon"><Icon name="layers" size={19} /></span>
@@ -1479,25 +1608,14 @@ export function LifeOverviewPage() {
               ))}
             </ol>
           </details>
+          </TechnicalOnly>
 
           <section className="life-boundary">
             <strong>当前边界</strong>
             <p>这是一份结构聚合报告，不是完整人生预测。旺衰、喜用、格局的呈现仅限已审局部事实（见“旺衰与喜用”屏）；正缘、收入、健康和事件应期等尚未通过完整规则与证据校验的内容不会在这里补写。</p>
           </section>
-          {submittedBirth && (
-            <AiInterpretationSection
-              scene="life"
-              getRequest={() => ({
-                input: {
-                  birth_value: submittedBirth.value,
-                  birth_zone: submittedBirth.zone,
-                  target_year: targetYear,
-                  ...(dayunRole ? { traditional_role: dayunRole } : {}),
-                },
-              })}
-            />
-          )}
         </section>
+        </DualLayer>
       )}
     </div>
   );

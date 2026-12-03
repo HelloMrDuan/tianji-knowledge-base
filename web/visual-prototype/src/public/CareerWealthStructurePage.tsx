@@ -3,6 +3,8 @@ import type { FormEvent } from "react";
 import { ConsumerResultSummary } from "./ConsumerResultSummary";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
+import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly, UndecidedNote, useDualLayerMode } from "./DualLayer";
+import { dayunLine, tenGodMeaningLine, wealthAuthorityMeaningLine, hiddenStemMeaningLine, oneUndecidedLine } from "./plainSummary";
 import { executeCareerScenario, executeBaziProfileScenario, type ScenarioExecuteResponse } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
 import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
@@ -235,10 +237,12 @@ function sliceRenderStrength(p: SliceStrengthPresentation | null | undefined) {
           <p key={`sl-${i}`} className="slice-scope">{l}</p>
         ))}
         {conditionNames.length > 0 && (
+          <TechnicalOnly>
           <details className="slice-evidence-entry">
             <summary>查看计算依据（已审条件）</summary>
             <p>本次命中核对了以下已审条件：{conditionNames.join("、")}。条件本身来自后端已审谓词的执行记录，前端不另作判断。</p>
           </details>
+          </TechnicalOnly>
         )}
       </section>
     );
@@ -484,8 +488,8 @@ function sliceRenderFullDayun(props: {
           <p>
             大运方向：{view.direction.label}（{view.direction.counting_target === "future_jie" ? "数至出生后之节" : "数至出生前之节"}：{view.direction.counted_jie.name} {view.direction.counted_jie.at}）。
           </p>
-          <div className="slice-dayun-current" aria-label="当前大运">
-            <h4>当前大运</h4>
+          <div className="slice-dayun-current" aria-label="大运定位">
+            <h4>大运定位</h4>
             {resolved?.kind === "current" && (
               <>
                 <p>
@@ -655,6 +659,13 @@ function careerPlainPeriodLine(entry: {
   return `第 ${entry.period_index} 运 ${entry.ganzhi}（${entry.stem_ten_god}），${careerPlainIntervalText(entry)}。`;
 }
 
+/** TJ-031.22 Lane B：未决说明的双层呈现。大众模式只显示白话后备句；
+    后端原文（含任务编号等内部记号）只在专业模式进 DOM。 */
+function CareerUndecidedNote({ plain, verbatim }: { plain: string; verbatim: string }) {
+  const { isPro } = useDualLayerMode();
+  return <UndecidedNote text={isPro ? verbatim : plain} />;
+}
+
 function renderCareerPlainPresentation(props: {
   careerPresentation: CareerPlainPresentation | null;
   groups: Record<string, any>;
@@ -758,12 +769,32 @@ function renderCareerPlainPresentation(props: {
     : [
         "原局与大运、流年的相互作用效力暂不可判：目前没有已审的跨层效力规则，本页只并列大运时间线与流年干支两组已算事实，不作效力判断。",
       ];
-  const undecided = (sectionId: string, fallback: string[]): string[] => {
+  // TJ-031.22 Lane B：后端 undecided_conditions 原文含任务编号等内部记号
+  //（如 TJ-017.2），只进专业模式；大众模式只显示同义白话后备句。
+  const undecided = (sectionId: string, fallback: string[]): { plain: string[]; verbatim: string[] } => {
     const found = careerPresentation?.sections.find((s) => s.id === sectionId);
-    return found && found.undecided_conditions.length
+    const verbatim = found && found.undecided_conditions.length
       ? found.undecided_conditions
       : fallback;
+    return { plain: fallback, verbatim };
   };
+  const undecidedNatal = undecided("natal_ten_gods", [
+    "全盘旺衰：除已审谓词命中外暂不可判（未命中不等于弱）。",
+    "格局：除 D-1 任氏寅月局部真格外，逐格成立与破格暂不可判。",
+    "格局用神：14 格全部待证据审查，暂不可判。",
+    "从格、化气成立：无已审规则，只有候选，暂不可判。",
+  ]);
+  const undecidedDayun = undecided("dayun_timeline", [
+    "起运岁数不折算、不呈现；交运时间只给区间，不给单点日期。",
+    "神峰口径第 2–8 运区间未提供：日级十年平移未推导。",
+    "当期运未显式指定时记为未确定，不由本呈现推导。",
+    "大运与原局、流年的相互作用效力未裁定，见第三节。",
+  ]);
+  const undecidedLinkage = undecided("natal_luck_linkage", [
+    "跨层效力（原局＋大运＋流年跨规则调用）：无已审规则，暂不可判。",
+    "流年喜用推演：暂不可判。",
+    "地支刑：刑表不存在，不评估。",
+  ]);
   return (
     <section className="career-layer career-plain" aria-label="白话解读">
       <div className="slice-layer-head">
@@ -780,17 +811,7 @@ function renderCareerPlainPresentation(props: {
         <p>旺衰：{strengthLine}</p>
         <p>格局：{patternLine}</p>
         <p>喜用：调候与病药两体系并列呈现，统一裁决弃判；扶抑、格局用神等其他取用判断尚未建成，暂不可判。</p>
-        <details className="slice-evidence-entry">
-          <summary>还有哪些暂不可判</summary>
-          {undecided("natal_ten_gods", [
-            "全盘旺衰：除已审谓词命中外暂不可判（未命中不等于弱）。",
-            "格局：除 D-1 任氏寅月局部真格外，逐格成立与破格暂不可判。",
-            "格局用神：14 格全部待证据审查，暂不可判。",
-            "从格、化气成立：无已审规则，只有候选，暂不可判。",
-          ]).map((line, i) => (
-            <p key={`n-${i}`}>{line}</p>
-          ))}
-        </details>
+        <CareerUndecidedNote plain={oneUndecidedLine(undecidedNatal.plain)} verbatim={oneUndecidedLine(undecidedNatal.verbatim)} />
       </section>
       <section className="career-plain-block" aria-label="大运 8 运时间线">
         <h3>二、大运 8 运时间线</h3>
@@ -861,7 +882,7 @@ function renderCareerPlainPresentation(props: {
             {firstPeriodLines.map((line, i) => (
               <p key={`fp-${i}`}>{line}</p>
             ))}
-            <p>完整 8 运时间线尚未加载：点下面的按钮加载同一出生资料的完整时间线（与“当前大运”时间线同源）。</p>
+            <p>完整 8 运时间线尚未加载：点下面的按钮加载同一出生资料的完整时间线（与“大运时间线”同源）。</p>
             <button type="button" className="button primary slice-dayun-load"
               onClick={onLoadFullDayun} disabled={fullDayunLoading}>
               {fullDayunLoading ? "正在加载完整大运…" : "加载完整 8 运时间线"}
@@ -870,33 +891,14 @@ function renderCareerPlainPresentation(props: {
         ) : (
           <p>未选择传统大运口径，因此不呈现大运。如需查看 8 运时间线，请选择口径后重新计算。</p>
         )}
-        <details className="slice-evidence-entry">
-          <summary>还有哪些暂不可判</summary>
-          {undecided("dayun_timeline", [
-            "起运岁数不折算、不呈现；交运时间只给区间，不给单点日期。",
-            "神峰口径第 2–8 运区间未提供：日级十年平移未推导。",
-            "当期运未显式指定时记为未确定，不由本呈现推导。",
-            "大运与原局、流年的相互作用效力未裁定，见第三节。",
-          ]).map((line, i) => (
-            <p key={`d-${i}`}>{line}</p>
-          ))}
-        </details>
+        <CareerUndecidedNote plain={oneUndecidedLine(undecidedDayun.plain)} verbatim={oneUndecidedLine(undecidedDayun.verbatim)} />
       </section>
       <section className="career-plain-block" aria-label="原局与大运流年的关联">
         <h3>三、原局和大运流年怎么关联</h3>
         {linkageLines.map((line, i) => (
           <p key={`l-${i}`}>{line}</p>
         ))}
-        <details className="slice-evidence-entry">
-          <summary>还有哪些暂不可判</summary>
-          {undecided("natal_luck_linkage", [
-            "跨层效力（原局＋大运＋流年跨规则调用）：无已审规则，暂不可判。",
-            "流年喜用推演：暂不可判。",
-            "地支刑：刑表不存在，不评估。",
-          ]).map((line, i) => (
-            <p key={`k-${i}`}>{line}</p>
-          ))}
-        </details>
+        <CareerUndecidedNote plain={oneUndecidedLine(undecidedLinkage.plain)} verbatim={oneUndecidedLine(undecidedLinkage.verbatim)} />
       </section>
       <section className="career-plain-block" aria-label="不能下的结论">
         <h3>四、不能下的结论</h3>
@@ -1093,6 +1095,48 @@ export function CareerWealthStructurePage() {
         .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
     : [];
 
+  // TJ-031.22：核心解读只组合本次已返回的计算字段，不推断、不编造。
+  // （fix #3：流年十神句与十神位置句已移出核心，见 coreDayun 上方注释。）
+  // TJ-031.22 remediation fix #4：核心的大运句不再固定写第 1 运。
+  // 用已算好的定位（完整时间线已加载时用它，否则用本场景首运呈现
+  // 的区间解析）原样传给 dayunLine：确实在运中才写“当前”，落在交运
+  // 区间内写“可能处于交运前后”，首运未开始或无法确定时不写大运句
+  // （fail-closed）。fix #3：十神位置与流年十神句不再进核心——它们
+  // 由下方“白话解读”第一段与年度解读标题完整承载，核心只留日主、
+  // 流年干支、大运与未决结论。
+  const coreDayun = (() => {
+    const resolved = fullDayunCurrent
+      ?? (dayun
+        ? sliceResolveCurrentDayun(dayun.methods?.[dayunMethod]?.entries ?? [], Date.now())
+        : null);
+    if (!resolved) return null;
+    if (resolved.kind === "current") {
+      return dayunLine({
+        status: "current",
+        period_index: resolved.entry.period_index,
+        ganzhi: resolved.entry.ganzhi,
+        interval_earliest: resolved.entry.start_interval?.earliest ?? null,
+        interval_latest: resolved.entry.start_interval?.latest ?? null,
+      });
+    }
+    if (resolved.kind === "ambiguous") {
+      return dayunLine({
+        status: "ambiguous",
+        from_period_index: resolved.previous?.period_index ?? null,
+        from_ganzhi: resolved.previous?.ganzhi ?? null,
+        to_period_index: resolved.next.period_index,
+        to_ganzhi: resolved.next.ganzhi,
+        interval_earliest: resolved.next.start_interval?.earliest ?? null,
+        interval_latest: resolved.next.start_interval?.latest ?? null,
+      });
+    }
+    // not_started / unknown_beyond_first：不渲染大运句（fail-closed）。
+    return null;
+  })();
+  const coreUndecided = xiyongPresentation
+    ? "统一喜用结论暂不可判：调候与病药两体系并列呈现，不作统一裁决。"
+    : null;
+
   return (
     <div className="career-page">
       <div className="breadcrumb">
@@ -1177,7 +1221,7 @@ export function CareerWealthStructurePage() {
             <li>食伤、印星、比劫如何分布</li>
             <li>{targetYear} 流年天干对应什么十神</li>
             <li>已审的旺衰形态、调候与病药取用依据、寅月局部真格</li>
-            <li>当前大运与完整 8 运时间线（须选传统口径）</li>
+            <li>大运定位与完整 8 运时间线（须选传统口径）</li>
             <li>{targetYear} 流年地支与四柱的冲合害结构</li>
           </ul>
           <p>升职、跳槽、收入、投资、行业推荐等结论仍不在本版内：大运与流年的相互作用、岁运效力与应期尚未裁定，这里只并列已算事实，不作效力判断。</p>
@@ -1196,6 +1240,28 @@ export function CareerWealthStructurePage() {
 
       {result && (
         <section className="career-result">
+          <DualLayer>
+          <DualLayerToggle />
+          {/* TJ-031.22：核心解读在第一屏——只组合本次已返回的计算字段。 */}
+          <CoreInterpretation eyebrow="事业财运 · 本次已算出" title="先看这几句：日主、流年、大运">
+            <p className="dual-core-lead">日主 {natal.day_master?.stem || "—"}，{targetYear} 年流年干支 {flowYear.ganzhi || "—"}。日主是日柱的天干。</p>
+            <p>{tenGodMeaningLine()} {wealthAuthorityMeaningLine()} {hiddenStemMeaningLine()}</p>
+            {coreDayun && <p>{coreDayun}</p>}
+            {coreUndecided && <p>{coreUndecided}</p>}
+          </CoreInterpretation>
+          {submittedBirth && (
+            <AiInterpretationSection
+              scene="career"
+              getRequest={() => ({
+                input: {
+                  birth_value: submittedBirth.value,
+                  birth_zone: submittedBirth.zone,
+                  target_year: targetYear,
+                  ...(dayunRole ? { traditional_role: dayunRole } : {}),
+                },
+              })}
+            />
+          )}
           <ConsumerResultSummary scenario="career" response={result} />
           <header className="career-result-head">
             <div>
@@ -1330,11 +1396,11 @@ export function CareerWealthStructurePage() {
             patternPresentation,
           })}
 
-          <section className="career-layer" aria-label="当前大运">
+          <section className="career-layer" aria-label="大运时间线">
             <div className="slice-layer-head">
               <span className="eyebrow">第二层</span>
-              <h2>当前大运</h2>
-              <p>当前所处大运按交运区间包含关系确定；今日落在交运区间内时，显式写“可能处于交运前后”，不强行定归属。只并列大运与原局的已算事实，不作相互作用判断。</p>
+              <h2>大运时间线</h2>
+              <p>大运按交运区间包含关系确定；今日落在交运区间内时，显式写“可能处于交运前后”，不强行定归属。只并列大运与原局的已算事实，不作相互作用判断。</p>
             </div>
             {sliceRenderFullDayun({
               fullDayun,
@@ -1386,7 +1452,7 @@ export function CareerWealthStructurePage() {
                         <span>交运时间暂不可判。</span>
                       )}
                     </p>
-                    <p className="bazi-dayun-notice">本块只呈现首运方向与交运区间；完整 8 运时间线见上方“白话解读”与下方“当前大运”时间线（Q3=A，2026-11-28）。不折算起运岁数或单点日期。</p>
+                    <p className="bazi-dayun-notice">本块只呈现首运方向与交运区间；完整 8 运时间线见上方“白话解读”与下方“大运时间线”（Q3=A，2026-11-28）。不折算起运岁数或单点日期。</p>
                     {view.notices.map((notice: any) => (
                       <p key={notice.code} className="bazi-dayun-notice">{notice.text}</p>
                     ))}
@@ -1401,9 +1467,9 @@ export function CareerWealthStructurePage() {
             <div className="slice-layer-head">
               <span className="eyebrow">第三层</span>
               <h2>指定流年</h2>
-              <p>所选年份的流年干支、流年天干十神与流年地支结构，及与当前大运、命局的并列关联。点不同年份即时重新请求并更新。</p>
+              <p>所选年份的流年干支、流年天干十神与流年地支结构，及与大运、命局的并列关联。点不同年份即时重新请求并更新。</p>
             </div>
-            <div className="slice-year-stepper" aria-label="切换观察年份">
+            <div className="slice-year-stepper" aria-label="切换年份">
               <button type="button" onClick={() => runCalculation(targetYear - 1)} disabled={loading || !isValidTargetYear(targetYear - 1)}>← {targetYear - 1} 年</button>
               <strong>{targetYear} 年</strong>
               <button type="button" onClick={() => runCalculation(targetYear + 1)} disabled={loading || !isValidTargetYear(targetYear + 1)}>{targetYear + 1} 年 →</button>
@@ -1465,6 +1531,7 @@ export function CareerWealthStructurePage() {
           </section>
 
           <div className="career-two-columns">
+            <EvidenceSection id="career-evidence" title="典籍依据" summary="本次呈现引用的古籍原文。">
             <section className="live-section">
               <div className="result-section-heading"><div><h2>典籍依据</h2></div></div>
               {!evidence.length && <p>当前没有可核验的古籍短引，不追加推断。</p>}
@@ -1475,14 +1542,18 @@ export function CareerWealthStructurePage() {
                 </article>
               ))}
             </section>
+            </EvidenceSection>
 
+            <ProfessionalSection id="career-limits" title="当前不能下的结论" summary="本页不作的判断，只列在这里。">
             <section className="live-section career-limits">
               <div className="result-section-heading"><div><h2>当前不能下的结论</h2></div></div>
               {result.limitations.map((item, index) => <p key={index}>{item}</p>)}
               {result.warnings.map((item, index) => <div className="live-warning" key={index}>{item}</div>)}
             </section>
+            </ProfessionalSection>
           </div>
 
+          <TechnicalOnly>
           <details className="trace-section career-trace">
             <summary>
               <span className="trace-icon"><Icon name="layers" size={19} /></span>
@@ -1498,6 +1569,7 @@ export function CareerWealthStructurePage() {
               ))}
             </ol>
           </details>
+          </TechnicalOnly>
 
           <div className="career-next">
             <span>势</span>
@@ -1509,19 +1581,7 @@ export function CareerWealthStructurePage() {
               </p>
             </div>
           </div>
-          {submittedBirth && (
-            <AiInterpretationSection
-              scene="career"
-              getRequest={() => ({
-                input: {
-                  birth_value: submittedBirth.value,
-                  birth_zone: submittedBirth.zone,
-                  target_year: targetYear,
-                  ...(dayunRole ? { traditional_role: dayunRole } : {}),
-                },
-              })}
-            />
-          )}
+          </DualLayer>
         </section>
       )}
     </div>

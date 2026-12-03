@@ -4,6 +4,8 @@ import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { executeBaziProfileScenario, executeCompatibilityScenario, type ScenarioExecuteResponse } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
+import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly, UndecidedNote } from "./DualLayer";
+import { joinSentences, oneUndecidedLine } from "./plainSummary";
 import { readSavedBirthProfile, saveBirthProfile, clearBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime, regionToTimezone, REGION_OPTIONS } from "./birthProfile";
 import "./compatibility-structure.css";
@@ -460,6 +462,31 @@ export function CompatibilityStructurePage() {
 
   const evidenceById = new Map(evidence.map((item) => [item.id, item]));
 
+  // TJ-031.22 Lane C: core interpretation, composed ONLY from this page's
+  // actual API response fields. No compatibility score, no fortune
+  // prediction — only the two day masters, the mutual ten-god views, the
+  // reviewed hit counts, and the explicit no-score boundary.
+  const compatCoreLead = joinSentences([
+    a.day_master?.stem && b.day_master?.stem
+      ? `${resultNames.a}日主${a.day_master.stem}，${resultNames.b}日主${b.day_master.stem}。`
+      : null,
+    relations.a_sees_b?.ten_god && relations.b_sees_a?.ten_god
+      ? `从${resultNames.a}看${resultNames.b}为${relations.a_sees_b.ten_god}，从${resultNames.b}看${resultNames.a}为${relations.b_sees_a.ten_god}。`
+      : null,
+  ]);
+  // Plain-language meaning of the two core facts, grounded in reviewed
+  // page text: ten-god relations are "五行生克与阴阳结构"
+  // (section 一 note, formerly :721) and hit counts "不能换算成缘分高低"
+  // (section 四 note, formerly :838). No new fortune meaning is added.
+  const compatCoreTenGodMeaning =
+    relations.a_sees_b?.ten_god && relations.b_sees_a?.ten_god
+      ? `“从${resultNames.a}看${resultNames.b}为${relations.a_sees_b.ten_god}”的意思是：拿${resultNames.b}的日主（出生日的天干）对照${resultNames.a}的日主，按五行生克与阴阳定出一个十神名；反方向再算一次。这是两个日主之间的关系类别，不是缘分高低。`
+      : null;
+  const compatCoreHits =
+    `本次已审核的双方四柱交叉结构命中 ${crossMatrixHits.length} 处，双方日支关系命中 ${spouseRelations.length} 处。`;
+  const compatCoreHitsMeaning =
+    `“命中”就是把双方四柱按已审核的固定规则（合、冲、害等）逐一对照后数出来的条数；双方日支关系也是两人日柱地支之间的这样一组对照。命中多少都不换算成缘分高低。`;
+
   const people = [
     { id: "a", name: resultNames.a, data: a },
     { id: "b", name: resultNames.b, data: b },
@@ -592,6 +619,7 @@ export function CompatibilityStructurePage() {
       )}
 
       {result && (
+        <DualLayer>
         <section className="compat-result">
           <header className="compat-result-head">
             <div>
@@ -601,32 +629,20 @@ export function CompatibilityStructurePage() {
             </div>
             <span className="compat-limited">合盘结构</span>
           </header>
-
-          <section className="compat-section" aria-label="本次合盘摘要">
-            <div className="result-section-heading">
-              <div><span>合</span><h2>先看两人的命理结构</h2></div>
-              <small>双方视角独立 · 仅供传统文化参考</small>
-            </div>
-            <p>
-              {resultNames.a} 的日主为 {a.day_master?.stem || "—"}
-              {a.day_master?.polarity && a.day_master?.element ? `（${a.day_master.polarity}${a.day_master.element}）` : ""}，
-              {resultNames.b} 的日主为 {b.day_master?.stem || "—"}
-              {b.day_master?.polarity && b.day_master?.element ? `（${b.day_master.polarity}${b.day_master.element}）` : ""}。
-              从 {resultNames.a} 看 {resultNames.b}，两位日主对应 {relations.a_sees_b?.ten_god || "—"}；
-              从 {resultNames.b} 看 {resultNames.a}，对应 {relations.b_sees_a?.ten_god || "—"}。
-            </p>
-            <p>
-              本次已审核的双方四柱交叉结构命中 {crossMatrixHits.length} 处；
-              双方日支关系命中 {spouseRelations.length} 处。
-              这些是实际排盘与固定规则对应的观察，不是缘分评分，也不代表现实婚姻结果。
-            </p>
-            <p>
-              双方格局、喜用与大运见下方第五、六节；合盘推理的边界见第七节。
-            </p>
-            <p className="compat-note">
-              下面可分别查看双方四柱、关系矩阵和真实古籍依据。缺乏审核证据的婚期、正缘和感情吉凶不作推断。
-            </p>
-          </section>
+          <DualLayerToggle />
+          <CoreInterpretation eyebrow="核心解读" title="先看两人的命理结构">
+            <p className="dual-core-lead">{compatCoreLead}</p>
+            {compatCoreTenGodMeaning && <p>{compatCoreTenGodMeaning}</p>}
+            <p>{compatCoreHits}</p>
+            <p>{compatCoreHitsMeaning}</p>
+            <p>这些是实际排盘与固定规则对应的观察，不是缘分评分，也不代表现实婚姻结果。</p>
+          </CoreInterpretation>
+          {submittedInput && (
+            <AiInterpretationSection
+              scene="compatibility"
+              getRequest={() => ({ input: submittedInput })}
+            />
+          )}
 
           <div className="compat-people">
             {people.map((person) => (
@@ -709,7 +725,6 @@ export function CompatibilityStructurePage() {
                 <span>{relations.b_sees_a?.ten_god || "—"}</span>
               </article>
             </div>
-            <p className="compat-note">十神关系只是五行生克与阴阳结构，不等于“适合/不适合”。</p>
           </section>
 
           <section className="compat-section">
@@ -742,9 +757,6 @@ export function CompatibilityStructurePage() {
               </article>
             </div>
             <p className="compat-note">
-              “合 / 害 / 冲”都只表示固定结构命中；原局三合也只表示完整三支组合。这里不把这些结构翻译成适合、不适合、感情好坏、争执或分手风险。
-            </p>
-            <p className="compat-note">
               地支刑：未评估。刑表不存在，不自造刑表，不作任何刑相关结论。
             </p>
           </section>
@@ -774,14 +786,13 @@ export function CompatibilityStructurePage() {
                     <p>{matches.length ? `结构命中 ${matches.length} 处` : "当前没有结构命中"}</p>
                     {matches.map((item: any, index: number) => (
                       <span className="compat-hit" key={index}>
-                        {item.subject_basis} 目标 {item.target_branch} = {row.other} {item.other_basis} {item.other_branch}
+                        {item.subject_basis === "year_branch" ? "年支" : item.subject_basis === "day_branch" ? "日支" : item.subject_basis} 目标 {item.target_branch} = {row.other} {item.other_basis === "year_branch" ? "年支" : item.other_basis === "day_branch" ? "日支" : item.other_basis} {item.other_branch}
                       </span>
                     ))}
                   </article>
                 );
               })}
             </div>
-            <p className="compat-note">命中只表示枝支与咸池固定目标相等，不等于吸引力、正缘或婚姻结果。</p>
           </section>
 
           <section className="compat-section">
@@ -827,16 +838,13 @@ export function CompatibilityStructurePage() {
                 );
               })}
             </div>
-            <p className="compat-note">
-              “核心 / 相关 / 辅助”只是阅读层级，不是权重、分数或吉凶排序；命中数量也不能换算成缘分高低。
-            </p>
           </section>
 
-          <section className="compat-section">
-            <div className="result-section-heading">
-              <div><span>五</span><h2>双方格局与喜用</h2></div>
-              <small>已批准的有限呈现 · 两人并列，不作综合结论</small>
-            </div>
+          <ProfessionalSection
+            id="compat-presentations"
+            title="双方格局与喜用"
+            summary="两人各自的已批准有限呈现：旺衰局部形态、寅月真格试点与调候病药原文依据，并列呈现，不作综合结论。"
+          >
             <p className="compat-note">
               以下取自两人各自八字命理页的已批准公开呈现：U1 最小公开旺衰、D-1 任氏寅月真格白名单、调候与病药 phase-1。
               格局用神仍未裁定，本页不呈现任何格局用神结论。
@@ -865,13 +873,13 @@ export function CompatibilityStructurePage() {
             <p className="compat-note">
               双方格局与喜用只并列呈现，不作综合结论；目前没有已批准的合盘推理输出。
             </p>
-          </section>
+          </ProfessionalSection>
 
-          <section className="compat-section">
-            <div className="result-section-heading">
-              <div><span>六</span><h2>双方大运 · 只看首运</h2></div>
-              <small>与事业、总览页同一口径 · 第 2–8 运不展开</small>
-            </div>
+          <ProfessionalSection
+            id="compat-dayun"
+            title="双方大运 · 只看首运"
+            summary="两人各自的首运方向与交运区间，只给区间，不折算起运岁数或单点日期；第 2–8 运不展开。"
+          >
             <div className="compat-dayun-switch" role="tablist" aria-label="大运口径切换">
               {(["sanming", "shenfeng"] as const).map((m) => (
                 <button
@@ -909,13 +917,13 @@ export function CompatibilityStructurePage() {
                 </article>
               ))}
             </div>
-          </section>
+          </ProfessionalSection>
 
-          <section className="compat-section compat-boundary">
-            <div className="result-section-heading">
-              <div><span>七</span><h2>合盘推理边界</h2></div>
-              <small>本页能说什么，到这里为止</small>
-            </div>
+          <ProfessionalSection
+            id="compat-boundary"
+            title="合盘推理边界"
+            summary="目前没有已批准的合盘推理输出；本页只并列结构事实，不作综合结论。"
+          >
             <p>
               目前没有已批准的合盘推理输出。本页只并列双方结构事实与已批准的有限呈现，不作综合结论，
               不输出缘分高低、正缘结论、结婚时间或分手风险。
@@ -923,13 +931,17 @@ export function CompatibilityStructurePage() {
             <p className="compat-note">
               格局用神仍未裁定：除 D-1 白名单外，格局用神逐格规则待证据审查，本页不呈现任何格局用神结论，也不展示内部就绪表。
             </p>
-          </section>
+          </ProfessionalSection>
 
-          <section className="compat-section">
-            <div className="result-section-heading">
-              <div><span>八</span><h2>关系证据矩阵</h2></div>
-              <small>Fact → Rule → Evidence</small>
-            </div>
+          {result.limitations.length > 0 && (
+            <UndecidedNote text={oneUndecidedLine(result.limitations)} />
+          )}
+
+          <EvidenceSection
+            id="compat-matrix-evidence"
+            title="关系证据矩阵"
+            summary="每条结构事实绑定的古籍依据，可逐条展开核对；命中数量不换算成缘分高低。"
+          >
             <div className="compat-matrix">
               {matrix.map((item: any) => (
                 <article key={item.id}>
@@ -963,25 +975,29 @@ export function CompatibilityStructurePage() {
             <p className="compat-note">
               这里把每条结构事实绑定到具体 Rule 与 Evidence；矩阵不会把多条命中累加成缘分分数，也不会自动生成吉凶解释。
             </p>
-          </section>
+          </EvidenceSection>
 
-          <div className="compat-two-columns">
-            <section className="compat-section">
-              <div className="result-section-heading"><div><span>九</span><h2>典籍依据</h2></div></div>
-              {evidence.map((item) => (
-                <article className="live-evidence" key={item.id}>
-                  <div><strong>{item.title}</strong><span>{item.grade}</span></div>
-                  <blockquote>{item.quote}{item.excerpt ? "（节选）" : ""}</blockquote>
-                </article>
-              ))}
-            </section>
-            <section className="compat-section">
-              <div className="result-section-heading"><div><span>十</span><h2>当前不能说什么</h2></div></div>
-              <div className="compat-limit-list">
-                {result.limitations.map((item, index) => <p key={index}>{item}</p>)}
-              </div>
-            </section>
-          </div>
+          <EvidenceSection
+            id="compat-classics"
+            title="典籍依据"
+            summary="本次合盘引用的古籍短引原文。"
+          >
+            {evidence.map((item) => (
+              <article className="live-evidence" key={item.id}>
+                <div><strong>{item.title}</strong><span>{item.grade}</span></div>
+                <blockquote>{item.quote}{item.excerpt ? "（节选）" : ""}</blockquote>
+              </article>
+            ))}
+          </EvidenceSection>
+          <ProfessionalSection
+            id="compat-limits"
+            title="当前不能说什么"
+            summary="缺乏审核证据的内容，本页不作推断；完整边界见此展开。"
+          >
+            <div className="compat-limit-list">
+              {result.limitations.map((item, index) => <p key={index}>{item}</p>)}
+            </div>
+          </ProfessionalSection>
 
           <section className="compat-next">
             <div>
@@ -996,6 +1012,7 @@ export function CompatibilityStructurePage() {
             </div>
           </section>
 
+          <TechnicalOnly>
           <details className="trace-section compat-trace">
             <summary>
               <span className="trace-icon"><Icon name="layers" size={19} /></span>
@@ -1008,13 +1025,9 @@ export function CompatibilityStructurePage() {
               ))}
             </ol>
           </details>
-          {submittedInput && (
-            <AiInterpretationSection
-              scene="compatibility"
-              getRequest={() => ({ input: submittedInput })}
-            />
-          )}
+          </TechnicalOnly>
         </section>
+        </DualLayer>
       )}
     </div>
   );

@@ -42,7 +42,8 @@ test("romance: live natal chart, two Xianchi bases, flow year and user summary",
   await page.goto("/romance-structure");
   await page.getByLabel("观察年份").fill("2027");
   const { sent, data } = await submitLive(page, "romance");
-  expect(sent.input).toEqual({ birth_value: sampleBirth, target_year: 2027 });
+  // birth_zone 随 E0428 加入请求体（示例资料地区为上海）；断言按真实请求体更新。
+  expect(sent.input).toEqual({ birth_value: sampleBirth, birth_zone: "Asia/Shanghai", target_year: 2027 });
   const r = data.result;
   expect(r.target_year.year).toBe(2027);
   expect(r.target_year.ganzhi).toEqual(expect.any(String));
@@ -62,7 +63,8 @@ test("career: real structural groups, annual reading and verified citations", as
   await page.goto("/career-wealth-structure");
   await page.getByLabel("观察年份").fill("2026");
   const { sent, data } = await submitLive(page, "career");
-  expect(sent.input).toEqual({ birth_value: sampleBirth, target_year: 2026 });
+  // birth_zone 随 E0428 加入请求体（示例资料地区为上海）；断言按真实请求体更新。
+  expect(sent.input).toEqual({ birth_value: sampleBirth, birth_zone: "Asia/Shanghai", target_year: 2026 });
   const r = data.result;
   expect(r.target_year.year).toBe(2026);
   expect(r.natal.pillars).toHaveLength(4);
@@ -101,8 +103,9 @@ test("compatibility: real two-person charts, directional ten gods and evidence m
     for (const id of item.evidence_ids || []) expect(data.evidence).toHaveProperty(id);
   }
   await expect(page.locator(".compat-result")).toBeVisible();
-  await expect(page.getByRole("region", { name: "本次合盘摘要" })).toContainText(relations.a_sees_b.ten_god);
-  await expect(page.getByRole("region", { name: "本次合盘摘要" })).toContainText(relations.b_sees_a.ten_god);
+  // TJ-031.22：合盘摘要区现为统一的核心解读卡（aria-label “核心解读”）。
+  await expect(page.getByRole("region", { name: "核心解读" })).toContainText(relations.a_sees_b.ten_god);
+  await expect(page.getByRole("region", { name: "核心解读" })).toContainText(relations.b_sees_a.ten_god);
   await expect(page.locator(".compat-people .compat-pillars article")).toHaveCount(8);
   await expect(page.locator(".compat-result")).toContainText("关系证据矩阵");
 });

@@ -20,6 +20,8 @@ import {
   type DayunPresentation,
 } from "./yearContext";
 import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
+import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly } from "./DualLayer";
+import { joinSentences, formatPillars, dayMasterLine } from "./plainSummary";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime, getSavedBirthFingerprint } from "./birthProfile";
 import "./yearly-structure.css";
 
@@ -189,6 +191,35 @@ export function YearlyStructurePage() {
   // dayun presentation (returned intervals only; never computed here).
   const yearLocation = locateYearInDayun(dayunPresentation, dayunMethod, targetYear);
 
+  // TJ-031.22 Lane A: 核心解读只组合本次真实返回的字段，不推断、不编造。
+  // 释义句只转述已审页面文字或纯结构事实：日主是日柱天干（见
+  // BaziProfilePage.tsx:1126）；四柱是年、月、日、时四组干支（见
+  // YearlyStructurePage.tsx:35-38 的年柱/月柱/日柱/时柱对照表）；十神
+  // 是五行生克与阴阳结构（CompatibilityStructurePage.tsx:721）；六合/
+  // 六害/六冲命中仅为已审核的结构关系（YearlyStructurePage.tsx:518）。
+  const yearlyDayMaster = natal.day_master?.stem || null;
+  const yearlyPillars = formatPillars(pillars);
+  const yearlyCoreLead = joinSentences([
+    annual.ganzhi ? `${targetYear}年干支为${annual.ganzhi}。` : null,
+    dayMasterLine(yearlyDayMaster),
+    yearlyDayMaster ? "日主就是日柱的天干，在本页代表本人，是流年干支对照的基准。" : null,
+    annual.stem && annual.stem_ten_god && yearlyDayMaster
+      ? `流年天干${annual.stem}，相对日主${yearlyDayMaster}为${annual.stem_ten_god}。十神是按五行生克与阴阳，把流年天干相对日主归入的类别，只表示关系命中，不判定吉凶。`
+      : null,
+  ]);
+  const yearlyCorePoints = [
+    yearlyPillars ? `出生四柱为${yearlyPillars}。四柱就是年、月、日、时四组干支。` : null,
+    annual.branch
+      ? branchHits.length > 0
+        ? `流年地支${annual.branch}与出生四柱逐一对照，命中 ${branchHits.length} 条六合、六害或六冲。六合、六害、六冲是三类已审核的地支成对结构关系，命中不代表吉凶或事件必然发生。`
+        : `流年地支${annual.branch}与出生四柱逐一对照，未命中本版审核的六合、六害或六冲。`
+      : null,
+    yearLocation.status === "located"
+      ? `按${dayunMethodLabels[dayunMethod]}口径，${targetYear}年处于第 ${yearLocation.periodIndex} 运（${yearLocation.ganzhi}）。这里只说这一年落在第几运，不作该运的吉凶推断。`
+      : null,
+    evidence.length > 0 ? `本次返回 ${evidence.length} 条可核验的典籍依据。` : null,
+  ].filter((line): line is string => line !== null);
+
   return (
     <div className="yearly-page">
       <div className="breadcrumb">
@@ -291,6 +322,10 @@ export function YearlyStructurePage() {
         </aside>
       </section>
 
+      {/* TJ-031.22 remediation: 所属大运定位区原先在 <DualLayer> 之外，没有
+          模式切换；现移入同一 DualLayer 流程内（六种定位状态的诚实写法
+          不变），大众/专业模式由同一 data-mode 管辖。 */}
+      <DualLayer>
       {/* TJ-0422 phase 2 slice A: which dayun this year falls in, from
           the session-shared presentation only. Shown before any
           calculation, because locating needs no API call. */}
@@ -382,10 +417,16 @@ export function YearlyStructurePage() {
 
       {result && (
         <section className="yearly-result">
+          <DualLayerToggle />
+          <CoreInterpretation eyebrow="流年运势" title={`${targetYear} ${annual.ganzhi || "—"}`}>
+            <p className="dual-core-lead">{yearlyCoreLead}</p>
+            {yearlyCorePoints.map((line, index) => <p key={index}>{line}</p>)}
+          </CoreInterpretation>
+          {/* TJ-031.22 Lane F: AI 解读区插入点 */}
           <ConsumerResultSummary scenario="yearly" response={result} />
           <header className="yearly-result-head">
             <div>
-              <span className="eyebrow">真实 Scenario Engine · production_limited</span>
+              <TechnicalOnly><span className="eyebrow">真实 Scenario Engine · production_limited</span></TechnicalOnly>
               <h2>
                 日主 {natal.day_master?.stem || "—"}
                 <span> × </span>
@@ -396,6 +437,9 @@ export function YearlyStructurePage() {
             <span className="yearly-limited">结构内测</span>
           </header>
 
+          {/* TJ-031.22 remediation: 流年干支卡片与四柱卡片逐字重复核心解读，
+              收进专业详解；大众模式只看核心解读里的结论与释义。 */}
+          <ProfessionalSection id="yearly-detail" title="流年干支与原局四柱" summary="流年干支、五行与四柱对照卡片，结论见上方核心解读。">
           <div className="yearly-core">
             <article className="yearly-flow-card">
               <small>{targetYear} 流年干支</small>
@@ -423,6 +467,7 @@ export function YearlyStructurePage() {
               </div>
             </div>
           </div>
+          </ProfessionalSection>
 
           <section className="yearly-rule">
             <div className="result-section-heading">
@@ -430,7 +475,7 @@ export function YearlyStructurePage() {
             </div>
             {result.rule_matches.map((rule, index) => (
               <article key={rule.rule_id || index}>
-                <strong>{rule.rule_id}</strong>
+                <TechnicalOnly><strong>{rule.rule_id}</strong></TechnicalOnly>
                 {/* Line B: the production backend returns the short canonical
                     rule ID "R05" for the annual-branch rule (the public
                     scenario_engine uses the long
@@ -451,6 +496,9 @@ export function YearlyStructurePage() {
             ))}
           </section>
 
+          {/* TJ-031.22 remediation: 流年地支逐条冲合害对照重复核心解读的
+              命中数，收进专业详解；“本次结构关系”一节仍在上方可见。 */}
+          <ProfessionalSection id="yearly-branch" title="流年地支 × 四柱冲合害" summary="逐条已审核的冲合害对照与依据，命中数见上方核心解读。">
           <section className="yearly-rule yearly-branch-section" aria-label="流年地支与原局关系">
             <div className="result-section-heading">
               <div><span>支</span><h2>流年地支 × 四柱冲合害</h2></div>
@@ -466,7 +514,7 @@ export function YearlyStructurePage() {
                   <article key={item.rule_id + "-" + item.natal_pillar + "-" + index} className="yearly-branch-hit">
                     <span>{relationNames[item.relation_type] || item.relation_type}</span>
                     <strong>{item.flow_branch} ↔ {item.natal_branch}</strong>
-                    <p>{pillarNames[item.natal_pillar] || item.natal_pillar}地支 · {item.rule_id}</p>
+                    <p>{pillarNames[item.natal_pillar] || item.natal_pillar}地支<TechnicalOnly>{` · ${item.rule_id}`}</TechnicalOnly></p>
                     <small>仅为已审核的结构关系；不代表吉凶或事件必然发生。</small>
                     {(() => {
                       const linked = Array.isArray(item.evidence_ids)
@@ -495,41 +543,27 @@ export function YearlyStructurePage() {
             )}
             <p className="yearly-branch-boundary">仅展示已核验的成对结构，不包含刑、破、三合、合化效力、大运作用或应事推断。依据详见下方典籍证据。</p>
           </section>
+          </ProfessionalSection>
 
-          <div className="yearly-two-columns">
-            <section className="live-section">
-              <div className="result-section-heading"><div><span>二</span><h2>典籍依据</h2></div></div>
-              {evidence.map((item) => (
-                <article className="live-evidence" key={item.id}>
-                  <div><strong>{item.title}</strong><span>{item.grade}</span></div>
-                  <blockquote>{item.quote}{item.excerpt ? "（节选）" : ""}</blockquote>
-                  <small>{item.id}</small>
-                </article>
-              ))}
-            </section>
+          <EvidenceSection id="yearly-evidence" title="典籍依据" summary={evidence.length > 0 ? `本次共 ${evidence.length} 条可核验的典籍短引，含书名、原文与证据等级。` : "本次没有收到可展示的完整审核短引。"}>
+            {evidence.map((item) => (
+              <article className="live-evidence" key={item.id}>
+                <div><strong>{item.title}</strong><span>{item.grade}</span></div>
+                <blockquote>{item.quote}{item.excerpt ? "（节选）" : ""}</blockquote>
+                <small>{item.id}</small>
+              </article>
+            ))}
+          </EvidenceSection>
 
-            <section className="live-section yearly-limits">
-              <div className="result-section-heading"><div><span>三</span><h2>当前不能说什么</h2></div></div>
-              {result.limitations.map((item, index) => <p key={index}>{item}</p>)}
-              {result.warnings.map((item, index) => <div className="live-warning" key={index}>{item}</div>)}
-            </section>
-          </div>
-
-          <details className="trace-section yearly-trace">
-            <summary>
-              <span className="trace-icon"><Icon name="layers" size={19} /></span>
-              <div><strong>查看聚合过程</strong><small>Scenario Trace · 默认折叠</small></div>
-              <Icon name="chevron" size={18} />
-            </summary>
-            <ol>
-              {result.trace.map((step, index) => (
-                <li key={index}>
-                  <span>{String(index + 1).padStart(2, "0")}</span>
-                  {step.step || step.rule_id || JSON.stringify(step)}
-                </li>
-              ))}
-            </ol>
-          </details>
+          {/* TJ-031.22 remediation: “当前不能说什么”与“还差什么”两块边界
+              说明收进专业详解；大众模式只留一句短边界线。 */}
+          <p className="yearly-boundary-line">本页只呈现已审核的结构关系，不作全年吉凶判断。</p>
+          <ProfessionalSection id="yearly-boundary" title="当前不能说什么" summary="本页不作全年吉凶推断，完整限制与还差什么只在专业详解里展开。">
+          <section className="live-section yearly-limits">
+            <div className="result-section-heading"><div><span>三</span><h2>当前不能说什么</h2></div></div>
+            {result.limitations.map((item, index) => <p key={index}>{item}</p>)}
+            {result.warnings.map((item, index) => <div className="live-warning" key={index}>{item}</div>)}
+          </section>
 
           <div className="yearly-future">
             <span>运</span>
@@ -538,8 +572,31 @@ export function YearlyStructurePage() {
               <p>要继续补旺衰、格局、喜用、大运以及流年关系实际效力等证据，再分别形成桃花、事业财运等场景规则。现在不会用一个“食神”就给你下全年吉凶结论。</p>
             </div>
           </div>
+          </ProfessionalSection>
+
+          <ProfessionalSection id="yearly-trace" title="计算过程" summary="服务端聚合过程的步骤清单，只在专业详解里展开。">
+            <TechnicalOnly>
+              <details className="trace-section yearly-trace">
+                <summary>
+                  <span className="trace-icon"><Icon name="layers" size={19} /></span>
+                  <div><strong>查看聚合过程</strong><small>Scenario Trace · 默认折叠</small></div>
+                  <Icon name="chevron" size={18} />
+                </summary>
+                <ol>
+                  {result.trace.map((step, index) => (
+                    <li key={index}>
+                      <span>{String(index + 1).padStart(2, "0")}</span>
+                      {step.step || step.rule_id || JSON.stringify(step)}
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            </TechnicalOnly>
+          </ProfessionalSection>
+
         </section>
       )}
+      </DualLayer>
     </div>
   );
 }

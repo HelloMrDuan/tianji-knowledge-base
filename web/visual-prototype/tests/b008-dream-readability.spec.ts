@@ -58,6 +58,14 @@ test("dream result at 390px is readable and renders only short quotes", async ({
   await expect(page.locator(".dream-culture-results")).toBeVisible();
   await expect(page.locator(".dream-culture-match")).toHaveCount(2);
 
+  // TJ-031.22 remediation (Lane D)：梦象卡片现为默认折叠的 <details>，
+  // 只量摘要行是空测——先展开两张卡，再量真正可见的文字。展开前对
+  // 折叠内容的计算样式断言会机械通过，却量不到任何可见文字。
+  for (const summary of await page.locator(".dream-culture-match > summary").all()) {
+    await summary.click();
+  }
+  await expect(page.locator(".dream-culture-match blockquote").first()).toBeVisible();
+
   // --- Readability: computed font-size, line-height ratio, WCAG contrast ---
   // Contrast uses alpha compositing: semi-transparent card backgrounds are
   // blended with every ancestor layer down to an opaque base, so the ratio

@@ -17,6 +17,8 @@ test("year default follows current browser year and no false Ganzhi appears befo
   // list is scoped to the first .yearly-rule section (the branch section
   // .yearly-branch-section also carries .yearly-rule and its hit articles
   // have their own strongs, e.g. "未 ↔ 丑").
+  // TJ-031.22：规则编号只在专业详解模式进 DOM，先切到专业模式再断言。
+  await page.getByTestId("dual-layer-toggle").getByRole("tab", { name: "专业详解" }).click();
   await expect(page.locator(".yearly-rule:not(.yearly-branch-section) article strong")).toHaveText([
     "R04",
     "R05",

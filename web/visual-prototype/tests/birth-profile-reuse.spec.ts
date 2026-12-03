@@ -14,13 +14,16 @@ const profileKey = "tianji.profile.birth.v1";
  *   {calendarType, year, month, day, isLeapMonth, time, timeUnknown, region}
  *   (the old {"date","time"} shape was replaced when lunar/leap/region
  *   support landed). Tests assert the parsed fields, not the old string.
- * - .bazi-rule-evidence lives inside the collapsed "专业审计视图" details;
- *   the test expands it first (evidence is present, just collapsed by design).
+ * - .bazi-rule-evidence lives inside <TechnicalOnly> within the
+ *   "专业审计视图" audit view: it only enters the DOM in pro mode, so
+ *   the test toggles to 专业详解 first, then expands the audit details
+ *   (evidence is present, just gated by design since PR #602).
  * - Each test loads at most 4 pages: the local test browser exhausts
  *   resources after ~4-5 page loads in one session
  *   (net::ERR_INSUFFICIENT_RESOURCES / blank render), so the reuse checks
  *   are split by page group and each test redoes the bazi-profile setup.
- *   CI runs the same assertions.
+ *   No public CI workflow runs this file (local-only by construction);
+ *   the assertions run locally against the tunnel backend.
  *
  * Real-backend behaviour behind these tests was verified by hand on
  * 2026-11-16 (main 764b442): profile reuse prefills yearly/romance/career
@@ -128,8 +131,15 @@ test("Bazi basic chart cites actual verified classical text per executed rule", 
   await page.getByRole("button", { name: "填入示例" }).click();
   await page.getByRole("button", { name: "生成基础档案" }).click();
   await expect(page.locator(".bazi-live-result")).toBeVisible({ timeout: 30000 });
-  // Rule evidence lives inside the collapsed "专业审计视图" details.
-  await page.locator(".bazi-audit-details > summary").click();
+  // Rule evidence lives inside <TechnicalOnly> in the audit view: it
+  // only enters the DOM in pro mode. Toggle first; the audit <details>
+  // is open by default in pro mode (open={isPro}), so expand it only
+  // if it is closed — an unconditional click would close it again.
+  await page.getByTestId("dual-layer-toggle").getByRole("tab", { name: "专业详解" }).click();
+  const auditOpen = await page.evaluate(
+    () => (document.querySelector(".bazi-audit-details") as HTMLDetailsElement | null)?.open,
+  );
+  if (!auditOpen) await page.locator(".bazi-audit-details > summary").click();
   const rules = page.locator(".bazi-rule-evidence");
   await expect(rules.first()).toBeVisible();
   const citations = rules.locator("details");

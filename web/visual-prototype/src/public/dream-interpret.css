@@ -85,6 +85,45 @@
 .dream-interpret-explore p { margin: 12px 0 0; color: var(--ink-soft); font-size: 12px; }
 .dream-interpret-again { margin-top: 22px; display: flex; justify-content: flex-end; }
 
+/* TJ-031.22 Lane D: 双层组件沿用本页已有的纸面视觉；专业区与典籍
+   依据区内的列表沿用原“解释边界 / 解释所引的典籍”排版。 */
+.dream-interpret-results .dual-core,
+.dream-interpret-results .dual-professional,
+.dream-interpret-results .dual-evidence {
+  background: var(--entry-surface);
+  border-color: var(--hair);
+}
+.dream-interpret-results .dual-core h2 {
+  font: 22px/1.4 "Noto Serif CJK SC", serif;
+  font-weight: 500;
+}
+.dream-interpret-results .dual-professional-body ul,
+.dream-interpret-results .dual-evidence .dual-professional-body ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.dream-interpret-results .dual-professional-body li,
+.dream-interpret-results .dual-evidence .dual-professional-body li {
+  margin: 10px 0;
+  line-height: 1.9;
+  color: var(--ink);
+}
+.dream-interpret-results .dual-professional-body li {
+  color: var(--ink-soft);
+}
+.dream-interpret-results .dual-evidence .dual-professional-body li span {
+  display: block;
+  color: var(--ink-soft);
+}
+.dream-interpret-results .dual-evidence .dual-professional-body li small {
+  color: var(--ink-soft);
+}
+.dream-interpret-empty .dual-undecided {
+  color: var(--ink-soft);
+  line-height: 1.9;
+  margin: 0;
+}
+
 @media (max-width: 1000px) {
   .dream-interpret-examples-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .dream-interpret-layout { grid-template-columns: minmax(0, 1fr); }

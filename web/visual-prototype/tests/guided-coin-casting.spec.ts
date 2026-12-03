@@ -13,7 +13,9 @@ test("a newcomer can cast six real simulated three-coin throws before requesting
   await expect(page.getByRole("button", { name: "开始推演" })).toBeDisabled();
   await page.getByPlaceholder("例如：现在这个工作机会，我是否适合继续推进？").fill("这件事情下一步该怎样考虑？");
   await page.getByLabel("起卦日期").fill("2026-10-09");
-  await page.getByLabel("起卦时间").fill("17:30");
+  // 问题输入框的 <label> 内含一句提到“起卦时间”的提示小字，子串匹配会命中
+  // 两个控件；精确定位到起卦时间输入框本身（基线已存在该歧义）。
+  await page.getByLabel("起卦时间", { exact: true }).fill("17:30");
   for (let round = 0; round < 6; round++) {
     const label = ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"][round];
     await page.getByRole("button", { name: `掷第 ${round + 1} 次铜钱 · ${label}` }).click();
@@ -44,7 +46,7 @@ test("manual six-line entry, reset and edit prevent premature or stale divinatio
   const prompt = page.getByPlaceholder("例如：现在这个工作机会，我是否适合继续推进？");
   await prompt.fill("我的工作选择有哪些不同方向？");
   await page.getByLabel("起卦日期").fill("2026-10-09");
-  await page.getByLabel("起卦时间").fill("17:30");
+  await page.getByLabel("起卦时间", { exact: true }).fill("17:30");
   await page.getByRole("button", { name: "一次投完六次" }).click();
   await expect(page.getByRole("progressbar", { name: "起卦进度" })).toHaveAttribute("aria-valuenow", "6");
   await page.getByRole("button", { name: "重新起卦" }).click();

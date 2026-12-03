@@ -24,3 +24,11 @@
     padding-top: 16px;
   }
 }
+
+/* TJ-031.22 Lane A: 双层组件在 daily-double 网格内的对齐 */
+.daily-double>.dual-evidence{margin-top:16px}
+
+/* TJ-031.22 Lane A: 典籍依据从浅色 .live-section 卡片移入深色 dual-evidence
+   面板后，证据条目仍用浅色不透明卡片承载（引文 #3d5844 等深色文字按浅底
+   设计），否则深绿文字落在深色面板上对比度仅约 2:1，不满足 AA。 */
+.dual-evidence .live-evidence{background:#fffdf6;color:#3d4a3f;border:1px solid #d9dfd0;border-radius:6px;padding:12px 14px;margin:12px 0}

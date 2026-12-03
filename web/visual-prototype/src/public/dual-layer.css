@@ -1,0 +1,145 @@
+/**
+ * TJ-031.22 双层模式共享样式。
+ * 只作用于 .dual-* 共享组件，不改各页原有样式；面板一律走 theme.css 的
+ * --panel / --panel-ink / --panel-border / --panel-muted token，
+ * 夜色主题不再用灰色面板（深青底 + 浅金字），双主题正文对比度均过 AA。
+ */
+
+/* ---------- 模式切换 ---------- */
+.dual-layer-toggle {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--panel-border);
+  border-radius: 999px;
+  background: var(--panel);
+  margin: 12px 0 16px;
+}
+.dual-layer-toggle button {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 18px;
+  background: transparent;
+  color: var(--panel-muted);
+  font-size: 15px;
+  cursor: pointer;
+}
+.dual-layer-toggle button.active {
+  background: var(--gold);
+  color: #1c2b26;
+  font-weight: 700;
+}
+.dual-layer-toggle button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* ---------- 核心解读卡 ---------- */
+.dual-core {
+  background: var(--panel);
+  color: var(--panel-ink);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 20px 22px;
+  margin: 0 0 18px;
+}
+.dual-core h2 {
+  margin: 4px 0 10px;
+  font-size: 22px;
+  line-height: 1.4;
+}
+.dual-core-body p {
+  margin: 0 0 8px;
+  line-height: 1.8;
+  font-size: 16px;
+}
+.dual-core-body p:last-child {
+  margin-bottom: 0;
+}
+.dual-core-body .dual-core-lead {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* ---------- 专业详解 / 典籍依据折叠区 ---------- */
+.dual-professional,
+.dual-evidence {
+  background: var(--panel);
+  color: var(--panel-ink);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  margin: 0 0 14px;
+}
+.dual-professional summary,
+.dual-evidence summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  padding: 14px 18px;
+  cursor: pointer;
+  list-style: none;
+}
+.dual-professional summary::-webkit-details-marker,
+.dual-evidence summary::-webkit-details-marker {
+  display: none;
+}
+.dual-professional-title {
+  font-size: 17px;
+  font-weight: 700;
+}
+.dual-professional-summary {
+  flex: 1;
+  /* No fixed min-width: the summary row wraps, and a 200px floor
+     overflowed the 195px / 180px layout viewports at 200% zoom
+     (b0084 zoom-equivalence failures on /liuyao/result). */
+  min-width: 0;
+  color: var(--panel-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.dual-professional-hint {
+  color: var(--gold);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.dual-professional-body {
+  border-top: 1px solid var(--panel-border);
+  padding: 16px 18px;
+}
+
+/* ---------- 未决结论一句话 ---------- */
+.dual-undecided {
+  color: var(--panel-muted);
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 0 0 8px;
+}
+
+/* ---------- 手机端 ---------- */
+@media (max-width: 640px) {
+  .dual-layer-toggle {
+    display: flex;
+    width: 100%;
+  }
+  .dual-layer-toggle button {
+    flex: 1;
+    padding: 10px 0;
+  }
+  .dual-core {
+    padding: 16px;
+  }
+  .dual-core h2 {
+    font-size: 20px;
+  }
+  .dual-core-body p {
+    font-size: 15px;
+  }
+  .dual-professional summary,
+  .dual-evidence summary {
+    padding: 12px 14px;
+  }
+  .dual-professional-body {
+    padding: 12px 14px;
+  }
+}

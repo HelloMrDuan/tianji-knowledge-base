@@ -1,0 +1,3329 @@
+{
+  "scenario_id": "monthly",
+  "status": "production_limited",
+  "public_release": false,
+  "deterministic": true,
+  "result": {
+    "natal": {
+      "day_master": {
+        "stem": "甲",
+        "element": "木",
+        "polarity": "阳"
+      }
+    },
+    "month": {
+      "target_month": "2026-10",
+      "day_count": 31,
+      "days": [
+        {
+          "date": "2026-10-01",
+          "ganzhi": "戊申",
+          "stem": "戊",
+          "branch": "申",
+          "stem_ten_god": "偏财",
+          "structure_group": "wealth",
+          "structure_group_label": "财星",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "申",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 0,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-02",
+          "ganzhi": "己酉",
+          "stem": "己",
+          "branch": "酉",
+          "stem_ten_god": "正财",
+          "structure_group": "wealth",
+          "structure_group_label": "财星",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": true
+            }
+          },
+          "xianchi_hit_count": 1,
+          "branch_interactions": {
+            "flow_branch": "酉",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "clash",
+                "rule_id": "R03",
+                "flow_branch": "酉",
+                "natal_pillar": "year",
+                "natal_branch": "卯",
+                "branches": [
+                  "酉",
+                  "卯"
+                ],
+                "evidence_ids": [
+                  "E10",
+                  "E11"
+                ]
+              }
+            ],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 0,
+              "clash": 1
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-03",
+          "ganzhi": "庚戌",
+          "stem": "庚",
+          "branch": "戌",
+          "stem_ten_god": "七杀",
+          "structure_group": "authority",
+          "structure_group_label": "官杀",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "戌",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "six_harmony",
+                "rule_id": "R01",
+                "flow_branch": "戌",
+                "natal_pillar": "year",
+                "natal_branch": "卯",
+                "branches": [
+                  "戌",
+                  "卯"
+                ],
+                "evidence_ids": [
+                  "E08"
+                ],
+                "traditional_result_element": "火",
+                "transformation_effectiveness_assessed": false
+              }
+            ],
+            "counts": {
+              "six_harmony": 1,
+              "harm": 0,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-04",
+          "ganzhi": "辛亥",
+          "stem": "辛",
+          "branch": "亥",
+          "stem_ten_god": "正官",
+          "structure_group": "authority",
+          "structure_group_label": "官杀",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "亥",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 0,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-05",
+          "ganzhi": "壬子",
+          "stem": "壬",
+          "branch": "子",
+          "stem_ten_god": "偏印",
+          "structure_group": "resource",
+          "structure_group_label": "印星",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": true
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 1,
+          "branch_interactions": {
+            "flow_branch": "子",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "six_harmony",
+                "rule_id": "R01",
+                "flow_branch": "子",
+                "natal_pillar": "month",
+                "natal_branch": "丑",
+                "branches": [
+                  "子",
+                  "丑"
+                ],
+                "evidence_ids": [
+                  "E08"
+                ],
+                "traditional_result_element": "土",
+                "transformation_effectiveness_assessed": false
+              },
+              {
+                "relation_type": "clash",
+                "rule_id": "R03",
+                "flow_branch": "子",
+                "natal_pillar": "hour",
+                "natal_branch": "午",
+                "branches": [
+                  "子",
+                  "午"
+                ],
+                "evidence_ids": [
+                  "E10",
+                  "E11"
+                ]
+              }
+            ],
+            "counts": {
+              "six_harmony": 1,
+              "harm": 0,
+              "clash": 1
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-06",
+          "ganzhi": "癸丑",
+          "stem": "癸",
+          "branch": "丑",
+          "stem_ten_god": "正印",
+          "structure_group": "resource",
+          "structure_group_label": "印星",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "丑",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "six_harmony",
+                "rule_id": "R01",
+                "flow_branch": "丑",
+                "natal_pillar": "day",
+                "natal_branch": "子",
+                "branches": [
+                  "丑",
+                  "子"
+                ],
+                "evidence_ids": [
+                  "E08"
+                ],
+                "traditional_result_element": "土",
+                "transformation_effectiveness_assessed": false
+              },
+              {
+                "relation_type": "harm",
+                "rule_id": "R02",
+                "flow_branch": "丑",
+                "natal_pillar": "hour",
+                "natal_branch": "午",
+                "branches": [
+                  "丑",
+                  "午"
+                ],
+                "evidence_ids": [
+                  "E09"
+                ]
+              }
+            ],
+            "counts": {
+              "six_harmony": 1,
+              "harm": 1,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-07",
+          "ganzhi": "甲寅",
+          "stem": "甲",
+          "branch": "寅",
+          "stem_ten_god": "比肩",
+          "structure_group": "peers",
+          "structure_group_label": "比劫",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "寅",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 0,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-08",
+          "ganzhi": "乙卯",
+          "stem": "乙",
+          "branch": "卯",
+          "stem_ten_god": "劫财",
+          "structure_group": "peers",
+          "structure_group_label": "比劫",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "卯",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 0,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-09",
+          "ganzhi": "丙辰",
+          "stem": "丙",
+          "branch": "辰",
+          "stem_ten_god": "食神",
+          "structure_group": "output",
+          "structure_group_label": "食伤",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "辰",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "harm",
+                "rule_id": "R02",
+                "flow_branch": "辰",
+                "natal_pillar": "year",
+                "natal_branch": "卯",
+                "branches": [
+                  "辰",
+                  "卯"
+                ],
+                "evidence_ids": [
+                  "E09"
+                ]
+              }
+            ],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 1,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-10",
+          "ganzhi": "丁巳",
+          "stem": "丁",
+          "branch": "巳",
+          "stem_ten_god": "伤官",
+          "structure_group": "output",
+          "structure_group_label": "食伤",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "巳",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 0,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-11",
+          "ganzhi": "戊午",
+          "stem": "戊",
+          "branch": "午",
+          "stem_ten_god": "偏财",
+          "structure_group": "wealth",
+          "structure_group_label": "财星",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "午",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "harm",
+                "rule_id": "R02",
+                "flow_branch": "午",
+                "natal_pillar": "month",
+                "natal_branch": "丑",
+                "branches": [
+                  "午",
+                  "丑"
+                ],
+                "evidence_ids": [
+                  "E09"
+                ]
+              },
+              {
+                "relation_type": "clash",
+                "rule_id": "R03",
+                "flow_branch": "午",
+                "natal_pillar": "day",
+                "natal_branch": "子",
+                "branches": [
+                  "午",
+                  "子"
+                ],
+                "evidence_ids": [
+                  "E10",
+                  "E11"
+                ]
+              }
+            ],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 1,
+              "clash": 1
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-12",
+          "ganzhi": "己未",
+          "stem": "己",
+          "branch": "未",
+          "stem_ten_god": "正财",
+          "structure_group": "wealth",
+          "structure_group_label": "财星",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "未",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "clash",
+                "rule_id": "R03",
+                "flow_branch": "未",
+                "natal_pillar": "month",
+                "natal_branch": "丑",
+                "branches": [
+                  "未",
+                  "丑"
+                ],
+                "evidence_ids": [
+                  "E10",
+                  "E11"
+                ]
+              },
+              {
+                "relation_type": "harm",
+                "rule_id": "R02",
+                "flow_branch": "未",
+                "natal_pillar": "day",
+                "natal_branch": "子",
+                "branches": [
+                  "未",
+                  "子"
+                ],
+                "evidence_ids": [
+                  "E09"
+                ]
+              },
+              {
+                "relation_type": "six_harmony",
+                "rule_id": "R01",
+                "flow_branch": "未",
+                "natal_pillar": "hour",
+                "natal_branch": "午",
+                "branches": [
+                  "未",
+                  "午"
+                ],
+                "evidence_ids": [
+                  "E08"
+                ],
+                "traditional_result_element": "火/土(有争议)",
+                "transformation_effectiveness_assessed": false
+              }
+            ],
+            "counts": {
+              "six_harmony": 1,
+              "harm": 1,
+              "clash": 1
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-13",
+          "ganzhi": "庚申",
+          "stem": "庚",
+          "branch": "申",
+          "stem_ten_god": "七杀",
+          "structure_group": "authority",
+          "structure_group_label": "官杀",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "申",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 0,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-14",
+          "ganzhi": "辛酉",
+          "stem": "辛",
+          "branch": "酉",
+          "stem_ten_god": "正官",
+          "structure_group": "authority",
+          "structure_group_label": "官杀",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": true
+            }
+          },
+          "xianchi_hit_count": 1,
+          "branch_interactions": {
+            "flow_branch": "酉",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "clash",
+                "rule_id": "R03",
+                "flow_branch": "酉",
+                "natal_pillar": "year",
+                "natal_branch": "卯",
+                "branches": [
+                  "酉",
+                  "卯"
+                ],
+                "evidence_ids": [
+                  "E10",
+                  "E11"
+                ]
+              }
+            ],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 0,
+              "clash": 1
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-15",
+          "ganzhi": "壬戌",
+          "stem": "壬",
+          "branch": "戌",
+          "stem_ten_god": "偏印",
+          "structure_group": "resource",
+          "structure_group_label": "印星",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "戌",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "six_harmony",
+                "rule_id": "R01",
+                "flow_branch": "戌",
+                "natal_pillar": "year",
+                "natal_branch": "卯",
+                "branches": [
+                  "戌",
+                  "卯"
+                ],
+                "evidence_ids": [
+                  "E08"
+                ],
+                "traditional_result_element": "火",
+                "transformation_effectiveness_assessed": false
+              }
+            ],
+            "counts": {
+              "six_harmony": 1,
+              "harm": 0,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-16",
+          "ganzhi": "癸亥",
+          "stem": "癸",
+          "branch": "亥",
+          "stem_ten_god": "正印",
+          "structure_group": "resource",
+          "structure_group_label": "印星",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "亥",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 0,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-17",
+          "ganzhi": "甲子",
+          "stem": "甲",
+          "branch": "子",
+          "stem_ten_god": "比肩",
+          "structure_group": "peers",
+          "structure_group_label": "比劫",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": true
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 1,
+          "branch_interactions": {
+            "flow_branch": "子",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "six_harmony",
+                "rule_id": "R01",
+                "flow_branch": "子",
+                "natal_pillar": "month",
+                "natal_branch": "丑",
+                "branches": [
+                  "子",
+                  "丑"
+                ],
+                "evidence_ids": [
+                  "E08"
+                ],
+                "traditional_result_element": "土",
+                "transformation_effectiveness_assessed": false
+              },
+              {
+                "relation_type": "clash",
+                "rule_id": "R03",
+                "flow_branch": "子",
+                "natal_pillar": "hour",
+                "natal_branch": "午",
+                "branches": [
+                  "子",
+                  "午"
+                ],
+                "evidence_ids": [
+                  "E10",
+                  "E11"
+                ]
+              }
+            ],
+            "counts": {
+              "six_harmony": 1,
+              "harm": 0,
+              "clash": 1
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-18",
+          "ganzhi": "乙丑",
+          "stem": "乙",
+          "branch": "丑",
+          "stem_ten_god": "劫财",
+          "structure_group": "peers",
+          "structure_group_label": "比劫",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "丑",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "six_harmony",
+                "rule_id": "R01",
+                "flow_branch": "丑",
+                "natal_pillar": "day",
+                "natal_branch": "子",
+                "branches": [
+                  "丑",
+                  "子"
+                ],
+                "evidence_ids": [
+                  "E08"
+                ],
+                "traditional_result_element": "土",
+                "transformation_effectiveness_assessed": false
+              },
+              {
+                "relation_type": "harm",
+                "rule_id": "R02",
+                "flow_branch": "丑",
+                "natal_pillar": "hour",
+                "natal_branch": "午",
+                "branches": [
+                  "丑",
+                  "午"
+                ],
+                "evidence_ids": [
+                  "E09"
+                ]
+              }
+            ],
+            "counts": {
+              "six_harmony": 1,
+              "harm": 1,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-19",
+          "ganzhi": "丙寅",
+          "stem": "丙",
+          "branch": "寅",
+          "stem_ten_god": "食神",
+          "structure_group": "output",
+          "structure_group_label": "食伤",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "寅",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 0,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-20",
+          "ganzhi": "丁卯",
+          "stem": "丁",
+          "branch": "卯",
+          "stem_ten_god": "伤官",
+          "structure_group": "output",
+          "structure_group_label": "食伤",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "卯",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 0,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-21",
+          "ganzhi": "戊辰",
+          "stem": "戊",
+          "branch": "辰",
+          "stem_ten_god": "偏财",
+          "structure_group": "wealth",
+          "structure_group_label": "财星",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "辰",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "harm",
+                "rule_id": "R02",
+                "flow_branch": "辰",
+                "natal_pillar": "year",
+                "natal_branch": "卯",
+                "branches": [
+                  "辰",
+                  "卯"
+                ],
+                "evidence_ids": [
+                  "E09"
+                ]
+              }
+            ],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 1,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-22",
+          "ganzhi": "己巳",
+          "stem": "己",
+          "branch": "巳",
+          "stem_ten_god": "正财",
+          "structure_group": "wealth",
+          "structure_group_label": "财星",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "巳",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 0,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-23",
+          "ganzhi": "庚午",
+          "stem": "庚",
+          "branch": "午",
+          "stem_ten_god": "七杀",
+          "structure_group": "authority",
+          "structure_group_label": "官杀",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "午",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "harm",
+                "rule_id": "R02",
+                "flow_branch": "午",
+                "natal_pillar": "month",
+                "natal_branch": "丑",
+                "branches": [
+                  "午",
+                  "丑"
+                ],
+                "evidence_ids": [
+                  "E09"
+                ]
+              },
+              {
+                "relation_type": "clash",
+                "rule_id": "R03",
+                "flow_branch": "午",
+                "natal_pillar": "day",
+                "natal_branch": "子",
+                "branches": [
+                  "午",
+                  "子"
+                ],
+                "evidence_ids": [
+                  "E10",
+                  "E11"
+                ]
+              }
+            ],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 1,
+              "clash": 1
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-24",
+          "ganzhi": "辛未",
+          "stem": "辛",
+          "branch": "未",
+          "stem_ten_god": "正官",
+          "structure_group": "authority",
+          "structure_group_label": "官杀",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "未",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "clash",
+                "rule_id": "R03",
+                "flow_branch": "未",
+                "natal_pillar": "month",
+                "natal_branch": "丑",
+                "branches": [
+                  "未",
+                  "丑"
+                ],
+                "evidence_ids": [
+                  "E10",
+                  "E11"
+                ]
+              },
+              {
+                "relation_type": "harm",
+                "rule_id": "R02",
+                "flow_branch": "未",
+                "natal_pillar": "day",
+                "natal_branch": "子",
+                "branches": [
+                  "未",
+                  "子"
+                ],
+                "evidence_ids": [
+                  "E09"
+                ]
+              },
+              {
+                "relation_type": "six_harmony",
+                "rule_id": "R01",
+                "flow_branch": "未",
+                "natal_pillar": "hour",
+                "natal_branch": "午",
+                "branches": [
+                  "未",
+                  "午"
+                ],
+                "evidence_ids": [
+                  "E08"
+                ],
+                "traditional_result_element": "火/土(有争议)",
+                "transformation_effectiveness_assessed": false
+              }
+            ],
+            "counts": {
+              "six_harmony": 1,
+              "harm": 1,
+              "clash": 1
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-25",
+          "ganzhi": "壬申",
+          "stem": "壬",
+          "branch": "申",
+          "stem_ten_god": "偏印",
+          "structure_group": "resource",
+          "structure_group_label": "印星",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "申",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 0,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-26",
+          "ganzhi": "癸酉",
+          "stem": "癸",
+          "branch": "酉",
+          "stem_ten_god": "正印",
+          "structure_group": "resource",
+          "structure_group_label": "印星",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": true
+            }
+          },
+          "xianchi_hit_count": 1,
+          "branch_interactions": {
+            "flow_branch": "酉",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "clash",
+                "rule_id": "R03",
+                "flow_branch": "酉",
+                "natal_pillar": "year",
+                "natal_branch": "卯",
+                "branches": [
+                  "酉",
+                  "卯"
+                ],
+                "evidence_ids": [
+                  "E10",
+                  "E11"
+                ]
+              }
+            ],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 0,
+              "clash": 1
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-27",
+          "ganzhi": "甲戌",
+          "stem": "甲",
+          "branch": "戌",
+          "stem_ten_god": "比肩",
+          "structure_group": "peers",
+          "structure_group_label": "比劫",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "戌",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "six_harmony",
+                "rule_id": "R01",
+                "flow_branch": "戌",
+                "natal_pillar": "year",
+                "natal_branch": "卯",
+                "branches": [
+                  "戌",
+                  "卯"
+                ],
+                "evidence_ids": [
+                  "E08"
+                ],
+                "traditional_result_element": "火",
+                "transformation_effectiveness_assessed": false
+              }
+            ],
+            "counts": {
+              "six_harmony": 1,
+              "harm": 0,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-28",
+          "ganzhi": "乙亥",
+          "stem": "乙",
+          "branch": "亥",
+          "stem_ten_god": "劫财",
+          "structure_group": "peers",
+          "structure_group_label": "比劫",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "亥",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 0,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-29",
+          "ganzhi": "丙子",
+          "stem": "丙",
+          "branch": "子",
+          "stem_ten_god": "食神",
+          "structure_group": "output",
+          "structure_group_label": "食伤",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": true
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 1,
+          "branch_interactions": {
+            "flow_branch": "子",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "six_harmony",
+                "rule_id": "R01",
+                "flow_branch": "子",
+                "natal_pillar": "month",
+                "natal_branch": "丑",
+                "branches": [
+                  "子",
+                  "丑"
+                ],
+                "evidence_ids": [
+                  "E08"
+                ],
+                "traditional_result_element": "土",
+                "transformation_effectiveness_assessed": false
+              },
+              {
+                "relation_type": "clash",
+                "rule_id": "R03",
+                "flow_branch": "子",
+                "natal_pillar": "hour",
+                "natal_branch": "午",
+                "branches": [
+                  "子",
+                  "午"
+                ],
+                "evidence_ids": [
+                  "E10",
+                  "E11"
+                ]
+              }
+            ],
+            "counts": {
+              "six_harmony": 1,
+              "harm": 0,
+              "clash": 1
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-30",
+          "ganzhi": "丁丑",
+          "stem": "丁",
+          "branch": "丑",
+          "stem_ten_god": "伤官",
+          "structure_group": "output",
+          "structure_group_label": "食伤",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "丑",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [
+              {
+                "relation_type": "six_harmony",
+                "rule_id": "R01",
+                "flow_branch": "丑",
+                "natal_pillar": "day",
+                "natal_branch": "子",
+                "branches": [
+                  "丑",
+                  "子"
+                ],
+                "evidence_ids": [
+                  "E08"
+                ],
+                "traditional_result_element": "土",
+                "transformation_effectiveness_assessed": false
+              },
+              {
+                "relation_type": "harm",
+                "rule_id": "R02",
+                "flow_branch": "丑",
+                "natal_pillar": "hour",
+                "natal_branch": "午",
+                "branches": [
+                  "丑",
+                  "午"
+                ],
+                "evidence_ids": [
+                  "E09"
+                ]
+              }
+            ],
+            "counts": {
+              "six_harmony": 1,
+              "harm": 1,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        },
+        {
+          "date": "2026-10-31",
+          "ganzhi": "戊寅",
+          "stem": "戊",
+          "branch": "寅",
+          "stem_ten_god": "偏财",
+          "structure_group": "wealth",
+          "structure_group_label": "财星",
+          "xianchi_activation": {
+            "year_branch_basis": {
+              "target_branch": "子",
+              "matched": false
+            },
+            "day_branch_basis": {
+              "target_branch": "酉",
+              "matched": false
+            }
+          },
+          "xianchi_hit_count": 0,
+          "branch_interactions": {
+            "flow_branch": "寅",
+            "natal_branches_checked": [
+              {
+                "pillar": "year",
+                "branch": "卯"
+              },
+              {
+                "pillar": "month",
+                "branch": "丑"
+              },
+              {
+                "pillar": "day",
+                "branch": "子"
+              },
+              {
+                "pillar": "hour",
+                "branch": "午"
+              }
+            ],
+            "hits": [],
+            "counts": {
+              "six_harmony": 0,
+              "harm": 0,
+              "clash": 0
+            },
+            "evaluated_pairs": 4,
+            "rule_ids": [
+              "R01",
+              "R02",
+              "R03"
+            ],
+            "evidence_ids": [
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ],
+            "interpretation_allowed": false,
+            "policy": "Only reviewed 六冲/六合/六害 fixed pair structures. No 破/刑/三合, effects, luck, or events."
+          },
+          "calendar_provider": "lunar-python==1.4.8"
+        }
+      ]
+    },
+    "summary": {
+      "structure_group_counts": {
+        "wealth": 7,
+        "authority": 6,
+        "output": 6,
+        "resource": 6,
+        "peers": 6
+      },
+      "xianchi_hit_dates": [
+        {
+          "date": "2026-10-02",
+          "ganzhi": "己酉",
+          "hit_count": 1
+        },
+        {
+          "date": "2026-10-05",
+          "ganzhi": "壬子",
+          "hit_count": 1
+        },
+        {
+          "date": "2026-10-14",
+          "ganzhi": "辛酉",
+          "hit_count": 1
+        },
+        {
+          "date": "2026-10-17",
+          "ganzhi": "甲子",
+          "hit_count": 1
+        },
+        {
+          "date": "2026-10-26",
+          "ganzhi": "癸酉",
+          "hit_count": 1
+        },
+        {
+          "date": "2026-10-29",
+          "ganzhi": "丙子",
+          "hit_count": 1
+        }
+      ],
+      "branch_relation_counts": {
+        "six_harmony": 11,
+        "harm": 9,
+        "clash": 10
+      },
+      "branch_relation_dates": [
+        {
+          "date": "2026-10-02",
+          "ganzhi": "己酉",
+          "relations": [
+            {
+              "relation_type": "clash",
+              "rule_id": "R03",
+              "flow_branch": "酉",
+              "natal_pillar": "year",
+              "natal_branch": "卯",
+              "branches": [
+                "酉",
+                "卯"
+              ],
+              "evidence_ids": [
+                "E10",
+                "E11"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-10-03",
+          "ganzhi": "庚戌",
+          "relations": [
+            {
+              "relation_type": "six_harmony",
+              "rule_id": "R01",
+              "flow_branch": "戌",
+              "natal_pillar": "year",
+              "natal_branch": "卯",
+              "branches": [
+                "戌",
+                "卯"
+              ],
+              "evidence_ids": [
+                "E08"
+              ],
+              "traditional_result_element": "火",
+              "transformation_effectiveness_assessed": false
+            }
+          ]
+        },
+        {
+          "date": "2026-10-05",
+          "ganzhi": "壬子",
+          "relations": [
+            {
+              "relation_type": "six_harmony",
+              "rule_id": "R01",
+              "flow_branch": "子",
+              "natal_pillar": "month",
+              "natal_branch": "丑",
+              "branches": [
+                "子",
+                "丑"
+              ],
+              "evidence_ids": [
+                "E08"
+              ],
+              "traditional_result_element": "土",
+              "transformation_effectiveness_assessed": false
+            },
+            {
+              "relation_type": "clash",
+              "rule_id": "R03",
+              "flow_branch": "子",
+              "natal_pillar": "hour",
+              "natal_branch": "午",
+              "branches": [
+                "子",
+                "午"
+              ],
+              "evidence_ids": [
+                "E10",
+                "E11"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-10-06",
+          "ganzhi": "癸丑",
+          "relations": [
+            {
+              "relation_type": "six_harmony",
+              "rule_id": "R01",
+              "flow_branch": "丑",
+              "natal_pillar": "day",
+              "natal_branch": "子",
+              "branches": [
+                "丑",
+                "子"
+              ],
+              "evidence_ids": [
+                "E08"
+              ],
+              "traditional_result_element": "土",
+              "transformation_effectiveness_assessed": false
+            },
+            {
+              "relation_type": "harm",
+              "rule_id": "R02",
+              "flow_branch": "丑",
+              "natal_pillar": "hour",
+              "natal_branch": "午",
+              "branches": [
+                "丑",
+                "午"
+              ],
+              "evidence_ids": [
+                "E09"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-10-09",
+          "ganzhi": "丙辰",
+          "relations": [
+            {
+              "relation_type": "harm",
+              "rule_id": "R02",
+              "flow_branch": "辰",
+              "natal_pillar": "year",
+              "natal_branch": "卯",
+              "branches": [
+                "辰",
+                "卯"
+              ],
+              "evidence_ids": [
+                "E09"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-10-11",
+          "ganzhi": "戊午",
+          "relations": [
+            {
+              "relation_type": "harm",
+              "rule_id": "R02",
+              "flow_branch": "午",
+              "natal_pillar": "month",
+              "natal_branch": "丑",
+              "branches": [
+                "午",
+                "丑"
+              ],
+              "evidence_ids": [
+                "E09"
+              ]
+            },
+            {
+              "relation_type": "clash",
+              "rule_id": "R03",
+              "flow_branch": "午",
+              "natal_pillar": "day",
+              "natal_branch": "子",
+              "branches": [
+                "午",
+                "子"
+              ],
+              "evidence_ids": [
+                "E10",
+                "E11"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-10-12",
+          "ganzhi": "己未",
+          "relations": [
+            {
+              "relation_type": "clash",
+              "rule_id": "R03",
+              "flow_branch": "未",
+              "natal_pillar": "month",
+              "natal_branch": "丑",
+              "branches": [
+                "未",
+                "丑"
+              ],
+              "evidence_ids": [
+                "E10",
+                "E11"
+              ]
+            },
+            {
+              "relation_type": "harm",
+              "rule_id": "R02",
+              "flow_branch": "未",
+              "natal_pillar": "day",
+              "natal_branch": "子",
+              "branches": [
+                "未",
+                "子"
+              ],
+              "evidence_ids": [
+                "E09"
+              ]
+            },
+            {
+              "relation_type": "six_harmony",
+              "rule_id": "R01",
+              "flow_branch": "未",
+              "natal_pillar": "hour",
+              "natal_branch": "午",
+              "branches": [
+                "未",
+                "午"
+              ],
+              "evidence_ids": [
+                "E08"
+              ],
+              "traditional_result_element": "火/土(有争议)",
+              "transformation_effectiveness_assessed": false
+            }
+          ]
+        },
+        {
+          "date": "2026-10-14",
+          "ganzhi": "辛酉",
+          "relations": [
+            {
+              "relation_type": "clash",
+              "rule_id": "R03",
+              "flow_branch": "酉",
+              "natal_pillar": "year",
+              "natal_branch": "卯",
+              "branches": [
+                "酉",
+                "卯"
+              ],
+              "evidence_ids": [
+                "E10",
+                "E11"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-10-15",
+          "ganzhi": "壬戌",
+          "relations": [
+            {
+              "relation_type": "six_harmony",
+              "rule_id": "R01",
+              "flow_branch": "戌",
+              "natal_pillar": "year",
+              "natal_branch": "卯",
+              "branches": [
+                "戌",
+                "卯"
+              ],
+              "evidence_ids": [
+                "E08"
+              ],
+              "traditional_result_element": "火",
+              "transformation_effectiveness_assessed": false
+            }
+          ]
+        },
+        {
+          "date": "2026-10-17",
+          "ganzhi": "甲子",
+          "relations": [
+            {
+              "relation_type": "six_harmony",
+              "rule_id": "R01",
+              "flow_branch": "子",
+              "natal_pillar": "month",
+              "natal_branch": "丑",
+              "branches": [
+                "子",
+                "丑"
+              ],
+              "evidence_ids": [
+                "E08"
+              ],
+              "traditional_result_element": "土",
+              "transformation_effectiveness_assessed": false
+            },
+            {
+              "relation_type": "clash",
+              "rule_id": "R03",
+              "flow_branch": "子",
+              "natal_pillar": "hour",
+              "natal_branch": "午",
+              "branches": [
+                "子",
+                "午"
+              ],
+              "evidence_ids": [
+                "E10",
+                "E11"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-10-18",
+          "ganzhi": "乙丑",
+          "relations": [
+            {
+              "relation_type": "six_harmony",
+              "rule_id": "R01",
+              "flow_branch": "丑",
+              "natal_pillar": "day",
+              "natal_branch": "子",
+              "branches": [
+                "丑",
+                "子"
+              ],
+              "evidence_ids": [
+                "E08"
+              ],
+              "traditional_result_element": "土",
+              "transformation_effectiveness_assessed": false
+            },
+            {
+              "relation_type": "harm",
+              "rule_id": "R02",
+              "flow_branch": "丑",
+              "natal_pillar": "hour",
+              "natal_branch": "午",
+              "branches": [
+                "丑",
+                "午"
+              ],
+              "evidence_ids": [
+                "E09"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-10-21",
+          "ganzhi": "戊辰",
+          "relations": [
+            {
+              "relation_type": "harm",
+              "rule_id": "R02",
+              "flow_branch": "辰",
+              "natal_pillar": "year",
+              "natal_branch": "卯",
+              "branches": [
+                "辰",
+                "卯"
+              ],
+              "evidence_ids": [
+                "E09"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-10-23",
+          "ganzhi": "庚午",
+          "relations": [
+            {
+              "relation_type": "harm",
+              "rule_id": "R02",
+              "flow_branch": "午",
+              "natal_pillar": "month",
+              "natal_branch": "丑",
+              "branches": [
+                "午",
+                "丑"
+              ],
+              "evidence_ids": [
+                "E09"
+              ]
+            },
+            {
+              "relation_type": "clash",
+              "rule_id": "R03",
+              "flow_branch": "午",
+              "natal_pillar": "day",
+              "natal_branch": "子",
+              "branches": [
+                "午",
+                "子"
+              ],
+              "evidence_ids": [
+                "E10",
+                "E11"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-10-24",
+          "ganzhi": "辛未",
+          "relations": [
+            {
+              "relation_type": "clash",
+              "rule_id": "R03",
+              "flow_branch": "未",
+              "natal_pillar": "month",
+              "natal_branch": "丑",
+              "branches": [
+                "未",
+                "丑"
+              ],
+              "evidence_ids": [
+                "E10",
+                "E11"
+              ]
+            },
+            {
+              "relation_type": "harm",
+              "rule_id": "R02",
+              "flow_branch": "未",
+              "natal_pillar": "day",
+              "natal_branch": "子",
+              "branches": [
+                "未",
+                "子"
+              ],
+              "evidence_ids": [
+                "E09"
+              ]
+            },
+            {
+              "relation_type": "six_harmony",
+              "rule_id": "R01",
+              "flow_branch": "未",
+              "natal_pillar": "hour",
+              "natal_branch": "午",
+              "branches": [
+                "未",
+                "午"
+              ],
+              "evidence_ids": [
+                "E08"
+              ],
+              "traditional_result_element": "火/土(有争议)",
+              "transformation_effectiveness_assessed": false
+            }
+          ]
+        },
+        {
+          "date": "2026-10-26",
+          "ganzhi": "癸酉",
+          "relations": [
+            {
+              "relation_type": "clash",
+              "rule_id": "R03",
+              "flow_branch": "酉",
+              "natal_pillar": "year",
+              "natal_branch": "卯",
+              "branches": [
+                "酉",
+                "卯"
+              ],
+              "evidence_ids": [
+                "E10",
+                "E11"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-10-27",
+          "ganzhi": "甲戌",
+          "relations": [
+            {
+              "relation_type": "six_harmony",
+              "rule_id": "R01",
+              "flow_branch": "戌",
+              "natal_pillar": "year",
+              "natal_branch": "卯",
+              "branches": [
+                "戌",
+                "卯"
+              ],
+              "evidence_ids": [
+                "E08"
+              ],
+              "traditional_result_element": "火",
+              "transformation_effectiveness_assessed": false
+            }
+          ]
+        },
+        {
+          "date": "2026-10-29",
+          "ganzhi": "丙子",
+          "relations": [
+            {
+              "relation_type": "six_harmony",
+              "rule_id": "R01",
+              "flow_branch": "子",
+              "natal_pillar": "month",
+              "natal_branch": "丑",
+              "branches": [
+                "子",
+                "丑"
+              ],
+              "evidence_ids": [
+                "E08"
+              ],
+              "traditional_result_element": "土",
+              "transformation_effectiveness_assessed": false
+            },
+            {
+              "relation_type": "clash",
+              "rule_id": "R03",
+              "flow_branch": "子",
+              "natal_pillar": "hour",
+              "natal_branch": "午",
+              "branches": [
+                "子",
+                "午"
+              ],
+              "evidence_ids": [
+                "E10",
+                "E11"
+              ]
+            }
+          ]
+        },
+        {
+          "date": "2026-10-30",
+          "ganzhi": "丁丑",
+          "relations": [
+            {
+              "relation_type": "six_harmony",
+              "rule_id": "R01",
+              "flow_branch": "丑",
+              "natal_pillar": "day",
+              "natal_branch": "子",
+              "branches": [
+                "丑",
+                "子"
+              ],
+              "evidence_ids": [
+                "E08"
+              ],
+              "traditional_result_element": "土",
+              "transformation_effectiveness_assessed": false
+            },
+            {
+              "relation_type": "harm",
+              "rule_id": "R02",
+              "flow_branch": "丑",
+              "natal_pillar": "hour",
+              "natal_branch": "午",
+              "branches": [
+                "丑",
+                "午"
+              ],
+              "evidence_ids": [
+                "E09"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "release_scope": "monthly_structure_only"
+  },
+  "rule_matches": [
+    {
+      "rule_id": "R04",
+      "matched": true,
+      "kind": "scenario_composition",
+      "evidence_scope": "复用已验证十神与咸池 Evidence；按公历月聚合每日结构，不输出月运吉凶。",
+      "evidence_ids": [
+        "E01",
+        "E02",
+        "E03",
+        "E04",
+        "E05",
+        "E06",
+        "E07"
+      ]
+    },
+    {
+      "rule_id": "R05",
+      "matched": true,
+      "kind": "scenario_composition",
+      "evidence_scope": "按公历月汇总每日地支与原局四柱的已审核六合、六害、六冲结构；不得推断吉凶。",
+      "evidence_ids": [
+        "E08",
+        "E09",
+        "E10",
+        "E11"
+      ]
+    }
+  ],
+  "trace": [
+    {
+      "step": "计算步骤 01"
+    },
+    {
+      "step": "计算步骤 02"
+    },
+    {
+      "step": "计算步骤 03"
+    },
+    {
+      "step": "计算步骤 04"
+    },
+    {
+      "step": "计算步骤 05"
+    },
+    {
+      "step": "计算步骤 06"
+    },
+    {
+      "step": "计算步骤 07"
+    },
+    {
+      "step": "计算步骤 08"
+    },
+    {
+      "step": "计算步骤 09"
+    },
+    {
+      "step": "计算步骤 10"
+    },
+    {
+      "step": "计算步骤 11"
+    },
+    {
+      "step": "计算步骤 12"
+    },
+    {
+      "step": "计算步骤 13"
+    },
+    {
+      "step": "计算步骤 14"
+    },
+    {
+      "step": "计算步骤 15"
+    },
+    {
+      "step": "计算步骤 16"
+    },
+    {
+      "step": "计算步骤 17"
+    },
+    {
+      "step": "计算步骤 18"
+    },
+    {
+      "step": "计算步骤 19"
+    },
+    {
+      "step": "计算步骤 20"
+    },
+    {
+      "step": "计算步骤 21"
+    },
+    {
+      "step": "计算步骤 22"
+    },
+    {
+      "step": "计算步骤 23"
+    },
+    {
+      "step": "计算步骤 24"
+    },
+    {
+      "step": "计算步骤 25"
+    },
+    {
+      "step": "计算步骤 26"
+    },
+    {
+      "step": "计算步骤 27"
+    },
+    {
+      "step": "计算步骤 28"
+    },
+    {
+      "step": "计算步骤 29"
+    },
+    {
+      "step": "计算步骤 30"
+    },
+    {
+      "step": "计算步骤 31"
+    },
+    {
+      "step": "计算步骤 32"
+    },
+    {
+      "step": "计算步骤 33"
+    },
+    {
+      "step": "计算步骤 34"
+    },
+    {
+      "step": "计算步骤 35"
+    },
+    {
+      "step": "计算步骤 36"
+    },
+    {
+      "step": "计算步骤 37"
+    },
+    {
+      "step": "计算步骤 38"
+    },
+    {
+      "step": "计算步骤 39"
+    },
+    {
+      "step": "计算步骤 40"
+    },
+    {
+      "step": "计算步骤 41"
+    },
+    {
+      "step": "计算步骤 42"
+    },
+    {
+      "step": "计算步骤 43"
+    },
+    {
+      "step": "计算步骤 44"
+    },
+    {
+      "step": "计算步骤 45"
+    },
+    {
+      "step": "计算步骤 46"
+    },
+    {
+      "step": "计算步骤 47"
+    },
+    {
+      "step": "计算步骤 48"
+    },
+    {
+      "step": "计算步骤 49"
+    },
+    {
+      "step": "计算步骤 50"
+    },
+    {
+      "step": "计算步骤 51"
+    },
+    {
+      "step": "计算步骤 52"
+    },
+    {
+      "step": "计算步骤 53"
+    },
+    {
+      "step": "计算步骤 54"
+    },
+    {
+      "step": "计算步骤 55"
+    },
+    {
+      "step": "计算步骤 56"
+    },
+    {
+      "step": "计算步骤 57"
+    },
+    {
+      "step": "计算步骤 58"
+    },
+    {
+      "step": "计算步骤 59"
+    },
+    {
+      "step": "计算步骤 60"
+    },
+    {
+      "step": "计算步骤 61"
+    },
+    {
+      "step": "计算步骤 62"
+    }
+  ],
+  "evidence": {
+    "E01": {
+      "classic_title": "渊海子平",
+      "original_text": "以甲为例★见甲:为比肩、兄弟。\n 见乙:为劫财、败财,剋父及妻。\n 见丙:为食神、天厨、寿星,为男。\n 见丁:为伤官、退财、耗气,子甥。\n 见戊:为偏财、偏妻、偏妾,剋子。\n 见己:为正财、正妻,剋母,为合神。\n 见庚:为偏官、七杀、官鬼、",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": true
+    },
+    "E02": {
+      "classic_title": "渊海子平",
+      "original_text": "以乙为例★见甲:为劫财、逐马,剋妻。\n 见乙:为比肩、兄弟、朋友。\n 见丙:为伤官、小人、盗气,为姪。\n 见丁:为食神、天厨、寿星,子孙。\n 见戊:为正财、正妻,剋母。\n 见己:为偏财、偏妻、偏妾,剋子。\n 见庚:为正官、禄马,剋父母。\n ",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": true
+    },
+    "E03": {
+      "classic_title": "渊海子平",
+      "original_text": "又云,伤官者,我生彼之谓也;以阳见阴,阴见阳,亦名盗气。",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": false
+    },
+    "E04": {
+      "classic_title": "渊海子平",
+      "original_text": "何谓之正财?犹如正官之意;是阴见阳财,阳见阴财。",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": false
+    },
+    "E05": {
+      "classic_title": "渊海子平",
+      "original_text": "夫正官者,甲见辛之类;乃阴见阳为官,阳见阴为鬼,阴阳配合成其道也。",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": false
+    },
+    "E06": {
+      "classic_title": "渊海子平",
+      "original_text": "夫印綬者,生我之谓也,亦名生气。以阳见阴,以阴见阳,谓之正印;阳见阳,阴见阴,谓之偏印。",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": false
+    },
+    "E07": {
+      "classic_title": "三命通会",
+      "original_text": "《淮南子》曰： 日出扶桑，入于咸池。 故五行沐浴之地，名咸池。是取日人之义，万物暗昧之时。寅午戌卯、已酉丑午、申子辰酉、亥卯未子即长生第二位沐浴之宫是也。一名败神，一名桃花煞",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": false
+    },
+    "E08": {
+      "classic_title": "钦定协纪辨方书",
+      "original_text": "子与丑合寅与亥合卯与戌合辰与酉合巳与申合午与未合",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": false
+    },
+    "E09": {
+      "classic_title": "钦定协纪辨方书",
+      "original_text": "月害者月中六害也假令夘辰相害者夘以乙旺之木害辰墓之土辰以墓土却害夘中癸水也寅巳相害者谓寅以旺甲害巳中戊土而巳以生庚害寅中旺甲也丑午相害者丑以癸水害午中丁火午以巳土害丑中癸水也子未相害者子以所生之辛金害未中墓木未以旺土害子中旺水也申亥相害者亥",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": true
+    },
+    "E10": {
+      "classic_title": "钦定协纪辨方书",
+      "original_text": "洞源经曰对七为冲隔三为破选择家所谓辰破丑而丑冲未亥破寅而寅冲申午破夘而夘冲酉酉破子而子冲午申破巳而巳冲亥戌破未而未冲丑是也",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": false
+    },
+    "E11": {
+      "classic_title": "钦定协纪辨方书",
+      "original_text": "假如建在子前三为平为夘后三为收为酉夘酉冲也建在丑前三为平为辰后三为收为戌辰戌冲也推之十二辰莫不皆然",
+      "evidence_level": "C",
+      "classic_title_excerpt": false,
+      "original_text_excerpt": false
+    }
+  },
+  "warnings": [
+    "本月结构只是日级结构的确定性聚合，不等同于月运吉凶、宜忌或事件预测。"
+  ],
+  "limitations": [
+    "一个月内十神结构出现次数只是日期分布，不代表某类力量更旺、更吉或更凶。",
+    "咸池命中日只表示固定查表结构相同，不等于当天发生感情事件。",
+    "当前按公历月聚合；尚未实现完整节气月/流月命理规则。",
+    "流日地支仅纳入六合、六害、六冲成对结构；旺衰、喜用神、大运、流月支、三合、刑、破、合化效力、时辰及择日体系未裁定。",
+    "不提供投资、健康、法律、安全等现实决策建议。",
+    "AI 不参与本场景计算。"
+  ]
+}

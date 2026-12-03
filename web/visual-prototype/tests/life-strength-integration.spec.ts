@@ -38,7 +38,11 @@ test("birth chart and life report display the same reviewed strength facts with 
   await expect(sourceCheck).toContainText("同一套证据的交叉核查");
   for (const title of ["命盘基础", "年度结构", "桃花结构", "事业财运"])
     await expect(sourceCheck).toContainText(title);
-  await integrated.locator("summary").click();
+  // TJ-031.22 remediation fix #2：综合解读区现含 3 个 <summary>——古籍
+  // 依据 EvidenceSection + “逐项条件说明”“大运与强弱未决边界”两个
+  // ProfessionalSection；引文在古籍依据区内，按标题精确定位其
+  // summary，不再点第一个。
+  await integrated.locator("summary", { hasText: "综合解读的古籍依据" }).click();
   await expect(integrated.locator("blockquote p").first()).not.toBeEmpty();
   expect(calls).toContainEqual({ scenario: "life", year: 2026 });
 

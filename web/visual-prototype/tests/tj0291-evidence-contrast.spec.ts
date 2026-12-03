@@ -71,6 +71,11 @@ async function submitSample(page: Page, route: string, submitName: string, resul
   if (yearLabel) await page.getByLabel(yearLabel).fill("2026");
   await page.getByRole("button", { name: submitName }).click();
   await page.locator(resultSelector).waitFor({ state: "visible", timeout: 30000 });
+  // TJ-031.22 remediation fix #2：典籍依据与边界收进默认折叠的
+  // EvidenceSection / ProfessionalSection；对照量的是可见文字，须先
+  // 切到专业详解，blockquote 才可见（TechnicalOnly 包着的小字也只
+  // 在专业模式进 DOM）。
+  await page.getByTestId("dual-layer-toggle").getByRole("tab", { name: "专业详解" }).click();
   await expect(page.locator(".live-evidence blockquote").first()).toBeVisible();
 }
 

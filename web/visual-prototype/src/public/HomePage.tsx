@@ -69,7 +69,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="night-cards-section" aria-label="主要测算入口">
+      <section className="night-cards-section" aria-label="主要测算入口" data-testid="home-layer-1" data-layer="1">
         <div className="paper-cards">
           <PaperCard product={daily} art="sunrise" />
           <PaperCard product={romance} art="peach" />
@@ -91,7 +91,7 @@ export function HomePage() {
       </section>
 
       {/* 第二层：三个重点测算入口（八字/解梦/合盘） */}
-      <section className="spotlight-section" aria-label="重点测算入口">
+      <section className="spotlight-section" aria-label="重点测算入口" data-testid="home-layer-2" data-layer="2">
         <div className="section-heading">
           <div>
             <span className="eyebrow">命理 · 梦象 · 缘分</span>
@@ -111,7 +111,7 @@ export function HomePage() {
       </section>
 
       {/* 第三层：其他四个测算场景 */}
-      <section className="tier3-section" aria-label="其他测算场景">
+      <section className="tier3-section" aria-label="其他测算场景" data-testid="home-layer-3" data-layer="3">
         <div className="section-heading">
           <div>
             <span className="eyebrow">周期 · 问事 · 总览</span>
@@ -126,7 +126,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="professional-section" id="professional">
+      <section className="professional-section" id="professional" data-testid="home-layer-4" data-layer="4">
         <div className="section-heading">
           <div>
             <span className="eyebrow">更多传统工具 · 进阶入口</span>

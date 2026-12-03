@@ -137,16 +137,16 @@ test.describe("real backend", () => {
 
     // Layer B: no bazi-profile call yet — the timeline is lazy.
     expect(calls.filter((call) => call.scenario === "bazi-profile")).toEqual([]);
-    // Once the timeline opens, a second element carries the same
-    // label (the current-period div inside DayunTimeline), so
-    // getByLabel resolves to two elements. The Layer B section is
-    // the only region with that name.
-    const layerB = page.getByRole("region", { name: "当前大运" });
+    // TJ-031.22 remediation fix #4 (Lane C)：第二层现名“大运时间线”，
+    // 定位框标题现为状态无关的“大运定位”——旧名“当前大运”不再是
+    // 任何 region 的名字，定位框只在解析为 current 时才含“当前大运”。
+    const layerB = page.getByRole("region", { name: "大运时间线" });
     await expect(layerB).toContainText("查看完整 8 运时间线");
     await layerB.getByRole("button", { name: "查看完整 8 运时间线" }).click();
     await expect(page.locator(".slice-dayun-entries li")).toHaveCount(8, { timeout: 30000 });
     expect(calls).toContainEqual({ scenario: "bazi-profile", year: undefined, role: "male" });
-    await expect(layerB).toContainText("当前大运");
+    await expect(layerB.locator(".slice-dayun-current h4")).toHaveText("大运定位");
+    await expect(layerB.locator(".slice-dayun-current")).toContainText(/第 \d+ 运|可能处于交运前后|尚未进入第 1 运|暂不可判/);
     const bodyText = await page.locator("body").textContent();
     expect(bodyText).not.toMatch(/起运\s*\d+\s*岁|\d+\s*岁起运/);
 
@@ -200,7 +200,12 @@ test.describe("real backend", () => {
     await dayunScreen.getByRole("button", { name: "查看完整 8 运时间线" }).click();
     await expect(page.locator(".slice-dayun-entries li")).toHaveCount(8, { timeout: 30000 });
     expect(calls).toContainEqual({ scenario: "bazi-profile", year: undefined, role: "female" });
-    await expect(dayunScreen).toContainText("当前大运");
+    // TJ-031.22 remediation fix #4 (Lane C)：定位框标题随当日所处状态
+    // 变化（当前 / 可能处于交运前后 / 尚未进入第 1 运 / 暂不可判），
+    // 夹具在交运区间日内会解析为 ambiguous；断言标题取四种诚实标题
+    // 之一，不把“当前大运”钉死。
+    const dayunHeading = await dayunScreen.locator(".slice-dayun-current h4").innerText();
+    expect(["当前大运", "大运 · 可能处于交运前后", "大运 · 尚未进入第 1 运", "大运 · 暂不可判"]).toContain(dayunHeading);
     await expect(dayunScreen).toContainText("流年结构");
 
     // Screen 4: career strip + deep link keeps birth data and year.

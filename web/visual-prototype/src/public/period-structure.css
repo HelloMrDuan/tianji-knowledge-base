@@ -11,3 +11,11 @@
 .period-branch-relation blockquote{margin:8px 0 0;background:#f9fbf6;border-left:2px solid #a9baa1;padding:9px}
 .period-branch-relation blockquote small{font-size:10px;color:#637b65}
 .period-branch-relation blockquote p{font-size:11px;line-height:1.75;color:#4c664f;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* TJ-031.22 Lane A: 双层组件与结果区的纵向节奏 */
+.period-result>.dual-evidence,.period-result>.dual-professional{margin-top:16px}
+
+/* TJ-031.22 Lane A: 典籍依据从浅色 .live-section 卡片移入深色 dual-evidence
+   面板后，证据条目仍用浅色不透明卡片承载（引文 #3d5844 等深色文字按浅底
+   设计），否则深绿文字落在深色面板上对比度仅约 2:1，不满足 AA。 */
+.dual-evidence .live-evidence{background:#fffdf6;color:#3d4a3f;border:1px solid #d9dfd0;border-radius:6px;padding:12px 14px;margin:12px 0}

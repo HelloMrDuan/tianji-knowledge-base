@@ -85,12 +85,12 @@ test("result hierarchy, collapsed process, related evidence and accessible detai
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/liuyao/result");
+  // TJ-031.22：核心解读置顶；规则命中与典籍依据收进默认折叠的专业/依据区。
   expect(await page.locator(".result-content h2").allTextContents()).toEqual([
+    "核心解读",
     "基础信息",
     "核心盘面",
     "核心结论",
-    "规则命中",
-    "典籍依据",
     "AI 解读",
   ]);
   await expect(page.locator(".trace-section")).not.toHaveAttribute("open", "");
@@ -104,10 +104,13 @@ test("result hierarchy, collapsed process, related evidence and accessible detai
   await expect(
     page.getByRole("button", { name: "初爻，动爻详情" }),
   ).toBeFocused();
+  // TJ-031.22：“查看依据”按钮收进默认折叠的 EvidenceSection，先切到专业模式。
+  await page.getByTestId("dual-layer-toggle").getByRole("tab", { name: "专业详解" }).click();
   await page.getByRole("button", { name: "查看依据" }).first().click();
   await expect(page.getByRole("dialog")).toContainText("不提供“浏览更多原文”");
   await page.getByRole("button", { name: "关闭", exact: true }).click();
-  await page.locator("summary").click();
+  // TJ-031.22：页面现有多处 <summary>（专业/依据区），精确定位到 trace 区。
+  await page.locator(".trace-section summary").click();
   await expect(page.locator(".trace-section")).toHaveAttribute("open", "");
   await expect(page.locator(".trace-section li")).toHaveCount(5);
 });
