@@ -473,6 +473,13 @@ function sliceRenderFullDayun(props: {
   const view = fullDayun.methods[method];
   const resolved = sliceResolveCurrentDayun(view.entries, Date.now());
   const currentIndex = resolved?.kind === "current" ? resolved.entry.period_index : null;
+  // Heading must not claim "当前" when the state is ambiguous,
+  // not-started, or unknown — the body text was already honest.
+  const dayunCurrentTitle =
+    resolved?.kind === "current" ? "当前大运"
+    : resolved?.kind === "ambiguous" ? "大运 · 可能处于交运前后"
+    : resolved?.kind === "not_started" ? "大运 · 尚未进入第 1 运"
+    : "大运 · 暂不可判";
   return (
     <div>
       <p className="slice-dayun-source">完整 8 运时间线取自八字命理场景（bazi-profile）同一出生资料的真实请求；与本页场景的首运呈现口径相同，不合并、不改写。交运时间只给区间，不折算起运岁数或单点日期。</p>
@@ -497,8 +504,8 @@ function sliceRenderFullDayun(props: {
           <p>
             大运方向：{view.direction.label}（{view.direction.counting_target === "future_jie" ? "数至出生后之节" : "数至出生前之节"}：{view.direction.counted_jie.name} {view.direction.counted_jie.at}）。
           </p>
-          <div className="slice-dayun-current" aria-label="当前大运">
-            <h4>当前大运</h4>
+          <div className="slice-dayun-current" aria-label={dayunCurrentTitle}>
+            <h4>{dayunCurrentTitle}</h4>
             {resolved?.kind === "current" && (
               <>
                 <p>
@@ -940,9 +947,18 @@ export function LifeOverviewPage() {
     yearTarget.ganzhi ? `${targetYear} 年${yearTarget.ganzhi}` : `${targetYear} 年`,
     yearTarget.stem_ten_god ? `，流年天干相对日主${yearTarget.stem_ten_god}。` : "。",
   ]);
+  // Plain-language meaning, grounded in reviewed page text only:
+  // "不把单个十神直接解释为全年吉凶" (dayun screen, :1359) and
+  // "这是同一套证据的交叉核查，不算新增独立印证" (proof overview, :1211).
+  const lifeCoreYearMeaning = yearTarget.stem_ten_god
+    ? `“流年天干相对日主为${yearTarget.stem_ten_god}”只说这一年的天干与日主之间按固定规则定出的十神名，不直接解释为全年吉凶。`
+    : null;
   const lifeThreadsConsistent = Boolean(
     provenance?.all_natal_charts_identical && provenance?.all_target_years_identical,
   );
+  const lifeCoreConsistencyMeaning = lifeThreadsConsistent
+    ? `这句话的意思是：四条线用的出生资料和目标年份是同一份，并且已经互相核对过一致——它只是来源核对，不是新的独立证据。`
+    : null;
   const integratedEvidence = integrated
     ? reviewedExcerpts(integrated.evidence_ids, reviewedEvidence)
     : [];
@@ -1089,11 +1105,15 @@ export function LifeOverviewPage() {
           <DualLayerToggle />
           <CoreInterpretation eyebrow="核心解读" title="一句话看总览">
             <p className="dual-core-lead">{lifeCoreLead}</p>
-            <p>四柱：{formatPillars(pillars) || "—"}。{dayMasterLine(profile.day_master?.stem) || ""}</p>
+            {integrated?.headline && (
+              <p>四柱：{formatPillars(pillars) || "—"}。{dayMasterLine(profile.day_master?.stem) || ""}</p>
+            )}
             <p>{lifeCoreYear}</p>
+            {lifeCoreYearMeaning && <p>{lifeCoreYearMeaning}</p>}
             {lifeThreadsConsistent && (
               <p>八字、流年、桃花、事业财运四条线共用同一份出生资料与同一个目标年份，已跨场景核对一致。</p>
             )}
+            {lifeCoreConsistencyMeaning && <p>{lifeCoreConsistencyMeaning}</p>}
           </CoreInterpretation>
           {submittedBirth && (
             <AiInterpretationSection
@@ -1179,8 +1199,11 @@ export function LifeOverviewPage() {
                 </article>
               ))}
             </div>
-            <div className="slice-five-elements" aria-label="天干五行分布与阴阳">
-              <h3>天干五行分布与阴阳</h3>
+            <ProfessionalSection
+              id="life-five-elements"
+              title="天干五行分布与阴阳"
+              summary="只统计四柱天干自带的五行与阴阳，不据此判断旺衰。"
+            >
               <p>以下只统计四柱天干自带的五行与阴阳（后端四柱原字段），地支五行不在本呈现内，不据此判断旺衰。</p>
               <ul>
                 {pillars.map((item: any) => (
@@ -1188,7 +1211,7 @@ export function LifeOverviewPage() {
                 ))}
               </ul>
               <p>五行计数（天干）：{Object.entries(stemElementCounts).map(([element, count]) => `${element}${count}`).join("、") || "—"}</p>
-            </div>
+            </ProfessionalSection>
           </section>          {integrated && strengthContext && (
             <section className="life-integrated-report" aria-label="旺衰因素与年度综合解读">
               <span className="eyebrow">有出处的综合观察 · 不推断吉凶</span>
@@ -1234,8 +1257,11 @@ export function LifeOverviewPage() {
                 </EvidenceSection>
               )}
               {Array.isArray(payload.condition_markers) && payload.condition_markers.length > 0 && (
-                <section className="life-condition-markers" aria-label="逐项条件说明">
-                  <h3>逐项条件说明</h3>
+                <ProfessionalSection
+                  id="life-condition-markers"
+                  title="逐项条件说明"
+                  summary="每条结果的条件与适用范围，逐项说明。"
+                >
                   <ul>
                     {payload.condition_markers.map((item: any) => (
                       <li key={item.dimension}>
@@ -1248,12 +1274,16 @@ export function LifeOverviewPage() {
                       </li>
                     ))}
                   </ul>
-                </section>
+                </ProfessionalSection>
               )}
-              <aside aria-label="大运与强弱未决边界">
+              <ProfessionalSection
+                id="life-dayun-strength-boundary"
+                title="大运与强弱未决边界"
+                summary="大运与旺衰仍未裁定；综合解读的边界见展开。"
+              >
                 <strong>大运与旺衰仍未裁定</strong>
                 <p>{integrated.dayun}</p><p>{integrated.boundary}</p>
-              </aside>
+              </ProfessionalSection>
             </section>
           )}
             </section>

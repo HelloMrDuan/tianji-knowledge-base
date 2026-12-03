@@ -5,7 +5,7 @@ import { Link } from "../shared/router";
 import { executeBaziProfileScenario, executeCompatibilityScenario, type ScenarioExecuteResponse } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly, UndecidedNote } from "./DualLayer";
-import { joinSentences, formatPillars, oneUndecidedLine } from "./plainSummary";
+import { joinSentences, oneUndecidedLine } from "./plainSummary";
 import { readSavedBirthProfile, saveBirthProfile, clearBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime, regionToTimezone, REGION_OPTIONS } from "./birthProfile";
 import "./compatibility-structure.css";
@@ -474,12 +474,18 @@ export function CompatibilityStructurePage() {
       ? `从${resultNames.a}看${resultNames.b}为${relations.a_sees_b.ten_god}，从${resultNames.b}看${resultNames.a}为${relations.b_sees_a.ten_god}。`
       : null,
   ]);
-  const compatCorePillars = joinSentences([
-    formatPillars(a.pillars) ? `${resultNames.a}四柱：${formatPillars(a.pillars)}。` : null,
-    formatPillars(b.pillars) ? `${resultNames.b}四柱：${formatPillars(b.pillars)}。` : null,
-  ]);
+  // Plain-language meaning of the two core facts, grounded in reviewed
+  // page text: ten-god relations are "五行生克与阴阳结构"
+  // (section 一 note, formerly :721) and hit counts "不能换算成缘分高低"
+  // (section 四 note, formerly :838). No new fortune meaning is added.
+  const compatCoreTenGodMeaning =
+    relations.a_sees_b?.ten_god && relations.b_sees_a?.ten_god
+      ? `“从${resultNames.a}看${resultNames.b}为${relations.a_sees_b.ten_god}”的意思是：拿${resultNames.b}的日主（出生日的天干）对照${resultNames.a}的日主，按五行生克与阴阳定出一个十神名；反方向再算一次。这是两个日主之间的关系类别，不是缘分高低。`
+      : null;
   const compatCoreHits =
     `本次已审核的双方四柱交叉结构命中 ${crossMatrixHits.length} 处，双方日支关系命中 ${spouseRelations.length} 处。`;
+  const compatCoreHitsMeaning =
+    `“命中”就是把双方四柱按已审核的固定规则（合、冲、害等）逐一对照后数出来的条数；双方日支关系也是两人日柱地支之间的这样一组对照。命中多少都不换算成缘分高低。`;
 
   const people = [
     { id: "a", name: resultNames.a, data: a },
@@ -626,8 +632,9 @@ export function CompatibilityStructurePage() {
           <DualLayerToggle />
           <CoreInterpretation eyebrow="核心解读" title="先看两人的命理结构">
             <p className="dual-core-lead">{compatCoreLead}</p>
-            <p>{compatCorePillars}</p>
+            {compatCoreTenGodMeaning && <p>{compatCoreTenGodMeaning}</p>}
             <p>{compatCoreHits}</p>
+            <p>{compatCoreHitsMeaning}</p>
             <p>这些是实际排盘与固定规则对应的观察，不是缘分评分，也不代表现实婚姻结果。</p>
           </CoreInterpretation>
           {submittedInput && (
@@ -718,7 +725,6 @@ export function CompatibilityStructurePage() {
                 <span>{relations.b_sees_a?.ten_god || "—"}</span>
               </article>
             </div>
-            <p className="compat-note">十神关系只是五行生克与阴阳结构，不等于“适合/不适合”。</p>
           </section>
 
           <section className="compat-section">
@@ -750,9 +756,6 @@ export function CompatibilityStructurePage() {
                 ))}
               </article>
             </div>
-            <p className="compat-note">
-              “合 / 害 / 冲”都只表示固定结构命中；原局三合也只表示完整三支组合。这里不把这些结构翻译成适合、不适合、感情好坏、争执或分手风险。
-            </p>
             <p className="compat-note">
               地支刑：未评估。刑表不存在，不自造刑表，不作任何刑相关结论。
             </p>
@@ -790,7 +793,6 @@ export function CompatibilityStructurePage() {
                 );
               })}
             </div>
-            <p className="compat-note">命中只表示枝支与咸池固定目标相等，不等于吸引力、正缘或婚姻结果。</p>
           </section>
 
           <section className="compat-section">
@@ -836,9 +838,6 @@ export function CompatibilityStructurePage() {
                 );
               })}
             </div>
-            <p className="compat-note">
-              “核心 / 相关 / 辅助”只是阅读层级，不是权重、分数或吉凶排序；命中数量也不能换算成缘分高低。
-            </p>
           </section>
 
           <ProfessionalSection
@@ -920,11 +919,11 @@ export function CompatibilityStructurePage() {
             </div>
           </ProfessionalSection>
 
-          <section className="compat-section compat-boundary">
-            <div className="result-section-heading">
-              <div><span>五</span><h2>合盘推理边界</h2></div>
-              <small>本页能说什么，到这里为止</small>
-            </div>
+          <ProfessionalSection
+            id="compat-boundary"
+            title="合盘推理边界"
+            summary="目前没有已批准的合盘推理输出；本页只并列结构事实，不作综合结论。"
+          >
             <p>
               目前没有已批准的合盘推理输出。本页只并列双方结构事实与已批准的有限呈现，不作综合结论，
               不输出缘分高低、正缘结论、结婚时间或分手风险。
@@ -932,7 +931,7 @@ export function CompatibilityStructurePage() {
             <p className="compat-note">
               格局用神仍未裁定：除 D-1 白名单外，格局用神逐格规则待证据审查，本页不呈现任何格局用神结论，也不展示内部就绪表。
             </p>
-          </section>
+          </ProfessionalSection>
 
           {result.limitations.length > 0 && (
             <UndecidedNote text={oneUndecidedLine(result.limitations)} />

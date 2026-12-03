@@ -133,7 +133,10 @@ function baziProfileResponse(value: string) {
       direction: { value: "forward", label: "顺行", counting_target: "future_jie", counted_jie: { name: "立春", at: "2000-02-04" } },
       entries: [
         { period_index: 1, ganzhi: "戊寅", ten_god_relative_to_natal_day_stem: "偏财", state: "interval", start_interval: { earliest: "2008-01-01", latest: "2018-01-01" } },
-        { period_index: 2, ganzhi: "己卯", ten_god_relative_to_natal_day_stem: "正财", state: "interval", start_interval: { earliest: "2018-01-01", latest: "2028-01-01" } },
+        // Remediation fixture: period 2's handover window contains "now"
+        // (2026-12), so sliceResolveCurrentDayun resolves ambiguous and
+        // the dayun heading must not claim "当前".
+        { period_index: 2, ganzhi: "己卯", ten_god_relative_to_natal_day_stem: "正财", state: "interval", start_interval: { earliest: "2026-01-01", latest: "2027-01-01" } },
       ],
       notices: [],
     },
@@ -143,7 +146,7 @@ function baziProfileResponse(value: string) {
       direction: { value: "forward", label: "顺行", counting_target: "future_jie", counted_jie: { name: "立春", at: "2000-02-04" } },
       entries: [
         { period_index: 1, ganzhi: "戊寅", ten_god_relative_to_natal_day_stem: "偏财", state: "interval", start_interval: { earliest: "2008-01-01", latest: "2018-01-01" } },
-        { period_index: 2, ganzhi: "己卯", ten_god_relative_to_natal_day_stem: "正财", state: "interval", start_interval: { earliest: "2018-01-01", latest: "2028-01-01" } },
+        { period_index: 2, ganzhi: "己卯", ten_god_relative_to_natal_day_stem: "正财", state: "interval", start_interval: { earliest: "2026-01-01", latest: "2027-01-01" } },
       ],
       notices: [],
     },
@@ -437,12 +440,21 @@ test("compatibility: dual-layer toggle, core first, pro sections collapsed then 
   await expect(toggle).toHaveAttribute("data-mode", "public");
 
   // Core interpretation is visible in public mode, first, with real fields.
+  // Remediation: the core now EXPLAINS the facts instead of restating the
+  // pillars (pillars live in the per-person cards below the core).
   const core = page.getByTestId("core-interpretation");
   await expect(core).toBeVisible();
   await expect(core).toContainText("我日主甲，对方日主乙");
-  await expect(core).toContainText("己卯 · 丁丑 · 甲子 · 庚午");
+  await expect(core).toContainText("从我看对方为劫财");
+  await expect(core).toContainText("关系类别");
   await expect(core).toContainText("交叉结构命中 4 处");
+  await expect(core).toContainText("命中多少都不换算成缘分高低");
+  await expect(core).not.toContainText("己卯 · 丁丑 · 甲子 · 庚午");
   await expect(core).toContainText("不是缘分评分");
+  // Pillars were not deleted — they moved to the per-person cards
+  // (rendered as separate pillar articles, no " · " separator).
+  await expect(page.locator(".compat-people")).toContainText("己卯");
+  await expect(page.locator(".compat-people")).toContainText("庚午");
 
   // AI section sits directly after the core interpretation and is honest.
   await expect(page.locator(".dual-core + .ai-interpretation")).toHaveCount(1);
@@ -461,6 +473,17 @@ test("compatibility: dual-layer toggle, core first, pro sections collapsed then 
   for (const section of await evidenceSections.all()) {
     await expect(section.locator("details").first()).toHaveJSProperty("open", false);
   }
+
+  // Remediation: the boundary section (五 合盘推理边界) is collapsed in
+  // public mode; only the single consolidated undecided line stays visible.
+  const boundary = page.getByLabel("合盘推理边界");
+  await expect(boundary.locator("details").first()).toHaveJSProperty("open", false);
+  await expect(page.getByTestId("undecided-note")).toBeVisible();
+  await page.getByRole("tab", { name: "专业详解" }).click();
+  await expect(boundary.locator("details").first()).toHaveJSProperty("open", true);
+  await expect(boundary).toContainText("不输出缘分高低");
+  await page.getByRole("tab", { name: "大众解读" }).click();
+  await expect(boundary.locator("details").first()).toHaveJSProperty("open", false);
 
   // Technical trace is not in the DOM at all in public mode.
   await expect(page.locator(".compat-trace")).toHaveCount(0);
@@ -512,9 +535,15 @@ test("life-overview: core first, toggle works, pro sections collapsed, public te
   const core = page.getByTestId("core-interpretation");
   await expect(core).toBeVisible();
   await expect(core).toContainText("2026年：日主甲木，流年丙午，食神当值。");
-  await expect(core).toContainText("四柱：庚辰 · 丁丑 · 甲子 · 庚午");
+  // Remediation: pillars + day master appear exactly once in the core
+  // (the old unconditional repeat is gone), and the core explains the
+  // flow-year ten-god line and the four-thread consistency line.
+  const coreText = await core.innerText();
+  expect(coreText.split("庚辰 · 丁丑 · 甲子 · 庚午").length - 1).toBe(1);
+  await expect(core).toContainText("不直接解释为全年吉凶");
   await expect(core).toContainText("2026 年丙午");
   await expect(core).toContainText("共用同一份出生资料与同一个目标年份");
+  await expect(core).toContainText("不是新的独立证据");
 
   await expect(page.locator(".dual-core + .ai-interpretation")).toHaveCount(1);
   const ai = page.getByTestId("ai-interpretation-section");
@@ -593,4 +622,47 @@ test("life-overview: no horizontal overflow at 390px in public mode", async ({ p
   await page.getByRole("tab", { name: "③ 大运流年" }).click();
   await assertNoOverflow(page, 390);
   await assertPublicClean(page);
+});
+
+test("life-overview: screen 1 detail blocks collapsed in public, complete in pro; single public boundary line kept", async ({ page }) => {
+  await installFixtures(page);
+  await page.goto("/life-overview");
+  await page.getByRole("button", { name: "填入示例", exact: true }).click();
+  await page.locator(".life-submit").click();
+  await expect(page.locator(".life-result")).toBeVisible();
+  await page.getByRole("tab", { name: "① 命盘概况" }).click();
+
+  // Remediation: five-elements counts, per-item conditions, and the
+  // dayun/strength boundary are collapsed ProfessionalSections in public.
+  for (const label of ["天干五行分布与阴阳", "逐项条件说明", "大运与强弱未决边界"]) {
+    const section = page.getByLabel(label);
+    await expect(section.locator("details").first()).toHaveJSProperty("open", false);
+  }
+  // The single short public boundary line stays visible.
+  await expect(page.locator(".life-boundary")).toBeVisible();
+  await expect(page.locator(".life-boundary")).toContainText("不是完整人生预测");
+
+  // In pro mode the same content is present and expanded.
+  await page.getByRole("tab", { name: "专业详解" }).click();
+  await expect(page.getByLabel("天干五行分布与阴阳")).toContainText("五行计数");
+  await expect(page.getByLabel("逐项条件说明")).toContainText("仅限已审核结构事实");
+  await expect(page.getByLabel("大运与强弱未决边界")).toContainText("大运与旺衰仍未裁定");
+  for (const label of ["天干五行分布与阴阳", "逐项条件说明", "大运与强弱未决边界"]) {
+    await expect(page.getByLabel(label).locator("details").first()).toHaveJSProperty("open", true);
+  }
+});
+
+test("life-overview: dayun heading does not claim current when handover is ambiguous", async ({ page }) => {
+  await installFixtures(page);
+  await page.goto("/life-overview");
+  await page.getByRole("button", { name: "填入示例", exact: true }).click();
+  await page.locator("#life-dayun-role").selectOption("male");
+  await page.locator(".life-submit").click();
+  await expect(page.locator(".life-result")).toBeVisible();
+  await page.getByRole("tab", { name: "③ 大运流年" }).click();
+  await page.getByRole("button", { name: "查看完整 8 运时间线" }).click();
+  const currentBox = page.locator(".slice-dayun-current");
+  await expect(currentBox.locator("h4")).toHaveText("大运 · 可能处于交运前后");
+  await expect(currentBox).toContainText("可能处于交运前后");
+  await expect(currentBox.locator("h4")).not.toHaveText("当前大运");
 });
