@@ -28,50 +28,68 @@ Hard gates (fail closed, zero provider calls when refused):
 - ``--mode real`` requires an authorization record (``--authorization
   <path>``) placed by the operator AFTER the user approves the run in
   the conversation. The runner only validates the record -- it never
-  authors one. The record must name platform
-  ``amd-token-factory``, the pinned model, scope
-  ``dream real-model evaluation``, approver exactly ``user``, a plain
-  authorization id, an issue time that is not in the future, an expiry
-  within 24 hours of the issue time and still in the future, and a
-  positive pts budget no larger than 0.01 that covers this run's
-  estimate-based budget. The record is single-use: the runner claims
-  it atomically before the first call, and a second run with the same
-  record is refused. The record must also bind the fixed suite
-  (``suite_id`` and ``suite_sha256`` of ``evals/dream/cases-v1.json``)
-  and the allowed case scope: a record without ``case_ids`` allows a
-  full-suite run only; a record with ``case_ids`` allows exactly that
-  set. A swapped suite or a different case selection is refused.
-  The claim lives in a fixed directory next to the authorization
-  record (``<record-dir>/claims/``); there is no override for it, so
-  the same record cannot be claimed twice from another directory.
+  authors one. The record's ``platform`` field selects the vendor
+  from the allowlist (``VENDOR_ALLOWLIST``): ``amd-token-factory``,
+  ``duanyan`` or ``qiniu``. It must name the pinned model of the
+  selected vendor, scope ``dream real-model evaluation``, approver
+  exactly ``user``, a plain authorization id, an issue time that is
+  not in the future, an expiry within 24 hours of the issue time
+  and still in the future, and a positive budget in the selected
+  vendor's units that covers this run's estimate-based budget. The
+  budget field is per vendor (AMD ``budget_pts`` no larger than
+  0.01; DuanYan ``cap_mo_points`` in 墨点 plus the console-verified
+  balance ``verified_balance_mo`` with ``verified_at`` no older
+  than 24 hours; Qiniu ``cap_cny`` -- but Qiniu is refused until
+  its price is pinned, see below). A record whose platform and
+  budget field do not match is refused. The record is single-use:
+  the runner claims it atomically before the first call, and a
+  second run with the same record is refused. The record must also
+  bind the fixed suite (``suite_id`` and ``suite_sha256`` of
+  ``evals/dream/cases-v1.json``) and the allowed case scope: a
+  record without ``case_ids`` allows a full-suite run only; a
+  record with ``case_ids`` allows exactly that set. A swapped suite
+  or a different case selection is refused. The claim lives in a
+  fixed directory next to the authorization record
+  (``<record-dir>/claims/``); there is no override for it, so the
+  same record cannot be claimed twice from another directory.
   These rules mirror the AMD connector's authorization-record trust
   model.
-- Real mode also requires the approved AMD gateway and nothing else:
-  scheme HTTPS, host exactly ``developer.amd.com.cn``, and the
-  request path exactly ``/radeon/api/v1/chat/completions`` (the
-  configured endpoint may be the base ``/radeon/api/v1`` or the full
-  chat path; any other host or path is refused before any request).
-  The configured model must be the pinned model
-  (``DeepSeek-V4-Flash``) or the gateway's served name
-  (``self-dploy/DeepSeek-V4-Flash``).
+- Real mode also requires one of the allowlisted vendor gateways
+  and nothing else: scheme HTTPS, host and request path exactly
+  the selected vendor's pin (the configured endpoint may be the
+  vendor base or the full chat path; any other host or path is
+  refused before any request, including a cross-vendor mix such as
+  an AMD record with a DuanYan endpoint). The configured model must
+  be one of the selected vendor's pinned models. The allowlist is
+  closed: there is no "any OpenAI-compatible endpoint" fallback.
+  Qiniu is listed with host and path pinned but its price is still
+  unverified, so every Qiniu run is refused until the price is
+  pinned in the table.
 - The run's output cap (default 384 tokens per call) is enforced by
   the runner, not the operator: the provider the runner builds sends
   ``max_tokens`` equal to the smaller of the configured value and the
   run cap, so a forgotten ``TIANJI_AI_MAX_OUTPUT_TOKENS`` can never
   inflate the run. The pre-flight worst case is computed with that
   effective cap.
-- The pts budget is an ESTIMATE-based cap, not a guaranteed hard
-  cap: pts are estimated with a conservative tokenizer
-  approximation, and the vendor bills its own token count, so an
-  estimate alone cannot strictly guarantee the billed total. The
-  executable controls are: (1) the pre-flight worst-case estimate
-  must fit the budget; (2) in real mode a live ``/usage`` quota read
-  against the pinned gateway must show remaining pts covering the
-  worst case, or the run is refused before any model call; (3) the
-  run stops before the next case if the running estimate plus the
-  remaining worst case would exceed the budget; (4) the attempt cap
-  bounds the number of billed calls. The summary records the basis
-  as ``estimate`` and the quota-read remaining pts.
+- The budget is an ESTIMATE-based cap in the selected vendor's
+  units, not a guaranteed hard cap: costs are estimated with a
+  conservative tokenizer approximation, and the vendor bills its
+  own token count, so an estimate alone cannot strictly guarantee
+  the billed total. The executable controls are: (1) the pre-flight
+  worst-case estimate must fit the budget; (2) in real mode the
+  balance must cover the worst case -- for AMD a live ``/usage``
+  quota read against the pinned gateway must show remaining pts
+  covering the worst case, for DuanYan the console-verified balance
+  carried by the record must cover it (the 50x new-capability
+  discount is never counted in the estimate: DuanYan rates are
+  applied at full price); a run is refused before any model call
+  when the balance is unconfirmed, missing, stale, or
+  insufficient; (3) the run stops before the next case if the
+  running estimate plus the remaining worst case would exceed the
+  budget; (4) the attempt cap bounds the number of billed calls.
+  The summary records the basis as ``estimate``, the budget unit,
+  and the quota-read remaining pts (AMD) or the verified balance
+  (DuanYan).
 - Attempts are counted exactly: the runner builds its own eval
   provider with no automatic retry (``max_attempts=1``) from the
   existing provider factories -- the generic AMD connector is not
@@ -154,27 +172,87 @@ from .dream_model_adapter import DreamAdapterError, build_dream_context
 from .dream_provider_config import describe, load_dream_provider_config
 from .runtime_catalog import digest
 
-# AMD Token Factory rates for DeepSeek-V4-Flash, as stated by the
-# connector (List models docs): 0.14 pts / 1M input tokens,
-# 0.28 pts / 1M output tokens. The vendor `free` flag is not a gate:
-# `free=false` means calls consume daily pts, never money.
-INPUT_PTS_PER_MILLION = 0.14
-OUTPUT_PTS_PER_MILLION = 0.28
-PINNED_MODEL = "DeepSeek-V4-Flash"
-GATEWAY_MODEL = "self-dploy/DeepSeek-V4-Flash"
+# Vendor allowlist for real-mode runs (TJ-031.23). Each entry pins one
+# vendor exactly: host, base path, chat path, model names, per-million
+# token rates, budget unit, budget field on the authorization record,
+# and where the balance comes from. Real mode refuses any endpoint,
+# model, or record that does not match the selected vendor exactly,
+# including cross-vendor mixes. There is no "any OpenAI-compatible
+# endpoint" fallback.
+#
+# Budget units differ per vendor and are never mixed: AMD bills in
+# pts (live /usage read), DuanYan in 墨点 (console-verified balance
+# carried by the record), Qiniu in CNY (console-verified balance).
+# DuanYan rates are the 1017 full price (input 1000 / output 4000
+# 墨点 per 1M tokens); the 50x new-capability discount is never
+# counted in an estimate, it only reduces the actual spend.
+# Qiniu's price is still unverified, so its rates are None and every
+# Qiniu run is refused until the price is pinned here.
+#
+# NOTE on names: the evaluator's DuanYan platform string is
+# "duanyan" (it matches the DuanYan probe authorization records).
+# The unified vendor registry (``ai_vendor_config``) names the same
+# supplier "internai-duanyan". Those are two different namespaces;
+# this runner only recognises "duanyan".
+VENDOR_ALLOWLIST = {
+    "amd-token-factory": {
+        "host": "developer.amd.com.cn",
+        "base_path": "/radeon/api/v1",
+        "chat_path": "/radeon/api/v1/chat/completions",
+        "usage_path": "/radeon/api/v1/usage",
+        "models": ("DeepSeek-V4-Flash", "self-dploy/DeepSeek-V4-Flash"),
+        "input_rate_per_million": 0.14,
+        "output_rate_per_million": 0.28,
+        "budget_unit": "pts",
+        "budget_field": "budget_pts",
+        "max_budget": 0.01,
+        "balance_kind": "live_usage",
+    },
+    "duanyan": {
+        "host": "discovery-api.intern-ai.org.cn",
+        "base_path": "/v1",
+        "chat_path": "/v1/chat/completions",
+        "usage_path": None,
+        "models": ("deepseek-v4.1-flash-1017",),
+        "input_rate_per_million": 1000.0,
+        "output_rate_per_million": 4000.0,
+        "budget_unit": "mo_points",
+        "budget_field": "cap_mo_points",
+        "max_budget": None,
+        "balance_kind": "verified_balance",
+    },
+    "qiniu": {
+        "host": "api.qnaigc.com",
+        "base_path": "/v1",
+        "chat_path": "/v1/chat/completions",
+        "usage_path": None,
+        "models": ("deepseek/deepseek-v4-flash",),
+        "input_rate_per_million": None,
+        "output_rate_per_million": None,
+        "budget_unit": "cny",
+        "budget_field": "cap_cny",
+        "max_budget": 0.01,
+        "balance_kind": "verified_balance",
+    },
+}
 AUTHORIZATION_SCOPE = "dream real-model evaluation"
-AUTHORIZATION_PLATFORM = "amd-token-factory"
-MAX_AUTHORIZATION_BUDGET_PTS = 0.01
+# A DuanYan balance verification is fresh for 24 hours from the
+# console read; older, missing, or future-dated verifications refuse.
+VERIFIED_BALANCE_MAX_AGE_SECONDS = 24 * 3600
 
-# The only approved real-model gateway for this evaluation: the AMD
-# Token Factory API. Real mode refuses any other host or path before
-# any request is made. The base is the value the approved probe uses
-# (``TIANJI_AI_BASE_URL``); the chat path is what the
-# OpenAI-compatible provider posts to (base + ``/chat/completions``).
-APPROVED_GATEWAY_HOST = "developer.amd.com.cn"
-APPROVED_GATEWAY_BASE_PATH = "/radeon/api/v1"
-APPROVED_CHAT_PATH = "/radeon/api/v1/chat/completions"
-APPROVED_USAGE_PATH = "/radeon/api/v1/usage"
+# Backwards-compatible aliases for the AMD entry (the original
+# single-vendor constants). New code reads VENDOR_ALLOWLIST.
+_AMD = VENDOR_ALLOWLIST["amd-token-factory"]
+INPUT_PTS_PER_MILLION = _AMD["input_rate_per_million"]
+OUTPUT_PTS_PER_MILLION = _AMD["output_rate_per_million"]
+PINNED_MODEL = _AMD["models"][0]
+GATEWAY_MODEL = _AMD["models"][1]
+AUTHORIZATION_PLATFORM = "amd-token-factory"
+MAX_AUTHORIZATION_BUDGET_PTS = _AMD["max_budget"]
+APPROVED_GATEWAY_HOST = _AMD["host"]
+APPROVED_GATEWAY_BASE_PATH = _AMD["base_path"]
+APPROVED_CHAT_PATH = _AMD["chat_path"]
+APPROVED_USAGE_PATH = _AMD["usage_path"]
 APPROVED_GATEWAY_BASE_URL = "https://" + APPROVED_GATEWAY_HOST + APPROVED_GATEWAY_BASE_PATH
 # Timeout for the live /usage quota read in real mode (one GET, no retry).
 QUOTA_CHECK_TIMEOUT = 10
@@ -190,6 +268,34 @@ TRANSPORT_STOP_VERDICTS = frozenset(
     {"provider_timeout", "provider_rate_limited", "provider_failed", "not_configured"}
 )
 _AUTHORIZATION_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
+
+
+def resolve_vendor(platform):
+    """Return the allowlist entry for ``platform``.
+
+    An unknown platform is refused (``invalid_authorization``): the
+    runner never runs against a vendor outside the allowlist. A
+    known vendor whose price is not pinned yet (Qiniu: rates are
+    ``None``) is refused with ``vendor_not_ready`` -- the entry is
+    listed so its host and path are already pinned, but no run may
+    use it until the price is pinned in ``VENDOR_ALLOWLIST``.
+    """
+    vendor = VENDOR_ALLOWLIST.get(platform)
+    if vendor is None:
+        raise RealEvalError(
+            "invalid_authorization",
+            f"authorization platform {platform!r} is not in the vendor allowlist",
+        )
+    if (
+        vendor["input_rate_per_million"] is None
+        or vendor["output_rate_per_million"] is None
+    ):
+        raise RealEvalError(
+            "vendor_not_ready",
+            f"vendor {platform!r} is allowlisted but its price is not "
+            "pinned yet; no run may use it until the price is verified",
+        )
+    return vendor
 
 
 class RealEvalError(ValueError):
@@ -244,6 +350,45 @@ def _parse_time(value):
     return parsed
 
 
+def _validate_verified_balance(record):
+    """Validate the console-verified balance carried by a record.
+
+    Vendors without a usage API (DuanYan; Qiniu once its price is
+    pinned) prove their balance with a human console read recorded
+    on the authorization record: ``verified_balance_mo`` (the
+    remaining balance in the vendor's budget units) and
+    ``verified_at`` (the ISO time of the read). Missing, malformed,
+    future-dated, or older-than-24h verifications refuse: the run
+    cannot prove its balance, so it makes zero calls. The
+    worst-case-versus-balance comparison itself happens in
+    preflight, after the worst case is computed.
+    """
+    balance = record.get("verified_balance_mo")
+    if (
+        not isinstance(balance, (int, float))
+        or isinstance(balance, bool)
+        or not math.isfinite(balance)
+        or balance < 0
+    ):
+        raise RealEvalError(
+            "invalid_authorization",
+            "authorization verified_balance_mo must be a finite "
+            "non-negative number",
+        )
+    verified_at = _parse_time(record.get("verified_at"))
+    now = datetime.now(timezone.utc)
+    if verified_at > now:
+        raise RealEvalError(
+            "invalid_authorization",
+            "authorization verified_at is in the future",
+        )
+    if (now - verified_at).total_seconds() > VERIFIED_BALANCE_MAX_AGE_SECONDS:
+        raise RealEvalError(
+            "invalid_authorization",
+            "authorization verified_at is older than 24 hours",
+        )
+
+
 def validate_authorization(record, *, model, max_points, suite=None, case_ids=None):
     """Validate an authorization record the operator placed.
 
@@ -251,6 +396,14 @@ def validate_authorization(record, *, model, max_points, suite=None, case_ids=No
     the file: it stops accidental or automated calls. The real
     authorization is the user's explicit approval in the conversation;
     this function only checks the record's shape and bounds.
+
+    The record's ``platform`` selects the vendor from the
+    allowlist, and the budget is checked in that vendor's units:
+    AMD ``budget_pts`` (no larger than 0.01), DuanYan
+    ``cap_mo_points`` in 墨点 plus a console-verified balance, Qiniu
+    is refused outright until its price is pinned. A record whose
+    platform and budget field do not match is refused; units are
+    never mixed.
 
     When ``suite`` is given (the pre-flight path always gives it),
     the record must also bind that exact suite: ``suite_id`` and
@@ -262,8 +415,7 @@ def validate_authorization(record, *, model, max_points, suite=None, case_ids=No
     """
     if not isinstance(record, dict):
         raise RealEvalError("invalid_authorization", "authorization record is not an object")
-    if record.get("platform") != AUTHORIZATION_PLATFORM:
-        raise RealEvalError("invalid_authorization", "authorization platform mismatch")
+    vendor = resolve_vendor(record.get("platform"))
     if record.get("scope") != AUTHORIZATION_SCOPE:
         raise RealEvalError("invalid_authorization", "authorization scope mismatch")
     if record.get("approver") != "user":
@@ -315,23 +467,36 @@ def validate_authorization(record, *, model, max_points, suite=None, case_ids=No
         raise RealEvalError(
             "invalid_authorization", "authorization expiry exceeds 24 hours after issue"
         )
-    budget = record.get("budget_pts")
+    # Budget in the selected vendor's units. The field name differs
+    # per vendor and a record carrying another vendor's field is
+    # refused: units are never mixed. The run's hard budget
+    # (``max_points``, in the same units) must be covered by the
+    # record's budget.
+    budget_field = vendor["budget_field"]
+    budget = record.get(budget_field)
     if (
         not isinstance(budget, (int, float))
         or isinstance(budget, bool)
         or not math.isfinite(budget)
         or budget <= 0
-        or budget > MAX_AUTHORIZATION_BUDGET_PTS
     ):
         raise RealEvalError(
             "invalid_authorization",
-            "authorization budget_pts must be a positive number no larger than 0.01",
+            f"authorization {budget_field} must be a positive number",
+        )
+    max_budget = vendor["max_budget"]
+    if max_budget is not None and budget > max_budget:
+        raise RealEvalError(
+            "invalid_authorization",
+            f"authorization {budget_field} must be no larger than {max_budget}",
         )
     if budget < max_points:
         raise RealEvalError(
             "invalid_authorization",
-            "authorization budget_pts does not cover this run's hard budget",
+            f"authorization {budget_field} does not cover this run's hard budget",
         )
+    if vendor["balance_kind"] == "verified_balance":
+        _validate_verified_balance(record)
     return record
 
 
@@ -391,12 +556,19 @@ def claim_authorization(record, authorization_path, *, suite=None, case_ids=None
 class RealEvalConfig:
     """Caps for one real-model evaluation run.
 
-    ``max_points`` is an ESTIMATE-based pts budget, not a guaranteed
-    hard cap: pts are estimated with a conservative tokenizer
+    ``max_points`` is an ESTIMATE-based budget in the selected
+    vendor's units (pts for AMD, 墨点 for DuanYan), not a guaranteed
+    hard cap: costs are estimated with a conservative tokenizer
     approximation and the vendor bills its own token count. The
     executable controls are the pre-flight worst-case estimate, the
-    live ``/usage`` quota read in real mode, the running estimate
-    gate, and the attempt cap. See the module docstring.
+    balance check in real mode (live ``/usage`` for AMD, the
+    console-verified balance for DuanYan), the running estimate
+    gate, and the attempt cap. ``input_rate_pts_per_million`` /
+    ``output_rate_pts_per_million`` default to the AMD rates; in
+    real mode preflight replaces them with the selected vendor's
+    rates before computing the worst case, so the run's estimates
+    are always in the selected vendor's units. See the module
+    docstring.
     """
 
     mode: str = "dry-run"
@@ -414,9 +586,14 @@ class RealEvalConfig:
     def validate(self):
         if self.mode not in ("dry-run", "real"):
             raise RealEvalError("invalid_config", f"unknown mode: {self.mode}")
-        if not (self.max_points > 0 and self.max_points <= MAX_AUTHORIZATION_BUDGET_PTS):
+        if not (
+            isinstance(self.max_points, (int, float))
+            and not isinstance(self.max_points, bool)
+            and math.isfinite(self.max_points)
+            and self.max_points > 0
+        ):
             raise RealEvalError(
-                "invalid_config", "max_points must be positive and no larger than 0.01"
+                "invalid_config", "max_points must be a positive finite number"
             )
         if self.max_requests < 1:
             raise RealEvalError("invalid_config", "max_requests must be at least 1")
@@ -439,15 +616,21 @@ def _endpoint_host(endpoint):
         return None
 
 
-def _approved_chat_url(endpoint):
-    """Return the effective chat URL if ``endpoint`` is the approved AMD gateway.
+def _approved_chat_url(endpoint, vendor=None):
+    """Return the effective chat URL if ``endpoint`` is an approved gateway.
 
-    Real mode accepts only scheme HTTPS, host exactly
-    ``developer.amd.com.cn``, no userinfo/query/fragment, and a path
-    of either the approved base (``/radeon/api/v1``, to which the
-    provider appends ``/chat/completions``) or the full chat path.
-    Anything else returns ``None``: the run is refused before any
-    request is made.
+    With ``vendor`` given, only that vendor's exact host and path
+    are accepted (the record-selected vendor, checked strictly after
+    the authorization record is read). With ``vendor`` omitted, any
+    allowlisted vendor's host and path is accepted: this is the
+    early refusal before the record is read, so an endpoint matching
+    no vendor at all is refused with ``gateway_not_approved`` while
+    a cross-vendor mix is still caught by the strict check later.
+    In both cases: scheme HTTPS only, no userinfo/query/fragment,
+    and a path of either the vendor base (to which the provider
+    appends ``/chat/completions``) or the full chat path. Anything
+    else returns ``None``: the run is refused before any request
+    is made.
     """
     if not endpoint or not isinstance(endpoint, str):
         return None
@@ -457,16 +640,26 @@ def _approved_chat_url(endpoint):
         return None
     if parsed.scheme != "https":
         return None
-    if parsed.hostname != APPROVED_GATEWAY_HOST:
-        return None
     if parsed.username or parsed.password or parsed.query or parsed.fragment:
         return None
     path = parsed.path.rstrip("/") or "/"
-    if path == APPROVED_GATEWAY_BASE_PATH:
-        return APPROVED_GATEWAY_BASE_URL + "/chat/completions"
-    if path == APPROVED_CHAT_PATH:
-        return APPROVED_GATEWAY_BASE_URL + "/chat/completions"
+    vendors = [vendor] if vendor is not None else VENDOR_ALLOWLIST.values()
+    for candidate in vendors:
+        if parsed.hostname != candidate["host"]:
+            continue
+        if path == candidate["base_path"]:
+            return "https://" + candidate["host"] + candidate["chat_path"]
+        if path == candidate["chat_path"]:
+            return "https://" + candidate["host"] + candidate["chat_path"]
     return None
+
+
+def _all_vendor_models():
+    """Every pinned model name in the allowlist (any vendor)."""
+    models = set()
+    for vendor in VENDOR_ALLOWLIST.values():
+        models.update(vendor["models"])
+    return models
 
 
 def _effective_max_tokens(config, provider_config):
@@ -517,7 +710,7 @@ def extract_remaining_pts(parsed):
     return None
 
 
-def _check_live_quota(provider_config, worst_pts, *, transport=None):
+def _check_live_quota(provider_config, worst_pts, *, transport=None, vendor=None):
     """Live ``/usage`` quota read against the pinned gateway.
 
     One GET, no retry, no redirect, 10s timeout. Refuses unless the
@@ -526,13 +719,15 @@ def _check_live_quota(provider_config, worst_pts, *, transport=None):
     claim, so a refused run never consumes the authorization. The
     ``transport`` parameter exists only for offline tests (an
     ``httpx.MockTransport``); production always uses a real transport.
-    Returns the remaining pts on success.
+    Returns the remaining pts on success. Only vendors with a usage
+    endpoint (AMD) use this check; ``vendor`` defaults to AMD.
     """
+    vendor = vendor or VENDOR_ALLOWLIST["amd-token-factory"]
     settings = (provider_config or {}).get("settings") or {}
     key = settings.get("key")
     if not isinstance(key, str) or not key:
         raise RealEvalError("quota_unconfirmed", "no provider key for the quota read")
-    url = APPROVED_GATEWAY_BASE_URL + "/usage"
+    url = "https://" + vendor["host"] + vendor["usage_path"]
     try:
         with httpx.Client(
             timeout=QUOTA_CHECK_TIMEOUT, trust_env=False,
@@ -571,6 +766,27 @@ def _check_live_quota(provider_config, worst_pts, *, transport=None):
             f"{worst_pts:.5f} pts",
         )
     return remaining
+
+
+def _check_verified_balance_mo(record, worst_mo):
+    """Console-verified balance check for vendors without a usage API.
+
+    The record must carry ``verified_balance_mo`` (validated as a
+    finite non-negative number with a fresh ``verified_at`` by
+    :func:`validate_authorization`). Refuses when the verified
+    balance does not cover the run's worst-case estimate. Runs in
+    real mode only, after authorization validation and before the
+    claim, so a refused run never consumes the authorization.
+    Returns the verified balance on success.
+    """
+    balance = record.get("verified_balance_mo")
+    if balance is None or balance < worst_mo:
+        raise RealEvalError(
+            "balance_insufficient",
+            f"verified balance {balance} mo does not cover the "
+            f"worst-case estimate {worst_mo:.5f} mo",
+        )
+    return float(balance)
 
 
 class _CountingProvider:
@@ -668,11 +884,21 @@ def preflight(suite, config, provider_config, *, quota_transport=None):
     """All hard gates, before any provider call. Returns the run plan.
 
     The plan carries the per-case prompt measurements, the effective
-    output cap, and the worst-case pts estimate (every model-reaching
-    call once, at the effective output cap; the eval provider never
-    retries, so there is no retry allowance). A refusal here means
-    zero provider calls. In real mode the plan also carries the live
-    quota-read remaining pts.
+    output cap, and the worst-case cost estimate in the selected
+    vendor's budget units (every model-reaching call once, at the
+    effective output cap; the eval provider never retries, so there
+    is no retry allowance). A refusal here means zero provider
+    calls. In real mode the plan also carries the budget unit and
+    the balance proof: the live quota-read remaining pts (AMD) or
+    the console-verified balance (DuanYan).
+
+    In real mode the authorization record selects the vendor. The
+    gateway and model are checked twice: first against the whole
+    allowlist (an endpoint matching no vendor is refused before the
+    record is even read), then strictly against the selected vendor
+    (a cross-vendor mix is refused). The vendor's rates replace the
+    config rates before the worst case is computed, so every
+    estimate in the plan is in the selected vendor's units.
     """
     config.validate()
     if not isinstance(provider_config, dict) or not provider_config.get("configured"):
@@ -689,22 +915,24 @@ def preflight(suite, config, provider_config, *, quota_transport=None):
                 f"dry-run mode only allows a loopback endpoint, got host {host!r}",
             )
     else:
+        # Early refusal (before the record is read): the endpoint
+        # must match at least one allowlisted vendor, and the model
+        # must be some vendor's pinned model.
         if _approved_chat_url(endpoint) is None:
             raise RealEvalError(
                 "gateway_not_approved",
-                "real mode requires the approved AMD gateway "
-                "https://developer.amd.com.cn/radeon/api/v1/chat/completions, "
+                "real mode requires an allowlisted vendor gateway, "
                 f"got endpoint {endpoint!r}",
             )
         if host in LOOPBACK_HOSTS:
             raise RealEvalError(
                 "real_mode_endpoint_is_local", "real mode refuses a loopback endpoint"
             )
-        if provider_config.get("model") not in (PINNED_MODEL, GATEWAY_MODEL):
+        if provider_config.get("model") not in _all_vendor_models():
             raise RealEvalError(
                 "model_mismatch",
-                f"real mode requires model {PINNED_MODEL}, got "
-                f"{provider_config.get('model')!r}",
+                "real mode requires a pinned model from the vendor "
+                f"allowlist, got {provider_config.get('model')!r}",
             )
     effective_max_tokens = _effective_max_tokens(config, provider_config)
     cases = [
@@ -713,6 +941,42 @@ def preflight(suite, config, provider_config, *, quota_transport=None):
     ]
     if not cases:
         raise RealEvalError("no_cases", "no suite cases match the requested ids")
+    authorization = None
+    vendor = None
+    budget_unit = "pts"
+    if config.mode == "real":
+        if not config.authorization_path:
+            raise RealEvalError(
+                "authorization_required", "real mode requires --authorization <record>"
+            )
+        try:
+            authorization = json.loads(Path(config.authorization_path).read_text())
+        except (OSError, ValueError) as error:
+            raise RealEvalError(
+                "invalid_authorization", f"cannot read authorization record: {error}"
+            ) from error
+        # The record selects the vendor; the endpoint and model must
+        # match that vendor exactly (a cross-vendor mix is refused).
+        vendor = resolve_vendor(authorization.get("platform"))
+        if _approved_chat_url(endpoint, vendor) is None:
+            raise RealEvalError(
+                "gateway_not_approved",
+                "real mode requires the selected vendor's pinned "
+                f"gateway ({vendor['host']}{vendor['chat_path']}), "
+                f"got endpoint {endpoint!r}",
+            )
+        if provider_config.get("model") not in vendor["models"]:
+            raise RealEvalError(
+                "model_mismatch",
+                f"real mode requires model {vendor['models'][0]} for "
+                f"vendor {authorization.get('platform')!r}, got "
+                f"{provider_config.get('model')!r}",
+            )
+        # Pin the run's estimates to the selected vendor's rates
+        # (full price: no discount is ever counted in an estimate).
+        config.input_rate_pts_per_million = vendor["input_rate_per_million"]
+        config.output_rate_pts_per_million = vendor["output_rate_per_million"]
+        budget_unit = vendor["budget_unit"]
     plan = []
     worst_prompt_tokens = 0
     worst_calls = 0
@@ -738,32 +1002,29 @@ def preflight(suite, config, provider_config, *, quota_transport=None):
     if worst_pts > config.max_points:
         raise RealEvalError(
             "budget_exceeded",
-            f"worst-case estimate {worst_pts:.5f} pts exceeds the estimate-based "
-            f"budget {config.max_points:.5f} pts; refuse before any call",
+            f"worst-case estimate {worst_pts:.5f} {budget_unit} exceeds "
+            f"the estimate-based budget {config.max_points:.5f} "
+            f"{budget_unit}; refuse before any call",
         )
-    authorization = None
     quota_remaining_pts = None
+    verified_balance_mo = None
     if config.mode == "real":
-        if not config.authorization_path:
-            raise RealEvalError(
-                "authorization_required", "real mode requires --authorization <record>"
-            )
-        try:
-            authorization = json.loads(Path(config.authorization_path).read_text())
-        except (OSError, ValueError) as error:
-            raise RealEvalError(
-                "invalid_authorization", f"cannot read authorization record: {error}"
-            ) from error
         validate_authorization(
             authorization, model=provider_config.get("model"),
             max_points=config.max_points, suite=suite,
             case_ids=[c["id"] for c in cases],
         )
-        # Live quota read before the claim: a refused run never
+        # Balance proof before the claim: a refused run never
         # consumes the single-use authorization.
-        quota_remaining_pts = _check_live_quota(
-            provider_config, worst_pts, transport=quota_transport
-        )
+        if vendor["balance_kind"] == "live_usage":
+            quota_remaining_pts = _check_live_quota(
+                provider_config, worst_pts, transport=quota_transport,
+                vendor=vendor,
+            )
+        else:
+            verified_balance_mo = _check_verified_balance_mo(
+                authorization, worst_pts
+            )
         claim_authorization(
             authorization, config.authorization_path,
             suite=suite, case_ids=[c["id"] for c in cases],
@@ -773,7 +1034,9 @@ def preflight(suite, config, provider_config, *, quota_transport=None):
         "worst_pts": worst_pts,
         "worst_calls": worst_calls,
         "effective_max_tokens": effective_max_tokens,
+        "budget_unit": budget_unit,
         "quota_remaining_pts": quota_remaining_pts,
+        "verified_balance_mo": verified_balance_mo,
         "provider": describe(provider_config),
         "authorization_id": (authorization or {}).get("authorization_id"),
     }
@@ -1015,10 +1278,13 @@ async def run_real_eval(
         "authorization_id": plan_info["authorization_id"],
         "caps": {
             "max_points": config.max_points,
-            "pts_basis": "estimate (conservative tokenizer approximation; "
-            "the vendor bills its own token count, so the budget is an "
-            "estimate-based cap, not a guaranteed hard cap)",
+            "budget_unit": plan_info["budget_unit"],
+            "pts_basis": "estimate in the run's budget units "
+            "(conservative tokenizer approximation; the vendor bills "
+            "its own token count, so the budget is an estimate-based "
+            "cap, not a guaranteed hard cap)",
             "quota_remaining_pts": plan_info["quota_remaining_pts"],
+            "verified_balance_mo": plan_info["verified_balance_mo"],
             "max_requests": config.max_requests,
             "attempts_counted": "actual http attempts (no-retry eval provider)",
             "max_output_tokens": config.max_output_tokens,
@@ -1061,6 +1327,7 @@ async def run_real_eval(
             "prompt_tokens_est": prompt_tokens_total,
             "reply_tokens_est": reply_tokens_total,
             "pts_est": round(pts_total, 6),
+            "cost_unit": plan_info["budget_unit"],
             "seconds": total_seconds,
         },
         "stopped": stopped,
