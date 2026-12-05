@@ -525,17 +525,27 @@ class CongEstablishmentGapTests(unittest.TestCase):
 
 
 class PunishmentTableTests(unittest.TestCase):
-    def test_no_punishment_table_registered(self):
+    def test_punishment_table_registered_research_only(self):
+        # B7-A (TJ-031.33, E0443): the table is now registered from
+        # the E0267 adjudication (7 in-slice directed pairs); the
+        # semantic change is pinned exactly, not loosened.
         self.assertEqual(punishment_reg.PUNISHMENT_TABLE_ID,
                          'bazi-branch-punishment-table-v1')
         self.assertEqual(punishment_reg.PUNISHMENT_TABLE_STATUS,
-                         'unregistered')
-        self.assertIsNone(punishment_reg.PUNISHMENT_TABLE)
+                         'registered_research_only')
+        self.assertIsNotNone(punishment_reg.PUNISHMENT_TABLE)
+        self.assertTrue(punishment_reg.PUNISHMENT_TABLE_RESEARCH_ONLY)
+        self.assertFalse(
+            punishment_reg.PUNISHMENT_TABLE_PUBLIC_ENABLED)
+        self.assertFalse(punishment_reg.PUNISHMENT_TABLE_AI_ENABLED)
         gaps = punishment_reg.PUNISHMENT_GAPS
         self.assertIn('earthly_branch_relations', gaps['canonical_table'])
         self.assertIn('bazi.concept.conflict_three_punishments',
                       gaps['registered_conflict'])
-        self.assertTrue(gaps['evidence_needed'])
+        self.assertIn('未→丑未找到依据', gaps['evidence_gap'])
+        self.assertTrue(gaps['evidence_registered'])
+        result = punishment_reg.validate_punishment_registration()
+        self.assertTrue(result['valid'], result['checks'])
 
     def test_interactions_never_emit_punishment_records(self):
         for day_master in STEMS:

@@ -355,12 +355,19 @@ class CompatibilityPresentationPlumbingTests(unittest.TestCase):
         _assert_no_banned_tokens(self, presentation)
 
     def test_punishment_is_not_evaluated(self):
-        self.assertIsNone(PUNISHMENT_TABLE)
+        # B7-A (TJ-031.33, E0443): the table is registered as
+        # research-only fact evidence; the public presentation still
+        # reports not_evaluated, with the updated honest reason.
+        self.assertIsNotNone(PUNISHMENT_TABLE)
+        self.assertEqual(
+            PUNISHMENT_TABLE['registration']['effect_status'],
+            'not_adjudicated')
         presentation = build_compatibility_presentation(
             _synthetic_compatibility_result())
         punishment = presentation["sections"][1]["facts"]["punishment"]
         self.assertEqual(punishment["status"], "not_evaluated")
-        self.assertIn("刑表不存在", punishment["reason"])
+        self.assertIn("刑表已登记为研究级事实", punishment["reason"])
+        self.assertIn("效力未裁定", punishment["reason"])
 
     def test_punishment_table_registration_fails_closed(self):
         original = cp.PUNISHMENT_TABLE
