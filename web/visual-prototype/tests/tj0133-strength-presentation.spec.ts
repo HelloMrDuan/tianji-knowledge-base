@@ -220,8 +220,12 @@ test("presented strong renders the retitled structure section in reading order",
   // 扶抑现代层研究（Q2=C，同批批准的独立研究栏目） → 边界 → 审计。
   // AI 解读（TJ-031.20/E0428）从审计之后移到核心解读之后，未启用时
   // 只呈现诚实未启用态，不生成内容。
+  // TJ-031.24 在核心解读后加“时间轴总览”，在扶抑现代层研究后加
+  // “服务端呈现对象 · 五节原文”（专业层五节原文）；顺序断言保持
+  // 精确，新节加入期望列表，不放宽。
   expect(await directChildSectionLabels(page)).toEqual([
     "核心解读",
+    "时间轴总览",
     "AI 解读状态",
     "命盘结构分析",
     "五行分布与日主",
@@ -231,6 +235,7 @@ test("presented strong renders the retitled structure section in reading order",
     "真太阳时对照（研究）",
     "研究列：现代强度模型",
     "扶抑现代层研究",
+    "服务端呈现对象 · 五节原文",
     "当前分析边界",
     "专业审计视图",
   ]);

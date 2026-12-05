@@ -7,6 +7,25 @@ import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, Ev
 import { dayunLine, tenGodMeaningLine, wealthAuthorityMeaningLine, hiddenStemMeaningLine, oneUndecidedLine } from "./plainSummary";
 import { executeCareerScenario, executeBaziProfileScenario, type ScenarioExecuteResponse } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
+import {
+  BoundaryNote,
+  ClassicsModule,
+  ConclusionCard,
+  DayunEvidence,
+  GlossaryTerm,
+  HowToRead,
+  TimelineOverview,
+  TraceFacts,
+} from "./PresentationBlocks";
+import {
+  conditionalConclusions,
+  natalLocations,
+  notClaimedItems,
+  PILLAR_PLAIN_LABELS,
+  presentationSection,
+  sectionLines,
+} from "./presentation";
+import "./presentation-blocks.css";
 import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
 import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
@@ -682,11 +701,28 @@ function renderCareerPlainPresentation(props: {
   onQueryLiunian: (year: number) => void;
   strengthPresentation: SliceStrengthPresentation | null;
   patternPresentation: SlicePatternPresentation | null;
+  annualReading: any;
 }) {
   const { careerPresentation, groups, flowYear, targetYear, dayun,
     fullDayun, fullDayunLoading, dayunMethod, onDayunMethodChange,
     onLoadFullDayun, selectedPeriod, onSelectPeriod, onQueryLiunian,
-    strengthPresentation, patternPresentation } = props;
+    strengthPresentation, patternPresentation, annualReading } = props;
+  // TJ-031.24 (R2): computed-but-unshown fields — the ten-god section's
+  // computed relations and the annual reading's natal locations, both
+  // verbatim backend facts.
+  const tenGodsSection = presentationSection(careerPresentation, "natal_ten_gods");
+  const computedRelations = sectionLines(tenGodsSection);
+  const yearLocations = natalLocations(annualReading);
+  // TJ-031.24 (R3): section 四 reads the backend not_claimed list from
+  // the grounded_boundaries section; the hand-written four items below
+  // are only the fallback for envelopes without a presentation.
+  const backendNotClaimed = notClaimedItems(careerPresentation, "grounded_boundaries");
+  const notClaimed = backendNotClaimed.length > 0 ? backendNotClaimed : [
+    "不预测收入、财富多少、升职、跳槽或投资结果。",
+    "不输出事业指数、财运指数或任何分数。",
+    "不推荐行业、职业方向或具体岗位。",
+    "六爻事业官职用神映射未获批，不作问占口径呈现。",
+  ];
   const groupOrder = ["wealth", "authority", "output", "resource", "peers"];
   const strengthLine = !strengthPresentation
     ? "旺衰呈现未附带。"
@@ -808,6 +844,17 @@ function renderCareerPlainPresentation(props: {
           <p key={groupId}>{careerPlainGroupLine(groupId, groups[groupId] || {})}</p>
         ))}
         <p>{targetYear} 年流年天干为{flowYear.stem_ten_god || "—"}，归入{flowYear.structure_group_label || "—"}结构；只表示十神关系命中，不判定吉凶或应期。</p>
+        {computedRelations.map((line, i) => (
+          <p key={`cr-${i}`}>{line}</p>
+        ))}
+        {yearLocations.length > 0 && (
+          <p>
+            流年十神在原局的位置：{yearLocations.map((loc) => `${PILLAR_PLAIN_LABELS[loc.pillar] || loc.pillar}${loc.layer === "hidden_stem" ? "藏干" : "天干"} · ${loc.stem} · ${loc.tenGod}`).join("；")}。
+          </p>
+        )}
+        <p>
+          术语点开看白话解释：<GlossaryTerm term="财星" /> <GlossaryTerm term="官杀" /> <GlossaryTerm term="食伤" /> <GlossaryTerm term="印星" /> <GlossaryTerm term="比劫" />
+        </p>
         <p>旺衰：{strengthLine}</p>
         <p>格局：{patternLine}</p>
         <p>喜用：调候与病药两体系并列呈现，统一裁决弃判；扶抑、格局用神等其他取用判断尚未建成，暂不可判。</p>
@@ -903,10 +950,9 @@ function renderCareerPlainPresentation(props: {
       <section className="career-plain-block" aria-label="不能下的结论">
         <h3>四、不能下的结论</h3>
         <ul>
-          <li>不预测收入、财富多少、升职、跳槽或投资结果。</li>
-          <li>不输出事业指数、财运指数或任何分数。</li>
-          <li>不推荐行业、职业方向或具体岗位。</li>
-          <li>六爻事业官职用神映射未获批，不作问占口径呈现。</li>
+          {notClaimed.map((item, i) => (
+            <li key={i}>{item}</li>
+          ))}
         </ul>
         {careerPresentation && (
           <p className="slice-scope">{careerPresentation.scope_statement}</p>
@@ -1249,6 +1295,39 @@ export function CareerWealthStructurePage() {
             {coreDayun && <p>{coreDayun}</p>}
             {coreUndecided && <p>{coreUndecided}</p>}
           </CoreInterpretation>
+          {/* TJ-031.24 (R5/R6): conclusion first + timeline + how-to-read,
+              all from backend facts already on screen; nothing new is
+              computed here. */}
+          <ConclusionCard presentation={(payload as any).career_presentation ?? null} />
+          <TimelineOverview
+            layers={[
+              {
+                label: "当前大运",
+                text: dayun?.methods?.[dayunMethod]?.entries?.[0]?.ganzhi
+                  ? `第 1 运 ${dayun.methods[dayunMethod].entries[0].ganzhi}`
+                  : null,
+                missingNote: "未选择传统大运口径，大运未计算。",
+              },
+              {
+                label: "今年流年",
+                text: flowYear.ganzhi ? `${targetYear} 年 ${flowYear.ganzhi}` : null,
+                missingNote: "流年干支未返回。",
+              },
+              {
+                label: "本月",
+                text: null,
+                missingNote: "本页不展开流月。",
+              },
+            ]}
+          />
+          <HowToRead
+            points={[
+              "先看页首结论卡：每条结论都能在下面找到对应的计算原文。",
+              "十神组名（财星、官杀、食伤、印星、比劫）点开有白话解释。",
+              "大运只给交运区间，不折算起运岁数；第 2–8 运点一运看一运。",
+              "凡是写“暂不可判”的，都是本次计算没有已审规则，不是省略。",
+            ]}
+          />
           {submittedBirth && (
             <AiInterpretationSection
               scene="career"
@@ -1394,7 +1473,32 @@ export function CareerWealthStructurePage() {
             onQueryLiunian: (year) => { void runCalculation(year); },
             strengthPresentation,
             patternPresentation,
+            annualReading,
           })}
+
+          {/* TJ-031.24 (R2): the 12 linkage conditional conclusions,
+              verbatim from career_presentation. Some reasons name the
+              blocking adjudication, so the list is TechnicalOnly. */}
+          {(() => {
+            const conclusions = conditionalConclusions(
+              presentationSection((payload as any).career_presentation ?? null, "natal_luck_linkage")?.content,
+            );
+            if (conclusions.length === 0) return null;
+            return (
+              <ProfessionalSection id="career-linkage-conclusions" title="原局与大运流年的条件结论" summary="12 条条件结论原文，只记存在性事实，不是效力断言。">
+                <TechnicalOnly>
+                  <ol>
+                    {conclusions.map((item, i) => (
+                      <li key={i}>
+                        <p>{item.reason}</p>
+                        {item.stem && <small>{item.stem} · {item.tenGod || ""} · {item.verdict}</small>}
+                      </li>
+                    ))}
+                  </ol>
+                </TechnicalOnly>
+              </ProfessionalSection>
+            );
+          })()}
 
           <section className="career-layer" aria-label="大运时间线">
             <div className="slice-layer-head">
@@ -1461,6 +1565,14 @@ export function CareerWealthStructurePage() {
               })()}
             </section>
           )}
+          {/* TJ-031.24 (R2): dayun evidence / method options / role,
+              verbatim from the returned dayun presentation. Rule ids
+              stay in the professional layer. */}
+          <ProfessionalSection id="career-dayun-evidence" title="大运呈现的依据与口径" summary="大运怎么算、按什么口径，只在专业详解里展开。">
+            <TechnicalOnly>
+              <DayunEvidence presentation={dayun ?? fullDayun} />
+            </TechnicalOnly>
+          </ProfessionalSection>
           </section>
 
           <section className="career-layer" aria-label="指定流年">
@@ -1535,12 +1647,7 @@ export function CareerWealthStructurePage() {
             <section className="live-section">
               <div className="result-section-heading"><div><h2>典籍依据</h2></div></div>
               {!evidence.length && <p>当前没有可核验的古籍短引，不追加推断。</p>}
-              {evidence.map((item) => (
-                <article className="live-evidence" key={item.id}>
-                  <div><strong>{item.title}</strong><span>{item.grade}</span></div>
-                  <blockquote>{item.quote}{item.excerpt ? "（节选）" : ""}</blockquote>
-                </article>
-              ))}
+              {evidence.length > 0 && <ClassicsModule quotes={evidence} />}
             </section>
             </EvidenceSection>
 
@@ -1568,6 +1675,8 @@ export function CareerWealthStructurePage() {
                 </li>
               ))}
             </ol>
+            {/* TJ-031.24 (R2): trace fact details, professional layer. */}
+            <TraceFacts trace={result.trace} />
           </details>
           </TechnicalOnly>
 
