@@ -349,7 +349,12 @@ _PUBLIC_AI_INTERPRETATION_KEYS = frozenset({
 })
 _PUBLIC_AI_CITATION_KEYS = frozenset({"quote", "source_title"})
 AI_INTERPRETATION_SCENARIOS = ("bazi-profile", "career", "romance",
-                               "compatibility", "life")
+                               "compatibility", "life",
+                               # TJ-031.36 (E0446): the four period
+                               # scenes. Keep in sync with the
+                               # allowlist tuple in
+                               # public_projection.project_execution.
+                               "daily", "weekly", "monthly", "yearly")
 
 
 def is_valid_public_ai_interpretation(value):

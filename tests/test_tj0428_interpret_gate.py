@@ -111,8 +111,10 @@ class GateTest(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(result["text"])
 
     async def test_unknown_scene_raises(self):
+        # TJ-031.36 (E0446): monthly is wired now; the unknown-scene
+        # example moves to liuyue, which remains unregistered.
         with self.assertRaises(ValueError):
-            await interpret_scene("monthly", {}, call_fn=None,
+            await interpret_scene("liuyue", {}, call_fn=None,
                                   ai_enabled=False)
 
     async def test_dream_without_reviewed_elements_makes_no_call(self):

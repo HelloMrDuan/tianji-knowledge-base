@@ -4,6 +4,7 @@ import { ConsumerResultSummary } from "./ConsumerResultSummary";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { executeDayunScenario, executeYearlyScenario, type ScenarioExecuteResponse } from "./api";
+import { AiInterpretationSection } from "./AiInterpretationSection";
 import { isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
 import {
   BRANCH_ELEMENTS,
@@ -182,6 +183,7 @@ export function YearlyStructurePage() {
     setDate("2000-01-07");
     setTime("12:00");
   }
+
 
   async function requestYearly(year: number) {
     const version = ++requestVersion.current;
@@ -594,6 +596,18 @@ export function YearlyStructurePage() {
             ]}
           />
           {/* TJ-031.22 Lane F: AI 解读区插入点 */}
+          {/* TJ-031.36 (E0446): AI 解读接线。只解读上方已算出的确定性结果，
+              未启用时如实展示未启用，不发起模型调用。 */}
+          <AiInterpretationSection
+            scene="yearly"
+            getRequest={() => ({
+              input: {
+                birth_value: birthApiValue(),
+                target_year: targetYear,
+                birth_zone: toApiZone(readSavedBirthProfile()),
+              },
+            })}
+          />
           <ConsumerResultSummary scenario="yearly" response={result} />
           <header className="yearly-result-head">
             <div>

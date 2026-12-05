@@ -753,8 +753,13 @@ test("romance-structure: deterministic result readable, AI honestly not enabled,
 });
 
 // --- Pages WITHOUT an AI section (deterministic only) ---
+// (TJ-031.36 / E0446: the four period pages moved to the WITH section
+// below; no page is left in this section.)
 
-test("daily-structure: deterministic result readable, no AI section, zero interpret calls", async ({ page }) => {
+// --- Pages WITH an AI section (TJ-031.36 / E0446: daily / weekly /
+// monthly / yearly wired to AiInterpretationSection) ---
+
+test("daily-structure: deterministic result readable, AI honestly not enabled, zero interpret calls", async ({ page }) => {
   const { interpretCalls } = await installAiOff(page);
   await installDeterministic(page);
   await page.goto("/daily-structure");
@@ -763,11 +768,11 @@ test("daily-structure: deterministic result readable, no AI section, zero interp
   await expect(page.locator(".daily-result")).toBeVisible();
   await expect(page.locator(".daily-result-head")).toContainText("丙午");
   await expect(page.locator(".daily-result")).toContainText("日主");
-  await expectNoAiSection(page);
+  await expectAiSectionNotEnabled(page);
   expectNoInterpretCalls(interpretCalls);
 });
 
-test("weekly-structure: deterministic result readable, no AI section, zero interpret calls", async ({ page }) => {
+test("weekly-structure: deterministic result readable, AI honestly not enabled, zero interpret calls", async ({ page }) => {
   const { interpretCalls } = await installAiOff(page);
   await installDeterministic(page);
   await page.goto("/weekly-structure");
@@ -778,11 +783,11 @@ test("weekly-structure: deterministic result readable, no AI section, zero inter
   await expect(page.locator(".period-result")).toBeVisible();
   await expect(page.locator(".period-result-head")).toContainText("2026-11-30 → 2026-12-06");
   await expect(page.locator(".period-days article")).toHaveCount(7);
-  await expectNoAiSection(page);
+  await expectAiSectionNotEnabled(page);
   expectNoInterpretCalls(interpretCalls);
 });
 
-test("monthly-structure: deterministic result readable, no AI section, zero interpret calls", async ({ page }) => {
+test("monthly-structure: deterministic result readable, AI honestly not enabled, zero interpret calls", async ({ page }) => {
   const { interpretCalls } = await installAiOff(page);
   await installDeterministic(page);
   await page.goto("/monthly-structure");
@@ -793,11 +798,11 @@ test("monthly-structure: deterministic result readable, no AI section, zero inte
   await expect(page.locator(".period-result")).toBeVisible();
   await expect(page.locator(".period-result-head")).toContainText("2026-12");
   await expect(page.locator(".period-days article")).toHaveCount(30);
-  await expectNoAiSection(page);
+  await expectAiSectionNotEnabled(page);
   expectNoInterpretCalls(interpretCalls);
 });
 
-test("yearly-structure: deterministic result readable, no AI section, zero interpret calls", async ({ page }) => {
+test("yearly-structure: deterministic result readable, AI honestly not enabled, zero interpret calls", async ({ page }) => {
   const { interpretCalls } = await installAiOff(page);
   await installDeterministic(page);
   await page.goto("/yearly-structure");
@@ -806,8 +811,61 @@ test("yearly-structure: deterministic result readable, no AI section, zero inter
   await expect(page.locator(".yearly-result")).toBeVisible();
   await expect(page.locator(".yearly-result-head")).toContainText("丙午");
   await expect(page.locator(".yearly-result-head")).toContainText("七杀");
-  await expectNoAiSection(page);
+  await expectAiSectionNotEnabled(page);
   expectNoInterpretCalls(interpretCalls);
+});
+
+test("daily-structure: interpret request carries a stable UUID v4 X-Tianji-Anon from localStorage (TJ-031.36)", async ({ page }) => {
+  // STUB: status says enabled and interpret returns a degraded shape;
+  // no real model is involved. This pins only the anon-id wiring the
+  // D4 rate limit keys on.
+  const anonHeaders: (string | undefined)[] = [];
+  await page.route("**/api/v1/ai/status", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        api_version: "v1",
+        ai_enabled: true,
+        vendor_available: true,
+        vendors: [],
+        message: "AI 解读已启用。",
+      }),
+    }),
+  );
+  await page.route("**/api/v1/ai/interpret", (route) => {
+    anonHeaders.push(route.request().headers()["x-tianji-anon"]);
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        api_version: "v1",
+        scene: "daily",
+        status: "degraded",
+        enabled: true,
+        text: null,
+        citations: [],
+        notice: "AI 解读暂时不可用。",
+        model_calls: 0,
+        reason: "stub",
+        basis: {},
+      }),
+    });
+  });
+  await installDeterministic(page);
+  await page.goto("/daily-structure");
+  await page.getByRole("button", { name: "填入示例" }).click();
+  await page.getByRole("button", { name: "查看今日结构" }).click();
+  await expect(page.locator(".daily-result")).toBeVisible();
+  await page.getByRole("button", { name: "生成 AI 解读" }).click();
+  await expect(page.getByRole("button", { name: "再试一次" })).toBeVisible();
+  await page.getByRole("button", { name: "再试一次" }).click();
+  await expect.poll(() => anonHeaders.length).toBe(2);
+  const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  expect(anonHeaders[0]).toMatch(uuidV4);
+  expect(anonHeaders[1]).toBe(anonHeaders[0]);
+  const stored = await page.evaluate(() => window.localStorage.getItem("tianji-anon-id"));
+  expect(stored).toBe(anonHeaders[0]);
 });
 
 test("dream-culture: deterministic lookup readable, AI section wired and not_enabled, zero interpret calls", async ({ page }) => {

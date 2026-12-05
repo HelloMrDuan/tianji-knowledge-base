@@ -10,12 +10,15 @@ Rules enforced here, before any model text reaches a user:
   ``romance_presentation``, ``compatibility_presentation``,
   ``life_presentation``, ``strength_presentation``,
   ``pattern_presentation``, ``xiyong_presentation``,
-  ``dayun_presentation``) plus, for the dream scene, the audited
-  retrieval elements and, for liuyao/yijing, the verbatim Zhouyi
-  classic text the engine returned. Anything else in the deterministic
-  payload -- raw charts, rule ids, evidence maps, traces, or any
-  caller-invented key -- never enters a prompt. The builder is an
-  allowlist, not a filter: an unknown key is dropped silently.
+  ``dayun_presentation``, plus the four period presentations
+  ``daily_presentation``, ``weekly_presentation``,
+  ``monthly_presentation`` and ``yearly_presentation``) plus, for
+  the dream scene, the audited retrieval elements and, for
+  liuyao/yijing, the verbatim Zhouyi classic text the engine
+  returned. Anything else in the deterministic payload -- raw
+  charts, rule ids, evidence maps, traces, or any caller-invented
+  key -- never enters a prompt. The builder is an allowlist, not
+  a filter: an unknown key is dropped silently.
 - The model INTERPRETS ONLY. It never recomputes a chart, never
   changes a deterministic result, and never presents an undecided
   rule as a definite conclusion.
@@ -45,6 +48,12 @@ SCENES = {
     "romance": {"kind": "scenario", "scenario_id": "romance"},
     "compatibility": {"kind": "scenario", "scenario_id": "compatibility"},
     "life": {"kind": "scenario", "scenario_id": "life"},
+    # TJ-031.36 (E0446, user authorization 2026-12-05 VI): the four
+    # period scenes. No other scene is added here.
+    "daily": {"kind": "scenario", "scenario_id": "daily"},
+    "weekly": {"kind": "scenario", "scenario_id": "weekly"},
+    "monthly": {"kind": "scenario", "scenario_id": "monthly"},
+    "yearly": {"kind": "scenario", "scenario_id": "yearly"},
     "liuyao": {"kind": "domain", "domain": "liuyao",
                "variant": "jingfang-eight-palaces-v1"},
     "yijing": {"kind": "domain", "domain": "yijing",
@@ -58,6 +67,10 @@ SCENE_LABELS = {
     "romance": "桃花姻缘",
     "compatibility": "缘分合盘",
     "life": "人生总览",
+    "daily": "今日运势",
+    "weekly": "本周运势",
+    "monthly": "本月运势",
+    "yearly": "流年运势",
     "liuyao": "六爻一事占问",
     "yijing": "周易六爻结构",
 }
@@ -65,6 +78,14 @@ SCENE_LABELS = {
 # The only deterministic keys a prompt may carry, per scene kind.
 # Presentation keys are the public, plain-language shapes the scenario
 # engine already validated; nothing else is quoted to the model.
+# The four period keys below were added under the same discipline
+# (TJ-031.36 / E0446, user authorization 2026-12-05 VI): each names
+# exactly one scenario's presentation object, built by
+# period_presentation.py from already-computed facts. The allowlist
+# mechanism itself is unchanged -- extract_scenario_facts still
+# drops every other key -- and no key is added for combination,
+# annual_xiyong, flow_boundary or cross_rule_audit: those only ever
+# enter a prompt by being copied into a presentation object first.
 _SCENARIO_FACT_KEYS = (
     "profile_presentation",
     "career_presentation",
@@ -75,6 +96,10 @@ _SCENARIO_FACT_KEYS = (
     "pattern_presentation",
     "xiyong_presentation",
     "dayun_presentation",
+    "daily_presentation",
+    "weekly_presentation",
+    "monthly_presentation",
+    "yearly_presentation",
 )
 
 _MAX_FACT_CHARS = 6000
@@ -226,6 +251,40 @@ def extract_dream_facts(retrieval):
 
 
 
+# Per-scene writing instruction for the four period scenes
+# (TJ-031.36 / E0446). The generic scenario instruction below asks
+# for "格局与用神" -- which the period scenes do not compute -- so
+# each period scene carries its own instruction naming only what it
+# actually computed. The older scenes keep the generic instruction
+# byte-identical.
+_PERIOD_SCENE_INSTRUCTIONS = {
+    "daily": (
+        "请把以上当日结构写成一段自然、完整、可读的中文解读：讲清当日干支"
+        "与十神、咸池命中与地支配对这三组已算出的事实，讲清哪些暂不可判断。"
+        "不要讲格局、喜用、大运、流月、吉凶、宜忌与应期，不要重复罗列字段，"
+        "不要新增任何判断，不要预测财富、婚期与吉凶。"
+    ),
+    "weekly": (
+        "请把以上本周结构写成一段自然、完整、可读的中文解读：讲清七日的十神"
+        "分布、咸池命中日与地支配对这三组已算出的事实，讲清哪些暂不可判断。"
+        "不要讲格局、喜用、大运、流月、吉凶、宜忌与应期，不要重复罗列字段，"
+        "不要新增任何判断，不要预测财富、婚期与吉凶。"
+    ),
+    "monthly": (
+        "请把以上本月结构写成一段自然、完整、可读的中文解读：讲清本月的十神"
+        "分布、咸池命中日与地支配对这三组已算出的事实，讲清哪些暂不可判断。"
+        "不要讲格局、喜用、大运、流月、吉凶、宜忌与应期，不要重复罗列字段，"
+        "不要新增任何判断，不要预测财富、婚期与吉凶。"
+    ),
+    "yearly": (
+        "请把以上流年结构写成一段自然、完整、可读的中文解读：讲清流年干支"
+        "与十神、地支配对这两组已算出的事实，讲清哪些暂不可判断。不要讲格局、"
+        "喜用，不要讲大运位置（本场景不计算大运）、不要讲流年喜用、吉凶、宜忌与"
+        "应期，不要重复罗列字段，不要新增任何判断，不要预测财富、婚期与吉凶。"
+    ),
+}
+
+
 def build_interpret_prompt(scene, deterministic, *, evidence=None,
                            dream_text=None):
     """Build (system, user_prompt, evidence_texts, allowed_titles).
@@ -281,12 +340,17 @@ def build_interpret_prompt(scene, deterministic, *, evidence=None,
         facts_text = json.dumps(facts, ensure_ascii=False)
         if len(facts_text) > _MAX_FACT_CHARS:
             facts_text = facts_text[:_MAX_FACT_CHARS] + "……"
+        instruction = _PERIOD_SCENE_INSTRUCTIONS.get(scene)
+        if instruction is None:
+            instruction = (
+                "请把以上结果写成一段自然、完整、可读的中文解读：把算出的结构、"
+                "格局与用神含义讲清楚，讲清哪些是已算出的、哪些暂不可判断。"
+                "不要重复罗列字段，不要新增任何判断，不要预测财富、婚期与吉凶。"
+            )
         user_prompt = (
             "[场景]" + label + "\n"
             + "[已经算出的确定性结果]" + facts_text + "\n"
-            + "请把以上结果写成一段自然、完整、可读的中文解读：把算出的结构、"
-            "格局与用神含义讲清楚，讲清哪些是已算出的、哪些暂不可判断。"
-            "不要重复罗列字段，不要新增任何判断，不要预测财富、婚期与吉凶。"
+            + instruction
         )
         return SYSTEM_PROMPT, user_prompt, evidence_texts, allowed_titles
     # domain scenes (liuyao / yijing)

@@ -4,6 +4,7 @@ import { ConsumerResultSummary } from "./ConsumerResultSummary";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { executeDailyScenario, type ScenarioExecuteResponse } from "./api";
+import { AiInterpretationSection } from "./AiInterpretationSection";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly } from "./DualLayer";
 import { GlossaryTerm, HowToRead, TraceFacts } from "./PresentationBlocks";
 import { PILLAR_PLAIN_LABELS } from "./presentation";
@@ -124,6 +125,19 @@ export function DailyStructurePage() {
     invalidateResult();
   }
 
+  function birthValue() {
+    const currentProfile = readSavedBirthProfile();
+    const initialSolar = toSolarDateString(currentProfile);
+    // 如果用户未修改日期，使用原始档案（含农历信息）；否则按阳历编辑处理
+    if (birthDate === initialSolar && birthTime === currentProfile.time) {
+      return toApiValue(currentProfile);
+    }
+    if (birthDate === initialSolar) {
+      return toApiValue(withUpdatedTime(currentProfile, birthTime));
+    }
+    return toApiValue(fromSolarEdit(birthDate, birthTime, currentProfile.region, currentProfile));
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const version = ++requestVersion.current;
@@ -132,18 +146,7 @@ export function DailyStructurePage() {
     setResult(null);
     try {
       const next = await executeDailyScenario({
-        birth_value: (() => {
-        const currentProfile = readSavedBirthProfile();
-        const initialSolar = toSolarDateString(currentProfile);
-        // 如果用户未修改日期，使用原始档案（含农历信息）；否则按阳历编辑处理
-        if (birthDate === initialSolar && birthTime === currentProfile.time) {
-          return toApiValue(currentProfile);
-        }
-        if (birthDate === initialSolar) {
-          return toApiValue(withUpdatedTime(currentProfile, birthTime));
-        }
-        return toApiValue(fromSolarEdit(birthDate, birthTime, currentProfile.region, currentProfile));
-      })(),
+        birth_value: birthValue(),
         target_date: targetDate,
         // 目标时辰可选：未指定时不传 target_hour，日期层按后端既有
         // 中午参考取样、时辰层未列；显式选择后交由后端按该时辰统一
@@ -367,6 +370,18 @@ export function DailyStructurePage() {
             ]}
           />
           {/* TJ-031.22 Lane F: AI 解读区插入点 */}
+          {/* TJ-031.36 (E0446): AI 解读接线。只解读上方已算出的确定性结果，
+              未启用时如实展示未启用，不发起模型调用。 */}
+          <AiInterpretationSection
+            scene="daily"
+            getRequest={() => ({
+              input: {
+                birth_value: birthValue(),
+                target_date: targetDate,
+                birth_zone: toApiZone(readSavedBirthProfile()),
+              },
+            })}
+          />
           <ConsumerResultSummary scenario="daily" response={result} />
           <header className="daily-result-head">
             <div>
