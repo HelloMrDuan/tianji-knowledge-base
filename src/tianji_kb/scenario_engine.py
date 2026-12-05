@@ -45,7 +45,6 @@ from .scenario_public_wiring import (
     public_annual_xiyong,
     public_combination_summary,
     public_flow_boundary,
-    public_punishment_facts,
 )
 from .unified_compute import (
     UnifiedComputePinError,
@@ -1270,13 +1269,8 @@ def _romance(inputs):
         birth_value, zone=inputs.get("birth_zone"),
         traditional_role=traditional_role, target_year=target_year)
     _trim = trim_for_romance(_assembly) if _assembly is not None else None
-    # TJ-031.25 R12: the natal execution also carries the reviewed
-    # three-punishment structural facts (gated, research input --
-    # hence allow_research=True); the scenario projects them to the
-    # scenario-level key below, never to the chart-level key.
     natal_input = {"value": birth_value, "include_xianchi": True,
-                   "include_relations": True,
-                   "include_punishment_facts": True}
+                   "include_relations": True}
     if "birth_zone" in inputs:
         natal_input["zone"] = inputs["birth_zone"]
     if traditional_role is not None:
@@ -1417,16 +1411,6 @@ def _romance(inputs):
         "annual_branch_relations": annual_branch_relations,
         "release_scope": "xianchi_structure_only",
     }
-    # TJ-031.25 R12: three-punishment structural facts, projected to
-    # the scenario-level key (the chart-level key stays stripped by
-    # the public projection). Facts only: no names, no verdict, no
-    # efficacy.
-    if "branch_punishment_facts" not in natal["result"]:
-        raise ValueError(
-            "Natal execution did not return branch punishment facts")
-    result["reviewed_branch_punishment_facts"] = \
-        public_punishment_facts(
-            natal["result"]["branch_punishment_facts"])
     # TJ-031.25 R7: the projected combination summary from the
     # unified entry (same birth + target year + role). The romance
     # presentation does not render it (its NO_INFERENCE_STATEMENT
@@ -1979,10 +1963,7 @@ def _career(inputs):
         traditional_role=traditional_role, target_year=target_year,
         observation_date=observation_date)
     _trim = trim_for_career(_assembly) if _assembly is not None else None
-    # TJ-031.25 R12: the natal execution also carries the reviewed
-    # three-punishment structural facts (gated, research input).
-    natal_input = {"value": birth_value, "include_relations": True,
-                   "include_punishment_facts": True}
+    natal_input = {"value": birth_value, "include_relations": True}
     if "birth_zone" in inputs:
         natal_input["zone"] = inputs["birth_zone"]
     natal = execute("bazi", natal_input, allow_research=True)
@@ -2229,12 +2210,6 @@ def _career(inputs):
             "scope": ("当期运只按交运区间定位：只给区间与序号，不折算起运岁数，"
                                   "不给单点交运日期。"),
         }
-    if "branch_punishment_facts" not in result_chart:
-        raise ValueError(
-            "Natal execution did not return branch punishment facts")
-    result["reviewed_branch_punishment_facts"] = \
-        public_punishment_facts(
-            result_chart["branch_punishment_facts"])
     rule_match = {
         "rule_id": "bazi.scenario.career_wealth_structure",
         "derived_from_rule_ids": ["bazi.phase2.ten_gods", "bazi.phase2.hidden_stems"],
@@ -2550,12 +2525,8 @@ def _compatibility(inputs):
         _pair = None
     _trim_pair = trim_for_compatibility(_pair) \
         if _pair is not None else None
-    # TJ-031.25 R12: each natal execution also carries the reviewed
-    # three-punishment structural facts (gated, research input).
-    a_input = {"value": person_a_birth_value, "include_xianchi": True, "include_relations": True,
-               "include_punishment_facts": True}
-    b_input = {"value": person_b_birth_value, "include_xianchi": True, "include_relations": True,
-               "include_punishment_facts": True}
+    a_input = {"value": person_a_birth_value, "include_xianchi": True, "include_relations": True}
+    b_input = {"value": person_b_birth_value, "include_xianchi": True, "include_relations": True}
     if "person_a_zone" in inputs:
         a_input["zone"] = inputs["person_a_zone"]
     if "person_b_zone" in inputs:
@@ -2785,21 +2756,6 @@ def _compatibility(inputs):
         "relation_evidence_matrix": relation_evidence_matrix,
         "cross_relation_matrix": cross_relation_matrix,
         "release_scope": "two_person_structure_only",
-    }
-    # TJ-031.25 R12: three-punishment structural facts per person,
-    # projected to the scenario-level key (the chart-level key stays
-    # stripped by the public projection). Facts only: no names, no
-    # verdict, no efficacy.
-    for key, chart in (("person_a", chart_a), ("person_b", chart_b)):
-        if "branch_punishment_facts" not in chart:
-            raise ValueError(
-                "Natal execution did not return branch punishment "
-                "facts for " + key)
-    result["reviewed_branch_punishment_facts"] = {
-        "person_a": public_punishment_facts(
-            chart_a["branch_punishment_facts"]),
-        "person_b": public_punishment_facts(
-            chart_b["branch_punishment_facts"]),
     }
     # TJ-031.25 R7: per-person projected combination summaries, only
     # when a target year was given. A None value means that person's
