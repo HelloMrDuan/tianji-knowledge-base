@@ -19,8 +19,10 @@ Coverage:
 - S-01: the blocked classical forms (F2/F5/F6/F7) stay unregistered,
   with their blocking reasons on record.
 - S-03: the changsheng conflict table draft is pure registration:
-  10 stems, settled 丙/庚/壬, conflicts 丁/戊/己/辛/癸, unregistered
-  甲/乙; it exposes no computation and the engine never consumes it.
+  10 stems, settled 甲/丙/庚/壬, conflicts 乙/丁/戊/己/辛/癸,
+  unregistered none; the per-chart computation entry
+  (bazi-changsheng-per-chart-v1, research_only, settled cells
+  only) is declared by the table and consumed by no engine.
 - S-04: modern-layer calibration completeness is output-only (scores
   unchanged): tomb-month de_ling carries the canonical first hidden
   stem marked unreviewed; 土/丁 de_di carries the contract / conflict
@@ -367,7 +369,8 @@ class ChangshengTableTests(unittest.TestCase):
         self.assertEqual(set(table), set(STEMS))
         settled = {s: c['changsheng_branch'] for s, c in table.items()
                    if c['status'] == 'settled'}
-        self.assertEqual(settled, {'丙': '寅', '庚': '巳', '壬': '申'})
+        self.assertEqual(settled, {'甲': '亥', '丙': '寅',
+                                   '庚': '巳', '壬': '申'})
         for stem, branch in settled.items():
             self.assertTrue(table[stem]['anchors'], stem)
             self.assertTrue(table[stem]['register_ref'], stem)
@@ -376,39 +379,49 @@ class ChangshengTableTests(unittest.TestCase):
         self.assertEqual(
             {s: sorted(b['branch'] for b in c['branches'])
              for s, c in conflicts.items()},
-            {'丁': ['寅', '酉'], '戊': ['寅', '申'], '己': ['申', '酉'],
-             '辛': ['子', '巳'], '癸': ['卯', '申']})
+            {'乙': ['亥', '午'], '丁': ['寅', '酉'], '戊': ['寅', '申'],
+             '己': ['申', '酉'], '辛': ['子', '巳'], '癸': ['卯', '申']})
         self.assertEqual(
             {s: c['conflict_id'] for s, c in conflicts.items()},
-            {'丁': 'sanming-juan2.ding-changsheng',
+            {'乙': 'sanming-juan2.yi-changsheng',
+             '丁': 'sanming-juan2.ding-changsheng',
              '戊': 'sanming-juan2.tu-changsheng',
              '己': 'sanming-juan2.tu-changsheng',
              '辛': 'sanming-juan2.xin-changsheng',
              '癸': 'sanming-juan2.gui-changsheng'})
         unregistered = [s for s, c in table.items()
                         if c['status'] == 'unregistered']
-        self.assertEqual(sorted(unregistered), ['乙', '甲'])
+        self.assertEqual(sorted(unregistered), [])
         for stem in unregistered:
             self.assertTrue(table[stem]['gap'], stem)
             self.assertIsNone(table[stem]['changsheng_branch'], stem)
 
-    def test_table_is_registration_only_no_computation(self):
+    def test_table_registration_and_research_only_computation(self):
         self.assertEqual(changsheng_reg.CHANGSHENG_TABLE_ID,
                          'bazi-changsheng-conflict-table-v1')
         self.assertTrue(changsheng_reg.CHANGSHENG_TABLE_RESEARCH_ONLY)
-        self.assertIsNone(changsheng_reg.CHANGSHENG_TABLE_COMPUTATION)
+        # B6 (E0438): the per-chart computation entry is declared by
+        # the table (research_only, settled cells only). The table
+        # itself still exposes no query function.
+        self.assertEqual(changsheng_reg.CHANGSHENG_TABLE_COMPUTATION,
+                         'bazi-changsheng-per-chart-v1')
+        self.assertEqual(
+            changsheng_reg.CHANGSHENG_TABLE_ENGINE_CONSUMPTION,
+            'research_only_settled_cells_only')
         self.assertFalse(hasattr(changsheng_reg, 'changsheng_branch'))
         self.assertFalse(hasattr(changsheng_reg, 'lookup'))
         self.assertFalse(hasattr(changsheng_reg, 'changsheng_of'))
         result = changsheng_reg.validate_changsheng_table()
         self.assertTrue(result['valid'])
         self.assertEqual(result['checks']['stems_covered'], 10)
-        # The engine source never references the table module: no
-        # computation path can consume an unapproved table.
+        # The engine source never references the table module or the
+        # computation entry: no computation path can consume an
+        # unapproved table.
         engine_src = (ROOT / 'src' / 'tianji_kb'
                       / 'bazi_strength_engine.py').read_text('utf-8')
         self.assertNotIn('bazi_changsheng_table', engine_src)
         self.assertNotIn('CHANGSHENG_TABLE', engine_src)
+        self.assertNotIn('bazi_changsheng_compute', engine_src)
 
 
 class CalibrationCompletenessTests(unittest.TestCase):
