@@ -5,6 +5,15 @@ import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { executeRomanceScenario, type ScenarioExecuteResponse } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
+import {
+  BoundaryNote,
+  ConclusionCard,
+  GlossaryTerm,
+  HowToRead,
+  PresentationSectionList,
+  TimelineOverview,
+} from "./PresentationBlocks";
+import "./presentation-blocks.css";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly } from "./DualLayer";
 import { xianchiMeaningLine, spousePalaceMeaningLine } from "./plainSummary";
 import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
@@ -267,6 +276,32 @@ export function RomanceStructurePage() {
             )}
             <p>夫妻宫喜忌、配偶星强弱与婚姻关系质量暂不可判：没有已获批的推理输出。</p>
           </CoreInterpretation>
+          {/* TJ-031.24 (R5/R6): conclusion first + timeline + how-to-read,
+              all from backend facts already on screen. */}
+          <ConclusionCard presentation={(payload as any).romance_presentation ?? null} />
+          <TimelineOverview
+            layers={[
+              { label: "当前大运", text: null, missingNote: "本场景不计算大运，大运见八字命理页。" },
+              {
+                label: "今年流年",
+                text: flowYear.ganzhi ? `${targetYear} 年 ${flowYear.ganzhi}` : null,
+                missingNote: "流年干支未返回。",
+              },
+              { label: "本月", text: null, missingNote: "本页不展开流月。" },
+            ]}
+          />
+          <HowToRead
+            points={[
+              "先看页首结论卡：每条结论都能在下面找到对应的计算原文。",
+              "咸池、夫妻宫、配偶星点开有白话解释；只报告查表与配对结果，不预测婚恋。",
+              "年支、日支两套咸池基准分别展示，不互相覆盖。",
+              "凡是写“暂不可判”的，都是本次计算没有已审规则，不是省略。",
+            ]}
+          />
+          {/* TJ-031.24 (R3): the page's single boundary note, from the
+              backend limitations list; the big undecided card below is
+              professional-layer only. */}
+          <BoundaryNote sources={[result.limitations]} />
           {submittedInput && (
             <AiInterpretationSection
               scene="romance"
@@ -290,6 +325,13 @@ export function RomanceStructurePage() {
             <span className="romance-limited">结构内测</span>
           </header>
 
+          {/* TJ-031.24 (R1): the server-side presentation object,
+              verbatim — sections, summaries, facts, basis, undecided. */}
+          <PresentationSectionList
+            presentation={(payload as any).romance_presentation ?? null}
+            ids={["xianchi", "spouse_palace", "target_year_activation"]}
+            heading="桃花结构 · 服务端呈现"
+          />
           <section className="romance-presentation-section" aria-label="桃花、配偶星与夫妻宫">
             <div className="result-section-heading">
               <div><span>一</span><h2>桃花、配偶星与夫妻宫</h2></div>
@@ -298,6 +340,9 @@ export function RomanceStructurePage() {
             <p className="romance-section-basis">
               依据：已审咸池查表（年支、日支两套基准分别展示）与夫妻宫日支配对；
               配偶星仅在用户显式选择传统口径时配对。只陈述结构事实，不作婚恋推断。
+            </p>
+            <p>
+              术语点开看白话解释：<GlossaryTerm term="咸池" /> <GlossaryTerm term="夫妻宫" /> <GlossaryTerm term="配偶星" />
             </p>
 
           <div className="romance-basis-grid">
@@ -346,7 +391,8 @@ export function RomanceStructurePage() {
               </div>
               <p>
                 原局日支 <strong>{spousePalace.natal_day_branch}</strong>，流年地支
-                <strong> {spousePalace.target_year_branch}</strong>。已核对 1 组成对地支关系。
+                <strong> {spousePalace.target_year_branch}</strong>
+                {typeof spousePalace.pairs_checked === "number" ? `。已核对 ${spousePalace.pairs_checked} 组成对地支关系。` : "。"}
               </p>
               {spouseRelations.length ? (
                 <div className="romance-spouse-hits">
@@ -498,7 +544,7 @@ export function RomanceStructurePage() {
               {spousePairing && (
                 <div><dt>配偶星 × 流年</dt><dd>{pairingRows.length ? `命中 ${pairingRows.length} 处配对` : spousePairing.pairing_state === "no_candidates" ? "所选传统口径下未见候选十神位置" : "未见配对命中"}</dd></div>
               )}
-              <div><dt>流年边界口径</dt><dd>太阳年；参考日固定为 7 月 1 日，以稳定选取年度地支。</dd></div>
+              <div><dt>流年边界口径</dt><dd>{typeof flowYear.year_boundary === "string" && flowYear.year_boundary.trim() ? flowYear.year_boundary : "太阳年；参考日固定为 7 月 1 日，以稳定选取年度地支。"}</dd></div>
             </dl>
             <p className="romance-section-undecided">
               大运联动暂不可判：本场景不计算大运，大运与婚姻的组合规则尚未获批；
@@ -530,6 +576,10 @@ export function RomanceStructurePage() {
             </ProfessionalSection>
           </div>
 
+          {/* TJ-031.24 (R3): .romance-next stays visible in mass mode —
+              it is the page's single public boundary line (the dual-layer
+              spec asserts it); the BoundaryNote above is the same limit
+              in one line, not a second card. */}
           <div className="romance-next">
             <span>合</span>
             <div>

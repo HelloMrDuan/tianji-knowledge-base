@@ -5,6 +5,9 @@ import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { executeDailyScenario, type ScenarioExecuteResponse } from "./api";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly } from "./DualLayer";
+import { GlossaryTerm, HowToRead, TraceFacts } from "./PresentationBlocks";
+import { PILLAR_PLAIN_LABELS } from "./presentation";
+import "./presentation-blocks.css";
 import { joinSentences, dayMasterLine } from "./plainSummary";
 import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
@@ -239,7 +242,26 @@ export function DailyStructurePage() {
           <CoreInterpretation eyebrow="今日运势" title={`${target.ganzhi || "—"} · ${target.date || targetDate}`}>
             <p className="dual-core-lead">{dailyCoreLead}</p>
             {dailyCorePoints.map((line, index) => <p key={index}>{line}</p>)}
+            {/* TJ-031.24 (R2): natal pillars, with palace labels — the
+                chart the day's branches are checked against. */}
+            {Array.isArray(natal.pillars) && natal.pillars.length === 4 && (
+              <p>
+                四柱：{natal.pillars.map((pillar: any) => `${PILLAR_PLAIN_LABELS[pillar.name] || pillar.name} ${pillar.ganzhi}`).join(" · ")}。
+                日主是日柱的天干。
+              </p>
+            )}
+            <p>
+              术语点开看白话解释：<GlossaryTerm term="咸池" /> <GlossaryTerm term="十神" />
+            </p>
           </CoreInterpretation>
+          <HowToRead
+            points={[
+              "先看核心解读：当日干支、十神与咸池命中都在上面。",
+              "四柱是年、月、日、时四组干支；当日地支与四柱逐一对照，只呈现已审核的六合、六害、六冲。",
+              "结构命中不等于今天一定有桃花、恋爱或关系事件。",
+              "凡是写“暂不可判”的，都是本次计算没有已审规则，不是省略。",
+            ]}
+          />
           {/* TJ-031.22 Lane F: AI 解读区插入点 */}
           <ConsumerResultSummary scenario="daily" response={result} />
           <header className="daily-result-head">
@@ -377,6 +399,8 @@ export function DailyStructurePage() {
                     </li>
                   ))}
                 </ol>
+                {/* TJ-031.24 (R2): trace fact details, professional layer. */}
+                <TraceFacts trace={result.trace} />
               </details>
             </TechnicalOnly>
           </ProfessionalSection>

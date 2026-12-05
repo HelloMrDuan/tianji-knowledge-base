@@ -4,6 +4,13 @@ import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { executeLifeScenario, executeBaziProfileScenario, type ScenarioExecuteResponse } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
+import {
+  ConclusionCard,
+  HowToRead,
+  TimelineOverview,
+  TraceFacts,
+} from "./PresentationBlocks";
+import "./presentation-blocks.css";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly, UndecidedNote } from "./DualLayer";
 import { joinSentences, formatPillars, dayMasterLine, oneUndecidedLine } from "./plainSummary";
 import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
@@ -1103,6 +1110,29 @@ export function LifeOverviewPage() {
             <span className="life-limited">总览内测</span>
           </header>
           <DualLayerToggle />
+          {/* TJ-031.24 (R5/R6): conclusion first + timeline + how-to-read.
+              The conclusion card reads life_presentation when the backend
+              serves it; absent today, it renders nothing. */}
+          <ConclusionCard presentation={lifePresentation} />
+          <TimelineOverview
+            layers={[
+              { label: "当前大运", text: null, missingNote: "大运见下方“大运流年”屏。" },
+              {
+                label: "今年流年",
+                text: yearTarget.ganzhi ? `${targetYear} 年 ${yearTarget.ganzhi}` : null,
+                missingNote: "流年干支未返回。",
+              },
+              { label: "本月", text: null, missingNote: "本页不展开流月，流月见本月运势页。" },
+            ]}
+          />
+          <HowToRead
+            points={[
+              "先看核心解读：四条线（八字、流年、桃花、事业财运）共用同一份出生资料与同一个目标年份。",
+              "五屏分别是命盘概况、旺衰与喜用、大运流年、事业财运、桃花姻缘；点标签切换。",
+              "每屏只呈现已审局部事实；凡是写“暂不可判”的，都是本次计算没有已审规则，不是省略。",
+              "大运只给交运区间，不折算起运岁数；第 2–8 运点一运看一运。",
+            ]}
+          />
           <CoreInterpretation eyebrow="核心解读" title="一句话看总览">
             <p className="dual-core-lead">{lifeCoreLead}</p>
             {integrated?.headline && (
@@ -1271,9 +1301,49 @@ export function LifeOverviewPage() {
                           <small>仅限已审核结构事实</small>
                         )}
                         {item.condition === "not_available" && item.reason && <p>{item.reason}</p>}
+                        {/* TJ-031.24 (R2): marker basis + evidence ids.
+                            Evidence ids are audit identifiers: pro only. */}
+                        {typeof item.basis === "string" && item.basis.trim() && (
+                          <p>依据：{item.basis}</p>
+                        )}
+                        {Array.isArray(item.evidence_ids) && item.evidence_ids.length > 0 && (
+                          <TechnicalOnly>
+                            <small>证据编号：{item.evidence_ids.join("、")}</small>
+                          </TechnicalOnly>
+                        )}
                       </li>
                     ))}
                   </ul>
+                </ProfessionalSection>
+              )}
+              {/* TJ-031.24 (R2): cross-rule audit — the four threads'
+                  shared-instant check, verbatim from the backend.
+                  Evidence / rule ids are audit identifiers: pro only. */}
+              {payload.cross_rule_audit && (
+                <ProfessionalSection
+                  id="life-cross-rule-audit"
+                  title="四线交叉核对"
+                  summary="四条线是否共用同一份出生资料与同一个目标年份，核对结果见展开。"
+                >
+                  <p>{payload.cross_rule_audit.reading}</p>
+                  {typeof payload.cross_rule_audit.shared_pair_count === "number" && (
+                    <p>共用资料对数：{payload.cross_rule_audit.shared_pair_count} 对。</p>
+                  )}
+                  {typeof payload.cross_rule_audit.yearly_and_romance_agree === "boolean" && (
+                    <p>年度与桃花是否一致：{payload.cross_rule_audit.yearly_and_romance_agree ? "一致" : "不一致"}。</p>
+                  )}
+                  {Array.isArray(payload.cross_rule_audit.independent_confirmations) &&
+                    payload.cross_rule_audit.independent_confirmations.length > 0 && (
+                      <p>独立佐证：{payload.cross_rule_audit.independent_confirmations.join("、")}。</p>
+                    )}
+                  <TechnicalOnly>
+                    {Array.isArray(payload.cross_rule_audit.evidence_ids) && payload.cross_rule_audit.evidence_ids.length > 0 && (
+                      <small>证据编号：{payload.cross_rule_audit.evidence_ids.join("、")}</small>
+                    )}
+                    {Array.isArray(payload.cross_rule_audit.source_rule_ids) && payload.cross_rule_audit.source_rule_ids.length > 0 && (
+                      <small>来源规则编号：{payload.cross_rule_audit.source_rule_ids.join("、")}</small>
+                    )}
+                  </TechnicalOnly>
                 </ProfessionalSection>
               )}
               <ProfessionalSection
@@ -1305,6 +1375,41 @@ export function LifeOverviewPage() {
                 {sliceRenderXiyong(xiyongPresentation)}
                 {sliceRenderPattern(patternPresentation)}
               </ProfessionalSection>
+              {/* TJ-031.24 (R2): strength context detail — reading,
+                  boundary, month branch / hidden stems / root
+                  candidates, verbatim from profile.strength_context.
+                  Evidence / rule ids are audit identifiers: pro only. */}
+              {strengthContext && (
+                <ProfessionalSection
+                  id="life-strength-context"
+                  title="旺衰语境"
+                  summary="日主所处月份与藏干位置的语境说明，结论仍暂不可判。"
+                >
+                  {typeof strengthContext.reading === "string" && strengthContext.reading.trim() && (
+                    <p>{strengthContext.reading}</p>
+                  )}
+                  {typeof strengthContext.boundary === "string" && strengthContext.boundary.trim() && (
+                    <p>{strengthContext.boundary}</p>
+                  )}
+                  {typeof strengthContext.month_branch === "string" && strengthContext.month_branch.trim() && (
+                    <p>月支：{strengthContext.month_branch}。</p>
+                  )}
+                  {Array.isArray(strengthContext.month_hidden_stems) && strengthContext.month_hidden_stems.length > 0 && (
+                    <p>月支藏干：{strengthContext.month_hidden_stems.join("、")}。</p>
+                  )}
+                  {Array.isArray(strengthContext.root_candidates) && strengthContext.root_candidates.length > 0 && (
+                    <p>通根候选：{strengthContext.root_candidates.join("、")}。</p>
+                  )}
+                  <TechnicalOnly>
+                    {Array.isArray(strengthContext.evidence_ids) && strengthContext.evidence_ids.length > 0 && (
+                      <small>证据编号：{strengthContext.evidence_ids.join("、")}</small>
+                    )}
+                    {Array.isArray(strengthContext.source_rule_ids) && strengthContext.source_rule_ids.length > 0 && (
+                      <small>来源规则编号：{strengthContext.source_rule_ids.join("、")}</small>
+                    )}
+                  </TechnicalOnly>
+                </ProfessionalSection>
+              )}
             </section>
           )}
 
@@ -1607,6 +1712,8 @@ export function LifeOverviewPage() {
                 </li>
               ))}
             </ol>
+            {/* TJ-031.24 (R2): trace fact details, professional layer. */}
+            <TraceFacts trace={result.trace} />
           </details>
           </TechnicalOnly>
 
