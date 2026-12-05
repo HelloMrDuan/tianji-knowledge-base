@@ -481,7 +481,9 @@ def _build_stages(methods, identity, envelope_result, romance_theme):
 def build_life_presentation(life_envelope, *, life_trim=None,
                             combination=None,
                             full_dayun_presentation=None,
-                            romance=None, compatibility=None):
+                            romance=None, compatibility=None,
+                            annual_xiyong=None, flow_boundary=None,
+                            current_period=None):
     """Build the plain-language life-overview presentation.
 
     ``life_envelope`` is the executed ``_life`` envelope of the same
@@ -493,9 +495,12 @@ def build_life_presentation(life_envelope, *, life_trim=None,
     instant and role (or None, in which case the career theme
     degrades per its own documented rule). ``romance`` /
     ``compatibility`` are pre-built sibling presentations (or None).
-    Returns a JSON-able dict. Raises ``ValueError`` on any drift,
-    forgery or ungrounded input -- the caller must fail the request,
-    never return a partial presentation.
+    ``annual_xiyong`` / ``flow_boundary`` / ``current_period`` are
+    the already-projected public shapes (TJ-031.25 R8/R11), passed
+    through to the career theme's linkage section. Returns a
+    JSON-able dict. Raises ``ValueError`` on any drift, forgery or
+    ungrounded input -- the caller must fail the request, never
+    return a partial presentation.
     """
     if not isinstance(life_envelope, dict):
         _fail("life envelope must be a mapping")
@@ -543,7 +548,9 @@ def build_life_presentation(life_envelope, *, life_trim=None,
         }
     career_theme = build_career_presentation(
         envelope_result["career"], combination=combination,
-        full_dayun_presentation=full_dayun_presentation)
+        full_dayun_presentation=full_dayun_presentation,
+        annual_xiyong=annual_xiyong, flow_boundary=flow_boundary,
+        current_period=current_period)
     if not is_valid_career_presentation(career_theme):
         _fail("built career theme failed its own validation")
     if career_theme.get("day_master") != identity["day_master"]:
@@ -791,6 +798,10 @@ def _build_life_presentation_for(birth_value, target_year, *,
     rejection raises ``ValueError``.
     """
     from .scenario_engine import _dayun_public_gate, execute_scenario
+    from .scenario_public_wiring import (
+        public_annual_xiyong,
+        public_flow_boundary,
+    )
     from .unified_compute import assemble_birth, trim_for_life
 
     from .compatibility_presentation import (
@@ -809,6 +820,15 @@ def _build_life_presentation_for(birth_value, target_year, *,
                               target_year=target_year)
     life_trim = trim_for_life(assembly)
     combination = assembly.get("combination")
+    annual_xiyong = None
+    if assembly.get("annual_xiyong") is not None:
+        annual_xiyong = public_annual_xiyong(
+            assembly["annual_xiyong"])
+    flow_boundary = None
+    if assembly.get("flow_boundary") is not None:
+        flow_boundary = public_flow_boundary(
+            assembly["flow_boundary"])
+    current_period = assembly.get("current_period")
     full_dayun = None
     if traditional_role is not None:
         full_dayun = _dayun_public_gate(
@@ -820,18 +840,30 @@ def _build_life_presentation_for(birth_value, target_year, *,
     if traditional_role is not None:
         romance_inputs["traditional_role"] = traditional_role
     romance_envelope = execute_scenario("romance", romance_inputs)
-    romance_theme = build_romance_presentation(romance_envelope)
+    # The romance envelope always carries a result in production;
+    # read it defensively so a stubbed envelope (request-scope
+    # tests return {}) degrades to "facts absent" instead of a
+    # KeyError -- the builder then omits the new facts.
+    romance_result = romance_envelope.get("result") or {}
+    romance_theme = build_romance_presentation(
+        romance_envelope,
+        natal_relations=romance_result.get("natal_relations"),
+        annual_branch_relations=romance_result.get(
+            "annual_branch_relations"))
     compatibility_theme = None
     if partner_birth_value is not None:
         compatibility_theme = build_compatibility_presentation_for_births(
             birth_value, partner_birth_value,
             person_a_zone=birth_zone, person_b_zone=partner_zone,
             person_a_traditional_role=traditional_role,
-            person_b_traditional_role=partner_traditional_role)
+            person_b_traditional_role=partner_traditional_role,
+            target_year=target_year)
     return build_life_presentation(
         life_envelope, life_trim=life_trim, combination=combination,
         full_dayun_presentation=full_dayun, romance=romance_theme,
-        compatibility=compatibility_theme)
+        compatibility=compatibility_theme,
+        annual_xiyong=annual_xiyong, flow_boundary=flow_boundary,
+        current_period=current_period)
 
 
 def build_life_presentation_for(birth_value, target_year, *,

@@ -102,9 +102,13 @@ class StagedOpeningPhase2AdjudicationTests(unittest.TestCase):
         # 翻转为实现形态：契约增可选 traditional_role；场景层新增服
         # 务端专属门（固定常量调用）；构建器模块存在。研究方法仍不
         # 经场景层直达（engine 客户端门禁另测在册）。
+        # TJ-031.25 R7/R11: _bazi_profile takes the optional
+        # target_year (combination wiring) and observation_date
+        # (explicit current-period location) -- no other change.
         self.assertIn(
             '_require_with_optional(\n        inputs, {"value"},\n'
-            '        {"strength_variant", "zone", "traditional_role"})',
+            '        {"strength_variant", "zone", "traditional_role",\n'
+            '         "target_year", "observation_date"})',
             self.scenario)
         for token in ("dayun_presentation", "bazi_dayun_public",
                       "public_dayun_presentation"):
