@@ -1,4 +1,4 @@
-"""TJ-031.25 (R7-R12): backend wiring of already-computed abilities.
+"""TJ-031.25 (R7-R11): backend wiring of already-computed abilities.
 
 Two tiers, same pattern as the batch-5/4 lane tests:
 
@@ -6,12 +6,14 @@ Two tiers, same pattern as the batch-5/4 lane tests:
   projectors and the current-period locator are pure functions, so
   they are tested directly against REAL engine outputs for the f2
   pillars (甲辰/丙寅/乙巳/甲申) -- ``combine()``,
-  ``evaluate_xiyong(..., flow_year=2026)``,
-  ``annual_lichun_boundaries`` and
-  ``reviewed_branch_punishment_facts`` are all pure engines. The
-  career presentation consumption is tested over Lane B's synthetic
-  career result (copied with attribution from
-  ``tests/test_tj0427_career_presentation.py``).
+  ``evaluate_xiyong(..., flow_year=2026)`` and
+  ``annual_lichun_boundaries`` are all pure engines. The
+  branch-punishment projector is tested directly the same way, but
+  it is retained capability only: R12 public wiring was withdrawn
+  2026-12-05 (adjudication item 4), so no public scene carries
+  punishment facts. The career presentation consumption is tested
+  over Lane B's synthetic career result (copied with attribution
+  from ``tests/test_tj0427_career_presentation.py``).
 * Sealed real-chart tests: the same wiring over the real
   ``execute_scenario`` envelopes for the two synthetic birth
   instants (male 1990-06-15 08:30 Beijing, female 1992-03-20 14:00
@@ -26,7 +28,9 @@ determines a period outside every handover-uncertainty window and
 never computes a start age or a single handover date; the public
 projection keeps the new scenario keys, still strips the
 chart-level ``branch_punishment_facts`` key, and releases
-``dayun_presentation`` to yearly only (R9).
+``dayun_presentation`` to yearly only (R9). The R12 withdrawal is
+pinned here: no romance / career / compatibility envelope --
+raw or projected -- carries any punishment-fact key.
 """
 
 import copy
@@ -848,12 +852,13 @@ class LiveWiringTests(unittest.TestCase):
         # Spouse-palace day-only block is unchanged (still 1 pair).
         self.assertEqual(
             result["spouse_palace_year_relations"]["pairs_checked"], 1)
-        punishment = result["reviewed_branch_punishment_facts"]
-        self.assertIsNone(punishment["names"])
-        self.assertNotIn("evidence_refs",
-                         list(_all_keys(punishment)))
+        # R12 WITHDRAWN 2026-12-05 (adjudication item 4): no
+        # punishment-fact key reaches the public envelope.
+        self.assertNotIn("reviewed_branch_punishment_facts", result)
+        self.assertNotIn("branch_punishment_facts",
+                         list(_all_keys(result)))
 
-    def test_career_carries_annual_xiyong_boundary_and_punishment(self):
+    def test_career_carries_annual_xiyong_and_boundary(self):
         envelope = _live(
             self, "career",
             _bazi_inputs(MALE_BIRTH, "male", TARGET_YEAR))
@@ -865,8 +870,11 @@ class LiveWiringTests(unittest.TestCase):
                          list(_all_keys(annual)))
         self.assertIn("flow_boundary", result)
         self.assertIn("current_period", result)
-        punishment = result["reviewed_branch_punishment_facts"]
-        self.assertIsNone(punishment["names"])
+        # R12 WITHDRAWN 2026-12-05 (adjudication item 4): no
+        # punishment-fact key reaches the public envelope.
+        self.assertNotIn("reviewed_branch_punishment_facts", result)
+        self.assertNotIn("branch_punishment_facts",
+                         list(_all_keys(result)))
         presentation = result["career_presentation"]
         self.assertTrue(is_valid_career_presentation(presentation))
         content = presentation["sections"][2]["content"]
@@ -906,10 +914,44 @@ class LiveWiringTests(unittest.TestCase):
         self.assertEqual(set(summaries), {"person_a", "person_b"})
         for summary in summaries.values():
             self.assertIsNone(summary["overall_effect"])
-        punishment = result["reviewed_branch_punishment_facts"]
-        self.assertEqual(set(punishment), {"person_a", "person_b"})
-        for facts in punishment.values():
-            self.assertIsNone(facts["names"])
+        # R12 WITHDRAWN 2026-12-05 (adjudication item 4): no
+        # punishment-fact key reaches the public envelope.
+        self.assertNotIn("reviewed_branch_punishment_facts", result)
+        self.assertNotIn("branch_punishment_facts",
+                         list(_all_keys(result)))
+
+    def test_no_scene_envelope_carries_punishment_facts(self):
+        # R12 WITHDRAWN 2026-12-05 (adjudication item 4): the
+        # regression pin for the withdrawal -- no romance, career
+        # or compatibility envelope, raw or projected, carries any
+        # punishment-fact key. Fails on the pre-withdrawal code
+        # (which set the scenario-level key in all three scenes).
+        cases = (
+            ("romance", _bazi_inputs(FEMALE_BIRTH, "female",
+                                     TARGET_YEAR)),
+            ("career", _bazi_inputs(MALE_BIRTH, "male", TARGET_YEAR)),
+            ("compatibility", {
+                "person_a_birth_value": MALE_BIRTH,
+                "person_b_birth_value": FEMALE_BIRTH,
+                "person_a_traditional_role": "male",
+                "person_b_traditional_role": "female",
+                "target_year": TARGET_YEAR,
+            }),
+        )
+        for scenario_id, inputs in cases:
+            envelope = _live(self, scenario_id, inputs)
+            for label, result in (
+                    ("raw", envelope["result"]),
+                    ("projected", project_execution(
+                        copy.deepcopy(envelope))["result"])):
+                self.assertNotIn(
+                    "reviewed_branch_punishment_facts", result,
+                    "%s %s envelope carries punishment facts"
+                    % (scenario_id, label))
+                self.assertNotIn(
+                    "branch_punishment_facts", list(_all_keys(result)),
+                    "%s %s envelope carries a chart punishment key"
+                    % (scenario_id, label))
 
     def test_day_scenes_share_the_natal_chart(self):
         profile = _live(
@@ -937,11 +979,16 @@ class ProjectionSurvivalTests(unittest.TestCase):
             _bazi_inputs(MALE_BIRTH, "male", TARGET_YEAR))
         projected = project_execution(copy.deepcopy(envelope))
         result = projected["result"]
-        for key in ("annual_xiyong", "flow_boundary", "current_period",
-                    "reviewed_branch_punishment_facts"):
+        for key in ("annual_xiyong", "flow_boundary", "current_period"):
             self.assertIn(key, result)
         self.assertIsNone(
             result["annual_xiyong"]["derivation"])
+        # R12 WITHDRAWN 2026-12-05 (adjudication item 4): the
+        # scenario-level punishment key is gone too, raw and
+        # projected.
+        self.assertNotIn("reviewed_branch_punishment_facts", result)
+        self.assertNotIn("branch_punishment_facts",
+                         list(_all_keys(result)))
         # A forged chart-level punishment key is still stripped.
         forged = copy.deepcopy(envelope)
         forged["result"]["chart"] = {

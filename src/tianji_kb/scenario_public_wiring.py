@@ -1,13 +1,18 @@
-"""TJ-031.25 (R7-R12): public-shape wiring for already-computed abilities.
+"""TJ-031.25 (R7-R11): public-shape wiring for already-computed abilities.
 
-This module is the single home of the R7-R12 public projections: it
+This module is the single home of the R7-R11 public projections: it
 turns research-only blocks that the unified entry already assembled
 (``combine()``, ``evaluate_annual_xiyong``,
-``annual_lichun_boundaries``, ``reviewed_branch_punishment_facts``)
+``annual_lichun_boundaries``)
 into the exact public shapes scenario results and presentation
 builders may carry. It computes NOTHING new: no strength
 classification, no pattern verdict, no useful god, no dayun age or
 single handover date, no efficacy judgment, no fortune prediction.
+
+The R12 branch-punishment projector below is retained as unwired
+capability only (2026-12-05 adjudication item 4 withdrew the public
+wiring): no public scene consumes it and no punishment fact reaches
+any public envelope.
 
 Governance, enforced here (fail-closed ``ValueError`` on any drift):
 
@@ -28,13 +33,13 @@ Governance, enforced here (fail-closed ``ValueError`` on any drift):
   year are projected (instants, ganzhi, ten god); the one-second
   probe fields and the ``None`` luck/efficacy placeholders are
   dropped. No boundary is derived here.
-* ``reviewed_branch_punishment_facts``: only the three structural
-  fact kinds (group configurations, directed pairs, self
-  punishments) are projected, with internal ``evidence_refs``
-  stripped; ``names`` stays None. Punishment facts are NOT
-  punishment efficacy: no verdict, valence, degree, score or group
-  name may appear (the fact layer's own P14 whitelist is re-checked
-  here).
+* Branch-punishment projection (R12, WITHDRAWN from public scenes
+  2026-12-05, adjudication item 4): the projector below is retained
+  as unwired capability only -- no public scene consumes it and no
+  punishment fact reaches any public envelope. It still enforces a
+  facts-only shape (the three structural fact kinds with internal
+  ``evidence_refs`` stripped, ``names`` None, no verdict / valence
+  / degree / score / group name) for any future adjudicated use.
 * Internal identifiers never leak: ``rule_ids`` / ``evidence_ids`` /
   ``evidence_refs`` are stripped from every projected row, so the
   public projection's aliasing can never turn them into dangling or
@@ -687,7 +692,8 @@ def public_flow_boundary(flow_boundary):
 
 
 # ---------------------------------------------------------------------------
-# R12: three-punishment structural facts (facts only, never efficacy).
+# R12 projector (WITHDRAWN from public scenes 2026-12-05,
+# adjudication item 4): retained as unwired capability only.
 # ---------------------------------------------------------------------------
 
 _BANNED_PUNISHMENT_KEYS = frozenset((
@@ -709,7 +715,8 @@ def _check_no_banned_keys(value, label):
 
 
 def public_punishment_facts(branch_punishment_facts):
-    """Project ``reviewed_branch_punishment_facts`` output (R12).
+    """Project a branch punishment fact block (R12 projector,
+    retained as unwired capability -- see module docstring).
 
     Keeps the three structural fact kinds (group configurations,
     directed pairs, self punishments) with internal ``evidence_refs``
