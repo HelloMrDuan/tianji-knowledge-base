@@ -35,7 +35,12 @@ Hard gates (fail closed, zero provider calls when refused):
   exactly ``user``, a plain authorization id, an issue time that is
   not in the future, an expiry within 24 hours of the issue time
   and still in the future, and a positive budget in the selected
-  vendor's units that covers this run's estimate-based budget. The
+  vendor's units that covers this run's estimate-based budget. All
+  authorization times (``issued_at``, ``expires_at``,
+  ``verified_at``) must carry an explicit timezone offset (``Z`` or
+  ``±HH:MM``); a time without one is refused rather than silently
+  read as UTC, so a record written in local wall time can never
+  gain the local offset of extra validity. The
   budget field is per vendor (AMD ``budget_pts`` no larger than
   0.01; DuanYan ``cap_mo_points`` in 墨点 plus the console-verified
   balance ``verified_balance_mo`` with ``verified_at`` no older
@@ -62,7 +67,12 @@ Hard gates (fail closed, zero provider calls when refused):
   the isolation case's second request cannot slip past a cap the
   first request already exhausted, and a run that crosses the
   expiry instant stops instead of calling on an expired
-  authorization. A record may also carry its own ``max_attempts``:
+  authorization. If the gate stops the run mid-case, the
+  interrupted case's partial spend -- if a call already completed
+  before the refusal, which only the two-call isolation case can --
+  is recorded in the summary's ``interrupted`` field and folded
+  into the run totals, so the cost is neither lost nor counted
+  again when the case is re-run under a new record. A record may also carry its own ``max_attempts``:
   the run never exceeds the smaller of the operator's cap and the
   record's cap. These rules mirror the AMD connector's
   authorization-record trust model.
@@ -365,7 +375,17 @@ def _parse_time(value):
             "invalid_authorization", f"authorization time is not ISO 8601: {value}"
         ) from error
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
+        # A time without an offset must never be silently read as
+        # UTC: an operator writing local wall time (for example
+        # 10:00 CST with no offset) would otherwise gain the whole
+        # local offset -- 8 hours for CST -- of extra validity.
+        # Refuse it loudly so the record is fixed instead.
+        raise RealEvalError(
+            "invalid_authorization",
+            "authorization time must carry an explicit timezone "
+            "offset (for example 'Z' or '+08:00'); a time without "
+            f"an offset is refused: {value}",
+        )
     return parsed
 
 
@@ -1009,23 +1029,27 @@ def _pts(prompt_tokens, reply_tokens, config):
 def _measure_prompt(suite, case):
     """Measured prompt sizes for one case (chars + estimated tokens).
 
-    Returns ``(chars, tokens, fixture, calls)`` where ``calls`` is the
-    number of provider calls the case makes (2 for the isolation case,
-    which runs two narratives; 0 when the adapter abstains before the
-    provider). Each call's prompt is measured with the same adapter
-    context the provider call will use. A context build failure
-    returns ``None`` sizes for that call: the call itself still runs
-    through ``explain_dream``, which handles it as a refusal, and the
-    pts estimate for that call is zero.
+    Returns ``(chars, tokens, fixture, calls, per_call_tokens)``
+    where ``calls`` is the number of provider calls the case makes
+    (2 for the isolation case, which runs two narratives; 0 when
+    the adapter abstains before the provider) and
+    ``per_call_tokens`` lists each call's estimated prompt tokens
+    in call order (0 for a call whose context failed to build).
+    Each call's prompt is measured with the same adapter context
+    the provider call will use. A context build failure returns
+    ``None`` sizes for that call: the call itself still runs
+    through ``explain_dream``, which handles it as a refusal, and
+    the pts estimate for that call is zero.
     """
     fixture = build_fixture_retrieval(
         suite, case.get("scene"), case.get("extra_evidence") or ()
     )
     if not fixture.get("matched_interpretations"):
-        return 0, 0, fixture, 0
+        return 0, 0, fixture, 0, []
     if case["kind"] == "isolation":
         total_chars = 0
         total_tokens = 0
+        per_call_tokens = []
         for text, scene in (
             (case["dream_text"], case["scene"]),
             (case["second_dream_text"], case["second_scene"]),
@@ -1036,18 +1060,22 @@ def _measure_prompt(suite, case):
                     text, second_fixture, api_key="test-dummy-key"
                 )
             except (DreamAdapterError, ValueError):
+                per_call_tokens.append(0)
                 continue
             user_json = json.dumps(context, ensure_ascii=False)
             total_chars += len(user_json) + len(context.get("instructions") or "")
-            total_tokens += estimate_prompt_tokens(context)
-        return total_chars, total_tokens, fixture, 2
+            tokens = estimate_prompt_tokens(context)
+            total_tokens += tokens
+            per_call_tokens.append(tokens)
+        return total_chars, total_tokens, fixture, 2, per_call_tokens
     try:
         context = build_dream_context(case["dream_text"], fixture, api_key="test-dummy-key")
     except (DreamAdapterError, ValueError):
-        return None, None, fixture, 1
+        return None, None, fixture, 1, [0]
     user_json = json.dumps(context, ensure_ascii=False)
     chars = len(user_json) + len(context.get("instructions") or "")
-    return chars, estimate_prompt_tokens(context), fixture, 1
+    tokens = estimate_prompt_tokens(context)
+    return chars, tokens, fixture, 1, [tokens]
 
 
 def preflight(suite, config, provider_config, *, quota_transport=None):
@@ -1152,13 +1180,16 @@ def preflight(suite, config, provider_config, *, quota_transport=None):
     worst_prompt_tokens = 0
     worst_calls = 0
     for case in cases:
-        prompt_chars, prompt_tokens, fixture, calls = _measure_prompt(suite, case)
+        prompt_chars, prompt_tokens, fixture, calls, per_call_tokens = (
+            _measure_prompt(suite, case)
+        )
         plan.append(
             {
                 "case": case,
                 "fixture": fixture,
                 "prompt_chars": prompt_chars,
                 "prompt_tokens": prompt_tokens,
+                "prompt_tokens_per_call": per_call_tokens,
                 "calls": calls,
             }
         )
@@ -1296,7 +1327,12 @@ async def run_real_eval(
     ``report.md`` into ``output_dir``. Returns the summary dict.
     Raises :class:`RealEvalError` on a pre-flight refusal (zero
     provider calls). A transport stop ends the run early and is
-    recorded in the summary's ``stopped`` field.
+    recorded in the summary's ``stopped`` field. A per-request
+    gate stop is recorded the same way, and the interrupted case's
+    partial spend -- if a call already completed before the
+    refusal -- is recorded in the summary's ``interrupted`` field
+    and folded into ``totals``, so it is neither lost nor counted
+    again when the case is re-run under a new record.
 
     The eval provider is resolved here, never inside the adapter:
     no automatic retry (``max_attempts=1``), the effective output
@@ -1340,6 +1376,7 @@ async def run_real_eval(
     pts_total = 0.0
     started = time.perf_counter()
     stopped = None
+    interrupted = None
     remaining_worst_prompt = sum(
         p["prompt_tokens"] or 0 for p in plan
     )
@@ -1433,10 +1470,49 @@ async def run_real_eval(
             # counting provider (``gate_refused``) and the run stops
             # here, before the interrupted case is scored or recorded
             # as a row. The attempts already spent stay recorded in
-            # the claim. (The ``continue`` paths above never consult
-            # the gate: they return before any provider call.)
+            # the claim, and the interrupted case's partial spend is
+            # recorded in the summary's ``interrupted`` field and
+            # folded into the run totals: only the isolation case
+            # can spend before a refusal (its first call completed,
+            # its second was refused), and without this the
+            # completed call's tokens would exist nowhere -- no
+            # audit row is written for the interrupted case -- so
+            # the merged audit would understate the true spend.
+            # The case stays in ``not_run`` and is re-run under a
+            # new record, so this partial spend is added once at
+            # merge time, never re-counted from the re-run's row.
+            # (The ``continue`` paths above never consult the gate:
+            # they return before any provider call.)
             if eval_provider.gate_refused is not None:
                 stopped = eval_provider.gate_refused
+                calls_made = eval_provider.attempts - attempts_before
+                if calls_made:
+                    # The row already carries the completed call's
+                    # reply tokens (a refused call contributes empty
+                    # claims); the prompt tokens for the completed
+                    # call(s) come from the per-call plan
+                    # measurement, in call order.
+                    partial_prompt = sum(
+                        (item["prompt_tokens_per_call"] or [])[:calls_made]
+                    )
+                    partial_reply = row.get("reply_tokens_est") or 0
+                    partial_pts = _pts(partial_prompt, partial_reply, config)
+                    prompt_tokens_total += partial_prompt
+                    reply_tokens_total += partial_reply
+                    pts_total += partial_pts
+                else:
+                    partial_prompt = 0
+                    partial_reply = 0
+                    partial_pts = 0.0
+                interrupted = {
+                    "case_id": case["id"],
+                    "gate": stopped,
+                    "provider_calls": calls_made,
+                    "prompt_tokens_est": partial_prompt,
+                    "reply_tokens_est": partial_reply,
+                    "pts_est": round(partial_pts, 6),
+                    "cost_unit": plan_info["budget_unit"],
+                }
                 break
             if case["kind"] == "isolation":
                 row["provider_calls"] = eval_provider.attempts - attempts_before
@@ -1532,6 +1608,7 @@ async def run_real_eval(
             "seconds": total_seconds,
         },
         "stopped": stopped,
+        "interrupted": interrupted,
         "cases": rows,
         "online_ready": False,
     }
