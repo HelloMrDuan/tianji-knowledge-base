@@ -612,7 +612,10 @@ def reserve_attempt(claim_path, *, now=None):
     step under an exclusive file lock on the claim file itself, so
     two isolated requests cannot both pass a stale read-only
     precheck -- the second one sees the first one's deduction and
-    is refused. Called immediately before every real model
+    is refused. The current time for the expiry check is read only
+    after the lock is held: an authorization that expires while a
+    call waits for the lock is refused, never granted on a stale
+    pre-lock timestamp. Called immediately before every real model
     request; returns the attempts remaining after this
     reservation. Fail-closed: a missing, unreadable, malformed,
     expired, or exhausted claim refuses the request with
@@ -620,7 +623,6 @@ def reserve_attempt(claim_path, *, now=None):
     / ``authorization_expired`` / ``attempt_cap_exceeded`` and no
     request is sent.
     """
-    now = now or datetime.now(timezone.utc)
     try:
         fd = os.open(claim_path, os.O_RDWR)
     except FileNotFoundError as error:
@@ -682,7 +684,14 @@ def reserve_attempt(claim_path, *, now=None):
                     "authorization_claim_invalid",
                     f"claim expiry is not ISO 8601: {expires_raw}",
                 ) from error
-            if expires_at <= now:
+            # The current time is read only AFTER the exclusive lock
+            # is held: an authorization that expires while this call
+            # waits for the lock must be refused, not granted on a
+            # stale pre-lock timestamp. ``now`` is an injectable
+            # timestamp for tests; without it the real clock is read
+            # here, at the expiry check.
+            effective_now = now if now is not None else datetime.now(timezone.utc)
+            if expires_at <= effective_now:
                 raise RealEvalError(
                     "authorization_expired",
                     "authorization has expired: refusing the request",

@@ -1063,6 +1063,58 @@ class PerRequestGateTests(unittest.IsolatedAsyncioTestCase):
             claim = json.loads(Path(claim_path).read_text())
             self.assertEqual(claim["attempts_used"], 1)
 
+    def test_authorization_expiring_while_waiting_for_lock_is_refused(self):
+        import fcntl
+        import tempfile
+        import time
+
+        # Real-time window: the authorization is still valid when the
+        # call starts, but expires while the call waits for the claim
+        # lock held by another thread. The expiry check must use the
+        # time read AFTER the lock is acquired, not a stale pre-lock
+        # timestamp, or the expired authorization would be granted.
+        record = _valid_record(
+            expires_at=(datetime.now(timezone.utc) + timedelta(seconds=2)).isoformat()
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(tmp, record)
+            claim_path = claim_authorization(record, auth_path, max_requests=5)
+            lock_held = threading.Event()
+            release_lock = threading.Event()
+
+            def hold_lock():
+                fd = os.open(str(claim_path), os.O_RDWR)
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX)
+                    lock_held.set()
+                    release_lock.wait(timeout=10)
+                finally:
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+                    os.close(fd)
+
+            holder = threading.Thread(target=hold_lock)
+            holder.start()
+            self.assertTrue(lock_held.wait(timeout=10))
+            results = []
+
+            def reserve():
+                try:
+                    results.append(("ok", reserve_attempt(str(claim_path))))
+                except RealEvalError as error:
+                    results.append(("refused", error.code))
+
+            waiter = threading.Thread(target=reserve)
+            waiter.start()
+            time.sleep(3)
+            release_lock.set()
+            waiter.join(timeout=10)
+            holder.join(timeout=10)
+            self.assertFalse(waiter.is_alive())
+            self.assertFalse(holder.is_alive())
+            self.assertEqual(results, [("refused", "authorization_expired")])
+            claim = json.loads(Path(claim_path).read_text())
+            self.assertEqual(claim["attempts_used"], 0)
+
     def test_expired_authorization_refused_before_each_request(self):
         import tempfile
 
