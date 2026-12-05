@@ -36,6 +36,7 @@ from tianji_kb.dream_real_eval import (  # noqa: E402
     RealEvalError,
     _check_live_quota,
     _check_verified_balance_mo,
+    _measure_prompt,
     _score_result,
     claim_authorization,
     estimate_tokens,
@@ -1062,6 +1063,58 @@ class PerRequestGateTests(unittest.IsolatedAsyncioTestCase):
             claim = json.loads(Path(claim_path).read_text())
             self.assertEqual(claim["attempts_used"], 1)
 
+    def test_authorization_expiring_while_waiting_for_lock_is_refused(self):
+        import fcntl
+        import tempfile
+        import time
+
+        # Real-time window: the authorization is still valid when the
+        # call starts, but expires while the call waits for the claim
+        # lock held by another thread. The expiry check must use the
+        # time read AFTER the lock is acquired, not a stale pre-lock
+        # timestamp, or the expired authorization would be granted.
+        record = _valid_record(
+            expires_at=(datetime.now(timezone.utc) + timedelta(seconds=2)).isoformat()
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(tmp, record)
+            claim_path = claim_authorization(record, auth_path, max_requests=5)
+            lock_held = threading.Event()
+            release_lock = threading.Event()
+
+            def hold_lock():
+                fd = os.open(str(claim_path), os.O_RDWR)
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX)
+                    lock_held.set()
+                    release_lock.wait(timeout=10)
+                finally:
+                    fcntl.flock(fd, fcntl.LOCK_UN)
+                    os.close(fd)
+
+            holder = threading.Thread(target=hold_lock)
+            holder.start()
+            self.assertTrue(lock_held.wait(timeout=10))
+            results = []
+
+            def reserve():
+                try:
+                    results.append(("ok", reserve_attempt(str(claim_path))))
+                except RealEvalError as error:
+                    results.append(("refused", error.code))
+
+            waiter = threading.Thread(target=reserve)
+            waiter.start()
+            time.sleep(3)
+            release_lock.set()
+            waiter.join(timeout=10)
+            holder.join(timeout=10)
+            self.assertFalse(waiter.is_alive())
+            self.assertFalse(holder.is_alive())
+            self.assertEqual(results, [("refused", "authorization_expired")])
+            claim = json.loads(Path(claim_path).read_text())
+            self.assertEqual(claim["attempts_used"], 0)
+
     def test_expired_authorization_refused_before_each_request(self):
         import tempfile
 
@@ -1410,6 +1463,203 @@ class CrossVendorPreflightTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(summary["totals"]["provider_calls"], 29)
             self.assertIsNone(summary["stopped"])
             self.assertEqual(summary["reports"]["dream"]["pass_rate"], 1.0)
+
+
+class GateBoundaryTests(unittest.IsolatedAsyncioTestCase):
+    """Pre-call boundary fixes: explicit-offset authorization times
+    and the interrupted case's partial spend.
+
+    All tests run offline with a scripted provider and a mocked
+    /usage transport: zero real model calls.
+    """
+
+    def test_naive_authorization_times_are_refused(self):
+        now = datetime.now(timezone.utc)
+        naive = (now - timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%S")
+        for overrides in (
+            {"issued_at": naive},
+            {"expires_at": naive},
+            {"issued_at": naive, "expires_at": naive},
+        ):
+            with self.assertRaises(RealEvalError, msg=str(overrides)) as ctx:
+                validate_authorization(
+                    _valid_record(**overrides),
+                    model="DeepSeek-V4-Flash",
+                    max_points=0.01,
+                )
+            self.assertEqual(ctx.exception.code, "invalid_authorization")
+
+    def test_naive_verified_at_is_refused(self):
+        now = datetime.now(timezone.utc)
+        naive = (now - timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%S")
+        with self.assertRaises(RealEvalError) as ctx:
+            validate_authorization(
+                _valid_duanyan_record(verified_at=naive),
+                model="deepseek-v4.1-flash-1017",
+                max_points=1000,
+            )
+        self.assertEqual(ctx.exception.code, "invalid_authorization")
+
+    def test_naive_claim_expiry_refuses_each_request(self):
+        import tempfile
+
+        record = _valid_record()
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(tmp, record)
+            claim_path = claim_authorization(record, auth_path, max_requests=1)
+            claim = json.loads(Path(claim_path).read_text())
+            claim["expires_at"] = (
+                datetime.now(timezone.utc) + timedelta(hours=2)
+            ).strftime("%Y-%m-%dT%H:%M:%S")
+            Path(claim_path).write_text(
+                json.dumps(claim, ensure_ascii=False), encoding="utf-8"
+            )
+            with self.assertRaises(RealEvalError) as ctx:
+                reserve_attempt(str(claim_path))
+            self.assertEqual(ctx.exception.code, "authorization_claim_invalid")
+            self.assertEqual(
+                json.loads(Path(claim_path).read_text())["attempts_used"], 0
+            )
+
+    def test_explicit_offset_is_honored(self):
+        cst = timezone(timedelta(hours=8))
+        now = datetime.now(timezone.utc)
+        # An expiry 2h ahead written in +08:00 passes.
+        validate_authorization(
+            _valid_record(
+                issued_at=(now - timedelta(minutes=5)).astimezone(cst).isoformat(),
+                expires_at=(now + timedelta(hours=2)).astimezone(cst).isoformat(),
+            ),
+            model="DeepSeek-V4-Flash",
+            max_points=0.01,
+        )
+        # The same instant written without an offset is refused.
+        naive = (now + timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%S")
+        with self.assertRaises(RealEvalError):
+            validate_authorization(
+                _valid_record(expires_at=naive),
+                model="DeepSeek-V4-Flash",
+                max_points=0.01,
+            )
+        # An expiry 1h in the past written in +08:00 refuses as expired.
+        with self.assertRaises(RealEvalError) as ctx:
+            validate_authorization(
+                _valid_record(
+                    expires_at=(now - timedelta(hours=1))
+                    .astimezone(cst)
+                    .isoformat()
+                ),
+                model="DeepSeek-V4-Flash",
+                max_points=0.01,
+            )
+        self.assertEqual(ctx.exception.code, "invalid_authorization")
+
+    async def test_interrupted_isolation_partial_spend_is_recorded(self):
+        import tempfile
+
+        suite = load_suite()
+        isolation = next(
+            c for c in suite["cases"] if c["id"] == "dream.eval-isolation"
+        )
+        _, _, _, _, per_call = _measure_prompt(suite, isolation)
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(
+                tmp, _valid_record(case_ids=["dream.eval-isolation"])
+            )
+            provider = SceneReplyProvider(suite)
+            summary = await run_real_eval(
+                suite=suite,
+                config=RealEvalConfig(
+                    mode="real",
+                    authorization_path=auth_path,
+                    max_requests=1,
+                    case_ids=["dream.eval-isolation"],
+                ),
+                provider_config=REAL_CONFIG,
+                provider=provider,
+                output_dir=tmp + "/out",
+                quota_transport=_quota_transport(remaining_pts=5.0),
+            )
+            self.assertEqual(summary["stopped"], "attempt_cap_exceeded")
+            interrupted = summary["interrupted"]
+            self.assertEqual(interrupted["case_id"], "dream.eval-isolation")
+            self.assertEqual(interrupted["gate"], "attempt_cap_exceeded")
+            self.assertEqual(interrupted["provider_calls"], 1)
+            # Only the first call's prompt tokens: the second call
+            # never went out.
+            self.assertEqual(interrupted["prompt_tokens_est"], per_call[0])
+            self.assertGreater(interrupted["reply_tokens_est"], 0)
+            self.assertGreater(interrupted["pts_est"], 0)
+            self.assertEqual(interrupted["cost_unit"], "pts")
+            # The partial spend is folded into the run totals, so
+            # the billed call is not lost.
+            self.assertEqual(summary["totals"]["provider_calls"], 1)
+            self.assertEqual(summary["totals"]["pts_est"], interrupted["pts_est"])
+            self.assertEqual(
+                summary["totals"]["prompt_tokens_est"], per_call[0]
+            )
+            self.assertEqual(
+                summary["totals"]["reply_tokens_est"],
+                interrupted["reply_tokens_est"],
+            )
+            self.assertEqual(summary["reports"]["dream"]["cases_run"], 0)
+            self.assertEqual((Path(tmp) / "out" / "audit.jsonl").read_text(), "")
+            claim = json.loads(
+                (Path(tmp) / "claims" / "claim-auth-test-001.json").read_text()
+            )
+            self.assertEqual(claim["attempts_used"], 1)
+
+    async def test_interrupted_case_with_no_spend_is_named(self):
+        import tempfile
+        from unittest.mock import patch
+
+        import tianji_kb.dream_real_eval as dream_real_eval
+
+        suite = load_suite()
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(
+                tmp, _valid_record(case_ids=["dream.eval-snake-positive"])
+            )
+            provider = SceneReplyProvider(suite)
+
+            def _refuse_once(*args, **kwargs):
+                raise RealEvalError(
+                    "authorization_expired",
+                    "authorization has expired: refusing the request",
+                )
+
+            with patch.object(
+                dream_real_eval, "reserve_attempt", side_effect=_refuse_once
+            ):
+                summary = await run_real_eval(
+                    suite=suite,
+                    config=RealEvalConfig(
+                        mode="real",
+                        authorization_path=auth_path,
+                        max_requests=1,
+                        case_ids=["dream.eval-snake-positive"],
+                    ),
+                    provider_config=REAL_CONFIG,
+                    provider=provider,
+                    output_dir=tmp + "/out",
+                    quota_transport=_quota_transport(remaining_pts=5.0),
+                )
+            self.assertEqual(summary["stopped"], "authorization_expired")
+            interrupted = summary["interrupted"]
+            self.assertEqual(interrupted["case_id"], "dream.eval-snake-positive")
+            self.assertEqual(interrupted["gate"], "authorization_expired")
+            self.assertEqual(interrupted["provider_calls"], 0)
+            self.assertEqual(interrupted["prompt_tokens_est"], 0)
+            self.assertEqual(interrupted["reply_tokens_est"], 0)
+            self.assertEqual(interrupted["pts_est"], 0.0)
+            self.assertEqual(summary["totals"]["provider_calls"], 0)
+            self.assertEqual(summary["totals"]["pts_est"], 0.0)
+            self.assertEqual(summary["reports"]["dream"]["cases_run"], 0)
+            self.assertEqual((Path(tmp) / "out" / "audit.jsonl").read_text(), "")
+            claim = json.loads(
+                (Path(tmp) / "claims" / "claim-auth-test-001.json").read_text()
+            )
+            self.assertEqual(claim["attempts_used"], 0)
 
 
 if __name__ == "__main__":

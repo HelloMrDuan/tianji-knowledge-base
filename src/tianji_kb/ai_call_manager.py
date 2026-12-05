@@ -170,7 +170,17 @@ def _parse_time(value):
             f"authorization time is not ISO 8601: {value}",
         ) from error
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
+        # A time without an offset must never be silently read as
+        # UTC: an operator writing local wall time (for example
+        # 10:00 CST with no offset) would otherwise gain the whole
+        # local offset -- 8 hours for CST -- of extra validity.
+        # Refuse it loudly so the record is fixed instead.
+        raise AuthorizationError(
+            "invalid_authorization",
+            "authorization time must carry an explicit timezone "
+            "offset (for example 'Z' or '+08:00'); a time without "
+            f"an offset is refused: {value}",
+        )
     return parsed
 
 
