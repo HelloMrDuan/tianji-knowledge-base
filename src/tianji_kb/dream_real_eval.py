@@ -52,8 +52,20 @@ Hard gates (fail closed, zero provider calls when refused):
   fixed directory next to the authorization record
   (``<record-dir>/claims/``); there is no override for it, so the
   same record cannot be claimed twice from another directory.
-  These rules mirror the AMD connector's authorization-record trust
-  model.
+  The claim is also the registry for remaining attempts: it carries
+  the run's attempt cap (``max_requests``), the attempts already
+  used (``attempts_used``), and the authorization expiry
+  (``expires_at``). Every real model request atomically reserves
+  one attempt in the claim (see ``reserve_attempt``) immediately
+  before the request goes out, re-checking the remaining attempts
+  and the expiry at the request itself -- never once per case, so
+  the isolation case's second request cannot slip past a cap the
+  first request already exhausted, and a run that crosses the
+  expiry instant stops instead of calling on an expired
+  authorization. A record may also carry its own ``max_attempts``:
+  the run never exceeds the smaller of the operator's cap and the
+  record's cap. These rules mirror the AMD connector's
+  authorization-record trust model.
 - Real mode also requires one of the allowlisted vendor gateways
   and nothing else: scheme HTTPS, host and request path exactly
   the selected vendor's pin (the configured endpoint may be the
@@ -86,15 +98,21 @@ Hard gates (fail closed, zero provider calls when refused):
   when the balance is unconfirmed, missing, stale, or
   insufficient; (3) the run stops before the next case if the
   running estimate plus the remaining worst case would exceed the
-  budget; (4) the attempt cap bounds the number of billed calls.
-  The summary records the basis as ``estimate``, the budget unit,
-  and the quota-read remaining pts (AMD) or the verified balance
-  (DuanYan).
+  budget; (4) the attempt cap bounds the number of billed calls:
+  in real mode every request reserves one attempt in the claim
+  registry immediately before it is sent (check and deduction in
+  one atomic step, so two isolated requests cannot both pass a
+  stale read-only precheck), and the authorization expiry is
+  re-checked at the same moment. The summary records the basis as
+  ``estimate``, the budget unit, and the quota-read remaining pts
+  (AMD) or the verified balance (DuanYan).
 - Attempts are counted exactly: the runner builds its own eval
   provider with no automatic retry (``max_attempts=1``) from the
   existing provider factories -- the generic AMD connector is not
   modified -- and counts every ``explain()`` call, so one counted
-  attempt is one HTTP request. The attempt cap (default 40 provider
+  attempt is one HTTP request. In real mode the count is enforced
+  per request against the claim registry (see ``reserve_attempt``),
+  not once per case. The attempt cap (default 40 provider
   calls), the wall-clock cap (default 600 seconds, enforced as a
   real deadline: each call's timeout is the smaller of the
   per-call timeout and the time left), and the pts budget stop the
@@ -145,6 +163,7 @@ settings dict is never serialised.
 """
 
 import asyncio
+import fcntl
 import hashlib
 import json
 import math
@@ -500,7 +519,8 @@ def validate_authorization(record, *, model, max_points, suite=None, case_ids=No
     return record
 
 
-def claim_authorization(record, authorization_path, *, suite=None, case_ids=None):
+def claim_authorization(record, authorization_path, *, suite=None, case_ids=None,
+                        max_requests=None):
     """Claim an authorization record atomically (single use).
 
     The claim lives in a FIXED directory next to the authorization
@@ -511,6 +531,14 @@ def claim_authorization(record, authorization_path, *, suite=None, case_ids=None
     output directory, and the bound suite digest and case selection,
     so a claim is tied to the exact suite and scope it was issued
     for. The runner never writes the authorization record itself.
+
+    The claim is also the registry for remaining attempts: it
+    carries the run's attempt cap (``max_requests``, when given),
+    the attempts already used (``attempts_used``, starting at 0),
+    and the authorization expiry (``expires_at``). Every real
+    model request reserves one attempt in this file through
+    ``reserve_attempt``; the file is the source of truth for the
+    per-request gate, never an in-memory counter.
     """
     claims_dir = Path(authorization_path).parent / "claims"
     try:
@@ -531,6 +559,9 @@ def claim_authorization(record, authorization_path, *, suite=None, case_ids=None
             "suite_sha256": record.get("suite_sha256"),
             "case_ids": sorted(case_ids or []),
             "claimed_at": datetime.now(timezone.utc).isoformat(),
+            "attempts_used": 0,
+            "expires_at": record.get("expires_at"),
+            **({"max_requests": max_requests} if max_requests is not None else {}),
         },
         ensure_ascii=False,
         indent=2,
@@ -550,6 +581,114 @@ def claim_authorization(record, authorization_path, *, suite=None, case_ids=None
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
         handle.write(payload + "\n")
     return claim_path
+
+
+def reserve_attempt(claim_path, *, now=None):
+    """Atomically reserve one attempt in the run's claim file.
+
+    The claim registry is the source of truth for remaining
+    attempts: the check (attempts left, authorization still
+    valid) and the deduction (``attempts_used`` + 1) happen in one
+    step under an exclusive file lock on the claim file itself, so
+    two isolated requests cannot both pass a stale read-only
+    precheck -- the second one sees the first one's deduction and
+    is refused. Called immediately before every real model
+    request; returns the attempts remaining after this
+    reservation. Fail-closed: a missing, unreadable, malformed,
+    expired, or exhausted claim refuses the request with
+    ``authorization_claim_missing`` / ``authorization_claim_invalid``
+    / ``authorization_expired`` / ``attempt_cap_exceeded`` and no
+    request is sent.
+    """
+    now = now or datetime.now(timezone.utc)
+    try:
+        fd = os.open(claim_path, os.O_RDWR)
+    except FileNotFoundError as error:
+        raise RealEvalError(
+            "authorization_claim_missing",
+            f"no claim file at {claim_path}: refusing the request",
+        ) from error
+    except OSError as error:
+        raise RealEvalError(
+            "authorization_claim_invalid",
+            f"cannot open the claim file {claim_path}: {error}",
+        ) from error
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        try:
+            os.lseek(fd, 0, os.SEEK_SET)
+            chunks = []
+            while True:
+                chunk = os.read(fd, 65536)
+                if not chunk:
+                    break
+                chunks.append(chunk)
+            try:
+                claim = json.loads(b"".join(chunks).decode("utf-8"))
+            except (ValueError, UnicodeDecodeError) as error:
+                raise RealEvalError(
+                    "authorization_claim_invalid",
+                    f"claim file {claim_path} is not valid JSON: {error}",
+                ) from error
+            if not isinstance(claim, dict):
+                raise RealEvalError(
+                    "authorization_claim_invalid",
+                    f"claim file {claim_path} is not an object",
+                )
+            max_requests = claim.get("max_requests")
+            attempts_used = claim.get("attempts_used")
+            if (
+                not isinstance(max_requests, int)
+                or isinstance(max_requests, bool)
+                or max_requests < 1
+                or not isinstance(attempts_used, int)
+                or isinstance(attempts_used, bool)
+                or attempts_used < 0
+            ):
+                raise RealEvalError(
+                    "authorization_claim_invalid",
+                    f"claim file {claim_path} carries no usable attempt cap",
+                )
+            expires_raw = claim.get("expires_at")
+            if not isinstance(expires_raw, str):
+                raise RealEvalError(
+                    "authorization_claim_invalid",
+                    f"claim file {claim_path} carries no authorization expiry",
+                )
+            try:
+                expires_at = _parse_time(expires_raw)
+            except RealEvalError as error:
+                raise RealEvalError(
+                    "authorization_claim_invalid",
+                    f"claim expiry is not ISO 8601: {expires_raw}",
+                ) from error
+            if expires_at <= now:
+                raise RealEvalError(
+                    "authorization_expired",
+                    "authorization has expired: refusing the request",
+                )
+            if attempts_used >= max_requests:
+                raise RealEvalError(
+                    "attempt_cap_exceeded",
+                    f"attempt cap {max_requests} already exhausted: "
+                    "refusing the request",
+                )
+            claim["attempts_used"] = attempts_used + 1
+            payload = (
+                json.dumps(claim, ensure_ascii=False, indent=2) + "\n"
+            ).encode("utf-8")
+            os.lseek(fd, 0, os.SEEK_SET)
+            os.ftruncate(fd, 0)
+            view = memoryview(payload)
+            while view:
+                written = os.write(fd, view)
+                view = view[written:]
+            os.fsync(fd)
+            return max_requests - claim["attempts_used"]
+        finally:
+            fcntl.flock(fd, fcntl.LOCK_UN)
+    finally:
+        os.close(fd)
 
 
 @dataclass
@@ -795,18 +934,47 @@ class _CountingProvider:
     The eval provider never retries (``max_attempts=1``), so one
     counted call is exactly one HTTP request. The count is the source
     of truth for the attempt cap.
+
+    In real mode the provider is bound to the run's claim
+    (``claim_path``): before every request it atomically reserves
+    one attempt in the claim registry (see ``reserve_attempt``),
+    re-checking the remaining attempts and the authorization expiry
+    at the request itself -- not once per case, so the isolation
+    case's second request cannot slip past a cap the first request
+    already exhausted. A refusal raises before any HTTP request
+    goes out and before the attempt is counted. The adapter
+    converts any provider exception into a refusal outcome, so
+    the refusal is ALSO recorded here (``gate_refused``) for the
+    runner to stop the run on: without the flag the refused call
+    would surface as an ordinary ``invalid_model_response`` row.
+    In dry-run mode there is no claim (``claim_path`` is None)
+    and no real model is contacted, so no per-request gate applies.
     """
 
-    def __init__(self, provider):
+    def __init__(self, provider, *, claim_path=None):
         self._provider = provider
         self.attempts = 0
+        self.claim_path = claim_path
+        # RealEvalError code when the per-request gate refused a
+        # call (``attempt_cap_exceeded`` / ``authorization_expired``),
+        # else None. Set before re-raising: the adapter swallows
+        # the exception, so this flag is how the runner learns the
+        # run must stop instead of scoring a refusal row.
+        self.gate_refused = None
 
     async def explain(self, context):
+        if self.claim_path is not None:
+            try:
+                reserve_attempt(self.claim_path)
+            except RealEvalError as error:
+                self.gate_refused = error.code
+                raise
         self.attempts += 1
         return await self._provider.explain(context)
 
 
-def _resolve_eval_provider(provider_config, provider=None, *, max_tokens=None):
+def _resolve_eval_provider(provider_config, provider=None, *, max_tokens=None,
+                           claim_path=None):
     """Build the eval provider: no automatic retry, attempts counted.
 
     Uses the existing provider factories with ``max_attempts=1`` when
@@ -815,6 +983,8 @@ def _resolve_eval_provider(provider_config, provider=None, *, max_tokens=None):
     that output cap (the runner's effective cap, never the raw
     configured value). Any injected provider (tests pass scripted
     doubles) is wrapped the same way so the attempt count stays exact.
+    When ``claim_path`` is given (real mode), every request first
+    reserves one attempt in the run's claim registry.
     """
     if provider is None:
         settings = dict((provider_config or {}).get("settings") or {})
@@ -826,7 +996,7 @@ def _resolve_eval_provider(provider_config, provider=None, *, max_tokens=None):
             else OpenAICompatibleProvider
         )
         provider = factory(settings, max_attempts=1)
-    return _CountingProvider(provider)
+    return _CountingProvider(provider, claim_path=claim_path)
 
 
 def _pts(prompt_tokens, reply_tokens, config):
@@ -944,6 +1114,7 @@ def preflight(suite, config, provider_config, *, quota_transport=None):
     authorization = None
     vendor = None
     budget_unit = "pts"
+    claim_path = None
     if config.mode == "real":
         if not config.authorization_path:
             raise RealEvalError(
@@ -1014,6 +1185,22 @@ def preflight(suite, config, provider_config, *, quota_transport=None):
             max_points=config.max_points, suite=suite,
             case_ids=[c["id"] for c in cases],
         )
+        # A record may carry its own attempt cap (``max_attempts``):
+        # the run never exceeds the smaller of the operator's cap
+        # and the record's cap. A malformed cap refuses the run.
+        record_attempts = authorization.get("max_attempts")
+        if record_attempts is not None:
+            if (
+                not isinstance(record_attempts, int)
+                or isinstance(record_attempts, bool)
+                or record_attempts < 1
+            ):
+                raise RealEvalError(
+                    "invalid_authorization",
+                    "authorization max_attempts must be a positive integer",
+                )
+            if record_attempts < config.max_requests:
+                config.max_requests = record_attempts
         # Balance proof before the claim: a refused run never
         # consumes the single-use authorization.
         if vendor["balance_kind"] == "live_usage":
@@ -1025,9 +1212,10 @@ def preflight(suite, config, provider_config, *, quota_transport=None):
             verified_balance_mo = _check_verified_balance_mo(
                 authorization, worst_pts
             )
-        claim_authorization(
+        claim_path = claim_authorization(
             authorization, config.authorization_path,
             suite=suite, case_ids=[c["id"] for c in cases],
+            max_requests=config.max_requests,
         )
     return {
         "plan": plan,
@@ -1039,6 +1227,7 @@ def preflight(suite, config, provider_config, *, quota_transport=None):
         "verified_balance_mo": verified_balance_mo,
         "provider": describe(provider_config),
         "authorization_id": (authorization or {}).get("authorization_id"),
+        "claim_path": str(claim_path) if claim_path is not None else None,
     }
 
 
@@ -1135,7 +1324,8 @@ async def run_real_eval(
     eval_settings["max_tokens"] = plan_info["effective_max_tokens"]
     eval_config["settings"] = eval_settings
     eval_provider = _resolve_eval_provider(
-        eval_config, provider, max_tokens=plan_info["effective_max_tokens"]
+        eval_config, provider, max_tokens=plan_info["effective_max_tokens"],
+        claim_path=plan_info.get("claim_path"),
     )
 
     output_dir = Path(output_dir)
@@ -1237,6 +1427,17 @@ async def run_real_eval(
                 reply_text = json.dumps(result.get("claims") or [], ensure_ascii=False)
                 row["reply_chars"] = len(reply_text)
                 row["reply_tokens_est"] = estimate_tokens(reply_text)
+            # The per-request gate refused inside the provider call,
+            # and the adapter converts any provider exception into a
+            # refusal outcome -- so the refusal is recorded on the
+            # counting provider (``gate_refused``) and the run stops
+            # here, before the interrupted case is scored or recorded
+            # as a row. The attempts already spent stay recorded in
+            # the claim. (The ``continue`` paths above never consult
+            # the gate: they return before any provider call.)
+            if eval_provider.gate_refused is not None:
+                stopped = eval_provider.gate_refused
+                break
             if case["kind"] == "isolation":
                 row["provider_calls"] = eval_provider.attempts - attempts_before
             # A transport refusal stops the run after this case is

@@ -41,6 +41,7 @@ from tianji_kb.dream_real_eval import (  # noqa: E402
     estimate_tokens,
     extract_remaining_pts,
     preflight,
+    reserve_attempt,
     resolve_vendor,
     run_real_eval,
     validate_authorization,
@@ -896,6 +897,221 @@ class RealModePreflightTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(ctx.exception.code, "quota_insufficient")
             # A quota refusal never consumes the authorization.
             self.assertFalse((Path(tmp) / "claims").exists())
+
+
+class PerRequestGateTests(unittest.IsolatedAsyncioTestCase):
+    """Per-request authorization gate (ChatGPT #603 review item 1).
+
+    The attempt cap used to be checked once per case, so the
+    two-call isolation case could fire its second request after
+    the cap was already exhausted, and the authorization expiry
+    was checked once at pre-flight. Every real request now
+    reserves one attempt in the claim registry immediately before
+    it is sent, re-checking the remaining attempts and the expiry
+    at the request itself. All tests run offline with a scripted
+    provider and a mocked /usage transport: zero real model calls.
+    """
+
+    async def test_isolation_second_call_refused_at_cap(self):
+        import tempfile
+
+        suite = load_suite()
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(
+                tmp, _valid_record(case_ids=["dream.eval-isolation"])
+            )
+            provider = SceneReplyProvider(suite)
+            summary = await run_real_eval(
+                suite=suite,
+                config=RealEvalConfig(
+                    mode="real",
+                    authorization_path=auth_path,
+                    max_requests=1,
+                    case_ids=["dream.eval-isolation"],
+                ),
+                provider_config=REAL_CONFIG,
+                provider=provider,
+                output_dir=tmp + "/out",
+                quota_transport=_quota_transport(remaining_pts=5.0),
+            )
+            self.assertEqual(summary["stopped"], "attempt_cap_exceeded")
+            self.assertEqual(summary["totals"]["provider_calls"], 1)
+            self.assertEqual(provider.calls, 1)
+            self.assertEqual(summary["reports"]["dream"]["cases_run"], 0)
+            self.assertIn(
+                "dream.eval-isolation",
+                summary["reports"]["dream"]["not_run"],
+            )
+            claim = json.loads(
+                (Path(tmp) / "claims" / "claim-auth-test-001.json").read_text()
+            )
+            self.assertEqual(claim["attempts_used"], 1)
+            self.assertEqual(claim["max_requests"], 1)
+
+    async def test_isolation_case_passes_with_exact_cap(self):
+        import tempfile
+
+        suite = load_suite()
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(
+                tmp, _valid_record(case_ids=["dream.eval-isolation"])
+            )
+            provider = SceneReplyProvider(suite)
+            summary = await run_real_eval(
+                suite=suite,
+                config=RealEvalConfig(
+                    mode="real",
+                    authorization_path=auth_path,
+                    max_requests=2,
+                    case_ids=["dream.eval-isolation"],
+                ),
+                provider_config=REAL_CONFIG,
+                provider=provider,
+                output_dir=tmp + "/out",
+                quota_transport=_quota_transport(remaining_pts=5.0),
+            )
+            self.assertIsNone(summary["stopped"])
+            self.assertEqual(summary["totals"]["provider_calls"], 2)
+            self.assertEqual(provider.calls, 2)
+            self.assertEqual(summary["reports"]["dream"]["cases_run"], 1)
+            claim = json.loads(
+                (Path(tmp) / "claims" / "claim-auth-test-001.json").read_text()
+            )
+            self.assertEqual(claim["attempts_used"], 2)
+
+    async def test_record_max_attempts_clamps_operator_cap(self):
+        import tempfile
+
+        suite = load_suite()
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(
+                tmp,
+                _valid_record(
+                    case_ids=["dream.eval-isolation"], max_attempts=1
+                ),
+            )
+            provider = SceneReplyProvider(suite)
+            summary = await run_real_eval(
+                suite=suite,
+                config=RealEvalConfig(
+                    mode="real",
+                    authorization_path=auth_path,
+                    max_requests=5,
+                    case_ids=["dream.eval-isolation"],
+                ),
+                provider_config=REAL_CONFIG,
+                provider=provider,
+                output_dir=tmp + "/out",
+                quota_transport=_quota_transport(remaining_pts=5.0),
+            )
+            self.assertEqual(summary["stopped"], "attempt_cap_exceeded")
+            self.assertEqual(summary["totals"]["provider_calls"], 1)
+            self.assertEqual(summary["caps"]["max_requests"], 1)
+            claim = json.loads(
+                (Path(tmp) / "claims" / "claim-auth-test-001.json").read_text()
+            )
+            self.assertEqual(claim["max_requests"], 1)
+
+    def test_record_max_attempts_malformed_refuses_before_claim(self):
+        import tempfile
+
+        suite = load_suite()
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(
+                tmp, _valid_record(max_attempts=0)
+            )
+            config = RealEvalConfig(mode="real", authorization_path=auth_path)
+            with self.assertRaises(RealEvalError) as ctx:
+                preflight(
+                    suite, config, REAL_CONFIG,
+                    quota_transport=_quota_transport(remaining_pts=5.0),
+                )
+            self.assertEqual(ctx.exception.code, "invalid_authorization")
+            self.assertFalse((Path(tmp) / "claims").exists())
+
+    def test_two_isolated_reservations_cannot_both_pass(self):
+        import tempfile
+
+        record = _valid_record()
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(tmp, record)
+            claim_path = claim_authorization(record, auth_path, max_requests=1)
+            barrier = threading.Barrier(2)
+            results = []
+
+            def reserve():
+                barrier.wait(timeout=10)
+                try:
+                    results.append(("ok", reserve_attempt(str(claim_path))))
+                except RealEvalError as error:
+                    results.append(("refused", error.code))
+
+            threads = [threading.Thread(target=reserve) for _ in range(2)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+            self.assertEqual(len(results), 2)
+            self.assertEqual(
+                [result[0] for result in results].count("ok"), 1
+            )
+            self.assertEqual(
+                [result[1] for result in results if result[0] == "refused"],
+                ["attempt_cap_exceeded"],
+            )
+            claim = json.loads(Path(claim_path).read_text())
+            self.assertEqual(claim["attempts_used"], 1)
+
+    def test_expired_authorization_refused_before_each_request(self):
+        import tempfile
+
+        now = datetime.now(timezone.utc)
+        record = _valid_record(
+            expires_at=(now - timedelta(hours=1)).isoformat()
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(tmp, record)
+            claim_path = claim_authorization(record, auth_path, max_requests=5)
+            with self.assertRaises(RealEvalError) as ctx:
+                reserve_attempt(str(claim_path))
+            self.assertEqual(ctx.exception.code, "authorization_expired")
+            claim = json.loads(Path(claim_path).read_text())
+            self.assertEqual(claim["attempts_used"], 0)
+
+    def test_zero_remaining_attempts_refused_sequentially(self):
+        import tempfile
+
+        record = _valid_record()
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(tmp, record)
+            claim_path = claim_authorization(record, auth_path, max_requests=1)
+            self.assertEqual(reserve_attempt(str(claim_path)), 0)
+            with self.assertRaises(RealEvalError) as ctx:
+                reserve_attempt(str(claim_path))
+            self.assertEqual(ctx.exception.code, "attempt_cap_exceeded")
+
+    def test_missing_or_tampered_claim_fails_closed(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(RealEvalError) as ctx:
+                reserve_attempt(str(Path(tmp) / "claims" / "claim-nope.json"))
+            self.assertEqual(
+                ctx.exception.code, "authorization_claim_missing"
+            )
+            record = _valid_record()
+            auth_path = _write_record(tmp, record)
+            claim_path = claim_authorization(record, auth_path, max_requests=5)
+            claim = json.loads(Path(claim_path).read_text())
+            claim["attempts_used"] = "two"
+            Path(claim_path).write_text(
+                json.dumps(claim, ensure_ascii=False), encoding="utf-8"
+            )
+            with self.assertRaises(RealEvalError) as ctx:
+                reserve_attempt(str(claim_path))
+            self.assertEqual(
+                ctx.exception.code, "authorization_claim_invalid"
+            )
 
 
 class RefusalScoringTests(unittest.TestCase):
