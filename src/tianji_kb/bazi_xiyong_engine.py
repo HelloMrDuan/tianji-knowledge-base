@@ -2178,22 +2178,16 @@ def _flow_year_ganzhi(target_year):
     return ganzhi
 
 
-def evaluate_annual_xiyong(systems, target_year, *, day_master):
-    """流年喜用：接入组合引擎契约已实现的 4 项，余 5 项保持 pending。
+def _flow_stem_presence_references(systems, flow_stem, flow_ten_god,
+                                   *, flow_label):
+    """Existence-only presence of one flow stem against the four systems.
 
-    ``systems`` 为四体系输出字典（键 fuyi / tiaohou / bingyao /
-    pattern_yongshen，缺失的体系可为 None）。只报存在性对照与调用结构，
-    不推演任何流年喜用。
+    Shared by the annual contract (``flow_label='流年'``) and the daily
+    contract (``flow_label='流日'``). Only reports whether the flow
+    stem is present in a natal sequence / candidate list / pair role;
+    never derives a flow useful god and never merges the four systems
+    (TJ-013.2 A: unified verdict stays None).
     """
-    if type(day_master) is not str or day_master not in STEMS:
-        _fail('day_master must be one heavenly stem')
-    if not isinstance(systems, dict):
-        _fail('systems must be an object')
-    flow_ganzhi = _flow_year_ganzhi(target_year)
-    flow_stem = flow_ganzhi[0]
-    flow_branch = flow_ganzhi[1]
-    flow_ten_god = ten_god_for(day_master, flow_stem)
-
     tiaohou = systems.get('tiaohou')
     tiaohou_sequence = []
     if isinstance(tiaohou, dict):
@@ -2202,12 +2196,15 @@ def evaluate_annual_xiyong(systems, target_year, *, day_master):
     tiaohou_presence = (flow_stem in tiaohou_sequence
                         if tiaohou_sequence else None)
     if not isinstance(tiaohou, dict):
-        tiaohou_note = '未传入原局调候输出，流年调候对照待原局调候传入后方可列举。'
+        tiaohou_note = ('未传入原局调候输出，%s调候对照待原局调候传入后方可列举。'
+                        % flow_label)
     elif tiaohou.get('status') == 'not_judgeable':
-        tiaohou_note = '原局调候无在场候选或条目未审定，流年调候对照无序列可比。'
+        tiaohou_note = ('原局调候无在场候选或条目未审定，%s调候对照无序列可比。'
+                        % flow_label)
     else:
-        tiaohou_note = ('只报流年干是否在原局调候序列中这一存在性事实；'
-                        '流年调候推演未获批，不据此取流年调候用神。')
+        tiaohou_note = ('只报%s干是否在原局调候序列中这一存在性事实；'
+                        '%s调候推演未获批，不据此取%s调候用神。'
+                        % (flow_label, flow_label, flow_label))
 
     bingyao = systems.get('bingyao')
     pair_roles = []
@@ -2225,8 +2222,9 @@ def evaluate_annual_xiyong(systems, target_year, *, day_master):
                 'pair_id': pair.get('pair_id'), 'flow_stem_ten_god': flow_ten_god,
                 'flow_ten_god_role_in_pair': role,
                 'pair_status': pair.get('status'),
-                'note': ('只报流年干十神在该病药对中的角色这一结构对照；'
-                         '流年病药推演未获批，不据此断流年病药去留。')})
+                'note': ('只报%s干十神在该病药对中的角色这一结构对照；'
+                         '%s病药推演未获批，不据此断%s病药去留。'
+                         % (flow_label, flow_label, flow_label))})
 
     fuyi = systems.get('fuyi')
     fuyi_candidates = []
@@ -2245,7 +2243,7 @@ def evaluate_annual_xiyong(systems, target_year, *, day_master):
     pattern_presence = (flow_stem in pattern_basis_stems
                         if pattern_basis_stems else None)
 
-    references = {
+    return {
         'tiaohou': {
             'flow_stem': flow_stem,
             'flow_stem_in_natal_tiaohou_sequence': tiaohou_presence,
@@ -2253,26 +2251,190 @@ def evaluate_annual_xiyong(systems, target_year, *, day_master):
             'note': tiaohou_note},
         'bingyao': {
             'pairs': pair_roles,
-            'note': ('未传入原局病药输出，流年病药对照待原局病药传入后方可列举。'
+            'note': ('未传入原局病药输出，%s病药对照待原局病药传入后方可列举。'
+                     % flow_label
                      if not isinstance(bingyao, dict) else
-                     '只报角色对照，不推演流年病药。')},
+                     '只报角色对照，不推演%s病药。' % flow_label)},
         'fuyi': {
             'flow_stem': flow_stem,
             'flow_stem_in_natal_fuyi_modern_candidates': fuyi_presence,
             'natal_fuyi_modern_candidate_stems': fuyi_candidates,
             'existence_only': True,
-            'note': ('只报流年干是否与原局扶抑现代候选干同字这一存在性事实；'
-                     '流年扶抑推演未获批，不据此取流年扶抑用神。存在性不等于'
-                     '作用效力（X7 已批准，2026-11-25）。')},
+            'note': ('只报%s干是否与原局扶抑现代候选干同字这一存在性事实；'
+                     '%s扶抑推演未获批，不据此取%s扶抑用神。存在性不等于'
+                     '作用效力（X7 已批准，2026-11-25）。'
+                     % (flow_label, flow_label, flow_label))},
         'pattern_yongshen': {
             'flow_stem': flow_stem,
             'flow_stem_in_pattern_basis': pattern_presence,
             'pattern_basis_stems': sorted(set(pattern_basis_stems)),
             'existence_only': True,
-            'note': ('只报流年干是否与有资格格局的结构依据干同字这一存在性事实；'
-                     '流年格局用神推演未获批，不据此取流年格局用神。存在性不等于'
-                     '作用效力（X7 已批准，2026-11-25）。')},
+            'note': ('只报%s干是否与有资格格局的结构依据干同字这一存在性事实；'
+                     '%s格局用神推演未获批，不据此取%s格局用神。存在性不等于'
+                     '作用效力（X7 已批准，2026-11-25）。'
+                     % (flow_label, flow_label, flow_label))},
     }
+
+
+DAILY_CONTRACT_VARIANT = 'bazi-xiyong-daily-contract-v1'
+# 流日存在性对照：年层 6 项的同类日层对照；5 项 pending 与年层相同
+# （流日推演规则亦未立，见 b2-liuri-scheme.md §2.1）。
+DAILY_IMPLEMENTED = (
+    'flow_day_ganzhi_and_ten_god',
+    'flow_day_stem_presence_against_natal_tiaohou_sequence',
+    'flow_day_stem_ten_god_role_against_bingyao_pairs',
+    'rule_call_structure',
+    'flow_day_stem_presence_against_fuyi_modern_candidates',
+    'flow_day_stem_presence_against_pattern_basis',
+)
+
+
+def evaluate_daily_xiyong(systems, day_ganzhi, *, day_master):
+    """流日喜用存在性对照：年层模式平移到日干（B2 P1，TJ-031.27）。
+
+    ``systems`` 为四体系输出字典（与 ``evaluate_annual_xiyong`` 同形），
+    ``day_ganzhi`` 为实际观察日的日干支。只报日干在四体系中的在场与
+    否（调候候选序列、扶抑现代候选干、病药对角色、格局候选格神序列），
+    不推演任何流日喜用/忌神，不合并四体系（``unified_verdict`` 恒
+    None，TJ-013.2 裁决 A 不变）。
+    """
+    if type(day_master) is not str or day_master not in STEMS:
+        _fail('day_master must be one heavenly stem')
+    if not isinstance(systems, dict):
+        _fail('systems must be an object')
+    if (type(day_ganzhi) is not str or len(day_ganzhi) != 2
+            or day_ganzhi[0] not in STEMS
+            or day_ganzhi[1] not in BRANCHES):
+        _fail('day_ganzhi must be a sexagenary ganzhi string')
+    day_stem = day_ganzhi[0]
+    day_branch = day_ganzhi[1]
+    flow_ten_god = ten_god_for(day_master, day_stem)
+    references = _flow_stem_presence_references(
+        systems, day_stem, flow_ten_god, flow_label='流日')
+    call_structure = {
+        system: (systems.get(system) or {}).get('status')
+                if isinstance(systems.get(system), dict) else 'not_provided'
+        for system in ('fuyi', 'tiaohou', 'bingyao', 'pattern_yongshen')
+    }
+    return {
+        'variant': DAILY_CONTRACT_VARIANT,
+        'status': 'contract_only_pending_rules',
+        'implemented': list(DAILY_IMPLEMENTED),
+        'pending': list(ANNUAL_PENDING),
+        'pending_detail': [dict(item) for item in ANNUAL_PENDING_DETAIL],
+        'pending_readiness': [dict(item)
+                              for item in ANNUAL_PENDING_READINESS],
+        'pending_reason': ('流日喜用完整推演待对应规则获批后接入；现阶段只列'
+                           '数据契约与调用结构，不推演任何流日喜用。'
+                           '流年 5 项 pending 同样适用于流日。'),
+        'flow_day': {
+            'ganzhi': day_ganzhi,
+            'stem': day_stem, 'branch': day_branch,
+            'stem_ten_god': flow_ten_god,
+            'derivation': 'observation_instant',
+            'derivation_note': ('日干支取自实际观察日；流年/流月归属另按'
+                                '观察时间所属节气区间确定。')},
+        'flow_references': references,
+        'rule_call_structure': call_structure,
+        'derivation': None,
+        'unified_verdict': None,
+        'research_only': True, 'public_enabled': False, 'ai_enabled': False,
+    }
+
+
+def public_daily_xiyong_presence(daily):
+    """Project a daily presence contract to its public shape.
+
+    The research contract carries the pending registry (detail /
+    readiness tables); the public block keeps only the presence facts
+    themselves -- four items, each present / absent / unknown -- plus
+    the constant ``unified_verdict=None``. Any drift (wrong variant,
+    a non-None verdict, a malformed item) fails closed: the scenario
+    layer turns that into a failed request rather than a partial
+    public block. The projected shape carries no derivation and no
+    unified conclusion.
+    """
+    if not isinstance(daily, dict):
+        _fail('daily xiyong presence must be an object')
+    if daily.get('variant') != DAILY_CONTRACT_VARIANT:
+        _fail('daily xiyong presence variant drifted')
+    if daily.get('unified_verdict') is not None:
+        _fail('daily xiyong presence carries a unified verdict')
+    refs = daily.get('flow_references')
+    if not isinstance(refs, dict) or set(refs) != {
+            'tiaohou', 'bingyao', 'fuyi', 'pattern_yongshen'}:
+        _fail('daily xiyong presence references drifted')
+    flow_day = daily.get('flow_day')
+    if not isinstance(flow_day, dict):
+        _fail('daily xiyong presence flow day missing')
+    for key in ('ganzhi', 'stem', 'branch', 'stem_ten_god'):
+        if not isinstance(flow_day.get(key), str):
+            _fail('daily xiyong presence flow day field drifted')
+    tiaohou = refs['tiaohou']
+    fuyi = refs['fuyi']
+    pattern = refs['pattern_yongshen']
+    bingyao = refs['bingyao']
+    for block in (tiaohou, fuyi, pattern):
+        if not isinstance(block, dict):
+            _fail('daily xiyong presence block malformed')
+    if not isinstance(bingyao, dict) \
+            or not isinstance(bingyao.get('pairs'), list):
+        _fail('daily xiyong presence bingyao pairs malformed')
+    roles = []
+    for pair in bingyao['pairs']:
+        if not isinstance(pair, dict):
+            _fail('daily xiyong presence bingyao pair malformed')
+        role = pair.get('flow_ten_god_role_in_pair')
+        if role not in ('subject', 'disease', 'medicine', 'none'):
+            _fail('daily xiyong presence bingyao role drifted')
+        roles.append({'pair_id': pair.get('pair_id'), 'role': role,
+                      'pair_status': pair.get('pair_status')})
+    return {
+        'variant': DAILY_CONTRACT_VARIANT,
+        'status': 'computed',
+        'flow_day': {
+            'ganzhi': flow_day['ganzhi'], 'stem': flow_day['stem'],
+            'branch': flow_day['branch'],
+            'stem_ten_god': flow_day['stem_ten_god']},
+        'tiaohou': {
+            'present': tiaohou.get(
+                'flow_stem_in_natal_tiaohou_sequence'),
+            'sequence_stems': list(
+                tiaohou.get('natal_tiaohou_sequence_stems') or [])},
+        'fuyi': {
+            'present': fuyi.get(
+                'flow_stem_in_natal_fuyi_modern_candidates'),
+            'candidate_stems': list(
+                fuyi.get('natal_fuyi_modern_candidate_stems') or [])},
+        'bingyao': {'roles': roles},
+        'pattern_yongshen': {
+            'present': pattern.get('flow_stem_in_pattern_basis'),
+            'basis_stems': list(
+                pattern.get('pattern_basis_stems') or [])},
+        'unified_verdict': None,
+        'note': ('只报日干在原局四体系中的在场与否；不推演流日喜用/忌神，'
+                 '四体系不合并（TJ-013.2 裁决 A）。'),
+    }
+
+
+def evaluate_annual_xiyong(systems, target_year, *, day_master):
+    """流年喜用：接入组合引擎契约已实现的 4 项，余 5 项保持 pending。
+
+    ``systems`` 为四体系输出字典（键 fuyi / tiaohou / bingyao /
+    pattern_yongshen，缺失的体系可为 None）。只报存在性对照与调用结构，
+    不推演任何流年喜用。
+    """
+    if type(day_master) is not str or day_master not in STEMS:
+        _fail('day_master must be one heavenly stem')
+    if not isinstance(systems, dict):
+        _fail('systems must be an object')
+    flow_ganzhi = _flow_year_ganzhi(target_year)
+    flow_stem = flow_ganzhi[0]
+    flow_branch = flow_ganzhi[1]
+    flow_ten_god = ten_god_for(day_master, flow_stem)
+
+    references = _flow_stem_presence_references(
+        systems, flow_stem, flow_ten_god, flow_label='流年')
     call_structure = {
         system: (systems.get(system) or {}).get('status')
                 if isinstance(systems.get(system), dict) else 'not_provided'
