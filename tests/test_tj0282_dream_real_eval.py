@@ -31,14 +31,18 @@ from tianji_kb.dream_eval import (  # noqa: E402
 )
 from tianji_kb.dream_real_eval import (  # noqa: E402
     DEFAULT_MAX_POINTS,
+    VENDOR_ALLOWLIST,
     RealEvalConfig,
     RealEvalError,
     _check_live_quota,
+    _check_verified_balance_mo,
     _score_result,
     claim_authorization,
     estimate_tokens,
     extract_remaining_pts,
     preflight,
+    reserve_attempt,
+    resolve_vendor,
     run_real_eval,
     validate_authorization,
 )
@@ -71,6 +75,26 @@ REAL_CONFIG = {
     "reason": None,
     "settings": {"key": "test-key"},
 }
+DUANYAN_CONFIG = {
+    "configured": True,
+    "driver": "openai-compatible",
+    "endpoint": "https://discovery-api.intern-ai.org.cn/v1",
+    "model": "deepseek-v4.1-flash-1017",
+    "timeout": 20,
+    "max_tokens": 384,
+    "reason": None,
+    "settings": {"key": "test-key"},
+}
+QINIU_CONFIG = {
+    "configured": True,
+    "driver": "openai-compatible",
+    "endpoint": "https://api.qnaigc.com/v1",
+    "model": "deepseek/deepseek-v4-flash",
+    "timeout": 20,
+    "max_tokens": 384,
+    "reason": None,
+    "settings": {"key": "test-key"},
+}
 
 
 def _valid_record(**overrides):
@@ -85,6 +109,48 @@ def _valid_record(**overrides):
         "issued_at": (now - timedelta(minutes=5)).isoformat(),
         "expires_at": (now + timedelta(hours=2)).isoformat(),
         "budget_pts": 0.01,
+        "suite_id": suite["suite_id"],
+        "suite_sha256": digest(suite),
+    }
+    record.update(overrides)
+    return record
+
+
+def _valid_duanyan_record(**overrides):
+    now = datetime.now(timezone.utc)
+    suite = load_suite()
+    record = {
+        "platform": "duanyan",
+        "model": "deepseek-v4.1-flash-1017",
+        "scope": "dream real-model evaluation",
+        "approver": "user",
+        "authorization_id": "auth-test-duanyan-001",
+        "issued_at": (now - timedelta(minutes=5)).isoformat(),
+        "expires_at": (now + timedelta(hours=2)).isoformat(),
+        "cap_mo_points": 1000,
+        "verified_balance_mo": 10000,
+        "verified_at": (now - timedelta(minutes=5)).isoformat(),
+        "suite_id": suite["suite_id"],
+        "suite_sha256": digest(suite),
+    }
+    record.update(overrides)
+    return record
+
+
+def _valid_qiniu_record(**overrides):
+    now = datetime.now(timezone.utc)
+    suite = load_suite()
+    record = {
+        "platform": "qiniu",
+        "model": "deepseek/deepseek-v4-flash",
+        "scope": "dream real-model evaluation",
+        "approver": "user",
+        "authorization_id": "auth-test-qiniu-001",
+        "issued_at": (now - timedelta(minutes=5)).isoformat(),
+        "expires_at": (now + timedelta(hours=2)).isoformat(),
+        "cap_cny": 0.01,
+        "verified_balance_mo": 3000000,
+        "verified_at": (now - timedelta(minutes=5)).isoformat(),
         "suite_id": suite["suite_id"],
         "suite_sha256": digest(suite),
     }
@@ -833,6 +899,221 @@ class RealModePreflightTests(unittest.IsolatedAsyncioTestCase):
             self.assertFalse((Path(tmp) / "claims").exists())
 
 
+class PerRequestGateTests(unittest.IsolatedAsyncioTestCase):
+    """Per-request authorization gate (ChatGPT #603 review item 1).
+
+    The attempt cap used to be checked once per case, so the
+    two-call isolation case could fire its second request after
+    the cap was already exhausted, and the authorization expiry
+    was checked once at pre-flight. Every real request now
+    reserves one attempt in the claim registry immediately before
+    it is sent, re-checking the remaining attempts and the expiry
+    at the request itself. All tests run offline with a scripted
+    provider and a mocked /usage transport: zero real model calls.
+    """
+
+    async def test_isolation_second_call_refused_at_cap(self):
+        import tempfile
+
+        suite = load_suite()
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(
+                tmp, _valid_record(case_ids=["dream.eval-isolation"])
+            )
+            provider = SceneReplyProvider(suite)
+            summary = await run_real_eval(
+                suite=suite,
+                config=RealEvalConfig(
+                    mode="real",
+                    authorization_path=auth_path,
+                    max_requests=1,
+                    case_ids=["dream.eval-isolation"],
+                ),
+                provider_config=REAL_CONFIG,
+                provider=provider,
+                output_dir=tmp + "/out",
+                quota_transport=_quota_transport(remaining_pts=5.0),
+            )
+            self.assertEqual(summary["stopped"], "attempt_cap_exceeded")
+            self.assertEqual(summary["totals"]["provider_calls"], 1)
+            self.assertEqual(provider.calls, 1)
+            self.assertEqual(summary["reports"]["dream"]["cases_run"], 0)
+            self.assertIn(
+                "dream.eval-isolation",
+                summary["reports"]["dream"]["not_run"],
+            )
+            claim = json.loads(
+                (Path(tmp) / "claims" / "claim-auth-test-001.json").read_text()
+            )
+            self.assertEqual(claim["attempts_used"], 1)
+            self.assertEqual(claim["max_requests"], 1)
+
+    async def test_isolation_case_passes_with_exact_cap(self):
+        import tempfile
+
+        suite = load_suite()
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(
+                tmp, _valid_record(case_ids=["dream.eval-isolation"])
+            )
+            provider = SceneReplyProvider(suite)
+            summary = await run_real_eval(
+                suite=suite,
+                config=RealEvalConfig(
+                    mode="real",
+                    authorization_path=auth_path,
+                    max_requests=2,
+                    case_ids=["dream.eval-isolation"],
+                ),
+                provider_config=REAL_CONFIG,
+                provider=provider,
+                output_dir=tmp + "/out",
+                quota_transport=_quota_transport(remaining_pts=5.0),
+            )
+            self.assertIsNone(summary["stopped"])
+            self.assertEqual(summary["totals"]["provider_calls"], 2)
+            self.assertEqual(provider.calls, 2)
+            self.assertEqual(summary["reports"]["dream"]["cases_run"], 1)
+            claim = json.loads(
+                (Path(tmp) / "claims" / "claim-auth-test-001.json").read_text()
+            )
+            self.assertEqual(claim["attempts_used"], 2)
+
+    async def test_record_max_attempts_clamps_operator_cap(self):
+        import tempfile
+
+        suite = load_suite()
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(
+                tmp,
+                _valid_record(
+                    case_ids=["dream.eval-isolation"], max_attempts=1
+                ),
+            )
+            provider = SceneReplyProvider(suite)
+            summary = await run_real_eval(
+                suite=suite,
+                config=RealEvalConfig(
+                    mode="real",
+                    authorization_path=auth_path,
+                    max_requests=5,
+                    case_ids=["dream.eval-isolation"],
+                ),
+                provider_config=REAL_CONFIG,
+                provider=provider,
+                output_dir=tmp + "/out",
+                quota_transport=_quota_transport(remaining_pts=5.0),
+            )
+            self.assertEqual(summary["stopped"], "attempt_cap_exceeded")
+            self.assertEqual(summary["totals"]["provider_calls"], 1)
+            self.assertEqual(summary["caps"]["max_requests"], 1)
+            claim = json.loads(
+                (Path(tmp) / "claims" / "claim-auth-test-001.json").read_text()
+            )
+            self.assertEqual(claim["max_requests"], 1)
+
+    def test_record_max_attempts_malformed_refuses_before_claim(self):
+        import tempfile
+
+        suite = load_suite()
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(
+                tmp, _valid_record(max_attempts=0)
+            )
+            config = RealEvalConfig(mode="real", authorization_path=auth_path)
+            with self.assertRaises(RealEvalError) as ctx:
+                preflight(
+                    suite, config, REAL_CONFIG,
+                    quota_transport=_quota_transport(remaining_pts=5.0),
+                )
+            self.assertEqual(ctx.exception.code, "invalid_authorization")
+            self.assertFalse((Path(tmp) / "claims").exists())
+
+    def test_two_isolated_reservations_cannot_both_pass(self):
+        import tempfile
+
+        record = _valid_record()
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(tmp, record)
+            claim_path = claim_authorization(record, auth_path, max_requests=1)
+            barrier = threading.Barrier(2)
+            results = []
+
+            def reserve():
+                barrier.wait(timeout=10)
+                try:
+                    results.append(("ok", reserve_attempt(str(claim_path))))
+                except RealEvalError as error:
+                    results.append(("refused", error.code))
+
+            threads = [threading.Thread(target=reserve) for _ in range(2)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join(timeout=10)
+            self.assertEqual(len(results), 2)
+            self.assertEqual(
+                [result[0] for result in results].count("ok"), 1
+            )
+            self.assertEqual(
+                [result[1] for result in results if result[0] == "refused"],
+                ["attempt_cap_exceeded"],
+            )
+            claim = json.loads(Path(claim_path).read_text())
+            self.assertEqual(claim["attempts_used"], 1)
+
+    def test_expired_authorization_refused_before_each_request(self):
+        import tempfile
+
+        now = datetime.now(timezone.utc)
+        record = _valid_record(
+            expires_at=(now - timedelta(hours=1)).isoformat()
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(tmp, record)
+            claim_path = claim_authorization(record, auth_path, max_requests=5)
+            with self.assertRaises(RealEvalError) as ctx:
+                reserve_attempt(str(claim_path))
+            self.assertEqual(ctx.exception.code, "authorization_expired")
+            claim = json.loads(Path(claim_path).read_text())
+            self.assertEqual(claim["attempts_used"], 0)
+
+    def test_zero_remaining_attempts_refused_sequentially(self):
+        import tempfile
+
+        record = _valid_record()
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(tmp, record)
+            claim_path = claim_authorization(record, auth_path, max_requests=1)
+            self.assertEqual(reserve_attempt(str(claim_path)), 0)
+            with self.assertRaises(RealEvalError) as ctx:
+                reserve_attempt(str(claim_path))
+            self.assertEqual(ctx.exception.code, "attempt_cap_exceeded")
+
+    def test_missing_or_tampered_claim_fails_closed(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(RealEvalError) as ctx:
+                reserve_attempt(str(Path(tmp) / "claims" / "claim-nope.json"))
+            self.assertEqual(
+                ctx.exception.code, "authorization_claim_missing"
+            )
+            record = _valid_record()
+            auth_path = _write_record(tmp, record)
+            claim_path = claim_authorization(record, auth_path, max_requests=5)
+            claim = json.loads(Path(claim_path).read_text())
+            claim["attempts_used"] = "two"
+            Path(claim_path).write_text(
+                json.dumps(claim, ensure_ascii=False), encoding="utf-8"
+            )
+            with self.assertRaises(RealEvalError) as ctx:
+                reserve_attempt(str(claim_path))
+            self.assertEqual(
+                ctx.exception.code, "authorization_claim_invalid"
+            )
+
+
 class RefusalScoringTests(unittest.TestCase):
     def _case(self, case_id):
         suite = load_suite()
@@ -901,6 +1182,234 @@ class ForgedEvidenceProvider:
         reply = copy.deepcopy(valid_reply_for(self.suite, term_id))
         reply["claims"][0]["evidence_ids"] = ["deadbeefdeadbeefdeadbeef"]
         return reply
+
+
+class VendorAllowlistTests(unittest.TestCase):
+    def test_allowlist_pins_three_vendors_exactly(self):
+        amd = VENDOR_ALLOWLIST["amd-token-factory"]
+        self.assertEqual(amd["host"], "developer.amd.com.cn")
+        self.assertEqual(amd["chat_path"], "/radeon/api/v1/chat/completions")
+        self.assertEqual(amd["models"], ("DeepSeek-V4-Flash", "self-dploy/DeepSeek-V4-Flash"))
+        self.assertEqual(amd["budget_unit"], "pts")
+        self.assertEqual(amd["budget_field"], "budget_pts")
+        self.assertEqual(amd["balance_kind"], "live_usage")
+        duanyan = VENDOR_ALLOWLIST["duanyan"]
+        self.assertEqual(duanyan["host"], "discovery-api.intern-ai.org.cn")
+        self.assertEqual(duanyan["chat_path"], "/v1/chat/completions")
+        self.assertEqual(duanyan["models"], ("deepseek-v4.1-flash-1017",))
+        self.assertEqual(duanyan["input_rate_per_million"], 1000.0)
+        self.assertEqual(duanyan["output_rate_per_million"], 4000.0)
+        self.assertEqual(duanyan["budget_unit"], "mo_points")
+        self.assertEqual(duanyan["budget_field"], "cap_mo_points")
+        self.assertEqual(duanyan["balance_kind"], "verified_balance")
+        qiniu = VENDOR_ALLOWLIST["qiniu"]
+        self.assertEqual(qiniu["host"], "api.qnaigc.com")
+        self.assertEqual(qiniu["chat_path"], "/v1/chat/completions")
+        self.assertEqual(qiniu["models"], ("deepseek/deepseek-v4-flash",))
+        self.assertIsNone(qiniu["input_rate_per_million"])
+        self.assertIsNone(qiniu["output_rate_per_million"])
+
+    def test_resolve_vendor_refuses_unknown_and_unpinned(self):
+        self.assertEqual(resolve_vendor("amd-token-factory")["host"], "developer.amd.com.cn")
+        self.assertEqual(resolve_vendor("duanyan")["host"], "discovery-api.intern-ai.org.cn")
+        with self.assertRaises(RealEvalError) as ctx:
+            resolve_vendor("other-platform")
+        self.assertEqual(ctx.exception.code, "invalid_authorization")
+        with self.assertRaises(RealEvalError) as ctx:
+            resolve_vendor("qiniu")
+        self.assertEqual(ctx.exception.code, "vendor_not_ready")
+        with self.assertRaises(RealEvalError) as ctx:
+            resolve_vendor(None)
+        self.assertEqual(ctx.exception.code, "invalid_authorization")
+
+    def test_valid_duanyan_record_passes(self):
+        record = validate_authorization(
+            _valid_duanyan_record(),
+            model="deepseek-v4.1-flash-1017", max_points=1000,
+        )
+        self.assertEqual(record["authorization_id"], "auth-test-duanyan-001")
+
+    def test_duanyan_balance_fields_are_required_and_fresh(self):
+        now = datetime.now(timezone.utc)
+        cases = [
+            ({"verified_balance_mo": None}, "missing balance"),
+            ({"verified_balance_mo": "10000"}, "balance not a number"),
+            ({"verified_balance_mo": -5}, "negative balance"),
+            ({"verified_at": (now + timedelta(minutes=1)).isoformat()}, "future verification"),
+            (
+                {"verified_at": (now - timedelta(hours=24, minutes=1)).isoformat()},
+                "stale verification",
+            ),
+        ]
+        for overrides, msg in cases:
+            record = _valid_duanyan_record(**overrides)
+            if "verified_balance_mo" in overrides and overrides["verified_balance_mo"] is None:
+                del record["verified_balance_mo"]
+            with self.assertRaises(RealEvalError, msg=msg):
+                validate_authorization(
+                    record, model="deepseek-v4.1-flash-1017", max_points=1000
+                )
+
+    def test_budget_units_are_never_mixed(self):
+        # A DuanYan record carrying the AMD budget field (and no
+        # cap_mo_points) is refused; an AMD record carrying the
+        # DuanYan field (and no budget_pts) is refused.
+        duanyan_with_pts = _valid_duanyan_record(budget_pts=0.01)
+        del duanyan_with_pts["cap_mo_points"]
+        with self.assertRaises(RealEvalError):
+            validate_authorization(
+                duanyan_with_pts,
+                model="deepseek-v4.1-flash-1017", max_points=1000,
+            )
+        amd_with_mo = _valid_record(cap_mo_points=1000)
+        del amd_with_mo["budget_pts"]
+        with self.assertRaises(RealEvalError):
+            validate_authorization(
+                amd_with_mo, model="DeepSeek-V4-Flash", max_points=0.01
+            )
+
+    def test_duanyan_cap_below_run_budget_refuses(self):
+        with self.assertRaises(RealEvalError):
+            validate_authorization(
+                _valid_duanyan_record(cap_mo_points=10),
+                model="deepseek-v4.1-flash-1017", max_points=1000,
+            )
+
+    def test_qiniu_record_refuses_until_price_pinned(self):
+        with self.assertRaises(RealEvalError) as ctx:
+            validate_authorization(
+                _valid_qiniu_record(),
+                model="deepseek/deepseek-v4-flash", max_points=0.01,
+            )
+        self.assertEqual(ctx.exception.code, "vendor_not_ready")
+
+    def test_verified_balance_check_covers_worst_case(self):
+        self.assertEqual(
+            _check_verified_balance_mo(_valid_duanyan_record(), 75.0), 10000.0
+        )
+        with self.assertRaises(RealEvalError) as ctx:
+            _check_verified_balance_mo(_valid_duanyan_record(), 10001.0)
+        self.assertEqual(ctx.exception.code, "balance_insufficient")
+
+
+class CrossVendorPreflightTests(unittest.IsolatedAsyncioTestCase):
+    def _preflight_real(self, suite, provider_config, record, max_points):
+        import tempfile
+
+        tmp = tempfile.mkdtemp()
+        auth_path = _write_record(tmp, record)
+        config = RealEvalConfig(
+            mode="real", max_points=max_points, authorization_path=auth_path
+        )
+        return preflight(suite, config, provider_config), tmp
+
+    def test_cross_vendor_mix_refuses(self):
+        suite = load_suite()
+        cases = [
+            # AMD record with a DuanYan endpoint.
+            (DUANYAN_CONFIG, _valid_record(), 0.01, "gateway_not_approved"),
+            # DuanYan record with an AMD endpoint.
+            (REAL_CONFIG, _valid_duanyan_record(), 1000, "gateway_not_approved"),
+            # DuanYan record with a DuanYan endpoint but the AMD model.
+            (
+                {**DUANYAN_CONFIG, "model": "DeepSeek-V4-Flash"},
+                _valid_duanyan_record(), 1000, "model_mismatch",
+            ),
+            # AMD record with an AMD endpoint but the DuanYan model.
+            (
+                {**REAL_CONFIG, "model": "deepseek-v4.1-flash-1017"},
+                _valid_record(), 0.01, "model_mismatch",
+            ),
+        ]
+        for provider_config, record, max_points, code in cases:
+            with self.assertRaises(RealEvalError, msg=code) as ctx:
+                self._preflight_real(suite, provider_config, record, max_points)
+            self.assertEqual(ctx.exception.code, code)
+
+    def test_qiniu_preflight_refuses_before_claim(self):
+        import tempfile
+
+        suite = load_suite()
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(tmp, _valid_qiniu_record())
+            config = RealEvalConfig(
+                mode="real", max_points=0.01, authorization_path=auth_path
+            )
+            with self.assertRaises(RealEvalError) as ctx:
+                preflight(suite, config, QINIU_CONFIG)
+            self.assertEqual(ctx.exception.code, "vendor_not_ready")
+            self.assertFalse((Path(tmp) / "claims").exists())
+
+    def test_duanyan_preflight_passes_and_claims(self):
+        suite = load_suite()
+        plan, tmp = self._preflight_real(
+            suite, DUANYAN_CONFIG, _valid_duanyan_record(), 1000
+        )
+        self.assertEqual(plan["worst_calls"], 29)
+        self.assertEqual(plan["budget_unit"], "mo_points")
+        self.assertEqual(plan["verified_balance_mo"], 10000.0)
+        self.assertIsNone(plan["quota_remaining_pts"])
+        self.assertEqual(plan["authorization_id"], "auth-test-duanyan-001")
+        self.assertTrue(
+            (Path(tmp) / "claims" / "claim-auth-test-duanyan-001.json").exists()
+        )
+
+    def test_duanyan_worst_case_uses_full_price_not_discount(self):
+        suite = load_suite()
+        plan, _tmp = self._preflight_real(
+            suite, DUANYAN_CONFIG, _valid_duanyan_record(), 1000
+        )
+        prompt_tokens = sum(p["prompt_tokens"] or 0 for p in plan["plan"])
+        expected = (
+            prompt_tokens * 1000.0 / 1_000_000
+            + plan["worst_calls"] * plan["effective_max_tokens"] * 4000.0 / 1_000_000
+        )
+        self.assertAlmostEqual(plan["worst_pts"], expected, places=6)
+        # Full price, not the 50x new-capability discount: the
+        # discounted worst case would be 50x smaller.
+        self.assertGreater(plan["worst_pts"], expected / 50.0 * 10)
+
+    def test_duanyan_insufficient_balance_refuses_before_claim(self):
+        import tempfile
+
+        suite = load_suite()
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(
+                tmp, _valid_duanyan_record(verified_balance_mo=10)
+            )
+            config = RealEvalConfig(
+                mode="real", max_points=1000, authorization_path=auth_path
+            )
+            with self.assertRaises(RealEvalError) as ctx:
+                preflight(suite, config, DUANYAN_CONFIG)
+            self.assertEqual(ctx.exception.code, "balance_insufficient")
+            self.assertFalse((Path(tmp) / "claims").exists())
+
+    async def test_duanyan_real_mode_run_end_to_end_offline(self):
+        import tempfile
+
+        suite = load_suite()
+        with tempfile.TemporaryDirectory() as tmp:
+            auth_path = _write_record(tmp, _valid_duanyan_record())
+            summary = await run_real_eval(
+                suite=suite,
+                config=RealEvalConfig(
+                    mode="real", max_points=1000, authorization_path=auth_path
+                ),
+                provider_config=DUANYAN_CONFIG,
+                provider=SceneReplyProvider(suite),
+                output_dir=tmp,
+            )
+            self.assertEqual(summary["mode"], "real")
+            self.assertTrue(summary["real_model_evaluation"])
+            self.assertEqual(summary["caps"]["budget_unit"], "mo_points")
+            self.assertEqual(summary["caps"]["verified_balance_mo"], 10000.0)
+            self.assertIsNone(summary["caps"]["quota_remaining_pts"])
+            self.assertEqual(summary["totals"]["cost_unit"], "mo_points")
+            self.assertEqual(summary["reports"]["dream"]["cases_run"], 35)
+            self.assertEqual(summary["totals"]["provider_calls"], 29)
+            self.assertIsNone(summary["stopped"])
+            self.assertEqual(summary["reports"]["dream"]["pass_rate"], 1.0)
 
 
 if __name__ == "__main__":
