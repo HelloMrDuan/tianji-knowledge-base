@@ -103,6 +103,17 @@ jobs:
       # real records lives in test_public_dream_culture_api.py
       # (offline acceptance only, same partition rule as above).
       - run: PYTHONPATH=src python -m unittest discover -s tests -p 'test_tj0315_public_labels.py' -v
+      # TJ-031.24 quality-rectification presentation layer (R1-R6)
+      # source contracts: pages consume the server presentation
+      # objects and computed-but-unshown fields, no second
+      # bazi-profile round trip from compatibility, backend
+      # boundary lists instead of hand-written copy, and the
+      # measured low-contrast text / grey inputs / blank space
+      # fixes. Pure file reads (stdlib only). In sealed
+      # acceptance the backend partition has no web/ tree, so the
+      # file-reading tests skip there (established convention);
+      # behavioural coverage is the Playwright stub-contract spec.
+      - run: python -m unittest discover -s tests -p 'test_tj03124_quality_presentation.py' -v
       # TJ-013.1 tiaohou (调候) public contracts: rule table vs Golden
       # transcription, pure lookup, engine research gate, forged-trace
       # rejection, public-projection strip. No sealed data needed.

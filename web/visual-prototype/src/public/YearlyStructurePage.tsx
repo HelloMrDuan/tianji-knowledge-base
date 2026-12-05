@@ -21,6 +21,8 @@ import {
 } from "./yearContext";
 import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly } from "./DualLayer";
+import { DayunEvidence, HowToRead, TimelineOverview, TraceFacts } from "./PresentationBlocks";
+import "./presentation-blocks.css";
 import { joinSentences, formatPillars, dayMasterLine } from "./plainSummary";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime, getSavedBirthFingerprint } from "./birthProfile";
 import "./yearly-structure.css";
@@ -153,6 +155,11 @@ export function YearlyStructurePage() {
       })();
       setSelectedYear(year);
       setResult(response);
+      // TJ-031.24 (R1, defensive): when this response carries its own
+      // dayun_presentation (backend wiring), prefer it for locating
+      // the year; otherwise keep the session-cache behaviour.
+      const presentedDayun = (response.result as any)?.dayun_presentation ?? null;
+      if (presentedDayun) setDayunPresentation(presentedDayun);
     } catch (err) {
       if (version === requestVersion.current)
         setError(err instanceof Error ? err.message : "年度结构计算失败。");
@@ -422,6 +429,31 @@ export function YearlyStructurePage() {
             <p className="dual-core-lead">{yearlyCoreLead}</p>
             {yearlyCorePoints.map((line, index) => <p key={index}>{line}</p>)}
           </CoreInterpretation>
+          <TimelineOverview
+            layers={[
+              {
+                label: "当前大运",
+                text: yearLocation.status === "located"
+                  ? `第 ${yearLocation.periodIndex} 运 ${yearLocation.ganzhi}`
+                  : null,
+                missingNote: "所属大运见上方定位区。",
+              },
+              {
+                label: "今年流年",
+                text: annual.ganzhi ? `${targetYear} 年 ${annual.ganzhi}` : null,
+                missingNote: "流年干支未返回。",
+              },
+              { label: "本月", text: null, missingNote: "本页不展开流月，流月见本月运势页。" },
+            ]}
+          />
+          <HowToRead
+            points={[
+              "先看核心解读：流年干支、十神与地支关系都在上面。",
+              "四柱是年、月、日、时四组干支；流年地支与四柱逐一对照，只呈现已审核的六合、六害、六冲。",
+              "这年落在第几运，见上方“所属大运”定位区；只说落在哪运，不作该运的吉凶推断。",
+              "凡是写“暂不可判”的，都是本次计算没有已审规则，不是省略。",
+            ]}
+          />
           {/* TJ-031.22 Lane F: AI 解读区插入点 */}
           <ConsumerResultSummary scenario="yearly" response={result} />
           <header className="yearly-result-head">
@@ -467,6 +499,15 @@ export function YearlyStructurePage() {
               </div>
             </div>
           </div>
+          </ProfessionalSection>
+
+          {/* TJ-031.24 (R1/R2): dayun evidence from this response's own
+              dayun_presentation when present, else the session cache.
+              Rule ids stay in the professional layer. */}
+          <ProfessionalSection id="yearly-dayun-evidence" title="大运呈现的依据与口径" summary="这年落在第几运、按什么口径算，只在专业详解里展开。">
+            <TechnicalOnly>
+              <DayunEvidence presentation={(result?.result as any)?.dayun_presentation ?? dayunPresentation} />
+            </TechnicalOnly>
           </ProfessionalSection>
 
           <section className="yearly-rule">
@@ -590,6 +631,8 @@ export function YearlyStructurePage() {
                     </li>
                   ))}
                 </ol>
+                {/* TJ-031.24 (R2): trace fact details, professional layer. */}
+                <TraceFacts trace={result.trace} />
               </details>
             </TechnicalOnly>
           </ProfessionalSection>

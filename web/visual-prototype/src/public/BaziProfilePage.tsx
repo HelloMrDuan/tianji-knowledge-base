@@ -6,6 +6,15 @@ import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, Ev
 import { formatPillars, dayMasterMeaningLine, tenGodMeaningLine, wuxingLine, wuxingCountMeaningLine, dayunLine, oneUndecidedLine } from "./plainSummary";
 import { executeBazi, executeBaziProfileScenario, executeTrueSolarComparison, type ExecuteResponse, type TrueSolarComparison } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
+import {
+  ConclusionCard,
+  GlossaryTerm,
+  HowToRead,
+  PresentationSectionList,
+  TimelineOverview,
+} from "./PresentationBlocks";
+import { presentationSection, sectionLines } from "./presentation";
+import "./presentation-blocks.css";
 import { readSavedBirthProfile, saveBirthProfile, clearBirthProfile, getSavedBirthFingerprint, toApiValue, toApiZone, validateBirthInput, onBirthProfileCleared, type BirthProfile } from "./birthProfile";
 import { clearAllLocalData, presentLocalDataLabels } from "./localData";
 import { resetThemeDomToDefault } from "./theme";
@@ -851,6 +860,38 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
             <p>{tenGodMeaningLine()}藏干是地支里面藏着的天干；下面各节出现的藏干只数位置。</p>
             {coreDayun && <p>{coreDayun}</p>}
           </CoreInterpretation>
+          {/* TJ-031.24 (R5/R6): conclusion first + timeline + how-to-read,
+              all from backend facts already on screen. The conclusion
+              card excludes the fuyi research section (research layer). */}
+          {/* TJ-031.24 (R5): conclusion first. true_solar is excluded:
+              it is an interactive research entry whose "not provided"
+              line goes stale the moment the user runs the comparison
+              (the P0-3 spec asserts the page stops saying it). */}
+          <ConclusionCard presentation={profilePresentation} excludeIds={["fuyi_research", "true_solar"]} />
+          <TimelineOverview
+            layers={[
+              {
+                label: "当前大运",
+                text: dayun?.methods?.[dayunMethod]?.entries?.[0]?.ganzhi
+                  ? `第 1 运 ${dayun.methods[dayunMethod].entries[0].ganzhi}`
+                  : null,
+                missingNote: "未选择传统大运口径，大运未计算。",
+              },
+              { label: "今年流年", text: null, missingNote: "本页不展开流年，流年见流年运势页。" },
+              { label: "本月", text: null, missingNote: "本页不展开流月，流月见本月运势页。" },
+            ]}
+          />
+          <HowToRead
+            points={[
+              "先看页首结论卡：每条结论都能在下面找到对应的计算原文。",
+              "四柱是年、月、日、时四组干支；日主是日柱的天干。",
+              "十神、格局点开有白话解释；凡是写“暂不可判”的，都是本次计算没有已审规则，不是省略。",
+              "大运只给交运区间，不折算起运岁数；第 2–8 运点一运看一运。",
+            ]}
+          />
+          <p>
+            术语点开看白话解释：<GlossaryTerm term="十神" /> <GlossaryTerm term="格局" /> <GlossaryTerm term="喜用" /> <GlossaryTerm term="大运" />
+          </p>
           <AiInterpretationSection
             scene="bazi"
             getRequest={() => {
@@ -992,6 +1033,23 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               wuxingCounts，两处读数一致。 */}
           {wuxingCounts && (
           <ProfessionalSection id="bazi-wuxing" title="五行分布与日主" summary="确定性计数，不作旺衰、喜用、格局或吉凶判断。">
+            {(() => {
+              // TJ-031.24 (R4): when the server-side presentation carries
+              // the five-elements section, render its lines verbatim
+              // instead of re-assembling the same counts from raw fields.
+              const fiveLines = sectionLines(presentationSection(profilePresentation, "five_elements"));
+              if (fiveLines.length > 0) {
+                return (
+                  <section className="bazi-detail-section" aria-label="五行分布与日主">
+                    <span className="eyebrow">命盘结构 · 确定性计数</span>
+                    <h3>五行分布与日主</h3>
+                    {fiveLines.map((line, index) => (
+                      <p key={index}>{line}</p>
+                    ))}
+                  </section>
+                );
+              }
+              return (
               <section className="bazi-detail-section" aria-label="五行分布与日主">
                 <span className="eyebrow">命盘结构 · 确定性计数</span>
                 <h3>五行分布与日主</h3>
@@ -1007,6 +1065,8 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
                 </div>
                 <p className="bazi-strength-scope">以上只是确定性计数，不作旺衰、喜用、格局或吉凶判断。</p>
               </section>
+              );
+            })()}
           </ProfessionalSection>
           )}
 
@@ -1390,6 +1450,21 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
           {/* TJ-031.4（Track B F3）：当前分析边界是结果四层结构的第 4 层，
               有结果即须在场，不再随 warnings/limitations 是否为空而消失；
               分界约定在此明示，不用技术字段名。 */}
+          {/* TJ-031.24 (R1/R4): the server-side presentation object,
+              verbatim — the single source for the five public sections.
+              Some lines name internal identifiers, so this whole block
+              is TechnicalOnly (removed from the DOM in public mode). */}
+          <ProfessionalSection id="bazi-presentation" title="服务端呈现对象 · 五节原文" summary="五行、旺衰、格局、喜用、大运五节的服务端原文，只在专业详解里展开。">
+            <TechnicalOnly>
+              <PresentationSectionList
+                presentation={profilePresentation}
+                ids={["five_elements", "strength", "pattern", "xiyong", "dayun"]}
+                heading="八字呈现 · 五节原文"
+                factsInProOnly
+              />
+            </TechnicalOnly>
+          </ProfessionalSection>
+
           <ProfessionalSection id="bazi-boundary" title="当前分析边界" summary="已审结论只覆盖这些范围，其余暂不可判。">
           <section className="live-section result-limitations" aria-label="当前分析边界">
             <h3>当前分析边界</h3>
