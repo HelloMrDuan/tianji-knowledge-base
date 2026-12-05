@@ -69,7 +69,14 @@ import copy
 
 from .bazi_combination_engine import (
     CONDITIONAL_VERDICTS,
+    FLOW_BOUNDARY_VARIANT,
     VARIANT as COMBINATION_VARIANT,
+)
+from .bazi_xiyong_engine import ANNUAL_CONTRACT_VARIANT
+from .scenario_public_wiring import (
+    CURRENT_PERIOD_VARIANT,
+    public_relation_summary,
+    scope_rows_for_presentation,
 )
 from .bazi_core import hidden_stems as _hidden_stems_for_branch
 from .bazi_dayun_public import is_valid_public_dayun_presentation
@@ -672,8 +679,96 @@ def _dayun_section(result, full_dayun, combination):
         undecided)
 
 
-def _linkage_section(combination, combination_note):
-    """Section 3: natal-luck linkage -- condition conclusions only."""
+def _all_keys(value):
+    if isinstance(value, dict):
+        for key, item in value.items():
+            yield key
+            yield from _all_keys(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _all_keys(item)
+
+
+def _validate_projected_annual_xiyong(value):
+    """Validate the projected annual-xiyong shape (TJ-031.25 R8)."""
+    if not isinstance(value, dict):
+        _fail("annual_xiyong must be a mapping")
+    if value.get("variant") != ANNUAL_CONTRACT_VARIANT:
+        _fail("annual_xiyong variant drifted")
+    if value.get("derivation") is not None \
+            or value.get("unified_verdict") is not None:
+        _fail("annual_xiyong must not carry a derivation or a unified "
+              "verdict (TJ-023.3 blocked)")
+    references = value.get("flow_references")
+    if not isinstance(references, dict) or set(references) != {
+            "tiaohou", "bingyao", "fuyi", "pattern_yongshen"}:
+        _fail("annual_xiyong flow_references drifted")
+    for key in _all_keys(value):
+        if key in ("candidate_stems", "fuyi_candidate_stems"):
+            _fail("annual_xiyong carries a banned candidate-stem key")
+    return copy.deepcopy(value)
+
+
+def _validate_projected_flow_boundary(value):
+    """Validate the projected flow-boundary shape (TJ-031.25 R8)."""
+    if not isinstance(value, dict):
+        _fail("flow_boundary must be a mapping")
+    if value.get("variant") != FLOW_BOUNDARY_VARIANT:
+        _fail("flow_boundary variant drifted")
+    rows = value.get("rows")
+    if not isinstance(rows, list) or not rows:
+        _fail("flow_boundary rows must be a non-empty list")
+    for row in rows:
+        if not isinstance(row, dict):
+            _fail("flow_boundary row must be a mapping")
+        for key in ("gregorian_lichun_year", "start_inclusive",
+                    "end_exclusive", "ganzhi_in_interval", "year_stem",
+                    "year_branch",
+                    "ten_god_relative_to_natal_day_stem",
+                    "boundary_precision", "timezone",
+                    "calendar_provider"):
+            if key not in row:
+                _fail("flow_boundary row lacks " + key)
+    return copy.deepcopy(value)
+
+
+def _validate_current_period(value):
+    """Validate the located current-period shape (TJ-031.25 R11)."""
+    if not isinstance(value, dict):
+        _fail("current_period must be a mapping")
+    if value.get("variant") != CURRENT_PERIOD_VARIANT:
+        _fail("current_period variant drifted")
+    if value.get("status") not in (
+            "determined", "handover_ambiguous", "before_first_period",
+            "unresolved", "not_assembled"):
+        _fail("current_period status is not known")
+    # No age or date key may appear (the career presentation's
+    # banned-key scan rejects any key containing "age" except the
+    # registered age_presentation flag); the interval-only guarantee
+    # is carried by the scope string instead.
+    for key in value:
+        if "age" in key.lower():
+            _fail("current_period carries an age key: " + str(key))
+    if not isinstance(value.get("scope"), str) or not value["scope"]:
+        _fail("current_period lacks a scope statement")
+    if value.get("status") == "determined":
+        if type(value.get("period_index")) is not int:
+            _fail("determined current_period lacks a period_index")
+    elif value.get("period_index") is not None:
+        _fail("non-determined current_period must not name a period")
+    return copy.deepcopy(value)
+
+
+def _linkage_section(combination, combination_note, annual_xiyong=None,
+                     flow_boundary=None, current_period=None):
+    """Section 3: natal-luck linkage -- condition conclusions only.
+
+    ``annual_xiyong`` / ``flow_boundary`` / ``current_period`` are
+    the already-projected public shapes (TJ-031.25 R8/R11); each is
+    re-validated here, and each is carried independently of the
+    combination block (annual_xiyong exists even when no role was
+    given, hence no combination was assembled).
+    """
     undecided = (
         "跨层效力（原局＋大运＋流年跨规则调用，TJ-017.2 真定义）："
         "无已审规则，注册表恒为空，overall_effect 恒为 None。",
@@ -682,18 +777,30 @@ def _linkage_section(combination, combination_note):
         "大运×流年期位映射：除非调用方显式指定当期运及其依据，"
         "否则记为未确定。",
     )
+    extra = {}
+    if annual_xiyong is not None:
+        extra["annual_xiyong"] = _validate_projected_annual_xiyong(
+            annual_xiyong)
+    if flow_boundary is not None:
+        extra["flow_boundary"] = _validate_projected_flow_boundary(
+            flow_boundary)
+    if current_period is not None:
+        extra["current_period"] = _validate_current_period(
+            current_period)
     if combination is None:
+        content = {"overall_effect": None,
+                   "rules_registered": [],
+                   "conditional_count": None,
+                   "conditional_conclusions": [],
+                   "note": combination_note
+                           or "组合块未装配：无传统口径或无目标年时组合不装配。"}
+        content.update(extra)
         return _section(
             "natal_luck_linkage", "原局与大运流年的关联",
             "未装配：统一入口未给出组合块",
             "未呈现：无组合装配即无条件结论，不补推",
             "not_assembled",
-            {"overall_effect": None,
-             "rules_registered": [],
-             "conditional_count": None,
-             "conditional_conclusions": [],
-             "note": combination_note
-                     or "组合块未装配：无传统口径或无目标年时组合不装配。"},
+            content,
             undecided)
     if not isinstance(combination, dict):
         _fail("combination must be a mapping")
@@ -783,6 +890,24 @@ def _linkage_section(combination, combination_note):
         "note": ("条件结论只记存在性事实或现代工程模型的处理口径，"
                  "不是跨层效力断言；无依据者仍 abstain。"),
     }
+    # TJ-031.25 R7: the remaining three scopes (flow_x_natal /
+    # dayun_x_flow / dayun_x_flow_x_natal) with the relation summary
+    # and the flow-year boundary check -- the same cleaned rows the
+    # result-level combination summary carries, capped at 12 per
+    # scope with the total always kept.
+    if isinstance(summary, dict):
+        content["relation_summary"] = public_relation_summary(summary)
+    flow_block = combination.get("flow_year")
+    if isinstance(flow_block, dict) \
+            and isinstance(flow_block.get("boundary_check"), dict):
+        content["flow_year_boundary_check"] = copy.deepcopy(
+            flow_block["boundary_check"])
+    content["scopes"] = {
+        scope: scope_rows_for_presentation(combination, scope)
+        for scope in ("flow_x_natal", "dayun_x_flow",
+                      "dayun_x_flow_x_natal")
+    }
+    content.update(extra)
     return _section(
         "natal_luck_linkage", "原局与大运流年的关联",
         "bazi-combination-engine-v1（组合引擎条件结论层）；"
@@ -811,7 +936,9 @@ def _boundaries_section():
 
 def build_career_presentation(career_result, combination=None,
                               combination_note=None,
-                              full_dayun_presentation=None):
+                              full_dayun_presentation=None,
+                              annual_xiyong=None, flow_boundary=None,
+                              current_period=None):
     """Build the plain-language career presentation for one career result.
 
     ``career_result`` is the ``result`` dict of a ``_career`` envelope
@@ -822,10 +949,13 @@ def build_career_presentation(career_result, combination=None,
     validated FULL dayun public presentation for the same birth
     instant and role (the bazi-profile gate's object, 8 periods);
     without it the timeline section degrades to first-period-only
-    (the envelope's own trimmed field) or not-presented. Returns a
-    JSON-able dict. Raises ``ValueError`` on any drift, forgery or
-    ungrounded input -- the caller must fail the request, never
-    return a partial presentation.
+    (the envelope's own trimmed field) or not-presented.
+    ``annual_xiyong`` / ``flow_boundary`` / ``current_period`` are
+    the already-projected public shapes (TJ-031.25 R8/R11), carried
+    into the linkage section independently of the combination block.
+    Returns a JSON-able dict. Raises ``ValueError`` on any drift,
+    forgery or ungrounded input -- the caller must fail the request,
+    never return a partial presentation.
     """
     if not isinstance(career_result, dict):
         _fail("career result must be a mapping")
@@ -833,7 +963,10 @@ def build_career_presentation(career_result, combination=None,
         _natal_section(career_result),
         _dayun_section(career_result, full_dayun_presentation,
                        combination),
-        _linkage_section(combination, combination_note),
+        _linkage_section(combination, combination_note,
+                         annual_xiyong=annual_xiyong,
+                         flow_boundary=flow_boundary,
+                         current_period=current_period),
         _boundaries_section(),
     ]
     natal = career_result["natal"]

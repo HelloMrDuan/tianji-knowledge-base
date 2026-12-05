@@ -127,8 +127,12 @@ class SpouseStarAdjudicationTests(unittest.TestCase):
         # (dayun) and NEVER to _romance, so the romance section inside
         # life stays in the role-absent form and life never carries a
         # spouse_star_year_pairing.
+        # TJ-031.25 R11: _life takes the optional observation_date
+        # (explicit input only, never implicit today) for its own
+        # current-period location; it is forwarded only to _life's
+        # own unified entry, never to the inner _romance call above.
         self.assertIn(
-            '_require_with_optional(inputs, {"birth_value", "target_year"}, {"birth_zone", "traditional_role"})',
+            '_require_with_optional(inputs, {"birth_value", "target_year"}, {"birth_zone", "traditional_role", "observation_date"})',
             life,
         )
         self.assertIn('traditional_role not in ("male", "female")', life)

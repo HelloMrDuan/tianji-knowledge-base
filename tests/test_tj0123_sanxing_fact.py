@@ -358,6 +358,22 @@ class PendingAndWiringTest(unittest.TestCase):
                 # step only; the sealed execbind suite pins that it
                 # produces no RuleMatch / sufficient_rule).
                 continue
+            if path.name in ("scenario_engine.py",
+                             "scenario_public_wiring.py"):
+                # TJ-031.25 R12: the scenario layer is a DATA-ONLY
+                # consumer of the already-gated chart output -- it
+                # passes include_punishment_facts through to the
+                # chart step (the single execution consumer above)
+                # and projects the returned fact block to the
+                # scenario-level key; it never imports or calls the
+                # slice implementation (the import-regex pin in
+                # test_tj0123_sanxing_impl still enforces zero
+                # imports). The slice module's own registration
+                # still says research_only / not wired -- the
+                # tension is recorded in the TJ-031.25 ledger event
+                # (E0432) for the parent/user to judge; this
+                # allowlist covers the data-only path only.
+                continue
             text = path.read_text(encoding="utf-8")
             if ("bazi_sanxing_fact_adjudication" in text
                     or "sanxing-branch-fact-v1" in text

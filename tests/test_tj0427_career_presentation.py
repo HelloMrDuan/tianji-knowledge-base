@@ -652,7 +652,12 @@ class SyntheticPresentationTests(unittest.TestCase):
 
         collect(presentation)
         for verdict in verdicts:
-            self.assertIn(verdict, CONDITIONAL_VERDICTS)
+            # TJ-031.25 R7: the linkage scope rows carry the engine's
+            # own abstain effect (verdict None) beside the conditional
+            # conclusions; None is the absence of a verdict, not a
+            # fortune word.
+            self.assertTrue(verdict is None
+                            or verdict in CONDITIONAL_VERDICTS)
         lifted = presentation["sections"][0]["content"][
             "lifted_presentations"]
         # No numeric score anywhere in the lifted gates: U1 carries

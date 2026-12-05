@@ -121,15 +121,28 @@ def _fake_dayun_timeline():
 
 
 def _fake_flow_boundary():
-    """Copied from test_tj0427_unified_compute (same fixture)."""
+    """Copied from test_tj0427_unified_compute (same fixture).
+
+    TJ-031.25 R8: rows carry the full real-engine row shape (ten
+    god, boundary precision, timezone, calendar provider) -- the
+    public flow-boundary projector requires them.
+    """
     return {
         'variant': 'bazi-annual-lichun-boundary-v1',
         'day_master': '乙',
+        'boundary_policy': ('Li Chun [start inclusive, next start '
+                            'exclusive], provider seconds, '
+                            'Asia/Shanghai'),
+        'calendar_provider': 'lunar-python==1.4.8',
         'rows': [{'gregorian_lichun_year': 2025,
                   'start_inclusive': '2025-02-03T22:10:00+08:00',
                   'end_exclusive': '2026-02-04T04:00:00+08:00',
                   'ganzhi_in_interval': '乙巳',
-                  'year_stem': '乙', 'year_branch': '巳'}],
+                  'year_stem': '乙', 'year_branch': '巳',
+                  'ten_god_relative_to_natal_day_stem': '比肩',
+                  'boundary_precision': 'provider_seconds',
+                  'timezone': 'Asia/Shanghai',
+                  'calendar_provider': 'lunar-python==1.4.8'}],
     }
 
 

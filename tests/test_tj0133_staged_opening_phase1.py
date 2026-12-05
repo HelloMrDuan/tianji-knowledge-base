@@ -149,14 +149,21 @@ class StagedOpeningPhase1AdjudicationTests(unittest.TestCase):
             self.assertIn(f"container.pop('{key}', None)",
                           self.projection, key)
         self.assertIn("is_valid_public_presentation", self.projection)
-        # 精确授权范围：四键的定域放行共用同一三场景元组，且该
-        # 元组在投影中恰出现两次（xiyong/strength/pattern 分支与
-        # dayun 分支各一次）；旧的单场景等式形态必须已消失。
+        # 精确授权范围：xiyong/strength/pattern 三键的定域放行
+        # 共用三场景元组（恰出现一次）；dayun 分支在 TJ-031.25 R9
+        # 下扩展为四场景元组（含 yearly，恰出现一次）；旧的单场景
+        # 等式形态必须已消失。
         self.assertEqual(
             self.projection.count(
                 "data.get('scenario_id') in "
                 "('bazi-profile', 'career', 'life')"),
-            2)
+            1)
+        self.assertEqual(
+            self.projection.count(
+                "data.get('scenario_id') in "
+                "('bazi-profile', 'career', 'life',\n"
+                "                                   'yearly')"),
+            1)
         self.assertNotIn("data.get('scenario_id') == 'bazi-profile'",
                          self.projection)
         # 四键均经各自的形态校验、且仅经定域回填重新挂回。
