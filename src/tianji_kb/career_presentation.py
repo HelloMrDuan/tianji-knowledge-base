@@ -62,7 +62,7 @@ Wiring note: this module is intentionally NOT imported by
 ``scenario_engine.py`` (another lane owns that file). The coordinator
 wires ``build_career_presentation`` into the career envelope and the
 public projection allowlist; until then the frontend renders the same
-four sections from the envelope fields this builder consumes.
+five sections from the envelope fields this builder consumes.
 """
 
 import copy
@@ -84,6 +84,10 @@ from .bazi_pattern_public import is_valid_public_pattern_presentation
 from .bazi_strength_public import is_valid_public_strength_presentation
 from .bazi_xiyong_public import is_valid_public_presentation as \
     is_valid_public_xiyong_presentation
+from .cross_layer_narrative import (
+    build_cross_layer_narrative,
+    is_valid_cross_layer_narrative,
+)
 
 VARIANT = "career-presentation-v1"
 
@@ -917,6 +921,38 @@ def _linkage_section(combination, combination_note, annual_xiyong=None,
         "assembled", content, undecided)
 
 
+def _narrative_section(combination, annual_xiyong, target_year):
+    """Section 5 (B3-1, TJ-031.31): cross-layer narrative, facts layer.
+
+    The three-paragraph narrative (layer facts / cross-layer对照 /
+    undecided items) built from the same combination block and annual
+    contract the linkage section already consumes. A档 only: it
+    organises facts into readable prose and states what is undecided;
+    it never derives an efficacy conclusion, a unified useful god,
+    or a fortune verdict. No connective word is banned: the
+    boundary is the derivation of an unadjudicated efficacy
+    conclusion, enforced by the narrative module's closed template
+    set and claim guard (see cross_layer_narrative.py).
+    """
+    narrative = build_cross_layer_narrative(
+        combination, annual_xiyong, target_year=target_year)
+    return _section(
+        "cross_layer_narrative", "综合叙述（事实层）",
+        "bazi-combination-engine-v1（组合引擎条件结论层）+ 年度喜用"
+        "契约（存在性对照）；B3-1 A 档（2026-12-05 裁定）：只组织"
+        "事实，不下效力结论",
+        "事实层综合：本层事实并列＋跨层对照存在性陈述＋未裁定事项；"
+        "不作跨层效力判断、不取统一喜用、不作吉凶结论",
+        "assembled" if combination is not None else "not_assembled",
+        narrative,
+        (
+            "跨层效力（TJ-017.2）：无已审规则，overall_effect 恒为 None。",
+            "流年喜用推演（TJ-023.3）：5 项待立项，不取流年喜用。",
+            "合化效力：三合/六合只报结构事实，合化是否成立未裁定。",
+            "地支刑：刑表不存在，不评估。",
+        ))
+
+
 def _boundaries_section():
     """Section 4: grounded traditional analysis only -- what is not said."""
     return _section(
@@ -938,7 +974,8 @@ def build_career_presentation(career_result, combination=None,
                               combination_note=None,
                               full_dayun_presentation=None,
                               annual_xiyong=None, flow_boundary=None,
-                              current_period=None):
+                              current_period=None,
+                              annual_xiyong_contract=None):
     """Build the plain-language career presentation for one career result.
 
     ``career_result`` is the ``result`` dict of a ``_career`` envelope
@@ -953,6 +990,10 @@ def build_career_presentation(career_result, combination=None,
     ``annual_xiyong`` / ``flow_boundary`` / ``current_period`` are
     the already-projected public shapes (TJ-031.25 R8/R11), carried
     into the linkage section independently of the combination block.
+    ``annual_xiyong_contract`` is the raw annual contract for the
+    same inputs (or None); it feeds only the cross-layer
+    narrative's existence对照 (B3-1 A档), never a derivation, and
+    is never carried into the presentation itself.
     Returns a JSON-able dict. Raises ``ValueError`` on any drift,
     forgery or ungrounded input -- the caller must fail the request,
     never return a partial presentation.
@@ -967,6 +1008,9 @@ def build_career_presentation(career_result, combination=None,
                          annual_xiyong=annual_xiyong,
                          flow_boundary=flow_boundary,
                          current_period=current_period),
+        _narrative_section(
+            combination, annual_xiyong_contract,
+            career_result["target_year"]["year"]),
         _boundaries_section(),
     ]
     natal = career_result["natal"]
@@ -991,18 +1035,20 @@ def build_career_presentation(career_result, combination=None,
 
 
 _SECTION_IDS = ("natal_ten_gods", "dayun_timeline",
-                "natal_luck_linkage", "grounded_boundaries")
+                "natal_luck_linkage", "cross_layer_narrative",
+                "grounded_boundaries")
 
 
 def is_valid_career_presentation(obj):
     """Closed-shape validator for the projection's scoped release.
 
     Exact top-level key set, verbatim variant/scope/limitations, the
-    four sections in order with exact per-section keys, overall_effect
+    five sections in order with exact per-section keys, overall_effect
     None wherever it appears, no banned keys, and the full 8-period
     timeline: 8 entries per method when presented, interval-only
     precision, age_presentation always not_presented, and no numeric
-    age anywhere.
+    age anywhere. The cross-layer narrative section (B3-1) must
+    itself pass the narrative module's closed-shape validator.
     """
     if not isinstance(obj, dict):
         return False
@@ -1151,6 +1197,10 @@ def is_valid_career_presentation(obj):
     if linkage.get("overall_effect") is not None:
         return False
     if linkage.get("rules_registered") != []:
+        return False
+    if sections[3]["id"] != "cross_layer_narrative":
+        return False
+    if not is_valid_cross_layer_narrative(sections[3]["content"]):
         return False
     return True
 

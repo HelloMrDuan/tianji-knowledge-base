@@ -367,7 +367,7 @@ def _all_keys(value):
 
 
 class SyntheticPresentationTests(unittest.TestCase):
-    def test_builds_four_sections_with_basis_caliber_undecided(self):
+    def test_builds_five_sections_with_basis_caliber_undecided(self):
         presentation = build_career_presentation(
             _synthetic_career_result())
         self.assertEqual(presentation["variant"], VARIANT)
@@ -379,7 +379,8 @@ class SyntheticPresentationTests(unittest.TestCase):
         self.assertEqual(
             [s["id"] for s in presentation["sections"]],
             ["natal_ten_gods", "dayun_timeline",
-             "natal_luck_linkage", "grounded_boundaries"])
+             "natal_luck_linkage", "cross_layer_narrative",
+             "grounded_boundaries"])
         for section in presentation["sections"]:
             self.assertTrue(section["basis"])
             self.assertTrue(section["caliber"])
@@ -573,8 +574,10 @@ class SyntheticPresentationTests(unittest.TestCase):
         self.assertEqual(section["content"]["conditional_conclusions"], [])
 
     def test_boundaries_section_claims_nothing(self):
-        section = build_career_presentation(
-            _synthetic_career_result())["sections"][3]
+        presentation = build_career_presentation(
+            _synthetic_career_result())
+        section = next(item for item in presentation["sections"]
+                       if item["id"] == "grounded_boundaries")
         not_claimed = section["content"]["not_claimed"]
         self.assertTrue(any("不预测收入" in line for line in not_claimed))
         self.assertTrue(any("不输出事业指数" in line
