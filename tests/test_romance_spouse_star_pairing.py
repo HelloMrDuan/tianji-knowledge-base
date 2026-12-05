@@ -225,8 +225,12 @@ class SpouseStarPairingGoldenTests(unittest.TestCase):
                 "traditional_role": "male", "spouse_note": "x"})
         real_execute = scenario_engine.execute
 
-        def strip_lens_evidence(domain, inputs):
-            envelope = real_execute(domain, inputs)
+        def strip_lens_evidence(domain, inputs, **kwargs):
+            # TJ-031.25 R12: the romance natal execution now passes
+            # allow_research=True (for the punishment-facts gate);
+            # the double accepts and ignores it, like the real
+            # ``execute`` does for callers that do not need it.
+            envelope = real_execute(domain, inputs, **kwargs)
             for match in envelope["rule_matches"]:
                 if match["rule_id"] == LENS_ID:
                     match["evidence_ids"] = []
