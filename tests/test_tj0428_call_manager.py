@@ -137,6 +137,31 @@ class AuthorizationValidationTests(_CleanEnv):
                 platform="amd-token-factory", model="DeepSeek-V4-Flash",
             )
 
+    def test_naive_authorization_times_are_refused(self):
+        # A time without an explicit offset must never be silently
+        # read as UTC: an operator writing local wall time would
+        # otherwise gain the whole local offset of extra validity.
+        now = datetime.now(timezone.utc)
+        naive = (now - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%S")
+        for overrides in (
+            {"issued_at": naive},
+            {"expires_at": naive},
+        ):
+            with self.assertRaises(AuthorizationError, msg=str(overrides)):
+                validate_authorization_record(
+                    _record(**overrides),
+                    platform="amd-token-factory", model="DeepSeek-V4-Flash",
+                )
+        # The same instants with an explicit +08:00 offset pass.
+        cst = timezone(timedelta(hours=8))
+        validate_authorization_record(
+            _record(
+                issued_at=(now - timedelta(hours=1)).astimezone(cst).isoformat(),
+                expires_at=(now + timedelta(hours=1)).astimezone(cst).isoformat(),
+            ),
+            platform="amd-token-factory", model="DeepSeek-V4-Flash",
+        )
+
     def test_budget_cap_refused(self):
         with self.assertRaises(AuthorizationError):
             validate_authorization_record(
