@@ -583,6 +583,85 @@ class CombinationProjectionTests(unittest.TestCase):
             self.assertIn("member_sides", row["detail"])
 
 
+class ConditionalVerdictProjectionTests(unittest.TestCase):
+    """#605 fix round: engine conditional-verdict rows must project,
+    forged verdicts must still fail (sealed acceptance 4ecd649 FAILED
+    4734/6/44/38: the public guard tripped on real conditional rows).
+
+    The engine's conditional verdicts are existence / model-caliber
+    labels (marked ``not_an_efficacy_verdict``), never efficacy
+    verdicts -- but the public surface must not carry any verdict
+    label at all, so the projection strips engine-marked labels and
+    the guard still rejects everything else.
+    """
+
+    def _pattern_v2(self, god):
+        return {
+            "variant": "bazi-pattern-engine-v2",
+            "research_only": True,
+            "public": False,
+            "ai": False,
+            "day_master": "乙",
+            "month_branch": "寅",
+            "results": {
+                "established_one": {
+                    "pattern": god + "格",
+                    "state": "established",
+                    "evidence": [],
+                    "rule_ids": ["bazi.phase2.ren_yin_true_pattern"],
+                    "limitations": [],
+                },
+            },
+        }
+
+    def test_engine_conditional_rows_project_with_verdict_none(self):
+        # F2 dayun period 4 (庚午) carries ten-god 正官 for day
+        # master 乙, so an established 正官格 yields real conditional
+        # rows from combine() itself.
+        combination = _real_combination(
+            pattern=self._pattern_v2("正官"))
+        verdict_rows = [row for row in combination["structural_relations"]
+                        if row["effect"]["verdict"] is not None]
+        self.assertTrue(verdict_rows)
+        for row in verdict_rows:
+            self.assertEqual(row["effect"]["status"], "conditional")
+        summary = public_combination_summary(combination)
+        self.assertEqual(
+            len(summary["structural_relations"]),
+            len(combination["structural_relations"]))
+        for row in summary["structural_relations"]:
+            self.assertIsNone(row["effect"]["verdict"])
+        # The projection never mutates the engine's own block.
+        self.assertTrue(any(
+            row["effect"]["verdict"] is not None
+            for row in combination["structural_relations"]))
+        # The career path projects the same rows per scope.
+        scoped = scope_rows_for_presentation(
+            combination, "dayun_x_natal")
+        self.assertTrue(scoped["rows"])
+        for row in scoped["rows"]:
+            self.assertIsNone(row["effect"]["verdict"])
+
+    def test_conditional_label_without_marker_is_rejected(self):
+        # A verdict label from the engine's closed set, but without
+        # the engine's not_an_efficacy_verdict marker, is a forgery:
+        # the projection must not strip it.
+        forged = copy.deepcopy(_real_combination())
+        forged["structural_relations"][0]["effect"]["verdict"] = \
+            "stem_matches_established_pattern_god"
+        with self.assertRaises(ValueError):
+            public_combination_summary(forged)
+
+    def test_guard_still_rejects_direct_verdict_row(self):
+        combination = _real_combination(
+            pattern=self._pattern_v2("正官"))
+        verdict_rows = [row for row in combination["structural_relations"]
+                        if row["effect"]["verdict"] is not None]
+        self.assertTrue(verdict_rows)
+        with self.assertRaises(ValueError):
+            clean_combination_relation_row(verdict_rows[0])
+
+
 class AnnualXiyongProjectionTests(unittest.TestCase):
     def test_projects_existence_contrast_only(self):
         projected = public_annual_xiyong(_real_annual_xiyong())

@@ -953,22 +953,21 @@ def _annual_branch_structure(natal, flow_branch):
 
 def _yearly(inputs):
     _require_with_optional(inputs, {"birth_value", "target_year"},
-                           {"birth_zone", "traditional_role",
-                            "observation_date"})
+                           {"birth_zone", "observation_date"})
     birth_value = inputs["birth_value"]
     target_year = inputs["target_year"]
     if not isinstance(birth_value, str):
         raise ValueError("birth_value must be an ISO datetime string")
     if type(target_year) is not int or not 1900 <= target_year <= 2100:
         raise ValueError("target_year must be an integer from 1900 through 2100")
-    # TJ-031.25 R9/R11: optional traditional role (dayun gate) and
-    # explicit observation date (current-period location). The role
-    # is validated before any computation, never defaulted or
-    # inferred; the observation date is never defaulted to today.
-    traditional_role = inputs.get("traditional_role")
-    if traditional_role is not None \
-            and traditional_role not in ("male", "female"):
-        raise ValueError("traditional_role must be male or female")
+    # TJ-031.25 R11: explicit observation date (current-period
+    # location). It is validated before any computation and never
+    # defaulted to today. traditional_role is NOT accepted here: the
+    # dayun contract binds the role to bazi-profile / romance /
+    # career / life only -- yearly still rejects it (sealed
+    # test_yearly_rejects_traditional_role / G10 contract-bound
+    # scenarios), so the unified entry below is assembled role-less,
+    # for chart/flow drift checks only.
     observation_date = inputs.get("observation_date")
     if observation_date is not None:
         parse_observation_instant(observation_date)
@@ -981,12 +980,14 @@ def _yearly(inputs):
     # one charting; the envelope is byte-identical either way.
     natal = execute("bazi", natal_input)
     # TJ-031.25 R9: the yearly page also assembles the unified entry
-    # (same birth instant, same target year, same role) so the year
-    # can be located inside the 8-period dayun without first visiting
-    # the bazi-profile page. Drift against the entry fails closed.
+    # (same birth instant, same target year; role-less, since yearly
+    # rejects traditional_role) so the chart and flow year can be
+    # cross-checked against the entry. Drift against the entry fails
+    # closed. No dayun direction is computed here: without a role the
+    # entry carries no dayun and no combination.
     _assembly = _unified_assembly(
         birth_value, zone=inputs.get("birth_zone"),
-        traditional_role=traditional_role, target_year=target_year,
+        target_year=target_year,
         observation_date=observation_date)
     _trim = trim_for_life(_assembly) if _assembly is not None else None
     _assert_unified_chart(_trim, natal["result"]["pillars"],
@@ -1034,10 +1035,11 @@ def _yearly(inputs):
         "annual_branch_interactions": branch_structure,
         "release_scope": "annual_structure_only",
     }
-    # TJ-031.25 R8/R9/R11: the Li Chun boundary facts for the target
-    # year (no role needed); the full 8-period dayun presentation and
-    # the current-period location only when a role was given (the
-    # dayun gate is role-gated, exactly as on bazi-profile).
+    # TJ-031.25 R8/R11: the Li Chun boundary facts for the target
+    # year (no role needed) and the current-period location when the
+    # entry located one. No dayun presentation here: yearly rejects
+    # traditional_role, so the role-gated dayun gate never runs for
+    # this scenario.
     if _assembly is not None:
         if _assembly.get("flow_boundary") is not None:
             result["flow_boundary"] = public_flow_boundary(
@@ -1045,10 +1047,6 @@ def _yearly(inputs):
         if _assembly.get("current_period") is not None:
             result["current_period"] = copy.deepcopy(
                 _assembly["current_period"])
-    if traditional_role is not None:
-        result["dayun_presentation"] = _dayun_public_gate(
-            birth_value, zone=inputs.get("birth_zone"),
-            traditional_role=traditional_role)
     rule_match = {
         "rule_id": "bazi.scenario.flow_stem_ten_god",
         "derived_from_rule_id": "bazi.phase2.ten_gods",

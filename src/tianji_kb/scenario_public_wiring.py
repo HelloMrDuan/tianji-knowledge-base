@@ -311,6 +311,41 @@ def current_period_basis_for_combine(located):
 # Shared row cleaning for combination structural relations (R7).
 # ---------------------------------------------------------------------------
 
+def _strip_relation_effect_verdict(row):
+    """Return a public-bound copy of a relation row with no verdict.
+
+    The combination engine's conditional rows carry existence /
+    model-caliber labels in ``effect.verdict`` (e.g.
+    ``stem_matches_established_pattern_god``) -- the engine marks
+    them ``not_an_efficacy_verdict`` inside ``effect.basis`` -- but
+    the public surface must not carry any verdict label at all
+    (2026-12-05 adjudication item 5: structure facts and efficacy
+    conclusions strictly separated; research data gains no public
+    qualification by renaming or indirect projection). The
+    projection drops the label here, on a copy, so the engine's own
+    block is never mutated.
+
+    Only engine-produced conditional verdicts are stripped: the
+    verdict must be one of the engine's closed conditional-verdict
+    labels (``CONDITIONAL_VERDICTS``) AND the row must carry the
+    engine's ``not_an_efficacy_verdict`` marker. Any other non-None
+    verdict is left in place so ``clean_combination_relation_row``
+    below rejects it -- a forged verdict (e.g. "favorable") must
+    still fail closed.
+    """
+    if not isinstance(row, dict):
+        return row
+    clean = copy.deepcopy(row)
+    effect = clean.get("effect")
+    if isinstance(effect, dict):
+        verdict = effect.get("verdict")
+        basis = effect.get("basis")
+        if verdict in CONDITIONAL_VERDICTS and isinstance(basis, dict) \
+                and basis.get("not_an_efficacy_verdict") is True:
+            effect["verdict"] = None
+    return clean
+
+
 def clean_combination_relation_row(row):
     """Project one combination structural-relation row to public shape.
 
@@ -534,7 +569,8 @@ def public_combination_summary(combination):
             "boundary_check": copy.deepcopy(boundary_check),
         },
         "structural_relations": [
-            clean_combination_relation_row(row) for row in relations],
+            clean_combination_relation_row(
+                _strip_relation_effect_verdict(row)) for row in relations],
         "relation_summary": summary,
         "effects": {
             "overall_effect": None,
@@ -576,8 +612,9 @@ def scope_rows_for_presentation(combination, scope, limit=None):
     relations = combination.get("structural_relations")
     if not isinstance(relations, list):
         _fail("combination lacks structural_relations")
-    rows = [clean_combination_relation_row(row)
-            for row in relations if row.get("scope") == scope]
+    rows = [clean_combination_relation_row(
+        _strip_relation_effect_verdict(row))
+        for row in relations if row.get("scope") == scope]
     cap = MAX_SCOPE_ROWS_CARRIED if limit is None else limit
     return {
         "total": len(rows),

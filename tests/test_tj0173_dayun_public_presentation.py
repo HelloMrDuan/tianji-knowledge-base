@@ -540,15 +540,15 @@ class ProjectionScopeTests(unittest.TestCase):
     def test_other_scenario_carrier_is_stripped(self):
         # T-D1 (E0409): career and life now release the dayun
         # presentation; any other scenario carrier is still stripped.
-        # TJ-031.25 R9: yearly joins the dayun release only (full
-        # 8-period presentation, so the yearly page can locate its
-        # year inside dayun without first visiting the bazi page).
-        for scenario_id in ("career", "life", "yearly"):
+        # TJ-031.25 fix round: yearly is back in the stripped set --
+        # yearly rejects traditional_role, so it never carries a
+        # dayun presentation to release.
+        for scenario_id in ("career", "life"):
             projected = project_execution(
                 self._envelope(scenario_id, self.presentation))
             self.assertEqual(projected["result"]["dayun_presentation"],
                              self.presentation)
-        for scenario_id in ("romance", "daily"):
+        for scenario_id in ("yearly", "romance", "daily"):
             projected = project_execution(
                 self._envelope(scenario_id, self.presentation))
             self.assertNotIn("dayun_presentation", projected["result"])
@@ -593,30 +593,19 @@ class ClientGateTests(unittest.TestCase):
             self.assertIn("traditional_role must be male or female",
                           str(caught.exception))
 
-    def test_yearly_accepts_the_role_key(self):
-        # TJ-031.25 R9: yearly now accepts the traditional_role key
-        # (it needs the role to gate its dayun presentation); the
-        # other scenarios keep their exact contract and refuse it.
-        # The romance/compatibility scenarios have their own
-        # adjudicated role keys and are not probed here. The full
-        # yearly run needs the sealed runtime, so locally this test
-        # only proves the contract let the key through (execution
-        # proceeded past the contract check); the live dayun
-        # assertion runs in the sealed assembly environment.
-        from tianji_kb.runtime_catalog import RuntimeUnavailable
-
-        try:
-            envelope = execute_scenario("yearly", {
+    def test_other_scenarios_reject_the_role_key(self):
+        # The key is scoped to bazi-profile: yearly (like the other
+        # scenarios) keeps its exact contract and refuses it. The
+        # romance/compatibility scenarios have their own adjudicated
+        # role keys and are not probed here. Restored by the TJ-031.25
+        # fix round: R9 had yearly accept the key, which the sealed
+        # acceptance (4ecd649) failed on the dayun contract.
+        with self.assertRaises(ValueError) as caught:
+            execute_scenario("yearly", {
                 "birth_value": self.BIRTH, "target_year": 2026,
                 "traditional_role": "male"})
-        except RuntimeUnavailable:
-            self.skipTest("sealed runtime unavailable in this checkout")
-        except ValueError as caught:
-            self.fail("yearly contract still rejects traditional_role: "
-                      + str(caught))
-        self.assertEqual(envelope["result"]["dayun_presentation"]
-                         ["methods"]["sanming"]["state"],
-                         "interval")
+        self.assertIn("do not match the reviewed contract",
+                      str(caught.exception))
 
     def test_other_scenarios_still_reject_the_role_key(self):
         # The role key stays scoped: daily (like the other
