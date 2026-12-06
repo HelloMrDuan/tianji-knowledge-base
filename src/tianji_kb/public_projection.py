@@ -561,6 +561,19 @@ def project_execution(data):
             # (pending Phase1 registration, public_enabled=false);
             # never let a fact block reach a public response either.
             container.pop('branch_punishment_facts', None)
+    # The same punishment fact layer, nested inside the result's
+    # chart: the chart is a sub-container of the result, not one of
+    # the two top-level containers above, so a forged chart-level
+    # punishment key would otherwise survive the projection
+    # (defensive whole stripping per the sanxing fact layer's
+    # registered boundary). Only the chart-level key is named here:
+    # the confinement test (test_tj0123_sanxing_fact) forbids this
+    # module from referencing the reviewed_ fact function name.
+    _nested_chart = result.get('result')
+    if isinstance(_nested_chart, dict):
+        _nested_chart = _nested_chart.get('chart')
+        if isinstance(_nested_chart, dict):
+            _nested_chart.pop('branch_punishment_facts', None)
     if scoped_presentation is not None \
             and isinstance(result.get('result'), dict):
         result['result']['xiyong_presentation'] = scoped_presentation
