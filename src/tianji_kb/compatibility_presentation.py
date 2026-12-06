@@ -22,6 +22,12 @@ built ONLY from already-reviewed outputs:
 * each person's first-period dayun only, trimmed with the shared
   career/life helper ``_first_period_dayun_for_career_life``
   (periods 2-8 stay unopened; D7 undecided).
+* a cross-person fact narrative (``cross_person_narrative``): the two
+  day masters and pillars side by side, which approved presentations
+  were lifted for each person, counts of the cross-person structure
+  hits, and the undecided items -- B3-A mode (TJ-031.34, E0444),
+  only organizing facts already present in this presentation, never
+  producing a conclusion.
 
 HARD RULES (fail-closed, enforced by the builder and the validator):
 
@@ -79,6 +85,7 @@ _SECTION_KEYS = frozenset((
 
 _SECTION_IDS = (
     "charts", "relations", "patterns_and_xiyong", "dayun",
+    "cross_person_narrative",
     "inference_boundary",
 )
 
@@ -437,6 +444,143 @@ def _person_presentations(bundle, key):
     return out
 
 
+_PRESENTATION_STATUS_WORDS = {
+    "presented": "已呈现",
+    "not_judgeable": "暂不可判",
+    "unresolved": "未裁定",
+    "not_provided": "未提供",
+    "not_available": "未提供",
+}
+
+
+def _presentation_status_word(presentation, key):
+    """Plain-language presence word for one lifted presentation.
+
+    Only the statuses the approved gates actually emit are mapped;
+    anything else is a drift and fails closed, so a new gate status
+    can never be silently relabelled here. A presentation object
+    without a top-level status (the xiyong phase-1 object) counts
+    as presented: the lift itself is the presence fact.
+    """
+    if not isinstance(presentation, dict):
+        _fail(key + " presentation must be a mapping")
+    status = presentation.get("status")
+    if status is None:
+        return "已呈现"
+    word = _PRESENTATION_STATUS_WORDS.get(status)
+    if word is None:
+        _fail(key + " presentation carries an unknown status: "
+              + str(status))
+    return word
+
+
+def _narrative_facts(charts_a, charts_b, relations, pres_a, pres_b):
+    """B3-A mode cross-person narrative facts (TJ-031.34, E0444).
+
+    Only organizes facts already present in this presentation: the
+    two day masters / pillars, which approved presentations were
+    lifted for each person, and counts of the cross-person structure
+    hits. No efficacy conclusion is produced here or anywhere else
+    in this module.
+    """
+    def _day_master_line(charts, label):
+        day_master = charts["day_master"]
+        stem = day_master.get("stem")
+        element = day_master.get("element")
+        ganzhi = "、".join(p["ganzhi"] for p in charts["pillars"])
+        if isinstance(element, str) and element:
+            return "%s日主 %s（%s），四柱%s" % (label, stem, element, ganzhi)
+        return "%s日主 %s，四柱%s" % (label, stem, ganzhi)
+
+    def _presence_line(pres, label):
+        return "%s——旺衰%s、格局%s、喜用%s、大运首运%s" % (
+            label,
+            _presentation_status_word(pres["strength"], "strength"),
+            _presentation_status_word(pres["pattern"], "pattern"),
+            _presentation_status_word(pres["xiyong"], "xiyong"),
+            _presentation_status_word(
+                pres["dayun_first_period"], "dayun_first_period"))
+
+    mutual = relations.get("mutual_ten_gods")
+    if not isinstance(mutual, dict):
+        mutual = {}
+    views = []
+    for key, label in (("a_sees_b", "甲方看乙方"),
+                       ("b_sees_a", "乙方看甲方")):
+        entry = mutual.get(key)
+        ten_god = entry.get("ten_god") if isinstance(entry, dict) else None
+        if isinstance(ten_god, str) and ten_god:
+            views.append("%s为%s" % (label, ten_god))
+    if len(views) == 2:
+        ten_god_text = "日主互看十神：%s，%s" % (views[0], views[1])
+    elif views:
+        ten_god_text = "日主互看十神共 %d 项（%s）" % (
+            len(views), "、".join(views))
+    else:
+        ten_god_text = "日主互看十神未提供"
+
+    five = relations.get("day_master_five_combination")
+    if not isinstance(five, dict):
+        five_text = "日干五合未提供"
+    elif five.get("matched") is True:
+        five_text = "日干五合命中"
+    else:
+        five_text = "日干五合未命中"
+
+    palace = relations.get("spouse_palace_day_branch_relation")
+    if not isinstance(palace, dict):
+        palace_text = "日支关系未提供"
+    else:
+        pairs = palace.get("relations")
+        count = len(pairs) if isinstance(pairs, list) else 0
+        palace_text = "日支关系命中 %d 处" % count
+
+    cross = relations.get("xianchi_cross_matches")
+    cross_hits = 0
+    if isinstance(cross, dict):
+        for direction in ("a_targets_vs_b", "b_targets_vs_a"):
+            entry = cross.get(direction)
+            if not isinstance(entry, dict):
+                continue
+            matches = entry.get("matches")
+            if isinstance(matches, list):
+                cross_hits += len(matches)
+    matrix = relations.get("cross_pillar_relation_matrix")
+    hits = []
+    core = None
+    if isinstance(matrix, dict):
+        if isinstance(matrix.get("hits"), list):
+            hits = matrix["hits"]
+        summary = matrix.get("summary")
+        if isinstance(summary, dict) \
+                and isinstance(summary.get("core"), int):
+            core = summary["core"]
+    if core is None:
+        matrix_text = "跨柱关系矩阵命中 %d 处" % len(hits)
+    else:
+        matrix_text = "跨柱关系矩阵命中 %d 处（核心 %d 处）" % (
+            len(hits), core)
+
+    return {
+        "side_by_side": (
+            "%s；%s。双方格局、喜用、大运事实见「双方格局与喜用」"
+            "「双方大运」两节。"
+            % (_day_master_line(charts_a, "甲方"),
+               _day_master_line(charts_b, "乙方"))),
+        "presentations": "%s；%s。" % (
+            _presence_line(pres_a, "甲方"),
+            _presence_line(pres_b, "乙方")),
+        "cross_person": "%s；%s；%s；咸池交叉对照命中 %d 处；%s。"
+                        % (ten_god_text, five_text, palace_text,
+                           cross_hits, matrix_text),
+        "undecided": (
+            "统一喜用裁决恒为无结论；跨人综合效力规则（跨人格局／旺衰"
+            "判断、跨人三合／六合／冲害效力）暂无定位依据，未立项；"
+            "合盘总体关系结论不立项；地支刑未评估；跨盘拼接三合口径"
+            "未定义；第 2–8 运未展开。"),
+    }
+
+
 def build_compatibility_presentation(compatibility_result, *,
                                      person_a=None, person_b=None,
                                      natal_relations=None,
@@ -532,6 +676,17 @@ def build_compatibility_presentation(compatibility_result, *,
                 "periods_2_to_8": ("not_opened_in_this_scene: "
                                    "D7 undecided"),
             },
+        ),
+        _section(
+            "cross_person_narrative", "双方事实对照叙述",
+            "两人事实并列＋条件叙述＋拒判事项列出（B3-A 模式）；"
+            "只组织已有事实，不产生结论",
+            "structure_fact",
+            ["本节不作任何综合结论；综合结论须另行裁定。",
+             "跨人综合效力规则暂无定位依据，未立项。",
+             "地支刑未评估；跨盘拼接三合口径未定义。"],
+            _narrative_facts(charts_a, charts_b, relations,
+                             pres_a, pres_b),
         ),
         _section(
             "inference_boundary", "合盘推理边界",
@@ -675,7 +830,7 @@ def build_compatibility_presentation_for_births(
 def is_valid_compatibility_presentation(obj):
     """Closed-shape validator for the presentation's scoped release.
 
-    Exact top-level key set, the five sections in order with their
+    Exact top-level key set, the six sections in order with their
     own basis / caliber / undecided-conditions, no scoring token
     anywhere, unified verdict None, interpretation closed, and 刑
     reported not_evaluated. Returns a bool, never raises.
@@ -746,7 +901,7 @@ def is_valid_compatibility_presentation(obj):
             if not all(isinstance(block.get(name), list)
                        for name in _NATAL_RELATION_KEYS):
                 return False
-        boundary = sections[4]["facts"]
+        boundary = sections[5]["facts"]
         if boundary.get("unified_verdict") is not None:
             return False
         if boundary.get("compatibility_inference", {}).get("status") \

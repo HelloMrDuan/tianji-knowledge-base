@@ -270,7 +270,7 @@ class CompatibilityPresentationPlumbingTests(unittest.TestCase):
         self.assertEqual(
             [s["id"] for s in presentation["sections"]],
             ["charts", "relations", "patterns_and_xiyong", "dayun",
-             "inference_boundary"])
+             "cross_person_narrative", "inference_boundary"])
         for section in presentation["sections"]:
             self.assertIsInstance(section["basis"], str)
             self.assertTrue(section["basis"])
