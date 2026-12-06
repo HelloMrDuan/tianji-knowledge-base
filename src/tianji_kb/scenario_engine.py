@@ -3712,6 +3712,66 @@ def execute_true_solar_scenario(inputs):
     }
 
 
+def execute_dayun_scenario(inputs):
+    """Run the dayun presentation for one birth instant and one role.
+
+    TJ-031.25 R9 independent interface (user decision 2026-12-06):
+    the yearly page must locate its year inside the dayun timeline
+    without first visiting the bazi page, and the yearly scenario
+    itself still rejects traditional_role (G10 contract-bound
+    scenarios) and carries no dayun. This dedicated sub-function is
+    the independent path: it takes the birth instant plus the
+    explicitly selected traditional role and returns exactly the
+    already-adjudicated public dayun presentation -- nothing else.
+
+    Input contract (closed -- anything else is rejected):
+    required ``birth_value`` (birth datetime string, timezone-aware),
+    required ``traditional_role`` ("male" or "female", the direction
+    of the dayun sequence); optional ``birth_zone`` (IANA zone). The
+    role is never stored, defaulted, or inferred: it must arrive
+    explicitly on every call. The underlying gate raises ValueError
+    on every invalid input -- the request fails closed with no
+    partial or fabricated result. No chart, no combination, no
+    verdict is computed or returned here; the yearly page calls this
+    interface directly and locates its year from the returned
+    intervals only.
+    """
+    _require_with_optional(
+        inputs, ["birth_value", "traditional_role"], ["birth_zone"])
+    birth_value = inputs["birth_value"]
+    traditional_role = inputs["traditional_role"]
+    birth_zone = inputs.get("birth_zone")
+    if not isinstance(birth_value, str):
+        raise ValueError("dayun birth_value must be a birth datetime string")
+    if traditional_role not in ("male", "female"):
+        raise ValueError("dayun traditional_role must be male or female")
+    if birth_zone is not None and not isinstance(birth_zone, str):
+        raise ValueError("dayun birth_zone must be an IANA zone name string")
+    presentation = _dayun_public_gate(
+        birth_value, birth_zone, traditional_role)
+    return {
+        "scenario_id": "dayun",
+        "status": "production_limited",
+        "public_release": False,
+        "deterministic": True,
+        "result": {
+            "release_scope": "dayun_presentation_only",
+            "dayun_presentation": presentation,
+        },
+        "rule_matches": [],
+        "trace": [{"step": "dayun_public_presentation"}],
+        "evidence": {},
+        "warnings": [],
+        "limitations": [
+            "大运呈现只取已公开的大运时间轴：同一出生时刻按显式选择的"
+            "传统口径（男/女）定位八运，不另行排盘、不作任何古典结论。",
+            "流年场景本身仍不接受传统口径、不携带大运；流年页直接调用"
+            "本接口获取大运，不再依赖八字页会话缓存。",
+            "AI 不参与本接口计算。",
+        ],
+    }
+
+
 def execute_scenario(scenario_id, inputs):
     """Run one scenario request inside a unified-compute request scope.
 

@@ -64,6 +64,7 @@ from tianji_kb.bazi_true_solar_time import (
 from tianji_kb.public_boundary import find_public_boundary_violations
 from tianji_kb.public_projection import project_execution
 from tianji_kb.scenario_engine import (
+    execute_dayun_scenario,
     execute_scenario,
     execute_true_solar_scenario,
     registry,
@@ -911,22 +912,34 @@ class TrueSolarAdmissionTests(unittest.TestCase):
     logic and force a frontend contract change, while the allowlist
     leaves the frontend call (POST /api/v1/scenarios/public,
     scenario_id "true-solar") untouched.
+
+    TJ-031.25 R9 (E0433): "dayun" is the second admission in the
+    same table, by user decision 2026-12-06 -- the independent
+    interface for the yearly page to obtain the dayun presentation
+    directly. It is likewise NOT a 12th scenario and has no page.
     """
 
     @classmethod
     def setUpClass(cls):
         cls.client = cls.enterClassContext(TestClient(create_app()))
 
-    def test_allowlist_admits_exactly_true_solar(self):
+    def test_allowlist_admits_exactly_the_admitted_subfunctions(self):
         self.assertEqual(set(PUBLIC_SCENARIO_SUBFUNCTIONS),
-                         {"true-solar"})
+                         {"true-solar", "dayun"})
         self.assertIs(PUBLIC_SCENARIO_SUBFUNCTIONS["true-solar"],
                       execute_true_solar_scenario)
+        self.assertIs(PUBLIC_SCENARIO_SUBFUNCTIONS["dayun"],
+                      execute_dayun_scenario)
         rows = {item["id"]: item for item in registry()}
         self.assertEqual(len(rows), 11)
         self.assertNotIn("true-solar", rows)
+        self.assertNotIn("dayun", rows)
         with self.assertRaises(ValueError):
             execute_scenario("true-solar", dict(BEIJING))
+        with self.assertRaises(ValueError):
+            execute_scenario("dayun", {
+                "birth_value": "1990-06-15T08:30:00+08:00",
+                "traditional_role": "male"})
 
     def test_allowed_true_solar_call_succeeds_over_http(self):
         # Stubbed at the research entry, not the executor: the

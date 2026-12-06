@@ -319,7 +319,16 @@ def project_execution(data):
     # adjudicated §4 shape). TJ-0422 phase 2: the xiyong/strength/
     # pattern release above now shares this same three-scenario
     # scope. Any other carrier is stripped below as usual.
-    if data.get('scenario_id') in ('bazi-profile', 'career', 'life') \
+    # TJ-031.25 R9 (E0433, user decision 2026-12-06): the dedicated
+    # dayun sub-function joins the dayun release only -- a full
+    # 8-period presentation, because the yearly page must locate its
+    # year inside the dayun timeline without first visiting the bazi
+    # page. The yearly scenario itself does NOT join: it still
+    # rejects traditional_role (G10 contract) and carries no dayun.
+    # The xiyong / strength / pattern releases above deliberately do
+    # NOT extend to the dayun sub-function.
+    if data.get('scenario_id') in ('bazi-profile', 'career', 'life',
+                                   'dayun') \
             and isinstance(data.get('result'), dict):
         dayun_candidate = data['result'].get('dayun_presentation')
         if dayun_candidate is not None:
