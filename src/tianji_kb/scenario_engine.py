@@ -1305,14 +1305,37 @@ def _romance(inputs):
     # TJ-031.25 R10: the full 4-pair annual branch structure (all
     # four natal pillars against the flow branch), as its own block
     # beside the day-only spouse-palace block (which stays 1 pair,
-    # unchanged). No efficacy is attached to either block.
+    # unchanged). No efficacy is attached to either block. The
+    # relations list carries exactly one row per natal pillar: a hit
+    # row keeps its reviewed shape, and a pillar with no reviewed
+    # relation gets an explicit no-hit row (relation_type "none")
+    # instead of being silently dropped, so the block and the
+    # presentation agree on the four checked pairs. A natal branch
+    # meets the flow branch in at most one reviewed relation
+    # (six_harmony / six_harm / six_clash are disjoint), so each
+    # pillar contributes exactly one row.
+    _hits_by_pillar = {}
+    for _hit in annual_structure["hits"]:
+        _hits_by_pillar.setdefault(_hit["natal_pillar"], []).append(_hit)
+    _annual_relations = []
+    for _pillar in natal["result"]["pillars"]:
+        _pillar_hits = _hits_by_pillar.get(_pillar["name"])
+        if _pillar_hits:
+            _annual_relations.extend(
+                copy.deepcopy(_hit) for _hit in _pillar_hits)
+        else:
+            _annual_relations.append({
+                "relation_type": "none",
+                "natal_pillar": _pillar["name"],
+                "natal_branch": _pillar["branch"]["value"],
+                "flow_branch": flow_branch,
+            })
     annual_branch_relations = {
         "scope": "reviewed_annual_branch_pairs_all_pillars",
         "flow_branch": flow_branch,
-        "natal_branches_checked": copy.deepcopy(
-            annual_structure["natal_branches_checked"]),
+        "natal_branches_checked": len(natal["result"]["pillars"]),
         "pairs_checked": 4,
-        "relations": copy.deepcopy(annual_structure["hits"]),
+        "relations": _annual_relations,
         "counts": copy.deepcopy(annual_structure["counts"]),
         "evidence_ids": list(annual_structure["evidence_ids"]),
         "reviewed_rule_ids": list(annual_structure["rule_ids"]),

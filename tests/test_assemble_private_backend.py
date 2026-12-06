@@ -40,6 +40,16 @@ class AssemblePrivateBackendTests(unittest.TestCase):
                          b"code:src")
         self.assertEqual(self.destination.stat().st_mode & 0o777, 0o700)
 
+    def test_stages_public_strength_fixtures(self):
+        fixtures = self.checkout / "web/visual-prototype/tests/fixtures"
+        fixtures.mkdir(parents=True)
+        (fixtures / "tj0133-strength-presented-strong-scenario.json").write_text("{}")
+        assemble_private_backend(self.checkout, self.snapshot, self.destination)
+        staged = (self.destination / "web/visual-prototype/tests/fixtures"
+                  / "tj0133-strength-presented-strong-scenario.json")
+        self.assertEqual(staged.read_text(), "{}")
+        self.assertEqual(staged.stat().st_mode & 0o777, 0o600)
+
     def test_reject_existing_destination(self):
         self.destination.mkdir()
         with self.assertRaisesRegex(ValueError, "must not exist"):

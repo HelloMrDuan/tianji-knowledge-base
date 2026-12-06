@@ -384,6 +384,10 @@ def _relation_text(row, key):
     flow_branch = row.get("flow_branch")
     if flow_branch is None:
         return label
+    if row.get(key) == "none":
+        # An explicit no-hit row: no reviewed relation for this pair.
+        return "未命中已审成对规则（%s ↔ %s）" % (natal_branch,
+                                                 flow_branch)
     text = "%s（%s ↔ %s" % (label, natal_branch, flow_branch)
     if row.get(key) == "six_harmony":
         text += "；传统合化结果五行：%s，合化效力未评估" % (
@@ -553,7 +557,8 @@ def _validate_natal_relations(relations):
     """
     if not isinstance(relations, dict) or set(relations) != {
             "stem_five_combinations", "branch_six_harmonies",
-            "branch_harms", "branch_clashes", "branch_triple_harmonies",
+            "branch_six_harms", "branch_six_clashes",
+            "branch_triple_harmonies",
             "spouse_palace"}:
         _fail("natal relations must carry exactly the reviewed keys")
     for row in relations["stem_five_combinations"]:
@@ -569,8 +574,8 @@ def _validate_natal_relations(relations):
                     row.get("traditional_result_element"), str) \
                 or not row["traditional_result_element"]:
             _fail("natal five-combination row drifted")
-    for key in ("branch_six_harmonies", "branch_harms", "branch_clashes",
-                "branch_triple_harmonies"):
+    for key in ("branch_six_harmonies", "branch_six_harms",
+                "branch_six_clashes", "branch_triple_harmonies"):
         rows = relations[key]
         if not isinstance(rows, list):
             _fail("natal branch relations must be lists")
@@ -608,8 +613,8 @@ def _natal_relation_facts(relations):
         })
     branch_kinds = (
         ("branch_six_harmonies", "原局地支六合", "合化%s"),
-        ("branch_harms", "原局地支六害", "相害"),
-        ("branch_clashes", "原局地支六冲", "相冲"),
+        ("branch_six_harms", "原局地支六害", "相害"),
+        ("branch_six_clashes", "原局地支六冲", "相冲"),
         ("branch_triple_harmonies", "原局地支三合", "三合化%s"),
     )
     for key, label, template in branch_kinds:
@@ -644,7 +649,10 @@ def _validate_annual_branch_relations(annual, flow_branch):
     """Validate the four-pair annual branch relations (TJ-031.25 R10).
 
     Exactly four pairs, one per natal pillar; the flow branch must
-    match the target year; no interpretation is allowed.
+    match the target year; no interpretation is allowed. A pillar
+    with no reviewed relation is carried as an explicit no-hit row
+    (relation_type "none"), which names the checked pair and carries
+    no rule, evidence or traditional result.
     """
     if not isinstance(annual, dict):
         _fail("annual branch relations must be a mapping")
@@ -663,10 +671,29 @@ def _validate_annual_branch_relations(annual, flow_branch):
         _fail("annual branch relations must be a list")
     seen_pillars = set()
     for relation in relations:
+        if not isinstance(relation, dict):
+            _fail("annual branch relation must be a mapping")
         pillar = relation.get("natal_pillar")
         if pillar not in _PILLAR_LABELS or pillar in seen_pillars:
             _fail("annual branch relation has an unknown pillar")
         seen_pillars.add(pillar)
+        if relation.get("relation_type") == "none":
+            # An explicit no-hit row: this pillar was checked
+            # against the flow branch and no reviewed relation hit.
+            # It names the checked pair but carries no rule,
+            # evidence or traditional result, and must not claim one.
+            if not isinstance(relation.get("natal_branch"), str) \
+                    or not relation["natal_branch"]:
+                _fail("annual branch relation has an unknown "
+                      "natal branch")
+            if relation.get("flow_branch") != flow_branch:
+                _fail("annual branch relation drifted from its branches")
+            for _forbidden in ("rule_id", "evidence_ids",
+                               "traditional_result_element"):
+                if _forbidden in relation:
+                    _fail("annual no-hit row must not carry a rule "
+                          "or evidence")
+            continue
         _validate_relation(
             relation, "relation_type",
             relation.get("natal_branch"), flow_branch,
@@ -752,7 +779,11 @@ def _section_linkage(result, target_year, annual_branch_relations=None,
     if annual_branch_relations is not None:
         _validate_annual_branch_relations(annual_branch_relations,
                                           branch)
-        hits = annual_branch_relations["relations"]
+        # Only hit rows are listed as hits; explicit no-hit rows
+        # (relation_type "none") are part of the four checked pairs
+        # but are not relations.
+        hits = [row for row in annual_branch_relations["relations"]
+                if row.get("relation_type") != "none"]
         facts.append({
             "label": "流年地支 × 原局四柱",
             "value": ("共核对 4 对；命中："
@@ -801,14 +832,25 @@ def build_romance_presentation(envelope, natal_relations=None,
     ``envelope`` is the executed ``_romance`` envelope of the same
     request. ``natal_relations`` / ``annual_branch_relations`` are
     the already-computed reviewed blocks from the same envelope
-    result (or None, in which case the corresponding facts are
-    omitted). Returns a fresh JSON-able dict. Raises ``ValueError``
-    on any drift, forgery or incomplete binding.
+    result (or None, in which case they are taken from the same
+    envelope's result when the envelope carries them, and the
+    corresponding facts are omitted only when the envelope carries
+    no such block). Returns a fresh JSON-able dict. Raises
+    ``ValueError`` on any drift, forgery or incomplete binding.
     """
     if not isinstance(envelope, dict):
         _fail("envelope must be a mapping")
     result, pillars, day_master_stem, day_master_element, day_branch = \
         _validate_envelope(envelope)
+    # An omitted block is read from the same envelope's result, so
+    # the scenario's own attached presentation (built with no
+    # explicit blocks) carries the same R10 facts as the wrapper
+    # that passes them explicitly. A stubbed envelope with no such
+    # block still degrades to "facts absent" instead of failing.
+    if natal_relations is None:
+        natal_relations = result.get("natal_relations")
+    if annual_branch_relations is None:
+        annual_branch_relations = result.get("annual_branch_relations")
     target_year = result["target_year"]
     sections = [
         _section_peach(result, pillars, day_branch, target_year),

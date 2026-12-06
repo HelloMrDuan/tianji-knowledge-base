@@ -121,8 +121,11 @@ TARGET_STEM = "丙"
 TARGET_STEM_TEN_GOD = "伤官"
 
 # Synthetic birth instants for the sealed live tests (the two
-# rectification data sets; target year 2026).
-MALE_BIRTH = "1990-06-15T08:30:00+08:00"
+# rectification data sets; target year 2026). MALE_BIRTH sits in
+# China's 1990 daylight-saving window, so its civil offset is
+# +09:00, not +08:00 (the +08:00 spelling is rejected by the
+# historical-timezone audit: Asia/Shanghai was UTC+9 that day).
+MALE_BIRTH = "1990-06-15T08:30:00+09:00"
 FEMALE_BIRTH = "1992-03-20T14:00:00+08:00"
 
 
@@ -1212,10 +1215,10 @@ class RomancePresentationWiringTests(unittest.TestCase):
             "branch_six_harmonies": [{
                 "pillars": ["month", "day"], "branches": ["丑", "子"],
                 "traditional_result_element": "土"}],
-            "branch_harms": [{
+            "branch_six_harms": [{
                 "pillars": ["month", "hour"],
                 "branches": ["丑", "午"]}],
-            "branch_clashes": [{
+            "branch_six_clashes": [{
                 "pillars": ["day", "hour"],
                 "branches": ["子", "午"]}],
             "branch_triple_harmonies": [],
