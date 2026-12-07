@@ -99,6 +99,12 @@ const LIMITED_SCOPES: Record<string, string> = {
   career: "career_wealth_structure_only",
   compatibility: "two_person_structure_only",
   life: "deterministic_aggregate_only",
+  // TJ-031.25 R9 (E0433): the independent "dayun" sub-function of
+  // bazi-profile (POST /api/v1/scenarios/public, scenario_id
+  // "dayun"). It is NOT a 12th scenario and has no page of its own;
+  // the entry only validates this sub-function's own envelope
+  // (release_scope "dayun_presentation_only").
+  dayun: "dayun_presentation_only",
 };
 
 function assertScenarioResponse(data: unknown, scenarioId: string): ScenarioExecuteResponse {
@@ -307,6 +313,27 @@ export async function executeYearlyScenario(input: {
   return assertScenarioResponse(data, "yearly");
 }
 
+/**
+ * TJ-031.25 R9 (E0433) / TJ-031.24 (E0434): the independent dayun
+ * sub-function. The yearly page calls it directly with a role the
+ * user selects on that page (never stored, never defaulted, never
+ * inferred); the yearly scenario itself still rejects
+ * traditional_role and carries no dayun. Returns exactly the
+ * already-adjudicated public dayun presentation
+ * (`result.dayun_presentation`), nothing else.
+ */
+export async function executeDayunScenario(input: {
+  birth_value: string;
+  traditional_role: "male" | "female";
+  birth_zone?: string;
+}): Promise<ScenarioExecuteResponse> {
+  const data = await requestJson("/api/v1/scenarios/public", {
+      scenario_id: "dayun",
+      input,
+  });
+  return assertScenarioResponse(data, "dayun");
+}
+
 
 export async function executeRomanceScenario(input: {
   birth_value: string;
@@ -343,6 +370,12 @@ export async function executeBaziProfileScenario(input: {
   // TJ-017.3 第二阶段：传统大运口径为逐请求可选输入，仅在用户显式
   // 选择时发送；缺席时服务端不呈现大运时间轴。
   traditional_role?: "male" | "female";
+  // TJ-031.24 (E0434): the shared selected target year, when the
+  // page has one. The backend then carries the year layer
+  // (flow_year / combination_summary / current_period /
+  // flow_boundary) for that year; without it the envelope stays
+  // exactly as before.
+  target_year?: number;
 }): Promise<ScenarioExecuteResponse> {
   const data = await requestJson("/api/v1/scenarios/public", {
       scenario_id: "bazi-profile",

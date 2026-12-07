@@ -37,6 +37,13 @@
 .yearly-dayun-location h2{font-size:19px;font-weight:500;margin:6px 0 8px;color:#315943}
 .yearly-dayun-location p{font-size:13px;line-height:1.85;color:#526a58;margin:8px 0}
 .yearly-dayun-location a{color:#315a43}
+/* TJ-031.24 (E0434): the direct dayun call's own method/role
+   switches (same pill pattern as the bazi page's method tab). */
+.yearly-dayun-switch{display:flex;gap:8px;margin:10px 0 4px}
+.yearly-dayun-switch button{padding:6px 14px;border-radius:999px;border:1px solid #aeb9a4;background:#fbfaf4;color:#456c4e;font-size:13px;cursor:pointer}
+.yearly-dayun-switch button.active{background:#456c4e;color:#f5f2e4;border-color:#456c4e}
+.yearly-dayun-switch button:disabled{opacity:.55;cursor:default}
+.yearly-year-layer{margin-top:12px;border-top:1px solid #d6ddce;padding-top:4px}
 @media(max-width:820px){.yearly-dayun-location{padding:18px}}
 
 /* TJ-008.4: at <=360px widths the entry sample button lands under (career)

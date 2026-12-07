@@ -19,11 +19,14 @@ import {
 } from "./PresentationBlocks";
 import {
   conditionalConclusions,
+  currentPeriodText,
+  linkageYearLayer,
   natalLocations,
   notClaimedItems,
   PILLAR_PLAIN_LABELS,
   presentationSection,
   sectionLines,
+  type YearLayer,
 } from "./presentation";
 import "./presentation-blocks.css";
 import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
@@ -702,11 +705,14 @@ function renderCareerPlainPresentation(props: {
   strengthPresentation: SliceStrengthPresentation | null;
   patternPresentation: SlicePatternPresentation | null;
   annualReading: any;
+  // TJ-031.24 (E0434): the year-layer facts (R8/R11) from the
+  // backend, computed at the call site.
+  yearLayer: YearLayer;
 }) {
   const { careerPresentation, groups, flowYear, targetYear, dayun,
     fullDayun, fullDayunLoading, dayunMethod, onDayunMethodChange,
     onLoadFullDayun, selectedPeriod, onSelectPeriod, onQueryLiunian,
-    strengthPresentation, patternPresentation, annualReading } = props;
+    strengthPresentation, patternPresentation, annualReading, yearLayer } = props;
   // TJ-031.24 (R2): computed-but-unshown fields — the ten-god section's
   // computed relations and the annual reading's natal locations, both
   // verbatim backend facts.
@@ -1115,6 +1121,11 @@ export function CareerWealthStructurePage() {
 
   const payload = result?.result || {};
   const natal = payload.natal || {};
+  // TJ-031.24 (E0434): the year-layer facts (R8/R11) — the backend
+  // current-period location, the annual xiyong existence对照, and the
+  // Li Chun interval rows — read from the linkage section content of
+  // the career presentation, falling back to the result-level fields.
+  const yearLayer = linkageYearLayer((payload as any).career_presentation ?? null, payload);
   const groups = payload.structure_groups || {};
   const flowYear = payload.target_year || {};
   const cards: Array<any> = Array.isArray(payload.interpretation_cards) ? payload.interpretation_cards : [];
@@ -1302,10 +1313,15 @@ export function CareerWealthStructurePage() {
           <TimelineOverview
             layers={[
               {
+                // TJ-031.24 (E0434): the backend current-period
+                // location (explicit observation instant) wins when
+                // the result carries it; the old "first period"
+                // fallback stays for envelopes without it.
                 label: "当前大运",
-                text: dayun?.methods?.[dayunMethod]?.entries?.[0]?.ganzhi
-                  ? `第 1 运 ${dayun.methods[dayunMethod].entries[0].ganzhi}`
-                  : null,
+                text: currentPeriodText(yearLayer.currentPeriod)
+                  ?? (dayun?.methods?.[dayunMethod]?.entries?.[0]?.ganzhi
+                    ? `第 1 运 ${dayun.methods[dayunMethod].entries[0].ganzhi}`
+                    : null),
                 missingNote: "未选择传统大运口径，大运未计算。",
               },
               {
@@ -1474,7 +1490,65 @@ export function CareerWealthStructurePage() {
             strengthPresentation,
             patternPresentation,
             annualReading,
+            yearLayer,
           })}
+
+          {/* TJ-031.24 (E0434): the year-layer facts (R8/R11) from the
+              backend, rendered as their own section. Only the facts
+              the result actually carries are shown; a missing block
+              renders nothing. The annual xiyong list is an existence
+              对照 per system — never a unified verdict (TJ-023.3
+              still blocks it). */}
+          {(() => {
+            const boundaryRow = yearLayer.flowBoundary.find((row) => row.lichunYear === targetYear) ?? null;
+            const xiyong = yearLayer.annualXiyong;
+            if (!yearLayer.currentPeriod && !boundaryRow && !xiyong) return null;
+            return (
+              <ProfessionalSection id="career-year-layer" title="年度层事实（后端）" summary="当期运定位、年度喜用存在性对照与目标年立春区间，只转述后端已返回的事实。">
+                {yearLayer.currentPeriod && (
+                  <>
+                    <p>
+                      当期运定位
+                      {yearLayer.currentPeriod.observation ? `（观察时间 ${yearLayer.currentPeriod.observation.slice(0, 10)}）` : ""}：
+                      {currentPeriodText(yearLayer.currentPeriod) || "当期运暂不可判"}
+                    </p>
+                    <TechnicalOnly>
+                      {yearLayer.currentPeriod.basis && <p>{yearLayer.currentPeriod.basis}</p>}
+                      {yearLayer.currentPeriod.scope && <p>{yearLayer.currentPeriod.scope}</p>}
+                    </TechnicalOnly>
+                  </>
+                )}
+                {xiyong && (
+                  <>
+                    <p>年度喜用存在性对照（{targetYear} 年）：只说流年天干是否在原局各体系的已审参照里，不给统一喜用结论。</p>
+                    <ul>
+                      {xiyong.systems.map((system) => (
+                        <li key={system.key}>
+                          {system.label}：流年天干 {system.flowStem || "—"}
+                          {system.present === true ? " 在原局参照里" : system.present === false ? " 不在原局参照里" : " 参照未返回"}
+                        </li>
+                      ))}
+                    </ul>
+                    {xiyong.pending.length > 0 && (
+                      <p>
+                        未决：
+                        {xiyong.pending.map((key) => xiyong.systems.find((system) => system.key === key)?.label ?? key).join("、")}。
+                        {xiyong.pendingReason}
+                      </p>
+                    )}
+                    <TechnicalOnly>
+                      {xiyong.scope && <p>{xiyong.scope}</p>}
+                    </TechnicalOnly>
+                  </>
+                )}
+                {boundaryRow && (
+                  <p>
+                    {targetYear} 年立春区间：{boundaryRow.startInclusive.slice(0, 10)} 至 {boundaryRow.endExclusive.slice(0, 10)}，干支 {boundaryRow.ganzhi}。
+                  </p>
+                )}
+              </ProfessionalSection>
+            );
+          })()}
 
           {/* TJ-031.24 (R2): the 12 linkage conditional conclusions,
               verbatim from career_presentation. Some reasons name the

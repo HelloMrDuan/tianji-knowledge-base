@@ -1,7 +1,10 @@
 /**
- * TJ-031.24 (E0432): quality-rectification presentation layer, batch 1
- * (R1–R6). Rendering-contract tests — API replies are replayed via
- * page.route, no backend runs, no model is called.
+ * TJ-031.24 (E0432, rebased onto main 3cbb5909, E0434): quality-
+ * rectification presentation layer, batch 1 (R1–R6), plus the E0434
+ * consumption of the #605 backend year layer (R7/R8/R11) and the
+ * yearly page's direct dayun sub-function call. Rendering-contract
+ * tests — API replies are replayed via page.route, no backend runs,
+ * no model is called.
  *
  * What this proves per page (fail-before: every assertion below fails
  * on the baseline pages, which re-assemble raw fields, hand-write
@@ -11,21 +14,33 @@
  *   the backend-only cross-layer item); annual_reading.natal_locations
  *   + computed_relations render; dayun evidence/method_options/role
  *   render; trace facts render in pro; public text stays clean.
+ *   E0434: the year layer (current_period, annual_xiyong,
+ *   flow_boundary) from the linkage section renders, and the
+ *   timeline's "当前大运" uses the backend location.
  * - romance: year_boundary renders verbatim from the backend;
  *   pairs_checked renders the backend count (3, not the hard-coded 1);
  *   romance_presentation section summaries render.
  * - compatibility: zero extra bazi-profile scenario requests; the
  *   patterns/dayun sections come from compatibility_presentation;
- *   natal-relations tables render in pro.
+ *   natal-relations tables render in pro. E0434: per-person
+ *   combination summaries render when the response carries them,
+ *   and the honest absence line shows when it does not.
  * - bazi: profile_presentation sections render in pro; a conclusion
- *   card (title + summary) leads the mass view.
+ *   card (title + summary) leads the mass view. E0434: the scenario
+ *   request carries target_year, and the year layer (combination
+ *   summary, current period, Li Chun row) renders for that year.
  * - daily: natal.pillars render with palace labels; trace facts in pro.
- * - yearly: result.dayun_presentation is preferred over the session
- *   cache (fresh context, no bazi visit); dayun evidence renders.
+ * - yearly: E0434 — the page fetches the dayun presentation itself
+ *   through the independent "dayun" sub-function with a role selected
+ *   on this page (fresh context, no bazi visit, no session cache, no
+ *   yearly-response read); the yearly result's own current_period
+ *   location and Li Chun boundary row render; dayun evidence renders.
  * - weekly: day stem/branch + xianchi activation render; trace facts
  *   in pro.
  * - life: cross_rule_audit reading + marker basis/evidence_ids render
- *   in pro; the public boundary stays a single note.
+ *   in pro; the public boundary stays a single note. E0434: the
+ *   result-level year layer renders (fallback path), and the
+ *   timeline's "当前大运" uses the backend location.
  * - visual: fixed-year inputs are no longer grey; collapsed day cells
  *   no longer reserve 100px+ blank space; 390px no overflow.
  */
@@ -57,6 +72,96 @@ const AI_NOT_ENABLED = {
   vendor_available: false,
   vendors: [],
   message: "AI 解读尚未启用",
+};
+
+// E0434: the #605 backend year layer (R7/R8/R11) shared by the career,
+// yearly, life, bazi and compatibility fixtures. One birth (1990-06-15,
+// day master 戊) and one target year (2026) everywhere, so the
+// rendered lines are identical across pages.
+const YEAR_LAYER_CURRENT_PERIOD = {
+  variant: "public-current-period-v1",
+  observation: "2026-07-01T00:00:00+08:00",
+  method: "sanming",
+  status: "determined",
+  period_index: 2,
+  candidate_period_indices: [2],
+  period_ganzhi: "辛巳",
+  basis: "夹具依据：观察时间 2026-07-01，当期运定位为第 2 运。",
+  scope: "夹具范围：区间定位保证，不给单点交运日期。",
+};
+const YEAR_LAYER_FLOW_BOUNDARY = {
+  variant: "public-flow-boundary-v1",
+  boundary_policy: "gregorian_lichun",
+  calendar_provider: "fixture",
+  rows: [
+    {
+      gregorian_lichun_year: 2026,
+      start_inclusive: "2026-02-04T04:51:00+08:00",
+      end_exclusive: "2027-02-04T04:40:00+08:00",
+      ganzhi_in_interval: "丙午",
+      year_stem: "丙",
+      year_branch: "午",
+      ten_god_relative_to_natal_day_stem: "偏印",
+      boundary_precision: "exact",
+      timezone: "Asia/Shanghai",
+      calendar_provider: "fixture",
+    },
+  ],
+};
+const YEAR_LAYER_ANNUAL_XIYONG = {
+  variant: "public-annual-xiyong-v1",
+  status: "partial",
+  implemented: ["tiaohou", "bingyao"],
+  pending: ["fuyi", "pattern_yongshen"],
+  pending_reason: "夹具未决原因：扶抑与格局用神体系未裁定。",
+  flow_year: 2026,
+  flow_references: {
+    tiaohou: { flow_stem: "丙", flow_stem_in_tiaohou: true },
+    bingyao: { flow_stem: "丙", flow_stem_in_bingyao: false },
+    fuyi: { flow_stem: "丙" },
+    pattern_yongshen: { flow_stem: "丙" },
+  },
+  rule_call_structure: "fixture",
+  derivation: null,
+  unified_verdict: null,
+  scope: "夹具范围：存在性对照，不作统一喜用结论。",
+};
+const YEAR_LAYER_COMBINATION_SUMMARY = {
+  variant: "public-combination-summary-v1",
+  overall_effect: null,
+  target_year: 2026,
+  dayun: {
+    current_period_index: 2,
+    current_period_basis: "夹具依据：当期运为第 2 运。",
+    current_period_basis_kind: "fixture",
+    period_year_mapping: {},
+    period_year_mapping_detail: {},
+    sequence_completeness: "complete",
+  },
+  flow_year: {
+    target_year: 2026,
+    ganzhi: "丙午",
+    stem: "丙",
+    branch: "午",
+    stem_ten_god: "偏印",
+    boundary_check: { status: "within_interval" },
+  },
+  structural_relations: [],
+  relation_summary: { total: 3, scope_counts: {} },
+  effects: {
+    overall_effect: null,
+    conditional_effects: [],
+    verdict_counts: {},
+    cross_layer_efficacy: {
+      status: "no_reviewed_rules",
+      rules_registered: [],
+      conditional_verdicts: [],
+      abstain_gaps: [],
+      note: "夹具：无已审跨层规则。",
+    },
+  },
+  scope: "夹具范围：结构事实。",
+  limitations: ["整体效力暂不可判。"],
 };
 
 async function stubAiNotEnabled(page: Page) {
@@ -203,6 +308,12 @@ const CAREER_STUB: any = {
             total_relations: 12,
             abstain_gaps: ["跨层效力无已审规则"],
             efficacy_status: "not_judgeable",
+            // E0434: the year-layer facts (R8/R11) carried by the
+            // linkage section content; the page prefers these over
+            // the result-level copies below.
+            annual_xiyong: YEAR_LAYER_ANNUAL_XIYONG,
+            flow_boundary: YEAR_LAYER_FLOW_BOUNDARY,
+            current_period: YEAR_LAYER_CURRENT_PERIOD,
           },
         },
         {
@@ -223,6 +334,11 @@ const CAREER_STUB: any = {
       scope_statement: "本呈现只转述本次计算已经算出的结构事实。",
       limitations: ["只描述目标干支年相对日主的十神，不等同于年度运势。"],
     },
+    // E0434: the same year-layer facts at result level (the fallback
+    // source when the linkage section does not carry them).
+    current_period: YEAR_LAYER_CURRENT_PERIOD,
+    flow_boundary: YEAR_LAYER_FLOW_BOUNDARY,
+    annual_xiyong: YEAR_LAYER_ANNUAL_XIYONG,
   },
   rule_matches: [],
   trace: [
@@ -264,6 +380,9 @@ test.describe("career presentation layer (TJ-031.24)", () => {
     await expect(page.locator(".career-result")).toContainText("藏干映射：日支寅藏甲丙戊。");
     await expect(page.locator(".career-result")).toContainText("时柱");
     await expect(page.locator(".career-result")).toContainText("癸 · 正财");
+    // E0434: the timeline's "当前大运" uses the backend current-period
+    // location (第 2 运 辛巳), not the old first-period fallback.
+    await expect(page.locator(".career-result")).toContainText("第 2 运 辛巳");
     await assertResultPublicClean(page, ".career-result");
 
     await switchToPro(page);
@@ -273,6 +392,13 @@ test.describe("career presentation layer (TJ-031.24)", () => {
     // Trace facts render in pro.
     await expect(page.locator(".career-result")).toContainText("财星明见");
     await expect(page.locator(".career-result")).toContainText("首运干支");
+    // E0434: the year-layer section (linkage-section source).
+    await expect(page.locator(".career-result")).toContainText("年度层事实");
+    await expect(page.locator(".career-result")).toContainText("调候：流年天干 丙 在原局参照里");
+    await expect(page.locator(".career-result")).toContainText("病药：流年天干 丙 不在原局参照里");
+    await expect(page.locator(".career-result")).toContainText("未决：扶抑、格局用神。夹具未决原因：扶抑与格局用神体系未裁定。");
+    await expect(page.locator(".career-result")).toContainText("2026 年立春区间：2026-02-04 至 2027-02-04，干支 丙午。");
+    await expect(page.locator(".career-result")).toContainText("夹具依据：观察时间 2026-07-01，当期运定位为第 2 运。");
   });
 
   test("dayun evidence / method options / role render; 390px no overflow", async ({ page }) => {
@@ -575,6 +701,9 @@ test.describe("compatibility presentation layer (TJ-031.24)", () => {
     await expect(page.locator("body")).toContainText("夹具调候：庚为先。");
     await expect(page.locator("body")).toContainText("第 1 运 庚辰");
     await expect(page.locator("body")).toContainText("第 1 运 壬午");
+    // E0434: this response carries no target year, so no combination
+    // summaries are presented — the honest absence line shows.
+    await expect(page.locator("body")).toContainText("本次调用未传入目标年，因此不呈现组合摘要。");
     await assertResultPublicClean(page, "body");
 
     await switchToPro(page);
@@ -587,6 +716,31 @@ test.describe("compatibility presentation layer (TJ-031.24)", () => {
     await expect(page.locator("body")).toContainText("交叉命中");
     await page.setViewportSize({ width: 390, height: 844 });
     await expectNoHorizontalOverflow(page);
+  });
+
+  test("combination summaries render per person when the response carries them", async ({ page }) => {
+    await stubAiNotEnabled(page);
+    const stub = JSON.parse(JSON.stringify(COMPAT_STUB));
+    stub.result.combination_summaries = {
+      person_a: YEAR_LAYER_COMBINATION_SUMMARY,
+      person_b: YEAR_LAYER_COMBINATION_SUMMARY,
+    };
+    await page.route("**/api/v1/scenarios/public", async (route) => {
+      const body = route.request().postDataJSON() as { scenario_id?: string };
+      if (body?.scenario_id === "compatibility") {
+        return route.fulfill({ status: 200, json: stub });
+      }
+      return route.abort();
+    });
+    await page.goto("/compatibility-structure");
+    await page.getByRole("button", { name: "填入双人示例" }).click();
+    await page.getByRole("button", { name: "生成双人结构" }).click();
+    await expect(page.locator(".compat-result, .compatibility-result")).toBeVisible();
+    await expect(page.locator("body")).toContainText("每人组合摘要");
+    await expect(page.locator("body")).toContainText("2026 年组合摘要：结构关系 3 条，流年 丙午");
+    await expect(page.locator("body")).toContainText("当期大运第 2 运");
+    await expect(page.locator("body")).not.toContainText("本次调用未传入目标年，因此不呈现组合摘要。");
+    await assertResultPublicClean(page, "body");
   });
 });
 
@@ -601,7 +755,13 @@ async function stubBaziApis(page: Page) {
       await route.fulfill({ status: 200, json: TRUE_SOLAR });
       return;
     }
-    await route.fulfill({ status: 200, json: BAZI_RESEARCH_SCENARIO });
+    // E0434: the scenario envelope carries the year layer for the
+    // shared selected year (2026 in a fresh context).
+    const scenario = JSON.parse(JSON.stringify(BAZI_RESEARCH_SCENARIO));
+    scenario.result.combination_summary = YEAR_LAYER_COMBINATION_SUMMARY;
+    scenario.result.current_period = YEAR_LAYER_CURRENT_PERIOD;
+    scenario.result.flow_boundary = YEAR_LAYER_FLOW_BOUNDARY;
+    await route.fulfill({ status: 200, json: scenario });
   });
 }
 
@@ -621,6 +781,16 @@ test.describe("bazi presentation layer (TJ-031.24)", () => {
   test("conclusion card leads mass view; profile_presentation sections render in pro", async ({ page }) => {
     await stubAiNotEnabled(page);
     await stubBaziApis(page);
+    const baziProfileInputs: Array<Record<string, unknown>> = [];
+    page.on("request", (request) => {
+      if (!request.url().includes("/api/v1/scenarios/public")) return;
+      try {
+        const body = request.postDataJSON() as { scenario_id?: string; input?: Record<string, unknown> };
+        if (body?.scenario_id === "bazi-profile") baziProfileInputs.push(body.input ?? {});
+      } catch {
+        // Non-JSON body: not a scenario call we track.
+      }
+    });
     await submitBazi(page);
     const scenario: any = BAZI_RESEARCH_SCENARIO;
     const pres = scenario.result?.profile_presentation;
@@ -629,11 +799,23 @@ test.describe("bazi presentation layer (TJ-031.24)", () => {
     expect(firstSection).toBeTruthy();
     // Conclusion card: first section title + its summary/first line.
     await expect(page.locator(".bazi-live-result")).toContainText(firstSection.title);
+    // E0434: the scenario request carries the shared selected year,
+    // and the timeline's "当前大运" uses the backend location (the
+    // fixture carries no dayun_presentation at all).
+    expect(baziProfileInputs.length).toBeGreaterThan(0);
+    expect(baziProfileInputs[0].target_year).toBe(2026);
+    await expect(page.locator(".bazi-live-result")).toContainText("第 2 运 辛巳");
     await assertResultPublicClean(page, ".bazi-live-result");
     await switchToPro(page);
     for (const section of pres.sections.filter((s: any) => s.id !== "fuyi_research")) {
       await expect(page.locator(".bazi-live-result")).toContainText(section.title);
     }
+    // E0434: the year-layer section for the selected year.
+    await expect(page.locator(".bazi-live-result")).toContainText("流年层");
+    await expect(page.locator(".bazi-live-result")).toContainText("2026 年组合摘要：结构关系 3 条，流年 丙午");
+    await expect(page.locator(".bazi-live-result")).toContainText("当期大运第 2 运");
+    await expect(page.locator(".bazi-live-result")).toContainText("整体效力暂不可判");
+    await expect(page.locator(".bazi-live-result")).toContainText("2026 年立春区间：2026-02-04 至 2027-02-04，干支 丙午。");
     await page.setViewportSize({ width: 390, height: 844 });
     await expectNoHorizontalOverflow(page);
   });
@@ -683,32 +865,76 @@ test.describe("daily / yearly / weekly presentation layer (TJ-031.24)", () => {
     await expect(page.locator("body")).toContainText("夹具值");
   });
 
-  test("yearly: result.dayun_presentation preferred over session cache", async ({ page }) => {
+  test("yearly: direct dayun sub-function call from this page; backend year layer renders", async ({ page }) => {
     await stubAiNotEnabled(page);
     const yearly = JSON.parse(JSON.stringify(FORTUNE.yearly));
-    yearly.result.dayun_presentation = {
-      role: { traditional_role: "male" },
-      method_options: ["sanming", "shenfeng"],
-      evidence: {
-        composition_chain: ["夹具年度组合链：干支 → 十神 → 大运"],
-        rules: ["夹具规则：三命通会大运口径"],
-        sequence_disclosure: "夹具顺序说明：按交运区间排序。",
-        validation: "夹具校验：年度首运区间已核对。",
-      },
-      methods: {
-        sanming: { status: "resolved", direction: { label: "顺行", counting_target: "future_jie", counted_jie: { name: "小暑", at: "1990-07-07" } }, notices: [], entries: [{ period_index: 1, ganzhi: "庚辰", stem_ten_god: "食神", state: "interval", start_interval: { earliest: "1990-06-15", latest: "2000-06-15" } }] },
-        shenfeng: { status: "resolved", direction: { label: "顺行", counting_target: "future_jie", counted_jie: { name: "小暑", at: "1990-07-07" } }, notices: [], entries: [{ period_index: 1, ganzhi: "庚辰", stem_ten_god: "食神", state: "interval", start_interval: { earliest: "1990-06-15", latest: "2000-06-15" } }] },
-      },
-      scope: "只呈现首运交运区间。",
-      limitations: ["起运岁数不折算。"],
-    };
+    // E0434: the yearly response carries NO dayun_presentation (its
+    // contract still rejects traditional_role) — it carries the
+    // backend year layer instead (current period + Li Chun row).
+    expect(yearly.result.dayun_presentation).toBeUndefined();
+    yearly.result.current_period = YEAR_LAYER_CURRENT_PERIOD;
+    yearly.result.flow_boundary = YEAR_LAYER_FLOW_BOUNDARY;
     yearly.trace = [
       ...(yearly.trace || []),
       { step: "年度大运定位", facts: [{ label: "年度首运", value: "庚辰" }] },
     ];
+    const dayunEnvelope = {
+      scenario_id: "dayun",
+      status: "production",
+      public_release: true,
+      deterministic: true,
+      result: {
+        release_scope: "dayun_presentation_only",
+        dayun_presentation: {
+          role: { traditional_role: "male" },
+          method_options: ["sanming", "shenfeng"],
+          evidence: {
+            composition_chain: ["夹具年度组合链：干支 → 十神 → 大运"],
+            rules: ["夹具规则：三命通会大运口径"],
+            sequence_disclosure: "夹具顺序说明：按交运区间排序。",
+            validation: "夹具校验：年度首运区间已核对。",
+          },
+          methods: {
+            sanming: {
+              status: "resolved",
+              direction: { label: "顺行", counting_target: "future_jie", counted_jie: { name: "小暑", at: "1990-07-07" } },
+              notices: [],
+              entries: [
+                { period_index: 1, ganzhi: "庚辰", ten_god_relative_to_natal_day_stem: "食神", state: "interval", start_interval: { earliest: "1990-06-15", latest: "2000-06-15" } },
+                { period_index: 2, ganzhi: "辛巳", ten_god_relative_to_natal_day_stem: "食神", state: "interval", start_interval: { earliest: "2000-06-15", latest: "2010-06-15" } },
+              ],
+            },
+            shenfeng: {
+              status: "resolved",
+              direction: { label: "顺行", counting_target: "future_jie", counted_jie: { name: "小暑", at: "1990-07-07" } },
+              notices: [],
+              entries: [
+                { period_index: 1, ganzhi: "庚辰", ten_god_relative_to_natal_day_stem: "食神", state: "interval", start_interval: { earliest: "1990-06-15", latest: "2000-06-15" } },
+                { period_index: 2, ganzhi: "辛巳", ten_god_relative_to_natal_day_stem: "食神", state: "interval", start_interval: { earliest: "2000-06-15", latest: "2010-06-15" } },
+              ],
+            },
+          },
+          scope: "只呈现首运交运区间。",
+          limitations: ["起运岁数不折算。"],
+        },
+      },
+      rule_matches: [],
+      trace: [],
+      evidence: {},
+      warnings: [],
+      limitations: ["起运岁数不折算。"],
+    };
+    const scenarioIds: string[] = [];
     await page.route("**/api/v1/scenarios/public", async (route) => {
-      const body = route.request().postDataJSON() as { scenario_id?: string };
+      const body = route.request().postDataJSON() as { scenario_id?: string; input?: Record<string, unknown> };
+      scenarioIds.push(body?.scenario_id ?? "");
       if (body?.scenario_id === "yearly") return route.fulfill({ status: 200, json: yearly });
+      if (body?.scenario_id === "dayun") {
+        // The role is sent explicitly with the direct call, never
+        // defaulted or inferred.
+        expect(body.input?.traditional_role).toBe("male");
+        return route.fulfill({ status: 200, json: dayunEnvelope });
+      }
       return route.abort();
     });
     // Fresh context: no bazi-profile visit, no session dayun cache.
@@ -716,9 +942,19 @@ test.describe("daily / yearly / weekly presentation layer (TJ-031.24)", () => {
     await page.getByRole("button", { name: "填入示例" }).click();
     await page.locator('form button[type="submit"]').click();
     await expect(page.getByTestId("core-interpretation")).toBeVisible();
-    // The result's own dayun_presentation locates the year (mass-safe
-    // location line); its evidence stays in the professional layer.
-    await expect(page.locator("body")).toContainText("处于第 1 运");
+    // Before any role is picked, the section says so honestly and
+    // does not invent a location.
+    await expect(page.locator(".yearly-dayun-location")).toContainText("尚未查看大运");
+    await expect(page.locator(".yearly-dayun-location")).toContainText("请先在上方选择传统大运口径");
+    // The backend year layer renders from the yearly result itself.
+    await expect(page.locator(".yearly-dayun-location")).toContainText("后端当期运定位");
+    await expect(page.locator(".yearly-dayun-location")).toContainText("2026 年立春区间：2026-02-04 至 2027-02-04，干支 丙午。");
+    // Picking a role on THIS page fetches the dayun presentation
+    // directly — no bazi-profile request, no session cache read.
+    await page.locator(".yearly-dayun-location").getByRole("button", { name: "男", exact: true }).click();
+    await expect(page.locator(".yearly-dayun-location")).toContainText("2026 年 · 第 2 运 辛巳");
+    await expect(page.locator("body")).toContainText("处于第 2 运");
+    expect(scenarioIds).toEqual(["yearly", "dayun"]);
     await switchToPro(page);
     await expect(page.locator("body")).toContainText("夹具年度组合链：干支 → 十神 → 大运");
     await expect(page.locator("body")).toContainText("夹具校验：年度首运区间已核对。");
@@ -833,6 +1069,12 @@ const LIFE_STUB: any = {
     career: { structure_group_label: "印星" },
     life_presentation: null,
     dayun_presentation: null,
+    // E0434: the year-layer facts at result level only (the fallback
+    // path: life_presentation is null, so no linkage section carries
+    // them).
+    current_period: YEAR_LAYER_CURRENT_PERIOD,
+    flow_boundary: YEAR_LAYER_FLOW_BOUNDARY,
+    annual_xiyong: YEAR_LAYER_ANNUAL_XIYONG,
   },
   rule_matches: [{ rule_id: "fixture-rule-1" }],
   trace: [
@@ -862,11 +1104,18 @@ test.describe("life presentation layer (TJ-031.24)", () => {
     await page.locator(".life-submit").click();
     await expect(page.locator(".life-result")).toBeVisible();
     await expect(page.getByTestId("undecided-note")).toHaveCount(1);
+    // E0434: the timeline's "当前大运" uses the backend current-period
+    // location (第 2 运 辛巳) from the result-level year layer.
+    await expect(page.locator(".life-result")).toContainText("第 2 运 辛巳");
     await assertResultPublicClean(page, ".life-result");
     await switchToPro(page);
     await expect(page.locator(".life-result")).toContainText("夹具跨规则核对：四线共用同一份出生资料与 2026 年");
     await expect(page.locator(".life-result")).toContainText("夹具依据：旺衰谓词登记表。");
     await expect(page.locator(".life-result")).toContainText("共用资料对数");
+    // E0434: the year-layer section (result-level fallback path).
+    await expect(page.locator(".life-result")).toContainText("年度层事实");
+    await expect(page.locator(".life-result")).toContainText("调候：流年天干 丙 在原局参照里");
+    await expect(page.locator(".life-result")).toContainText("2026 年立春区间：2026-02-04 至 2027-02-04，干支 丙午。");
     // Strength context lives on the ② screen.
     await page.getByRole("tab", { name: "② 旺衰与喜用" }).click();
     await expect(page.locator(".life-result")).toContainText("夹具旺衰语境：日主甲木生于丑月");

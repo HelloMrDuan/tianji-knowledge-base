@@ -12,7 +12,7 @@ import {
   TimelineOverview,
   TraceFacts,
 } from "./PresentationBlocks";
-import { presentationSection } from "./presentation";
+import { combinationSummary, presentationSection } from "./presentation";
 import "./presentation-blocks.css";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly, UndecidedNote } from "./DualLayer";
 import { joinSentences, oneUndecidedLine } from "./plainSummary";
@@ -940,6 +940,40 @@ export function CompatibilityStructurePage() {
                 </article>
               ))}
             </div>
+          </ProfessionalSection>
+
+          <ProfessionalSection
+            id="compat-combination-summaries"
+            title="每人组合摘要（目标年）"
+            summary="两人各自在目标年的组合摘要：结构关系数、流年干支与当期大运，只转述后端已返回的事实；整体效力暂不可判。"
+          >
+            {(() => {
+              const summaries = (payload as any).combination_summaries ?? null;
+              if (!summaries) return <p>本次调用未传入目标年，因此不呈现组合摘要。</p>;
+              return (
+                <div className="compat-person-presentations">
+                  {[
+                    { id: "a", name: resultNames.a, summary: combinationSummary(summaries.person_a ?? null) },
+                    { id: "b", name: resultNames.b, summary: combinationSummary(summaries.person_b ?? null) },
+                  ].map((person) => (
+                    <article key={person.id} className="compat-presentation-card">
+                      <header><strong>{person.name}</strong></header>
+                      {person.summary ? (
+                        <p>
+                          {person.summary.targetYear} 年组合摘要：结构关系 {person.summary.relationTotal ?? "—"} 条
+                          {person.summary.flowGanzhi ? `，流年 ${person.summary.flowGanzhi}` : ""}
+                          {person.summary.boundaryStatus ? `，边界状态 ${person.summary.boundaryStatus}` : ""}
+                          {person.summary.dayunCurrentPeriodIndex !== null ? `，当期大运第 ${person.summary.dayunCurrentPeriodIndex} 运` : ""}。
+                          整体效力暂不可判（无已审跨层规则）。
+                        </p>
+                      ) : (
+                        <p>本次调用未传入该人的组合摘要。</p>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              );
+            })()}
           </ProfessionalSection>
 
           <ProfessionalSection

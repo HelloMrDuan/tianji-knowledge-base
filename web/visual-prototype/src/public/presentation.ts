@@ -1,12 +1,21 @@
 /**
- * TJ-031.24 (E0432): presentation-layer helpers for the quality
- * rectification, first batch (R1–R6).
+ * TJ-031.24 (E0434): presentation-layer helpers for the quality
+ * rectification, first batch (R1–R6), rebased onto main 3cbb5909
+ * (#605 merged, E0433).
  *
  * Pure functions only — no React, no network, no divination. Every
- * helper reads fields the backend already returned in the baseline
- * (main 759be839) and returns null / an empty list when a key is
- * absent, so pages keep their existing behaviour on old envelopes.
- * Nothing here invents a verdict, a score, a rating, or a prediction.
+ * helper reads fields the backend already returned and returns null /
+ * an empty list when a key is absent, so pages keep their existing
+ * behaviour on old envelopes. Nothing here invents a verdict, a
+ * score, a rating, or a prediction.
+ *
+ * TJ-031.25 R7/R8/R11 fields consumed here (E0434): the backend
+ * `current_period` location object (explicit observation instant,
+ * status, basis, scope), the `flow_boundary` Li Chun interval rows,
+ * the `annual_xiyong` existence对照, and the `combination_summary`
+ * dayun/flow-year blocks. The old `current_period_index` key never
+ * existed in any envelope; `backendCurrentPeriodIndex` below stays
+ * only as the retired fallback contract.
  */
 
 // ---------------------------------------------------------------- types
@@ -303,11 +312,12 @@ export function dayunEvidence(presentation: unknown): {
 }
 
 /**
- * Backend current-period index, defensive (R5/R11 fallback contract):
- * the backend does not return `current_period_index` in any scenario
- * envelope at baseline 759be839, so this is null today and pages keep
- * their existing date-vs-interval behaviour. When a later backend
- * wiring lands the key, pages prefer it without a code change here.
+ * Backend current-period index, retired fallback contract (R5/R11):
+ * no scenario envelope ever carried `current_period_index`; the
+ * backend now returns the `current_period` location object instead
+ * (see `currentPeriod` below). Kept for the pinned export list and
+ * for envelopes that still carry the nested dayun key; pages must
+ * prefer `currentPeriod` for any new rendering.
  */
 export function backendCurrentPeriodIndex(result: unknown): number | null {
   if (!isRecord(result)) return null;
@@ -318,6 +328,251 @@ export function backendCurrentPeriodIndex(result: unknown): number | null {
     if (Number.isInteger(nested) && nested >= 1 && nested <= 8) return nested;
   }
   return null;
+}
+
+// ------------------------------------------- year layer (R7/R8/R11, E0434)
+
+/** Backend `current_period` location object (TJ-031.25 R11), normalised. */
+export type CurrentPeriod = {
+  status: "determined" | "handover_ambiguous" | "before_first_period" | "unresolved" | "not_assembled";
+  periodIndex: number | null;
+  candidateIndices: number[];
+  ganzhi: string | null;
+  basis: string;
+  scope: string;
+  observation: string | null;
+  method: string | null;
+};
+
+const CURRENT_PERIOD_STATUSES = [
+  "determined", "handover_ambiguous", "before_first_period", "unresolved", "not_assembled",
+];
+
+export function currentPeriodFromBlock(block: unknown): CurrentPeriod | null {
+  if (!isRecord(block)) return null;
+  const status = typeof block.status === "string" ? block.status : "";
+  if (!CURRENT_PERIOD_STATUSES.includes(status)) return null;
+  const periodIndex = typeof block.period_index === "number" && Number.isInteger(block.period_index)
+    ? block.period_index
+    : null;
+  const candidateIndices = Array.isArray(block.candidate_period_indices)
+    ? (block.candidate_period_indices as unknown[]).filter(
+        (n): n is number => typeof n === "number" && Number.isInteger(n))
+    : [];
+  return {
+    status: status as CurrentPeriod["status"],
+    periodIndex,
+    candidateIndices,
+    ganzhi: typeof block.period_ganzhi === "string" && block.period_ganzhi ? block.period_ganzhi : null,
+    basis: typeof block.basis === "string" ? block.basis : "",
+    scope: typeof block.scope === "string" ? block.scope : "",
+    observation: typeof block.observation === "string" ? block.observation : null,
+    method: typeof block.method === "string" ? block.method : null,
+  };
+}
+
+/** `current_period` from a scenario result envelope (or null). */
+export function currentPeriod(result: unknown): CurrentPeriod | null {
+  if (!isRecord(result)) return null;
+  return currentPeriodFromBlock(result.current_period);
+}
+
+const CURRENT_PERIOD_METHOD_LABELS: Record<string, string> = {
+  sanming: "三命通会",
+  shenfeng: "神峰通考",
+};
+
+/** Mass-mode one-liner for a backend current-period location. */
+export function currentPeriodText(period: CurrentPeriod | null): string | null {
+  if (!period) return null;
+  const methodLabel = period.method ? (CURRENT_PERIOD_METHOD_LABELS[period.method] || period.method) : "";
+  const methodPrefix = methodLabel ? `按${methodLabel}口径，` : "";
+  switch (period.status) {
+    case "determined":
+      return period.periodIndex !== null
+        ? `${methodPrefix}第 ${period.periodIndex} 运${period.ganzhi ? ` ${period.ganzhi}` : ""}`
+        : null;
+    case "handover_ambiguous":
+      return period.candidateIndices.length > 0
+        ? `${methodPrefix}交运不确定窗口，第 ${period.candidateIndices.join("、")} 运均有可能，不指定唯一当期运`
+        : `${methodPrefix}交运不确定窗口，当期运暂不可判`;
+    case "before_first_period":
+      return `${methodPrefix}尚未进入首运`;
+    case "unresolved":
+      return `${methodPrefix}当期运暂不可判`;
+    case "not_assembled":
+      return "当期运暂不可判（未选传统口径或大运未装配）";
+    default:
+      return null;
+  }
+}
+
+/** One Li Chun interval row of a backend `flow_boundary` block (R8). */
+export type FlowBoundaryRow = {
+  lichunYear: number | null;
+  startInclusive: string;
+  endExclusive: string;
+  ganzhi: string;
+  tenGod: string;
+  precision: string;
+};
+
+export function flowBoundaryRowsFromBlock(block: unknown): FlowBoundaryRow[] {
+  if (!isRecord(block) || !Array.isArray(block.rows)) return [];
+  const out: FlowBoundaryRow[] = [];
+  for (const row of block.rows) {
+    if (!isRecord(row)) continue;
+    out.push({
+      lichunYear: typeof row.gregorian_lichun_year === "number" ? row.gregorian_lichun_year : null,
+      startInclusive: typeof row.start_inclusive === "string" ? row.start_inclusive : "",
+      endExclusive: typeof row.end_exclusive === "string" ? row.end_exclusive : "",
+      ganzhi: typeof row.ganzhi_in_interval === "string" ? row.ganzhi_in_interval : "",
+      tenGod: typeof row.ten_god_relative_to_natal_day_stem === "string" ? row.ten_god_relative_to_natal_day_stem : "",
+      precision: typeof row.boundary_precision === "string" ? row.boundary_precision : "",
+    });
+  }
+  return out;
+}
+
+/** `flow_boundary` rows from a scenario result envelope (or []). */
+export function flowBoundaryRows(result: unknown): FlowBoundaryRow[] {
+  if (!isRecord(result)) return [];
+  return flowBoundaryRowsFromBlock(result.flow_boundary);
+}
+
+/** The `flow_boundary` row for one Gregorian Li Chun year (or null). */
+export function flowBoundaryRowForYear(result: unknown, year: number): FlowBoundaryRow | null {
+  return flowBoundaryRows(result).find((row) => row.lichunYear === year) ?? null;
+}
+
+/** One system of a backend `annual_xiyong` existence对照 (R8). */
+export type AnnualXiyongSystem = {
+  key: string;
+  label: string;
+  flowStem: string | null;
+  present: boolean | null;
+};
+
+/** Backend `annual_xiyong` block (R8), normalised. */
+export type AnnualXiyong = {
+  status: string | null;
+  implemented: string[];
+  pending: string[];
+  pendingReason: string;
+  systems: AnnualXiyongSystem[];
+  scope: string;
+};
+
+const ANNUAL_XIYONG_SYSTEM_LABELS: Record<string, string> = {
+  tiaohou: "调候",
+  bingyao: "病药",
+  fuyi: "扶抑",
+  pattern_yongshen: "格局用神",
+};
+
+/**
+ * Presence of the flow stem in one system's natal reference: the
+ * `flow_stem_in_*` boolean, found by prefix so the helper does not
+ * hard-code each system's key. The research candidate-stem list
+ * itself is never read here (the backend projection drops it).
+ */
+export function annualXiyongPresence(reference: unknown): { flowStem: string | null; present: boolean | null } {
+  if (!isRecord(reference)) return { flowStem: null, present: null };
+  const flowStem = typeof reference.flow_stem === "string" ? reference.flow_stem : null;
+  for (const key of Object.keys(reference)) {
+    if (key.startsWith("flow_stem_in_") && typeof reference[key] === "boolean") {
+      return { flowStem, present: reference[key] as boolean };
+    }
+  }
+  return { flowStem, present: null };
+}
+
+export function annualXiyongFromBlock(block: unknown): AnnualXiyong | null {
+  if (!isRecord(block)) return null;
+  const references = isRecord(block.flow_references) ? block.flow_references : {};
+  const systems: AnnualXiyongSystem[] = [];
+  for (const key of ["tiaohou", "bingyao", "fuyi", "pattern_yongshen"]) {
+    const presence = annualXiyongPresence(references[key]);
+    systems.push({
+      key,
+      label: ANNUAL_XIYONG_SYSTEM_LABELS[key] || key,
+      flowStem: presence.flowStem,
+      present: presence.present,
+    });
+  }
+  return {
+    status: typeof block.status === "string" ? block.status : null,
+    implemented: asStringList(block.implemented),
+    pending: asStringList(block.pending),
+    pendingReason: typeof block.pending_reason === "string" ? block.pending_reason : "",
+    systems,
+    scope: typeof block.scope === "string" ? block.scope : "",
+  };
+}
+
+/** `annual_xiyong` from a scenario result envelope (or null). */
+export function annualXiyong(result: unknown): AnnualXiyong | null {
+  if (!isRecord(result)) return null;
+  return annualXiyongFromBlock(result.annual_xiyong);
+}
+
+/** A projected `combination_summary` block (R7), normalised for display. */
+export type CombinationSummary = {
+  targetYear: number | null;
+  relationTotal: number | null;
+  boundaryStatus: string | null;
+  dayunCurrentPeriodIndex: number | null;
+  dayunCurrentPeriodBasis: string | null;
+  flowGanzhi: string | null;
+  overallEffect: unknown;
+};
+
+export function combinationSummary(block: unknown): CombinationSummary | null {
+  if (!isRecord(block)) return null;
+  const dayun = isRecord(block.dayun) ? block.dayun : {};
+  const flow = isRecord(block.flow_year) ? block.flow_year : {};
+  const relationSummary = isRecord(block.relation_summary) ? block.relation_summary : {};
+  const boundaryCheck = isRecord(flow.boundary_check) ? flow.boundary_check : {};
+  return {
+    targetYear: typeof block.target_year === "number" ? block.target_year : null,
+    relationTotal: typeof relationSummary.total === "number" ? relationSummary.total : null,
+    boundaryStatus: typeof boundaryCheck.status === "string" ? boundaryCheck.status : null,
+    dayunCurrentPeriodIndex: typeof dayun.current_period_index === "number" ? dayun.current_period_index : null,
+    dayunCurrentPeriodBasis: typeof dayun.current_period_basis === "string" ? dayun.current_period_basis : null,
+    flowGanzhi: typeof flow.ganzhi === "string" ? flow.ganzhi : null,
+    overallEffect: block.overall_effect ?? null,
+  };
+}
+
+/** The three year-layer facts (R8/R11) carried by one result. */
+export type YearLayer = {
+  annualXiyong: AnnualXiyong | null;
+  flowBoundary: FlowBoundaryRow[];
+  currentPeriod: CurrentPeriod | null;
+};
+
+/**
+ * Year-layer facts for career/life: prefer the linkage section
+ * content of the career presentation (R1), fall back to the
+ * result-level fields (the same projected values). Either source
+ * absent means that fact is not rendered, never invented.
+ */
+export function linkageYearLayer(presentation: unknown, result: unknown): YearLayer {
+  const linkage = presentationSection(presentation, "natal_luck_linkage");
+  const content = linkage?.content ?? null;
+  const pick = (key: string): unknown => {
+    if (isRecord(content) && key in content) return content[key];
+    if (isRecord(result) && key in result) return result[key];
+    return undefined;
+  };
+  const annualRaw = pick("annual_xiyong");
+  const flowRaw = pick("flow_boundary");
+  const periodRaw = pick("current_period");
+  return {
+    annualXiyong: annualRaw !== undefined ? annualXiyongFromBlock(annualRaw) : null,
+    flowBoundary: flowRaw !== undefined ? flowBoundaryRowsFromBlock(flowRaw) : [],
+    currentPeriod: periodRaw !== undefined ? currentPeriodFromBlock(periodRaw) : null,
+  };
 }
 
 // -------------------------------------------------------------- labels (R6)

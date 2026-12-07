@@ -16,6 +16,7 @@ import { joinSentences, formatPillars, dayMasterLine, oneUndecidedLine } from ".
 import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
 import { readSavedBirthProfile, saveBirthProfile, clearBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
+import { currentPeriodText, flowBoundaryRowForYear, linkageYearLayer } from "./presentation";
 import "./life-overview.css";
 
 const relationNames: Record<string, string> = {
@@ -902,6 +903,12 @@ export function LifeOverviewPage() {
 
   const payload = result?.result || {};
   const profile = payload.profile || {};
+  // TJ-031.24 (E0434): the year-layer facts (R8/R11) — the backend
+  // current-period location, the annual xiyong existence对照, and the
+  // Li Chun interval rows — read from the career linkage section when
+  // the life presentation carries it, falling back to the
+  // result-level fields.
+  const yearLayer = linkageYearLayer((payload as any).life_presentation ?? null, payload);
   const strengthContext = profile.strength_context || null;
   const integrated = payload.integrated_reading || null;
   const provenance = payload.integration_provenance || null;
@@ -1116,7 +1123,15 @@ export function LifeOverviewPage() {
           <ConclusionCard presentation={lifePresentation} />
           <TimelineOverview
             layers={[
-              { label: "当前大运", text: null, missingNote: "大运见下方“大运流年”屏。" },
+              {
+                // TJ-031.24 (E0434): the backend current-period
+                // location (explicit observation instant) wins when
+                // the result carries it; otherwise the page keeps its
+                // honest pointer to the dayun screen below.
+                label: "当前大运",
+                text: currentPeriodText(yearLayer.currentPeriod),
+                missingNote: "大运见下方“大运流年”屏。",
+              },
               {
                 label: "今年流年",
                 text: yearTarget.ganzhi ? `${targetYear} 年 ${yearTarget.ganzhi}` : null,
@@ -1133,6 +1148,61 @@ export function LifeOverviewPage() {
               "大运只给交运区间，不折算起运岁数；第 2–8 运点一运看一运。",
             ]}
           />
+          {/* TJ-031.24 (E0434): the year-layer facts (R8/R11) from the
+              backend. Only the facts the result actually carries are
+              shown; a missing block renders nothing. The annual
+              xiyong list is an existence对照 per system — never a
+              unified verdict (TJ-023.3 still blocks it). */}
+          {(() => {
+            const boundaryRow = flowBoundaryRowForYear(payload, targetYear);
+            const xiyong = yearLayer.annualXiyong;
+            if (!yearLayer.currentPeriod && !boundaryRow && !xiyong) return null;
+            return (
+              <ProfessionalSection id="life-year-layer" title="年度层事实（后端）" summary="当期运定位、年度喜用存在性对照与目标年立春区间，只转述后端已返回的事实。">
+                {yearLayer.currentPeriod && (
+                  <>
+                    <p>
+                      当期运定位
+                      {yearLayer.currentPeriod.observation ? `（观察时间 ${yearLayer.currentPeriod.observation.slice(0, 10)}）` : ""}：
+                      {currentPeriodText(yearLayer.currentPeriod) || "当期运暂不可判"}
+                    </p>
+                    <TechnicalOnly>
+                      {yearLayer.currentPeriod.basis && <p>{yearLayer.currentPeriod.basis}</p>}
+                      {yearLayer.currentPeriod.scope && <p>{yearLayer.currentPeriod.scope}</p>}
+                    </TechnicalOnly>
+                  </>
+                )}
+                {xiyong && (
+                  <>
+                    <p>年度喜用存在性对照（{targetYear} 年）：只说流年天干是否在原局各体系的已审参照里，不给统一喜用结论。</p>
+                    <ul>
+                      {xiyong.systems.map((system) => (
+                        <li key={system.key}>
+                          {system.label}：流年天干 {system.flowStem || "—"}
+                          {system.present === true ? " 在原局参照里" : system.present === false ? " 不在原局参照里" : " 参照未返回"}
+                        </li>
+                      ))}
+                    </ul>
+                    {xiyong.pending.length > 0 && (
+                      <p>
+                        未决：
+                        {xiyong.pending.map((key) => xiyong.systems.find((system) => system.key === key)?.label ?? key).join("、")}。
+                        {xiyong.pendingReason}
+                      </p>
+                    )}
+                    <TechnicalOnly>
+                      {xiyong.scope && <p>{xiyong.scope}</p>}
+                    </TechnicalOnly>
+                  </>
+                )}
+                {boundaryRow && (
+                  <p>
+                    {targetYear} 年立春区间：{boundaryRow.startInclusive.slice(0, 10)} 至 {boundaryRow.endExclusive.slice(0, 10)}，干支 {boundaryRow.ganzhi}。
+                  </p>
+                )}
+              </ProfessionalSection>
+            );
+          })()}
           <CoreInterpretation eyebrow="核心解读" title="一句话看总览">
             <p className="dual-core-lead">{lifeCoreLead}</p>
             {integrated?.headline && (

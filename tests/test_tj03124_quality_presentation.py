@@ -1,4 +1,8 @@
-"""TJ-031.24: quality-rectification presentation layer (R1-R6) contracts.
+"""TJ-031.24: quality-rectification presentation layer (R1-R6) contracts,
+plus the E0434 step-2/step-3 consumption of the #605 backend fields
+(R7/R8/R11: current_period, flow_boundary, annual_xiyong,
+combination_summary) and the yearly page's direct dayun sub-function
+call (scenario_id "dayun").
 
 Source-level contracts for the frontend-only presentation batch: the
 pages must consume the backend presentation objects and the computed
@@ -10,7 +14,7 @@ carry the measured low-contrast small-text colours on light panels.
 Public-CI safe: pure file reads, stdlib only, no backend, no secrets.
 Behavioural coverage lives in
 web/visual-prototype/tests/tj-quality-presentation.spec.ts (stub
-contract Playwright spec, 10 tests).
+contract Playwright spec).
 """
 import os
 import re
@@ -90,6 +94,11 @@ class SharedModuleTests(unittest.TestCase):
             "traceFactRows", "stringifyFacts", "dayunEvidence",
             "backendCurrentPeriodIndex", "PILLAR_PLAIN_LABELS", "GLOSSARY",
             "yearBoundaryText",
+            # E0434: the #605 year-layer helpers (R7/R8/R11).
+            "currentPeriod", "currentPeriodFromBlock", "currentPeriodText",
+            "flowBoundaryRows", "flowBoundaryRowsFromBlock",
+            "flowBoundaryRowForYear", "annualXiyong", "annualXiyongFromBlock",
+            "annualXiyongPresence", "combinationSummary", "linkageYearLayer",
         ):
             self.assertIn(name, text, f"presentation.ts must export {name}")
 
@@ -107,6 +116,9 @@ class SharedModuleTests(unittest.TestCase):
         for key in (
             "computed_relations", "natal_locations",
             "conditional_conclusions", "current_period_index",
+            # E0434: the #605 backend year-layer keys (R7/R8/R11).
+            "current_period", "flow_boundary", "annual_xiyong",
+            "combination_summary", "period_ganzhi", "flow_stem_in_",
         ):
             self.assertIn(key, text, f"presentation.ts must read backend key {key}")
 
@@ -186,12 +198,70 @@ class BaziLifeDailyYearlyTests(unittest.TestCase):
     def test_daily_reads_natal_pillars(self):
         self.assertIn("natal.pillars", _read("DailyStructurePage.tsx"))
 
-    def test_yearly_prefers_response_dayun_presentation(self):
+    def test_yearly_calls_dayun_subfunction_directly(self):
+        # E0434 (replaces the old defensive-preference contract): the
+        # yearly page fetches the dayun presentation itself through
+        # the independent "dayun" sub-function, with a role selected
+        # on this page. It must not read the yearly response's
+        # dayun_presentation (the yearly scenario still rejects
+        # traditional_role) and must not read the session-shared
+        # cache (the bazi page writes it only for its own use).
         text = _read("YearlyStructurePage.tsx")
-        self.assertIn("dayun_presentation", text)
-        # Defensive preference: the response value wins, the session
-        # cache stays as the fallback when the backend has not wired it.
-        self.assertIn("?.dayun_presentation ??", text)
+        self.assertIn("executeDayunScenario", text,
+                      "yearly must call the dayun sub-function directly (E0434)")
+        self.assertIn("selectDayunRole", text,
+                      "the role selector must drive the direct dayun call")
+        self.assertNotIn("presentedDayun", text,
+                         "the defensive response-preference read is gone (E0434)")
+        self.assertNotIn("getDayunPresentation", text,
+                         "the session-cache read is gone (E0434)")
+        api = _read("api.ts")
+        self.assertIn("executeDayunScenario", api)
+        self.assertIn('scenario_id: "dayun"', api,
+                      "the dayun call must use scenario_id \"dayun\"")
+        self.assertIn('dayun: "dayun_presentation_only"', api,
+                      "the dayun sub-function must be admitted in LIMITED_SCOPES")
+
+    def test_yearly_renders_backend_year_layer(self):
+        # E0434: the yearly result's own current_period location and
+        # Li Chun boundary row are rendered, not just the timeline.
+        text = _read("YearlyStructurePage.tsx")
+        self.assertIn("currentPeriod(", text)
+        self.assertIn("flowBoundaryRowForYear", text)
+        self.assertIn("currentPeriodText", text)
+
+
+class YearLayerTests(unittest.TestCase):
+    """E0434: the pages consume the #605 backend year-layer fields
+    (R7/R8/R11) instead of keeping only the old front-end fallbacks."""
+
+    def test_career_and_life_consume_year_layer(self):
+        for name in ("CareerWealthStructurePage.tsx", "LifeOverviewPage.tsx"):
+            text = _read(name)
+            self.assertIn("linkageYearLayer", text,
+                          f"{name} must read the year layer (E0434)")
+            self.assertIn("currentPeriodText", text,
+                          f"{name} must render the backend current-period location")
+            self.assertIn("年度层事实", text,
+                          f"{name} must render the year-layer section")
+
+    def test_bazi_sends_target_year_and_renders_year_layer(self):
+        text = _read("BaziProfilePage.tsx")
+        self.assertIn("target_year: getSelectedYear()", text,
+                      "bazi must send the shared selected year so the "
+                      "backend carries the year layer (E0434)")
+        self.assertIn("combinationSummary", text,
+                      "bazi must render the combination summary")
+        self.assertIn("currentPeriodText", text)
+        self.assertIn("流年层", text,
+                      "bazi must render the year-layer section")
+
+    def test_compatibility_reads_combination_summaries(self):
+        text = _read("CompatibilityStructurePage.tsx")
+        self.assertIn("combination_summaries", text,
+                      "compatibility must read the per-person combination "
+                      "summaries (E0434)")
+        self.assertIn("combinationSummary", text)
 
 
 class VisualDefectTests(unittest.TestCase):
