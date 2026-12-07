@@ -540,6 +540,9 @@ class ProjectionScopeTests(unittest.TestCase):
     def test_other_scenario_carrier_is_stripped(self):
         # T-D1 (E0409): career and life now release the dayun
         # presentation; any other scenario carrier is still stripped.
+        # TJ-031.25 fix round: yearly is back in the stripped set --
+        # yearly rejects traditional_role, so it never carries a
+        # dayun presentation to release.
         for scenario_id in ("career", "life"):
             projected = project_execution(
                 self._envelope(scenario_id, self.presentation))
@@ -594,10 +597,22 @@ class ClientGateTests(unittest.TestCase):
         # The key is scoped to bazi-profile: yearly (like the other
         # scenarios) keeps its exact contract and refuses it. The
         # romance/compatibility scenarios have their own adjudicated
-        # role keys and are not probed here.
+        # role keys and are not probed here. Restored by the TJ-031.25
+        # fix round: R9 had yearly accept the key, which the sealed
+        # acceptance (4ecd649) failed on the dayun contract.
         with self.assertRaises(ValueError) as caught:
             execute_scenario("yearly", {
                 "birth_value": self.BIRTH, "target_year": 2026,
+                "traditional_role": "male"})
+        self.assertIn("do not match the reviewed contract",
+                      str(caught.exception))
+
+    def test_other_scenarios_still_reject_the_role_key(self):
+        # The role key stays scoped: daily (like the other
+        # scenarios) keeps its exact contract and refuses it.
+        with self.assertRaises(ValueError) as caught:
+            execute_scenario("daily", {
+                "birth_value": self.BIRTH, "target_date": "2026-06-15",
                 "traditional_role": "male"})
         self.assertIn("do not match the reviewed contract",
                       str(caught.exception))

@@ -261,7 +261,10 @@ def invalidate_unified_compute_cache(birth_value, *, zone=None,
             parts = json.loads(key)
         except ValueError:
             continue
-        if not isinstance(parts, list) or len(parts) != 4:
+        # 年层键：TJ-031.25 起为 5 元（第 5 元为观察时间）；旧 4 元
+        # 键仍可匹配。观察时间不参与失效筛选：同一出生 / 口径 /
+        # 目标年的全部观察变体一并失效。
+        if not isinstance(parts, list) or len(parts) not in (4, 5):
             continue
         if parts[0] != birth_value or parts[1] != zone:
             continue
@@ -657,7 +660,8 @@ def _assemble_birth_core(birth_value, zone):
     return copy.deepcopy(core)
 
 
-def _assemble_year_layer(core, *, traditional_role, target_year):
+def _assemble_year_layer(core, *, traditional_role, target_year,
+                         observation_date=None):
     """目标年层装配（缓存单位）：大运 + 流年 + 年度喜用 + 组合。
 
     大运（Q3=A，2026-11-28）：显式传统口径给出时即装配完整的
@@ -667,17 +671,45 @@ def _assemble_year_layer(core, *, traditional_role, target_year):
     未装配并具名原因，口径永不推断。流年查询数据：目标年干支
     （``flow_year``）+ 该年的立春边界区间（``flow_boundary``，
     ``annual_lichun_boundaries`` 原样输出，只作查询与对照，不产
-    生任何推断）。组合只在传统口径与目标年同时给出时装配；当期
-    运未显式指定时记未确定（D-02），不推导期位——本入口只提供
-    8 运序列与流年边界供调用方查询，永不自行判定当期运。
+    生任何推断）。组合只在传统口径与目标年同时给出时装配。
+
+    当期运（TJ-031.25 R9/R11）：只按显式观察时间定位——调用方
+    传 ``observation_date``（显式输入）时用它，否则用目标年 7 月
+    1 日 12:00（+08:00）的场景参考瞬时；从不用隐式“今日”。定位
+    只读三命 8 运交运区间：在区间不确定窗口内记
+    ``handover_ambiguous`` 而不指定唯一当期运；起运岁数与交运单
+    点日期永不计算。定位为 ``determined`` 时才把当期运序号与区
+    间依据传入 ``combine()``（D-02 成对参数）；其余状态下组合
+    记未确定。观察时间参与年层缓存键，不同观察时间不共享同一层。
     任一步骤失败只记入 ``errors``，对应块为 None，不拖垮其余层；
     组合 pin 漂移仍 raise（调用方不得吞掉）。
     """
     birth_value = core['birth_value']
     zone = core['zone']
     _, year_cache, _ = _current_caches()
+    # 观察时间解析：显式输入优先，否则目标年参考瞬时；解析失败
+    # 为输入错误（调用方不得静默回退到另一时间）。
+    observation = None
+    observation_kind = None
+    if observation_date is not None:
+        try:
+            from .scenario_public_wiring import parse_observation_instant
+
+            observation = parse_observation_instant(observation_date)
+        except ValueError as exc:
+            raise UnifiedComputeInputError(str(exc))
+        observation_kind = 'explicit_input'
+    elif target_year is not None:
+        from .scenario_public_wiring import (
+            observation_reference_for_target_year,
+        )
+
+        observation = observation_reference_for_target_year(target_year)
+        observation_kind = 'target_year_reference'
     key = _canonical_key([birth_value, zone, traditional_role,
-                          target_year])
+                          target_year,
+                          observation.isoformat()
+                          if observation is not None else None])
     if key is not None and key in year_cache:
         return copy.deepcopy(year_cache[key])
 
@@ -720,6 +752,40 @@ def _assemble_year_layer(core, *, traditional_role, target_year):
         dayun_note = (
             'traditional_role_not_given: no dayun direction, '
             '8-period sequence not assembled')
+
+    # 当期运定位（TJ-031.25 R11）：只读三命交运区间，不算岁数与
+    # 单点日期；定位失败只记，不拖垮年层。
+    current_period = None
+    if dayun is not None and observation is not None:
+        try:
+            from .scenario_public_wiring import (
+                CURRENT_PERIOD_VARIANT,
+                locate_current_period,
+            )
+
+            current_period = locate_current_period(
+                dayun['timeline']['sequence_time_alignment'],
+                observation)
+        except Exception as exc:  # noqa: BLE001 - 只记，不拖垮装配
+            errors.append({'block': 'current_period',
+                           'reason': str(exc)[:300]})
+            current_period = {
+                'variant': CURRENT_PERIOD_VARIANT,
+                'observation': observation.isoformat(),
+                'method': 'sanming',
+                'status': 'unresolved',
+                'period_index': None,
+                'candidate_period_indices': None,
+                'period_ganzhi': None,
+                'basis': '当期运定位失败：%s' % str(exc)[:200],
+                'scope': ('当期运只按交运区间定位：只给区间与序号，'
+                          '不折算起运岁数，不给单点交运日期。'),
+            }
+    if current_period is not None:
+        # 公开回显：调用方（与呈现层）须知道“当期”是按哪个观察
+        # 时间定的，以及它是不是显式输入。
+        current_period = dict(current_period)
+        current_period['observation_kind'] = observation_kind
 
     # 流年边界区间：只认目标年，与口径无关；失败只记，不拖垮流年。
     flow_boundary = None
@@ -780,15 +846,34 @@ def _assemble_year_layer(core, *, traditional_role, target_year):
                                   % flow_boundary_error})
                 else:
                     dayun_rows = dayun['timeline']['sequence']['rows']
+                    # 当期运只在定位为 determined 时传入引擎（D-02
+                    # 成对参数）；其余状态下引擎记 not_determined。
+                    combine_kwargs = {
+                        'strength': core['research']['strength'],
+                        'tiaohou': core['research']['tiaohou'],
+                        'bingyao': core['research']['bingyao'],
+                        'pattern': core['research']['pattern'],
+                        'xiyong': core['research']['xiyong'],
+                        'flow_boundary': flow_boundary,
+                    }
+                    if current_period is not None and \
+                            current_period.get('status') == 'determined':
+                        from .scenario_public_wiring import (
+                            current_period_basis_for_combine,
+                        )
+
+                        combine_kwargs.update({
+                            'current_period_index':
+                                current_period['period_index'],
+                            'current_period_basis':
+                                current_period_basis_for_combine(
+                                    current_period),
+                            'current_period_basis_kind':
+                                'dayun_compose_interval',
+                        })
                     combination = combine(
                         core['chart']['pillars'], day_master, dayun_rows,
-                        target_year,
-                        strength=core['research']['strength'],
-                        tiaohou=core['research']['tiaohou'],
-                        bingyao=core['research']['bingyao'],
-                        pattern=core['research']['pattern'],
-                        xiyong=core['research']['xiyong'],
-                        flow_boundary=flow_boundary)
+                        target_year, **combine_kwargs)
                     validate_engine_pins(combination=combination)
             except UnifiedComputePinError:
                 raise
@@ -817,6 +902,10 @@ def _assemble_year_layer(core, *, traditional_role, target_year):
         'combination_status': (
             'assembled' if combination is not None else 'not_assembled'),
         'combination_note': combination_note,
+        'observation': (observation.isoformat()
+                        if observation is not None else None),
+        'observation_kind': observation_kind,
+        'current_period': current_period,
         'errors': errors,
     }
     _cache_put(year_cache, key, layer)
@@ -824,19 +913,22 @@ def _assemble_year_layer(core, *, traditional_role, target_year):
 
 
 def assemble_birth(birth_value, *, zone=None, traditional_role=None,
-                   target_year=None):
+                   target_year=None, observation_date=None):
     """装配一个出生瞬时的统一内部计算入口。
 
     一次标准排盘（出生层缓存）+ 研究引擎实算 + 目标年层。返回的
     assembly 全程 research_only；公开 presentation 仍由各页门控
-    另行构建，本函数永不输出公开对象。
+    另行构建，本函数永不输出公开对象。``observation_date`` 为显
+    式观察时间（``YYYY-MM-DD`` 或带时区的 ISO 时间），只影响当期
+    运定位与年层缓存键；不传时用目标年 7 月 1 日参考瞬时。
     """
     _validate_birth_value(birth_value)
     _validate_traditional_role(traditional_role)
     _validate_target_year(target_year)
     core = _assemble_birth_core(birth_value, zone)
     layer = _assemble_year_layer(core, traditional_role=traditional_role,
-                                 target_year=target_year)
+                                 target_year=target_year,
+                                 observation_date=observation_date)
     assembly = copy.deepcopy(core)
     assembly['traditional_role'] = traditional_role
     assembly['target_year'] = target_year
@@ -848,21 +940,39 @@ def assemble_birth(birth_value, *, zone=None, traditional_role=None,
     assembly['combination'] = layer['combination']
     assembly['combination_status'] = layer['combination_status']
     assembly['combination_note'] = layer['combination_note']
+    assembly['observation'] = layer['observation']
+    assembly['observation_kind'] = layer['observation_kind']
+    assembly['current_period'] = layer['current_period']
     assembly['research'] = copy.deepcopy(core['research'])
     assembly['research']['errors'] = layer['errors']
     return assembly
 
 
 def assemble_pair(birth_value_a, birth_value_b, *, zone_a=None,
-                  zone_b=None):
-    """合盘用的双人装配：两人各一份出生层装配，无单瞬时主张。"""
+                  zone_b=None, target_year=None, traditional_role_a=None,
+                  traditional_role_b=None, observation_date=None):
+    """合盘用的双人装配：两人各一份出生层装配，无单瞬时主张。
+
+    ``target_year`` / 双方口径给出时，各自装配同一目标年的年层
+    （大运、流年、年度喜用、组合、当期运），供合盘消费各自的组
+    合摘要；不传时与旧行为一致，只装配出生层。
+    """
+    _validate_target_year(target_year)
+    _validate_traditional_role(traditional_role_a)
+    _validate_traditional_role(traditional_role_b)
     return {
         'variant': UNIFIED_COMPUTE_VARIANT,
         'research_only': RESEARCH_ONLY,
         'public_enabled': PUBLIC_ENABLED,
         'ai_enabled': AI_ENABLED,
-        'person_a': assemble_birth(birth_value_a, zone=zone_a),
-        'person_b': assemble_birth(birth_value_b, zone=zone_b),
+        'person_a': assemble_birth(
+            birth_value_a, zone=zone_a,
+            traditional_role=traditional_role_a,
+            target_year=target_year, observation_date=observation_date),
+        'person_b': assemble_birth(
+            birth_value_b, zone=zone_b,
+            traditional_role=traditional_role_b,
+            target_year=target_year, observation_date=observation_date),
     }
 
 
@@ -916,24 +1026,32 @@ def trim_for_bazi_profile(assembly):
     """bazi-profile 所需字段：排盘 + 强度 / 格局 / 喜用研究块 + 大运。
 
     大运（Q3=A）：口径给出时含完整 8 运序列（``dayun``），无口径
-    时为 None；不含 target_year / flow_year / combination（本页
-    无流年）。公开 presentation（strength / pattern / dayun /
-    xiyong 四门控）不在本裁剪内，由各门控另行构建。
+    时为 None。目标年给出时（TJ-031.25 R7）：另含 ``target_year`` /
+    ``flow_year`` / ``flow_boundary`` / ``current_period`` 透传，
+    组合在研究块（``research.combination``）中原样携带，供八字页
+    消费；未给目标年时这四项均为 None，本页行为与旧版一致。
+    公开 presentation（strength / pattern / dayun / xiyong 四门控）
+    不在本裁剪内，由各门控另行构建。
     """
     trim = _base_trim(assembly, 'bazi-profile')
     trim['dayun'] = copy.deepcopy(assembly.get('dayun'))
     trim['dayun_status'] = assembly.get('dayun_status')
+    trim['target_year'] = assembly.get('target_year')
+    trim['flow_year'] = copy.deepcopy(assembly.get('flow_year'))
+    trim['flow_boundary'] = copy.deepcopy(assembly.get('flow_boundary'))
+    trim['current_period'] = copy.deepcopy(assembly.get('current_period'))
     return trim
 
 
 def trim_for_career(assembly):
-    """career 所需字段：排盘 + 研究块 + 大运 + 流年 + 组合。"""
+    """career 所需字段：排盘 + 研究块 + 大运 + 流年 + 组合 + 当期运。"""
     trim = _base_trim(assembly, 'career')
     trim['target_year'] = assembly['target_year']
     trim['dayun'] = copy.deepcopy(assembly.get('dayun'))
     trim['dayun_status'] = assembly.get('dayun_status')
     trim['flow_year'] = copy.deepcopy(assembly.get('flow_year'))
     trim['flow_boundary'] = copy.deepcopy(assembly.get('flow_boundary'))
+    trim['current_period'] = copy.deepcopy(assembly.get('current_period'))
     return trim
 
 
@@ -947,13 +1065,14 @@ def trim_for_romance(assembly):
 
 
 def trim_for_life(assembly):
-    """life 所需字段：排盘 + 研究块 + 大运 + 流年 + 组合 + 四源一致性锚点。"""
+    """life 所需字段：排盘 + 研究块 + 大运 + 流年 + 组合 + 当期运 + 四源一致性锚点。"""
     trim = _base_trim(assembly, 'life')
     trim['target_year'] = assembly['target_year']
     trim['dayun'] = copy.deepcopy(assembly.get('dayun'))
     trim['dayun_status'] = assembly.get('dayun_status')
     trim['flow_year'] = copy.deepcopy(assembly.get('flow_year'))
     trim['flow_boundary'] = copy.deepcopy(assembly.get('flow_boundary'))
+    trim['current_period'] = copy.deepcopy(assembly.get('current_period'))
     trim['identity_anchor'] = {
         'pillars': copy.deepcopy(assembly['chart']['pillars']),
         'day_master': copy.deepcopy(assembly['chart']['day_master']),

@@ -139,24 +139,38 @@ class StagedOpeningPhase1AdjudicationTests(unittest.TestCase):
         # TJ-0422 第二阶段按任务书把 strength/xiyong/pattern 三项
         # presentation 提升进 _life/_career 后再次精确更新——不是
         # 放宽：旧的单场景等式形态已不存在，定域放行改认
-        # bazi-profile / career / life 三个信封，四键共用同一精确
-        # 授权范围，任何第四场景、任何未过形态校验的对象仍被剥离）。
+        # bazi-profile / career / life 三个信封；dayun 键另加专用
+        # dayun 子函数一个载体（TJ-031.25 R9 独立接口），其余任何
+        # 场景、任何未过形态校验的对象仍被剥离）。
         # 三原料键剥离保留，xiyong_presentation 加入全域剥离表；唯
-        # 一放行是经形态校验、且只认上述三信封的定域回填。
+        # 一放行是经形态校验、且只认上述信封的定域回填。
         for key in ("tiaohou_assessment", "bingyao_assessment",
                     "readable_hints", "conflict_presentation",
                     "xiyong_presentation"):
             self.assertIn(f"container.pop('{key}', None)",
                           self.projection, key)
         self.assertIn("is_valid_public_presentation", self.projection)
-        # 精确授权范围：四键的定域放行共用同一三场景元组，且该
-        # 元组在投影中恰出现两次（xiyong/strength/pattern 分支与
-        # dayun 分支各一次）；旧的单场景等式形态必须已消失。
+        # 精确授权范围：xiyong/strength/pattern 三键的定域放行
+        # 共用三场景元组（恰出现一次）；dayun 分支的第四载体在
+        # TJ-031.25 R9 下由 'yearly'（修复前实现，随契约恢复而撤回）
+        # 改为 'dayun'（专用子函数，用户 2026-12-06 裁定之独立接口，
+        # 恰出现一次）；流年场景不携带大运。精确更新，不是放宽。
         self.assertEqual(
             self.projection.count(
                 "data.get('scenario_id') in "
                 "('bazi-profile', 'career', 'life')"),
-            2)
+            1)
+        self.assertEqual(
+            self.projection.count(
+                "data.get('scenario_id') in "
+                "('bazi-profile', 'career', 'life',\n"
+                "                                   'dayun')"),
+            1)
+        self.assertNotIn(
+            "data.get('scenario_id') in "
+            "('bazi-profile', 'career', 'life',\n"
+            "                                   'yearly')",
+            self.projection)
         self.assertNotIn("data.get('scenario_id') == 'bazi-profile'",
                          self.projection)
         # 四键均经各自的形态校验、且仅经定域回填重新挂回。

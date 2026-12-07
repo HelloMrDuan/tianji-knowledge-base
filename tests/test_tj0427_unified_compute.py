@@ -138,11 +138,16 @@ PRE_CHANGE_TABLE_HASHES = {
         'ec7c3943d56bb1f6c09232b837a485328e4adf652a5f6a42761ccb1581b2c9c7'),
 }
 # Q3=A 之后各裁剪允许新增的顶层字段（additive only；超出即回归）。
+# TJ-031.25 R7/R11: bazi-profile 透传目标年层事实；career/life
+# 透传当期运定位。
 ALLOWED_NEW_TRIM_KEYS = {
-    'bazi-profile': {'dayun', 'dayun_status'},
-    'career': {'dayun', 'dayun_status', 'flow_boundary'},
+    'bazi-profile': {'dayun', 'dayun_status', 'target_year',
+                     'flow_year', 'flow_boundary', 'current_period'},
+    'career': {'dayun', 'dayun_status', 'flow_boundary',
+               'current_period'},
     'romance': {'flow_boundary'},
-    'life': {'dayun', 'dayun_status', 'flow_boundary'},
+    'life': {'dayun', 'dayun_status', 'flow_boundary',
+             'current_period'},
     'compatibility': set(),
 }
 
@@ -177,15 +182,28 @@ def _fake_dayun_timeline():
 
 
 def _fake_flow_boundary():
-    """流年立春边界夹具：annual_lichun_boundaries 原样输出形态。"""
+    """流年立春边界夹具：annual_lichun_boundaries 原样输出形态。
+
+    TJ-031.25 R8: rows now carry the full real-engine row shape
+    (ten god, boundary precision, timezone, calendar provider) --
+    the public flow-boundary projector requires them.
+    """
     return {
         'variant': 'bazi-annual-lichun-boundary-v1',
         'day_master': '乙',
+        'boundary_policy': ('Li Chun [start inclusive, next start '
+                            'exclusive], provider seconds, '
+                            'Asia/Shanghai'),
+        'calendar_provider': 'lunar-python==1.4.8',
         'rows': [{'gregorian_lichun_year': 2025,
                   'start_inclusive': '2025-02-03T22:10:00+08:00',
                   'end_exclusive': '2026-02-04T04:00:00+08:00',
                   'ganzhi_in_interval': '乙巳',
-                  'year_stem': '乙', 'year_branch': '巳'}],
+                  'year_stem': '乙', 'year_branch': '巳',
+                  'ten_god_relative_to_natal_day_stem': '比肩',
+                  'boundary_precision': 'provider_seconds',
+                  'timezone': 'Asia/Shanghai',
+                  'calendar_provider': 'lunar-python==1.4.8'}],
     }
 
 
@@ -682,8 +700,14 @@ class StubEngineAssemblyTests(unittest.TestCase):
         self.assertEqual(
             len(bazi_trim['dayun']['timeline']['sequence']['rows']), 8)
         self.assertEqual(bazi_trim['dayun_status'], 'assembled')
-        self.assertNotIn('flow_boundary', bazi_trim)
-        self.assertNotIn('target_year', bazi_trim)
+        # TJ-031.25 R7/R11: bazi-profile 透传目标年层事实与当期运。
+        self.assertEqual(bazi_trim['target_year'], 2025)
+        self.assertEqual(
+            bazi_trim['flow_boundary']['rows'][0]['ganzhi_in_interval'],
+            '乙巳')
+        self.assertEqual(
+            bazi_trim['current_period']['variant'],
+            'bazi-dayun-current-period-v1')
         for fn in (uc.trim_for_career, uc.trim_for_life):
             trim = fn(assembly)
             self.assertEqual(

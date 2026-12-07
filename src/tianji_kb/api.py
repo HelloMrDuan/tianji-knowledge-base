@@ -15,7 +15,7 @@ from .ai_providers import provider_from_environment,provider_configured,timeout_
 from .runtime_catalog import load_catalog
 from .resolver import ROOT
 from .prompts import DEFAULT_PROMPT,PROMPTS
-from .scenario_engine import execute_scenario,execute_true_solar_scenario,registry as scenario_registry
+from .scenario_engine import execute_dayun_scenario, execute_scenario,execute_true_solar_scenario,registry as scenario_registry
 from .public_projection import project_execution,PUBLIC_EXECUTION_DOMAINS,PUBLIC_SCENARIO_STATES,calendar_local_year,scenario_birth_instants,scenario_unverified_period_years,unverified_period_year,UNVERIFIED_PERIOD_CODE,UNVERIFIED_PERIOD_MESSAGE
 from .calendar_tz import precision_note_for
 from .operations.dream_knowledge import (retrieve as retrieve_dream_culture,
@@ -334,8 +334,19 @@ def response_for(raw):
 # reach an executor. Admit a new sub-function here only by a
 # reviewed admission decision -- never by adding another inline
 # dispatch in the handler.
+# TJ-031.25 R9 (E0433): "dayun" is the second admission, by user
+# decision 2026-12-06 -- the independent interface that lets the
+# yearly page obtain the dayun presentation directly, without the
+# yearly scenario accepting traditional_role (G10 contract
+# unchanged) and without depending on the bazi page's session cache.
+# It returns exactly the already-adjudicated public dayun
+# presentation (same gate, same validated shape); the yearly page
+# calls it with a role selected on that page (the role is never
+# stored). It is likewise NOT a 12th scenario and has no page of
+# its own.
 PUBLIC_SCENARIO_SUBFUNCTIONS = {
     "true-solar": execute_true_solar_scenario,
+    "dayun": execute_dayun_scenario,
 }
 
 

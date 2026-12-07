@@ -384,6 +384,10 @@ def _relation_text(row, key):
     flow_branch = row.get("flow_branch")
     if flow_branch is None:
         return label
+    if row.get(key) == "none":
+        # An explicit no-hit row: no reviewed relation for this pair.
+        return "未命中已审成对规则（%s ↔ %s）" % (natal_branch,
+                                                 flow_branch)
     text = "%s（%s ↔ %s" % (label, natal_branch, flow_branch)
     if row.get(key) == "six_harmony":
         text += "；传统合化结果五行：%s，合化效力未评估" % (
@@ -543,8 +547,161 @@ def _section_peach(result, pillars, day_branch, target_year):
     }
 
 
+def _validate_natal_relations(relations):
+    """Validate the reviewed natal relations block (TJ-031.25 R10).
+
+    Exactly the six keys of ``reviewed_relations``; spouse palace is
+    rendered separately as the 夫妻宫位置 fact and must not be
+    re-rendered here. Rows carry pillars/branches only -- no rule or
+    evidence identifiers.
+    """
+    if not isinstance(relations, dict) or set(relations) != {
+            "stem_five_combinations", "branch_six_harmonies",
+            "branch_six_harms", "branch_six_clashes",
+            "branch_triple_harmonies",
+            "spouse_palace"}:
+        _fail("natal relations must carry exactly the reviewed keys")
+    for row in relations["stem_five_combinations"]:
+        if not isinstance(row, dict) \
+                or not isinstance(row.get("pillars"), list) \
+                or len(row["pillars"]) != 2 \
+                or not all(p in _PILLAR_LABELS for p in row["pillars"]) \
+                or not isinstance(row.get("stems"), list) \
+                or len(row["stems"]) != 2 \
+                or not all(isinstance(s, str) and len(s) == 1
+                           for s in row["stems"]) \
+                or not isinstance(
+                    row.get("traditional_result_element"), str) \
+                or not row["traditional_result_element"]:
+            _fail("natal five-combination row drifted")
+    for key in ("branch_six_harmonies", "branch_six_harms",
+                "branch_six_clashes", "branch_triple_harmonies"):
+        rows = relations[key]
+        if not isinstance(rows, list):
+            _fail("natal branch relations must be lists")
+        for row in rows:
+            if not isinstance(row, dict) \
+                    or not isinstance(row.get("pillars"), list) \
+                    or not row["pillars"] \
+                    or not all(p in _PILLAR_LABELS
+                               for p in row["pillars"]) \
+                    or not isinstance(row.get("branches"), list) \
+                    or not row["branches"] \
+                    or not all(_is_branch(b) for b in row["branches"]):
+                _fail("natal branch relation row drifted")
+            if key in ("branch_six_harmonies",
+                       "branch_triple_harmonies") \
+                    and (not isinstance(
+                        row.get("traditional_result_element"), str)
+                         or not row["traditional_result_element"]):
+                _fail("natal harmony row lacks its result element")
+    if not isinstance(relations["spouse_palace"], dict) \
+            or relations["spouse_palace"].get("pillar") != "day":
+        _fail("natal spouse palace drifted")
+
+
+def _natal_relation_facts(relations):
+    """Plain-language facts for the reviewed natal relations."""
+    facts = []
+    for row in relations["stem_five_combinations"]:
+        facts.append({
+            "label": "原局天干五合",
+            "value": "%s（%s）与%s（%s）合化%s" % (
+                row["stems"][0], _pillar_label(row["pillars"][0]),
+                row["stems"][1], _pillar_label(row["pillars"][1]),
+                row["traditional_result_element"]),
+        })
+    branch_kinds = (
+        ("branch_six_harmonies", "原局地支六合", "合化%s"),
+        ("branch_six_harms", "原局地支六害", "相害"),
+        ("branch_six_clashes", "原局地支六冲", "相冲"),
+        ("branch_triple_harmonies", "原局地支三合", "三合化%s"),
+    )
+    for key, label, template in branch_kinds:
+        for row in relations[key]:
+            joined = (
+                "%s（%s）与%s（%s）" % (
+                    row["branches"][0],
+                    _pillar_label(row["pillars"][0]),
+                    row["branches"][1],
+                    _pillar_label(row["pillars"][1]))
+                if len(row["branches"]) == 2
+                else "、".join(
+                    "%s（%s）" % (branch, _pillar_label(pillar))
+                    for branch, pillar in zip(row["branches"],
+                                              row["pillars"])))
+            if "%s" in template:
+                value = joined + template % row[
+                    "traditional_result_element"]
+            else:
+                value = joined + template
+            facts.append({"label": label, "value": value})
+    if not facts:
+        facts.append({
+            "label": "原局地支关系",
+            "value": "原局四柱未见已审五合、六合、六害、六冲、"
+                     "三合结构命中",
+        })
+    return facts
+
+
+def _validate_annual_branch_relations(annual, flow_branch):
+    """Validate the four-pair annual branch relations (TJ-031.25 R10).
+
+    Exactly four pairs, one per natal pillar; the flow branch must
+    match the target year; no interpretation is allowed. A pillar
+    with no reviewed relation is carried as an explicit no-hit row
+    (relation_type "none"), which names the checked pair and carries
+    no rule, evidence or traditional result.
+    """
+    if not isinstance(annual, dict):
+        _fail("annual branch relations must be a mapping")
+    if annual.get("scope") != "reviewed_annual_branch_pairs_all_pillars":
+        _fail("annual branch relations scope drifted")
+    if annual.get("flow_branch") != flow_branch:
+        _fail("annual branch relations flow branch drifted")
+    if annual.get("natal_branches_checked") != 4:
+        _fail("annual branch relations must check four natal branches")
+    if annual.get("pairs_checked") != 4:
+        _fail("annual branch relations must check exactly four pairs")
+    if annual.get("interpretation_allowed") is not False:
+        _fail("annual branch relations must not allow interpretation")
+    relations = annual.get("relations")
+    if not isinstance(relations, list):
+        _fail("annual branch relations must be a list")
+    seen_pillars = set()
+    for relation in relations:
+        if not isinstance(relation, dict):
+            _fail("annual branch relation must be a mapping")
+        pillar = relation.get("natal_pillar")
+        if pillar not in _PILLAR_LABELS or pillar in seen_pillars:
+            _fail("annual branch relation has an unknown pillar")
+        seen_pillars.add(pillar)
+        if relation.get("relation_type") == "none":
+            # An explicit no-hit row: this pillar was checked
+            # against the flow branch and no reviewed relation hit.
+            # It names the checked pair but carries no rule,
+            # evidence or traditional result, and must not claim one.
+            if not isinstance(relation.get("natal_branch"), str) \
+                    or not relation["natal_branch"]:
+                _fail("annual branch relation has an unknown "
+                      "natal branch")
+            if relation.get("flow_branch") != flow_branch:
+                _fail("annual branch relation drifted from its branches")
+            for _forbidden in ("rule_id", "evidence_ids",
+                               "traditional_result_element"):
+                if _forbidden in relation:
+                    _fail("annual no-hit row must not carry a rule "
+                          "or evidence")
+            continue
+        _validate_relation(
+            relation, "relation_type",
+            relation.get("natal_branch"), flow_branch,
+            natal_pillar=pillar, require_element=True)
+
+
 def _section_natal(result, pillars, day_master_stem, day_master_element,
-                   day_branch):
+                   day_branch, natal_relations=None):
     facts = []
     for pillar in pillars:
         stem = pillar["stem"]
@@ -566,6 +723,9 @@ def _section_natal(result, pillars, day_master_stem, day_master_element,
         day_master_value = "%s（%s）" % (day_master_stem, day_master_element)
     facts.append({"label": "日主", "value": day_master_value})
     facts.append({"label": "夫妻宫位置", "value": "日支 %s" % day_branch})
+    if natal_relations is not None:
+        _validate_natal_relations(natal_relations)
+        facts.extend(_natal_relation_facts(natal_relations))
     return {
         "id": "natal_marriage_structure",
         "title": "原局婚姻关系结构",
@@ -584,7 +744,8 @@ def _section_natal(result, pillars, day_master_stem, day_master_element,
     }
 
 
-def _section_linkage(result, target_year):
+def _section_linkage(result, target_year, annual_branch_relations=None,
+                     day_master_stem=None):
     targets = result["xianchi"]["targets"]
     year = target_year["year"]
     branch = target_year["branch"]
@@ -603,6 +764,33 @@ def _section_linkage(result, target_year):
         {"label": "流年边界口径",
          "value": "太阳年；参考日固定为 7 月 1 日，以稳定选取年度地支。"},
     ]
+    # TJ-031.25 R10: flow-stem ten god (the yearly page's flow-branch
+    # ten god is a separate scenario key) and the four-pair annual
+    # branch relations. Both are structure facts only.
+    if target_year.get("flow_stem_ten_god") is not None:
+        if day_master_stem is None:
+            _fail("flow stem ten god needs the day master stem")
+        facts.append({
+            "label": "流年天干十神",
+            "value": "%s（流年天干 %s 相对日主 %s）" % (
+                target_year["flow_stem_ten_god"],
+                target_year["stem"], day_master_stem),
+        })
+    if annual_branch_relations is not None:
+        _validate_annual_branch_relations(annual_branch_relations,
+                                          branch)
+        # Only hit rows are listed as hits; explicit no-hit rows
+        # (relation_type "none") are part of the four checked pairs
+        # but are not relations.
+        hits = [row for row in annual_branch_relations["relations"]
+                if row.get("relation_type") != "none"]
+        facts.append({
+            "label": "流年地支 × 原局四柱",
+            "value": ("共核对 4 对；命中："
+                      + "、".join(_relation_text(r, "relation_type")
+                                 for r in hits)
+                      if hits else "共核对 4 对；未命中已审成对规则"),
+        })
     pairing = result.get("spouse_star_year_pairing")
     if pairing is not None:
         facts.append({
@@ -637,23 +825,41 @@ def _section_linkage(result, target_year):
     }
 
 
-def build_romance_presentation(envelope):
+def build_romance_presentation(envelope, natal_relations=None,
+                               annual_branch_relations=None):
     """Build the plain-language romance presentation for one envelope.
 
     ``envelope`` is the executed ``_romance`` envelope of the same
-    request. Returns a fresh JSON-able dict. Raises ``ValueError`` on
-    any drift, forgery or incomplete binding.
+    request. ``natal_relations`` / ``annual_branch_relations`` are
+    the already-computed reviewed blocks from the same envelope
+    result (or None, in which case they are taken from the same
+    envelope's result when the envelope carries them, and the
+    corresponding facts are omitted only when the envelope carries
+    no such block). Returns a fresh JSON-able dict. Raises
+    ``ValueError`` on any drift, forgery or incomplete binding.
     """
     if not isinstance(envelope, dict):
         _fail("envelope must be a mapping")
     result, pillars, day_master_stem, day_master_element, day_branch = \
         _validate_envelope(envelope)
+    # An omitted block is read from the same envelope's result, so
+    # the scenario's own attached presentation (built with no
+    # explicit blocks) carries the same R10 facts as the wrapper
+    # that passes them explicitly. A stubbed envelope with no such
+    # block still degrades to "facts absent" instead of failing.
+    if natal_relations is None:
+        natal_relations = result.get("natal_relations")
+    if annual_branch_relations is None:
+        annual_branch_relations = result.get("annual_branch_relations")
     target_year = result["target_year"]
     sections = [
         _section_peach(result, pillars, day_branch, target_year),
         _section_natal(result, pillars, day_master_stem,
-                       day_master_element, day_branch),
-        _section_linkage(result, target_year),
+                       day_master_element, day_branch,
+                       natal_relations=natal_relations),
+        _section_linkage(result, target_year,
+                         annual_branch_relations=annual_branch_relations,
+                         day_master_stem=day_master_stem),
     ]
     presentation = {
         "variant": VARIANT,
@@ -715,7 +921,11 @@ def build_romance_presentation_for(birth_value, target_year,
     if traditional_role is not None:
         inputs["traditional_role"] = traditional_role
     envelope = execute_scenario("romance", inputs)
-    return build_romance_presentation(envelope)
+    result = envelope["result"]
+    return build_romance_presentation(
+        envelope,
+        natal_relations=result.get("natal_relations"),
+        annual_branch_relations=result.get("annual_branch_relations"))
 
 
 def is_valid_romance_presentation(obj):

@@ -9,7 +9,13 @@ from datetime import date, timedelta
 
 from .bazi_adjudication import ADJUDICATION_VARIANT
 from .bazi_bingyao import VARIANT as _BINGYAO_VARIANT
-from .bazi_core import ten_god, stem_five_combination, reviewed_branch_pair_relations
+from .bazi_core import (
+    hidden_stems,
+    reviewed_branch_pair_relations,
+    reviewed_relations,
+    stem_five_combination,
+    ten_god,
+)
 from .bazi_dayun_compose import classical_dayun_timeline
 from .bazi_dayun_public import (
     is_valid_public_dayun_presentation,
@@ -33,6 +39,13 @@ from .engine import execute
 from .life_presentation import build_life_presentation
 from .resolver import EvidenceResolver
 from .romance_presentation import build_romance_presentation
+from .scenario_public_wiring import (
+    CURRENT_PERIOD_VARIANT,
+    parse_observation_instant,
+    public_annual_xiyong,
+    public_combination_summary,
+    public_flow_boundary,
+)
 from .unified_compute import (
     UnifiedComputePinError,
     assemble_birth,
@@ -122,7 +135,7 @@ def _require_with_optional(inputs, required, optional):
 
 
 def _unified_assembly(birth_value, *, zone=None, traditional_role=None,
-                      target_year=None):
+                      target_year=None, observation_date=None):
     """Build the unified compute entry for one birth instant (Lane 6).
 
     The entry is research-only augmentation on top of the existing
@@ -135,7 +148,7 @@ def _unified_assembly(birth_value, *, zone=None, traditional_role=None,
     try:
         return assemble_birth(
             birth_value, zone=zone, traditional_role=traditional_role,
-            target_year=target_year)
+            target_year=target_year, observation_date=observation_date)
     except UnifiedComputePinError:
         raise
     except Exception:
@@ -518,9 +531,22 @@ def ren_yin_research_execution(value, zone=None):
 def _bazi_profile(inputs):
     _require_with_optional(
         inputs, {"value"},
-        {"strength_variant", "zone", "traditional_role"})
+        {"strength_variant", "zone", "traditional_role",
+         "target_year", "observation_date"})
     if not isinstance(inputs["value"], str):
         raise ValueError("value must be an ISO datetime string")
+    # TJ-031.25 R7/R11: optional target year (+ explicit observation
+    # date) for the combination / current-period wiring. Both are
+    # validated before any computation; the observation date is never
+    # defaulted to today.
+    target_year = inputs.get("target_year")
+    if target_year is not None and (
+            type(target_year) is not int or not 1900 <= target_year <= 2100):
+        raise ValueError("target_year must be an integer from 1900 "
+                         "through 2100")
+    observation_date = inputs.get("observation_date")
+    if observation_date is not None:
+        parse_observation_instant(observation_date)
     # TJ-017.3 phase 2 (adjudication §3.2): the optional traditional
     # role is validated before any computation, exactly like the
     # compatibility and romance precedents; it is never defaulted,
@@ -562,7 +588,8 @@ def _bazi_profile(inputs):
     # full 8-period dayun for this page's presentation.
     _assembly = _unified_assembly(
         inputs["value"], zone=inputs.get("zone"),
-        traditional_role=traditional_role)
+        traditional_role=traditional_role, target_year=target_year,
+        observation_date=observation_date)
     _trim = trim_for_bazi_profile(_assembly) \
         if _assembly is not None else None
     exec_inputs = dict(domain_inputs)
@@ -650,6 +677,22 @@ def _bazi_profile(inputs):
         result["profile_presentation"] = \
             to_public_bazi_profile_presentation(
                 build_bazi_profile_presentation(_profile_source))
+    # TJ-031.25 R7/R11: only when a target year was explicitly passed
+    # does this page carry the year layer -- the projected combination
+    # summary, the current-period location, and the flow-year facts.
+    # Without a target year the envelope stays exactly as before.
+    if target_year is not None and _assembly is not None:
+        result["target_year"] = target_year
+        result["flow_year"] = copy.deepcopy(_assembly.get("flow_year"))
+        if _assembly.get("flow_boundary") is not None:
+            result["flow_boundary"] = public_flow_boundary(
+                _assembly["flow_boundary"])
+        if _assembly.get("combination") is not None:
+            result["combination_summary"] = public_combination_summary(
+                _assembly["combination"])
+        if _assembly.get("current_period") is not None:
+            result["current_period"] = copy.deepcopy(
+                _assembly["current_period"])
     return _normalize_raw("bazi-profile", raw)
 
 
@@ -679,6 +722,16 @@ def _daily(inputs):
         natal_input["zone"] = inputs["birth_zone"]
     natal = execute("bazi", natal_input)
     result_chart = natal["result"]
+    # TJ-031.25: the day-level scene reuses the unified entry's
+    # single charting instead of computing in isolation; any drift
+    # fails closed. No new public keys here -- only the shared
+    # charting anchor.
+    _assembly = _unified_assembly(
+        birth_value, zone=inputs.get("birth_zone"))
+    _trim = trim_for_bazi_profile(_assembly) \
+        if _assembly is not None else None
+    _assert_unified_chart(_trim, result_chart["pillars"],
+                          result_chart["day_master"])
     day_master = result_chart["day_master"]["stem"]
     xianchi = copy.deepcopy(result_chart["xianchi_lookup"])
 
@@ -899,13 +952,25 @@ def _annual_branch_structure(natal, flow_branch):
 
 
 def _yearly(inputs):
-    _require_with_optional(inputs, {"birth_value", "target_year"}, {"birth_zone"})
+    _require_with_optional(inputs, {"birth_value", "target_year"},
+                           {"birth_zone", "observation_date"})
     birth_value = inputs["birth_value"]
     target_year = inputs["target_year"]
     if not isinstance(birth_value, str):
         raise ValueError("birth_value must be an ISO datetime string")
     if type(target_year) is not int or not 1900 <= target_year <= 2100:
         raise ValueError("target_year must be an integer from 1900 through 2100")
+    # TJ-031.25 R11: explicit observation date (current-period
+    # location). It is validated before any computation and never
+    # defaulted to today. traditional_role is NOT accepted here: the
+    # dayun contract binds the role to bazi-profile / romance /
+    # career / life only -- yearly still rejects it (sealed
+    # test_yearly_rejects_traditional_role / G10 contract-bound
+    # scenarios), so the unified entry below is assembled role-less,
+    # for chart/flow drift checks only.
+    observation_date = inputs.get("observation_date")
+    if observation_date is not None:
+        parse_observation_instant(observation_date)
 
     natal_input = {"value": birth_value, "include_relations": True}
     if "birth_zone" in inputs:
@@ -914,6 +979,19 @@ def _yearly(inputs):
     # the unified entry's de-duplicated execute serves both pages from
     # one charting; the envelope is byte-identical either way.
     natal = execute("bazi", natal_input)
+    # TJ-031.25 R9: the yearly page also assembles the unified entry
+    # (same birth instant, same target year; role-less, since yearly
+    # rejects traditional_role) so the chart and flow year can be
+    # cross-checked against the entry. Drift against the entry fails
+    # closed. No dayun direction is computed here: without a role the
+    # entry carries no dayun and no combination.
+    _assembly = _unified_assembly(
+        birth_value, zone=inputs.get("birth_zone"),
+        target_year=target_year,
+        observation_date=observation_date)
+    _trim = trim_for_life(_assembly) if _assembly is not None else None
+    _assert_unified_chart(_trim, natal["result"]["pillars"],
+                          natal["result"]["day_master"])
     # July 1 is deliberately inside the target solar-term year. The response
     # reports this convention instead of pretending a Gregorian Jan-1 boundary.
     reference = f"{target_year:04d}-07-01T12:00:00+08:00"
@@ -921,7 +999,16 @@ def _yearly(inputs):
     flow_ganzhi = target_calendar["year_ganzhi"]
     flow_stem, flow_branch = flow_ganzhi
     day_master = natal["result"]["day_master"]["stem"]
+    _assert_unified_flow_year(_trim, flow_ganzhi)
     flow_ten_god = ten_god(day_master, flow_stem)
+    # TJ-031.25 R10: flow-branch ten god -- the ten god of the flow
+    # branch's main hidden stem (本气) relative to the day master.
+    # It is a structural fact about the branch's main stem, not a
+    # verdict about the branch itself.
+    flow_branch_main_hidden_stem = hidden_stems(
+        flow_branch, day_master)[0]["stem"]
+    flow_branch_ten_god = ten_god(day_master,
+                                  flow_branch_main_hidden_stem)
 
     base_rule = next(rule for rule in natal["rule_matches"] if rule["rule_id"] == "bazi.phase2.ten_gods")
     branch_structure = _annual_branch_structure(natal, flow_branch)
@@ -940,12 +1027,26 @@ def _yearly(inputs):
             "stem": flow_stem,
             "branch": flow_branch,
             "stem_ten_god": flow_ten_god,
+            "flow_branch_ten_god": flow_branch_ten_god,
+            "flow_branch_main_hidden_stem": flow_branch_main_hidden_stem,
             "calendar_provider": target_calendar["calendar_provider"],
             "year_boundary": "solar-term year; reference date fixed to July 1 for stable annual stem/branch selection",
         },
         "annual_branch_interactions": branch_structure,
         "release_scope": "annual_structure_only",
     }
+    # TJ-031.25 R8/R11: the Li Chun boundary facts for the target
+    # year (no role needed) and the current-period location when the
+    # entry located one. No dayun presentation here: yearly rejects
+    # traditional_role, so the role-gated dayun gate never runs for
+    # this scenario.
+    if _assembly is not None:
+        if _assembly.get("flow_boundary") is not None:
+            result["flow_boundary"] = public_flow_boundary(
+                _assembly["flow_boundary"])
+        if _assembly.get("current_period") is not None:
+            result["current_period"] = copy.deepcopy(
+                _assembly["current_period"])
     rule_match = {
         "rule_id": "bazi.scenario.flow_stem_ten_god",
         "derived_from_rule_id": "bazi.phase2.ten_gods",
@@ -1166,12 +1267,13 @@ def _romance(inputs):
         birth_value, zone=inputs.get("birth_zone"),
         traditional_role=traditional_role, target_year=target_year)
     _trim = trim_for_romance(_assembly) if _assembly is not None else None
-    natal_input = {"value": birth_value, "include_xianchi": True, "include_relations": True}
+    natal_input = {"value": birth_value, "include_xianchi": True,
+                   "include_relations": True}
     if "birth_zone" in inputs:
         natal_input["zone"] = inputs["birth_zone"]
     if traditional_role is not None:
         natal_input["traditional_role"] = traditional_role
-    natal = execute("bazi", natal_input)
+    natal = execute("bazi", natal_input, allow_research=True)
     # Lane 6: this page's own charting must agree with the entry's
     # single charting of the same birth instant; any drift fails closed.
     _assert_unified_chart(
@@ -1196,10 +1298,53 @@ def _romance(inputs):
     reference = f"{target_year:04d}-07-01T12:00:00+08:00"
     target_calendar = calendar(reference)
     flow_ganzhi = target_calendar["year_ganzhi"]
-    flow_branch = flow_ganzhi[1]
+    flow_stem, flow_branch = flow_ganzhi
     # Lane 6: this page's flow-year ganzhi must agree with the entry's.
     _assert_unified_flow_year(_trim, flow_ganzhi)
     annual_structure = _annual_branch_structure(natal, flow_branch)
+    # TJ-031.25 R10: the full 4-pair annual branch structure (all
+    # four natal pillars against the flow branch), as its own block
+    # beside the day-only spouse-palace block (which stays 1 pair,
+    # unchanged). No efficacy is attached to either block. The
+    # relations list carries exactly one row per natal pillar: a hit
+    # row keeps its reviewed shape, and a pillar with no reviewed
+    # relation gets an explicit no-hit row (relation_type "none")
+    # instead of being silently dropped, so the block and the
+    # presentation agree on the four checked pairs. A natal branch
+    # meets the flow branch in at most one reviewed relation
+    # (six_harmony / six_harm / six_clash are disjoint), so each
+    # pillar contributes exactly one row.
+    _hits_by_pillar = {}
+    for _hit in annual_structure["hits"]:
+        _hits_by_pillar.setdefault(_hit["natal_pillar"], []).append(_hit)
+    _annual_relations = []
+    for _pillar in natal["result"]["pillars"]:
+        _pillar_hits = _hits_by_pillar.get(_pillar["name"])
+        if _pillar_hits:
+            _annual_relations.extend(
+                copy.deepcopy(_hit) for _hit in _pillar_hits)
+        else:
+            _annual_relations.append({
+                "relation_type": "none",
+                "natal_pillar": _pillar["name"],
+                "natal_branch": _pillar["branch"]["value"],
+                "flow_branch": flow_branch,
+            })
+    annual_branch_relations = {
+        "scope": "reviewed_annual_branch_pairs_all_pillars",
+        "flow_branch": flow_branch,
+        "natal_branches_checked": len(natal["result"]["pillars"]),
+        "pairs_checked": 4,
+        "relations": _annual_relations,
+        "counts": copy.deepcopy(annual_structure["counts"]),
+        "evidence_ids": list(annual_structure["evidence_ids"]),
+        "reviewed_rule_ids": list(annual_structure["rule_ids"]),
+        "interpretation_allowed": False,
+        "limitations": ("只观察流年地支与原局四柱地支的六合、六害、六冲；"
+                        "无关系命中不代表婚恋缺失，不判断合化、婚期或吉凶。"),
+    }
+    for eid in annual_structure["evidence_ids"]:
+        evidence[eid] = copy.deepcopy(natal["evidence"][eid])
     natal_day_branch = next(
         pillar["branch"]["value"] for pillar in natal["result"]["pillars"]
         if pillar["name"] == "day"
@@ -1265,14 +1410,37 @@ def _romance(inputs):
         "target_year": {
             "year": target_year,
             "ganzhi": flow_ganzhi,
+            "stem": flow_stem,
             "branch": flow_branch,
+            # TJ-031.25 R10: flow-stem ten god (same fact the yearly
+            # page carries as stem_ten_god).
+            "stem_ten_god": ten_god(
+                natal["result"]["day_master"]["stem"], flow_stem),
+            "flow_stem_ten_god": ten_god(
+                natal["result"]["day_master"]["stem"], flow_stem),
             "calendar_provider": target_calendar["calendar_provider"],
             "year_boundary": "solar-term year; reference date fixed to July 1 for stable annual branch selection",
         },
         "target_year_activation": activation,
         "spouse_palace_year_relations": spouse_palace,
+        # TJ-031.25 R10: natal structural relations (five combinations,
+        # six harmonies/harms/clashes, triple harmonies, spouse palace
+        # position) -- the whole chart, not only the day branch.
+        "natal_relations": copy.deepcopy(
+            natal["result"]["reviewed_relations"]),
+        # TJ-031.25 R10: the full 4-pair annual branch relations.
+        "annual_branch_relations": annual_branch_relations,
         "release_scope": "xianchi_structure_only",
     }
+    # TJ-031.25 R7: the projected combination summary from the
+    # unified entry (same birth + target year + role). The romance
+    # presentation does not render it (its NO_INFERENCE_STATEMENT
+    # pins combination inference as not wired into the presentation
+    # object); it is a result-level field for the presentation
+    # module's later use.
+    if _assembly is not None and _assembly.get("combination") is not None:
+        result["combination_summary"] = public_combination_summary(
+            _assembly["combination"])
     if pairing is not None:
         result["spouse_star_year_pairing"] = pairing
     rule_match = {
@@ -1336,6 +1504,26 @@ def _romance(inputs):
                 },
                 "evidence_ids": spouse_evidence_ids,
             },
+            # TJ-031.25 R10: the full 4-pair annual branch relations.
+            {
+                "rule_id": "bazi.scenario.annual_branch_relations",
+                "derived_from_rule_ids": annual_branch_relations[
+                    "reviewed_rule_ids"],
+                "variant": "ziping-structural-v1",
+                "matched": True,
+                "kind": "scenario_composition",
+                "evidence_scope": "仅复用已验证六合、六害、六冲规则的地支成对结构，不推断作用强弱和吉凶。",
+                "facts": {
+                    "flow_branch": flow_branch,
+                    "hits": copy.deepcopy(
+                        annual_branch_relations["relations"]),
+                    "counts": copy.deepcopy(
+                        annual_branch_relations["counts"]),
+                    "evaluated_pairs": 4,
+                },
+                "evidence_ids": list(
+                    annual_branch_relations["evidence_ids"]),
+            },
             *([{
                 "rule_id": "bazi.scenario.spouse_star_year_pairing",
                 "derived_from_rule_ids": pairing["reviewed_rule_ids"],
@@ -1362,6 +1550,21 @@ def _romance(inputs):
                     "relations": copy.deepcopy(paired_relations),
                 },
                 "evidence_ids": spouse_evidence_ids,
+            },
+            # TJ-031.25 R10: the full 4-pair annual branch relations.
+            {
+                "step": "reviewed_flow_year_natal_branch_pairs",
+                "derived_from_rule_ids": annual_branch_relations[
+                    "reviewed_rule_ids"],
+                "facts": {
+                    "flow_branch": flow_branch,
+                    "hits": copy.deepcopy(
+                        annual_branch_relations["relations"]),
+                    "counts": copy.deepcopy(
+                        annual_branch_relations["counts"]),
+                },
+                "evidence_ids": list(
+                    annual_branch_relations["evidence_ids"]),
             },
             *([{
                 "step": "reviewed_spouse_star_target_year_pairing",
@@ -1421,6 +1624,15 @@ def _period_context(birth_value, birth_zone=None):
     if birth_zone is not None:
         natal_input["zone"] = birth_zone
     natal = execute("bazi", natal_input)
+    # TJ-031.25: weekly/monthly reuse the unified entry's single
+    # charting instead of computing in isolation; any drift fails
+    # closed. No new public keys here -- only the shared charting
+    # anchor.
+    _assembly = _unified_assembly(birth_value, zone=birth_zone)
+    _trim = trim_for_bazi_profile(_assembly) \
+        if _assembly is not None else None
+    _assert_unified_chart(_trim, natal["result"]["pillars"],
+                          natal["result"]["day_master"])
     source_rules = [
         next(rule for rule in natal["rule_matches"] if rule["rule_id"] == "bazi.phase2.ten_gods"),
         next(rule for rule in natal["rule_matches"] if rule["rule_id"] == "bazi.phase2.xianchi_lookup"),
@@ -1736,7 +1948,7 @@ def _monthly(inputs):
 
 
 def _career(inputs):
-    _require_with_optional(inputs, {"birth_value", "target_year"}, {"birth_zone", "traditional_role"})
+    _require_with_optional(inputs, {"birth_value", "target_year"}, {"birth_zone", "traditional_role", "observation_date"})
     birth_value = inputs["birth_value"]
     target_year = inputs["target_year"]
     if not isinstance(birth_value, str):
@@ -1751,6 +1963,11 @@ def _career(inputs):
     if traditional_role is not None \
             and traditional_role not in ("male", "female"):
         raise ValueError("traditional_role must be male or female")
+    # TJ-031.25 R11: explicit observation date for the current-period
+    # location; never defaulted to today.
+    observation_date = inputs.get("observation_date")
+    if observation_date is not None:
+        parse_observation_instant(observation_date)
 
     # TJ-0422 phase 2: include_relations is required for the
     # annual branch structure below (_annual_branch_structure
@@ -1764,12 +1981,13 @@ def _career(inputs):
     # a public field.
     _assembly = _unified_assembly(
         birth_value, zone=inputs.get("birth_zone"),
-        traditional_role=traditional_role, target_year=target_year)
+        traditional_role=traditional_role, target_year=target_year,
+        observation_date=observation_date)
     _trim = trim_for_career(_assembly) if _assembly is not None else None
     natal_input = {"value": birth_value, "include_relations": True}
     if "birth_zone" in inputs:
         natal_input["zone"] = inputs["birth_zone"]
-    natal = execute("bazi", natal_input)
+    natal = execute("bazi", natal_input, allow_research=True)
     result_chart = natal["result"]
     # Lane 6: this page's own charting must agree with the entry's
     # single charting of the same birth instant; any drift fails closed.
@@ -1971,6 +2189,48 @@ def _career(inputs):
         },
         "release_scope": "career_wealth_structure_only",
     }
+    # TJ-031.25 R8/R11/R12: the year-layer facts from the unified
+    # entry, projected to their public shapes. When the entry did not
+    # assemble, current_period carries an explicit not_assembled
+    # marker instead of silently disappearing (the other three keys
+    # stay absent, like combination).
+    if _assembly is not None:
+        if _assembly.get("annual_xiyong") is not None:
+            result["annual_xiyong"] = public_annual_xiyong(
+                _assembly["annual_xiyong"])
+        if _assembly.get("flow_boundary") is not None:
+            result["flow_boundary"] = public_flow_boundary(
+                _assembly["flow_boundary"])
+        if _assembly.get("current_period") is not None:
+            result["current_period"] = copy.deepcopy(
+                _assembly["current_period"])
+        else:
+            result["current_period"] = {
+                "variant": CURRENT_PERIOD_VARIANT,
+                "observation": _assembly.get("observation"),
+                "observation_kind": _assembly.get("observation_kind"),
+                "method": "sanming",
+                "status": "not_assembled",
+                "period_index": None,
+                "candidate_period_indices": None,
+                "period_ganzhi": None,
+                "basis": "未选传统口径或大运未装配：当期运暂不可判。",
+                "scope": ("当期运只按交运区间定位：只给区间与序号，不折算起运岁数，"
+                                      "不给单点交运日期。"),
+            }
+    else:
+        result["current_period"] = {
+            "variant": CURRENT_PERIOD_VARIANT,
+            "observation": None,
+            "method": "sanming",
+            "status": "not_assembled",
+            "period_index": None,
+            "candidate_period_indices": None,
+            "period_ganzhi": None,
+            "basis": "统一装配未建成：当期运暂不可判。",
+            "scope": ("当期运只按交运区间定位：只给区间与序号，不折算起运岁数，"
+                                  "不给单点交运日期。"),
+        }
     rule_match = {
         "rule_id": "bazi.scenario.career_wealth_structure",
         "derived_from_rule_ids": ["bazi.phase2.ten_gods", "bazi.phase2.hidden_stems"],
@@ -2093,13 +2353,18 @@ def _career(inputs):
     # here. The combination block is this request's unified-entry
     # block (or None when the entry did not assemble one). The
     # builder fails the request on any drift (fail-closed).
+    # TJ-031.25 R7/R8/R11: the linkage section also consumes the
+    # projected annual-xiyong / flow-boundary / current-period facts.
     result["career_presentation"] = build_career_presentation(
         result,
         combination=(_assembly.get("combination")
                      if _assembly is not None else None),
         combination_note=(_assembly.get("combination_note")
                           if _assembly is not None else None),
-        full_dayun_presentation=_full_dayun)
+        full_dayun_presentation=_full_dayun,
+        annual_xiyong=result.get("annual_xiyong"),
+        flow_boundary=result.get("flow_boundary"),
+        current_period=result.get("current_period"))
     # The dayun limitation must track the wiring: with a role the
     # first period is presented on the legacy field AND the full
     # 8-period timeline is presented via the career presentation,
@@ -2235,7 +2500,8 @@ def _compatibility(inputs):
     _require_with_optional(
         inputs,
         {"person_a_birth_value", "person_b_birth_value"},
-        {"person_a_traditional_role", "person_b_traditional_role", "person_a_zone", "person_b_zone"},
+        {"person_a_traditional_role", "person_b_traditional_role", "person_a_zone", "person_b_zone",
+         "target_year", "observation_date"},
     )
     person_a_birth_value = inputs["person_a_birth_value"]
     person_b_birth_value = inputs["person_b_birth_value"]
@@ -2246,17 +2512,34 @@ def _compatibility(inputs):
     for role in (person_a_role, person_b_role):
         if role is not None and role not in ("male", "female"):
             raise ValueError("traditional role must be male or female")
+    # TJ-031.25 R7/R11: optional target year (+ explicit observation
+    # date) for the per-person combination wiring.
+    target_year = inputs.get("target_year")
+    if target_year is not None and (
+            type(target_year) is not int or not 1900 <= target_year <= 2100):
+        raise ValueError("target_year must be an integer from 1900 "
+                         "through 2100")
+    observation_date = inputs.get("observation_date")
+    if observation_date is not None:
+        parse_observation_instant(observation_date)
 
     # Lane 6 (U-01): unified pair entry (one shared charting per
     # person + research assembly each). The entry is research-only
     # augmentation; the cross-chart structure below is built exactly as
     # before, and the entry never contributes a public field.
+    # TJ-031.25 R7: with a target year (+ roles) each person's entry
+    # also assembles the year layer (dayun, flow year, annual xiyong,
+    # combination, current period) for the per-person summaries below.
     _pair = None
     try:
         _pair = assemble_pair(
             person_a_birth_value, person_b_birth_value,
             zone_a=inputs.get("person_a_zone"),
-            zone_b=inputs.get("person_b_zone"))
+            zone_b=inputs.get("person_b_zone"),
+            target_year=target_year,
+            traditional_role_a=person_a_role,
+            traditional_role_b=person_b_role,
+            observation_date=observation_date)
     except UnifiedComputePinError:
         raise
     except Exception:
@@ -2273,8 +2556,8 @@ def _compatibility(inputs):
         a_input["traditional_role"] = person_a_role
     if person_b_role is not None:
         b_input["traditional_role"] = person_b_role
-    person_a = execute("bazi", a_input)
-    person_b = execute("bazi", b_input)
+    person_a = execute("bazi", a_input, allow_research=True)
+    person_b = execute("bazi", b_input, allow_research=True)
     # Lane 6: each person's own charting must agree with the entry's
     # single charting of the same birth instant; any drift fails closed.
     if _trim_pair is not None:
@@ -2495,6 +2778,21 @@ def _compatibility(inputs):
         "cross_relation_matrix": cross_relation_matrix,
         "release_scope": "two_person_structure_only",
     }
+    # TJ-031.25 R7: per-person projected combination summaries, only
+    # when a target year was given. A None value means that person's
+    # entry did not assemble a combination (e.g. no role was given);
+    # the key itself is absent without a target year.
+    if target_year is not None:
+        result["target_year"] = target_year
+        summaries = {}
+        for key in ("person_a", "person_b"):
+            combination = None
+            if _pair is not None:
+                combination = _pair[key].get("combination")
+            summaries[key] = (
+                public_combination_summary(combination)
+                if combination is not None else None)
+        result["combination_summaries"] = summaries
     rule_match = {
         "rule_id": "bazi.scenario.compatibility_structure",
         "derived_from_rule_ids": list(relation_rule_ids),
@@ -2826,7 +3124,7 @@ def _life_condition_markers(*, strength_context, cross_rule_audit,
 
 
 def _life(inputs):
-    _require_with_optional(inputs, {"birth_value", "target_year"}, {"birth_zone", "traditional_role"})
+    _require_with_optional(inputs, {"birth_value", "target_year"}, {"birth_zone", "traditional_role", "observation_date"})
     birth_value = inputs["birth_value"]
     target_year = inputs["target_year"]
     if not isinstance(birth_value, str):
@@ -2845,6 +3143,14 @@ def _life(inputs):
     if traditional_role is not None \
             and traditional_role not in ("male", "female"):
         raise ValueError("traditional_role must be male or female")
+    # TJ-031.25 R11: explicit observation date for this overview's
+    # own current-period location. It is forwarded ONLY to this
+    # overview's own unified entry below -- never to the inner
+    # _yearly / _romance / _career calls, whose sections stay exactly
+    # as before.
+    observation_date = inputs.get("observation_date")
+    if observation_date is not None:
+        parse_observation_instant(observation_date)
 
     # Lane 6 (U-01): unified entry anchor (same birth + target year).
     # The four sections below are still built exactly as before; the
@@ -2853,7 +3159,8 @@ def _life(inputs):
     # field.
     _assembly = _unified_assembly(
         birth_value, zone=inputs.get("birth_zone"),
-        traditional_role=traditional_role, target_year=target_year)
+        traditional_role=traditional_role, target_year=target_year,
+        observation_date=observation_date)
     _trim = trim_for_life(_assembly) if _assembly is not None else None
     birth_zone = inputs.get("birth_zone")
     profile_input = {"value": birth_value, "strength_variant": "ditiansui-root-visibility-v1"}
@@ -3258,6 +3565,46 @@ def _life(inputs):
             "AI 不参与本总览计算。",
         ]),
     }
+    # TJ-031.25 R8/R11: the year-layer facts from this overview's
+    # own unified entry, projected to their public shapes (same
+    # values the career section already carries from its own entry).
+    if _assembly is not None:
+        if _assembly.get("annual_xiyong") is not None:
+            envelope["result"]["annual_xiyong"] = public_annual_xiyong(
+                _assembly["annual_xiyong"])
+        if _assembly.get("flow_boundary") is not None:
+            envelope["result"]["flow_boundary"] = public_flow_boundary(
+                _assembly["flow_boundary"])
+        if _assembly.get("current_period") is not None:
+            envelope["result"]["current_period"] = copy.deepcopy(
+                _assembly["current_period"])
+        else:
+            envelope["result"]["current_period"] = {
+                "variant": CURRENT_PERIOD_VARIANT,
+                "observation": _assembly.get("observation"),
+                "observation_kind": _assembly.get("observation_kind"),
+                "method": "sanming",
+                "status": "not_assembled",
+                "period_index": None,
+                "candidate_period_indices": None,
+                "period_ganzhi": None,
+                "basis": "未选传统口径或大运未装配：当期运暂不可判。",
+                "scope": ("当期运只按交运区间定位：只给区间与序号，不折算起运岁数，"
+                                      "不给单点交运日期。"),
+            }
+    else:
+        envelope["result"]["current_period"] = {
+            "variant": CURRENT_PERIOD_VARIANT,
+            "observation": None,
+            "method": "sanming",
+            "status": "not_assembled",
+            "period_index": None,
+            "candidate_period_indices": None,
+            "period_ganzhi": None,
+            "basis": "统一装配未建成：当期运暂不可判。",
+            "scope": ("当期运只按交运区间定位：只给区间与序号，不折算起运岁数，"
+                                  "不给单点交运日期。"),
+        }
     # TJ-031.19 (E0427, Q3=A): attach the plain-language life
     # presentation, reusing the sibling presentations built by
     # this request's own sections (bazi theme from the unified
@@ -3279,7 +3626,10 @@ def _life(inputs):
         combination=(_assembly.get("combination")
                      if _assembly is not None else None),
         full_dayun_presentation=_full_dayun,
-        romance=romance["result"]["romance_presentation"])
+        romance=romance["result"]["romance_presentation"],
+        annual_xiyong=envelope["result"].get("annual_xiyong"),
+        flow_boundary=envelope["result"].get("flow_boundary"),
+        current_period=envelope["result"].get("current_period"))
     return envelope
 
 
@@ -3381,6 +3731,66 @@ def execute_true_solar_scenario(inputs):
             "同一出生时刻按标准时间与真太阳时两种口径排盘对照，"
             "只作研究比较，不替换公开排盘；不作任何古典结论。",
             "AI 不参与本对照计算。",
+        ],
+    }
+
+
+def execute_dayun_scenario(inputs):
+    """Run the dayun presentation for one birth instant and one role.
+
+    TJ-031.25 R9 independent interface (user decision 2026-12-06):
+    the yearly page must locate its year inside the dayun timeline
+    without first visiting the bazi page, and the yearly scenario
+    itself still rejects traditional_role (G10 contract-bound
+    scenarios) and carries no dayun. This dedicated sub-function is
+    the independent path: it takes the birth instant plus the
+    explicitly selected traditional role and returns exactly the
+    already-adjudicated public dayun presentation -- nothing else.
+
+    Input contract (closed -- anything else is rejected):
+    required ``birth_value`` (birth datetime string, timezone-aware),
+    required ``traditional_role`` ("male" or "female", the direction
+    of the dayun sequence); optional ``birth_zone`` (IANA zone). The
+    role is never stored, defaulted, or inferred: it must arrive
+    explicitly on every call. The underlying gate raises ValueError
+    on every invalid input -- the request fails closed with no
+    partial or fabricated result. No chart, no combination, no
+    verdict is computed or returned here; the yearly page calls this
+    interface directly and locates its year from the returned
+    intervals only.
+    """
+    _require_with_optional(
+        inputs, ["birth_value", "traditional_role"], ["birth_zone"])
+    birth_value = inputs["birth_value"]
+    traditional_role = inputs["traditional_role"]
+    birth_zone = inputs.get("birth_zone")
+    if not isinstance(birth_value, str):
+        raise ValueError("dayun birth_value must be a birth datetime string")
+    if traditional_role not in ("male", "female"):
+        raise ValueError("dayun traditional_role must be male or female")
+    if birth_zone is not None and not isinstance(birth_zone, str):
+        raise ValueError("dayun birth_zone must be an IANA zone name string")
+    presentation = _dayun_public_gate(
+        birth_value, birth_zone, traditional_role)
+    return {
+        "scenario_id": "dayun",
+        "status": "production_limited",
+        "public_release": False,
+        "deterministic": True,
+        "result": {
+            "release_scope": "dayun_presentation_only",
+            "dayun_presentation": presentation,
+        },
+        "rule_matches": [],
+        "trace": [{"step": "dayun_public_presentation"}],
+        "evidence": {},
+        "warnings": [],
+        "limitations": [
+            "大运呈现只取已公开的大运时间轴：同一出生时刻按显式选择的"
+            "传统口径（男/女）定位八运，不另行排盘、不作任何古典结论。",
+            "流年场景本身仍不接受传统口径、不携带大运；流年页直接调用"
+            "本接口获取大运，不再依赖八字页会话缓存。",
+            "AI 不参与本接口计算。",
         ],
     }
 

@@ -98,8 +98,10 @@ class RomanceYearSpousePalaceTests(unittest.TestCase):
     def test_missing_spouse_source_denies_new_ability(self):
         actual = scenario_engine.execute
 
-        def remove_source(domain, inputs):
-            result = actual(domain, inputs)
+        def remove_source(domain, inputs, **kwargs):
+            # TJ-031.25 R12: the romance natal execution now passes
+            # allow_research=True; the double accepts and forwards it.
+            result = actual(domain, inputs, **kwargs)
             if domain == "bazi":
                 for match in result["rule_matches"]:
                     if match["rule_id"] == "bazi.phase2.spouse_palace_day_branch":

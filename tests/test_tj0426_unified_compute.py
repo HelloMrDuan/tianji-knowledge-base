@@ -204,10 +204,18 @@ class TrimTests(unittest.TestCase):
             # Q3=A (2026-11-28): the full 8-period dayun timeline is
             # served on bazi-profile too; these two keys are the
             # authorized additive change for that.
-            'dayun', 'dayun_status'})
+            'dayun', 'dayun_status',
+            # TJ-031.25 R7: when a target year is given, the trim
+            # passes the year-layer facts through (the combination
+            # itself already rides in research.combination); without
+            # a target year these carry None.
+            'target_year', 'flow_year', 'flow_boundary',
+            'current_period'})
         self.assertEqual(trim['page'], 'bazi-profile')
-        self.assertNotIn('target_year', trim)
-        self.assertNotIn('flow_year', trim)
+        self.assertEqual(trim['target_year'], 2025)
+        self.assertEqual(trim['flow_year']['ganzhi'], '乙巳')
+        self.assertIsNone(trim['flow_boundary'])
+        self.assertIsNone(trim['current_period'])
         self.assertNotIn('combination', trim)
         self.assertNotIn('identity_anchor', trim)
 

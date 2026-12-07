@@ -135,8 +135,10 @@ class CareerInterpretationTests(unittest.TestCase):
     def test_missing_executed_canonical_evidence_abstains(self):
         actual = scenario_engine.execute
 
-        def corrupted(domain, inputs):
-            output = actual(domain, inputs)
+        def corrupted(domain, inputs, **kwargs):
+            # TJ-031.25 R12: the career natal execution now passes
+            # allow_research=True; the double accepts and forwards it.
+            output = actual(domain, inputs, **kwargs)
             if domain == "bazi":
                 for match in output["rule_matches"]:
                     if match["rule_id"] == "bazi.phase2.hidden_stems":

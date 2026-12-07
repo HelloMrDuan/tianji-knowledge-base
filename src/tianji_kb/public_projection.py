@@ -319,7 +319,16 @@ def project_execution(data):
     # adjudicated §4 shape). TJ-0422 phase 2: the xiyong/strength/
     # pattern release above now shares this same three-scenario
     # scope. Any other carrier is stripped below as usual.
-    if data.get('scenario_id') in ('bazi-profile', 'career', 'life') \
+    # TJ-031.25 R9 (E0433, user decision 2026-12-06): the dedicated
+    # dayun sub-function joins the dayun release only -- a full
+    # 8-period presentation, because the yearly page must locate its
+    # year inside the dayun timeline without first visiting the bazi
+    # page. The yearly scenario itself does NOT join: it still
+    # rejects traditional_role (G10 contract) and carries no dayun.
+    # The xiyong / strength / pattern releases above deliberately do
+    # NOT extend to the dayun sub-function.
+    if data.get('scenario_id') in ('bazi-profile', 'career', 'life',
+                                   'dayun') \
             and isinstance(data.get('result'), dict):
         dayun_candidate = data['result'].get('dayun_presentation')
         if dayun_candidate is not None:
@@ -552,6 +561,19 @@ def project_execution(data):
             # (pending Phase1 registration, public_enabled=false);
             # never let a fact block reach a public response either.
             container.pop('branch_punishment_facts', None)
+    # The same punishment fact layer, nested inside the result's
+    # chart: the chart is a sub-container of the result, not one of
+    # the two top-level containers above, so a forged chart-level
+    # punishment key would otherwise survive the projection
+    # (defensive whole stripping per the sanxing fact layer's
+    # registered boundary). Only the chart-level key is named here:
+    # the confinement test (test_tj0123_sanxing_fact) forbids this
+    # module from referencing the reviewed_ fact function name.
+    _nested_chart = result.get('result')
+    if isinstance(_nested_chart, dict):
+        _nested_chart = _nested_chart.get('chart')
+        if isinstance(_nested_chart, dict):
+            _nested_chart.pop('branch_punishment_facts', None)
     if scoped_presentation is not None \
             and isinstance(result.get('result'), dict):
         result['result']['xiyong_presentation'] = scoped_presentation

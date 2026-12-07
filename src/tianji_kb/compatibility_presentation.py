@@ -217,7 +217,52 @@ def _translated_matrix_hits(matrix, aliases):
     return out
 
 
-def _relations_facts(compatibility_result, natal_relations=None):
+def _combination_summary_block(summary, key):
+    """Compact per-person combination summary (TJ-031.25 R7).
+
+    ``summary`` is the projected public combination summary for one
+    person (or None when no target year was given). Only counts and
+    the always-None overall effect are carried -- never the full
+    structural rows, never any verdict word beyond the engine's own
+    conditional labels. A missing summary is reported as not
+    provided, never filled in.
+    """
+    if summary is None:
+        return {
+            "status": "not_provided",
+            "reason": "未给目标年，未装配组合结论。",
+        }
+    if not isinstance(summary, dict):
+        _fail(key + " combination summary must be a mapping")
+    if summary.get("variant") != "bazi-combination-engine-v1":
+        _fail(key + " combination summary variant drifted")
+    if summary.get("overall_effect") is not None:
+        _fail(key + " combination summary carries an overall effect")
+    relation_summary = summary.get("relation_summary")
+    effects = summary.get("effects")
+    if not isinstance(relation_summary, dict) \
+            or not isinstance(effects, dict):
+        _fail(key + " combination summary lacks its summary blocks")
+    efficacy = effects.get("cross_layer_efficacy")
+    if not isinstance(efficacy, dict) \
+            or efficacy.get("status") != "no_reviewed_rules" \
+            or efficacy.get("rules_registered") != [] \
+            or efficacy.get("overall_effect") is not None:
+        _fail(key + " combination summary efficacy block drifted")
+    return {
+        "status": "structure_only",
+        "overall_effect": None,
+        "total_relations": relation_summary.get("total"),
+        "conditional_count": effects.get("conditional_count"),
+        "counts_by_scope": copy.deepcopy(
+            relation_summary.get("counts_by_scope")),
+        "note": ("只列结构关系总数与条件结论数；综合效力未裁定，"
+                 "不存在综合效力结论。"),
+    }
+
+
+def _relations_facts(compatibility_result, natal_relations=None,
+                     combination_summaries=None):
     """Structure facts only, copied from the scenario result.
 
     Nothing here is recomputed and nothing is interpreted: the ten-god
@@ -247,6 +292,9 @@ def _relations_facts(compatibility_result, natal_relations=None):
             and not isinstance(natal_relations, dict):
         _fail("natal relations must be a mapping")
     natal = natal_relations or {}
+    summaries = combination_summaries or {}
+    if not isinstance(summaries, dict):
+        _fail("combination summaries must be a mapping")
     if PUNISHMENT_TABLE is not None:
         # A registered table changes the 刑 boundary: stop and let a
         # human re-review instead of presenting stale "not evaluated".
@@ -272,6 +320,12 @@ def _relations_facts(compatibility_result, natal_relations=None):
                 natal.get("person_a"), "person_a"),
             "person_b": _natal_relations_block(
                 natal.get("person_b"), "person_b"),
+        },
+        "combination_summaries": {
+            "person_a": _combination_summary_block(
+                summaries.get("person_a"), "person_a"),
+            "person_b": _combination_summary_block(
+                summaries.get("person_b"), "person_b"),
         },
         "cross_pillar_relation_matrix": {
             "hits": _translated_matrix_hits(matrix, aliases),
@@ -357,7 +411,8 @@ def _person_presentations(bundle, key):
 
 def build_compatibility_presentation(compatibility_result, *,
                                      person_a=None, person_b=None,
-                                     natal_relations=None):
+                                     natal_relations=None,
+                                     combination_summaries=None):
     """Build the plain-language compatibility presentation.
 
     ``compatibility_result`` is the ``result`` dict of a compatibility
@@ -368,10 +423,14 @@ def build_compatibility_presentation(compatibility_result, *,
     ``natal_relations`` is an optional mapping with ``person_a`` /
     ``person_b`` each carrying that person's bazi chart
     ``reviewed_relations`` dict (or None); without it the
-    within-chart relations report not provided. Returns a JSON-able
-    dict. Raises ``ValueError`` on any drift, forgery or banned
-    token -- the caller must fail the whole request, never return a
-    partial object.
+    within-chart relations report not provided.
+    ``combination_summaries`` is an optional mapping with
+    ``person_a`` / ``person_b`` each carrying that person's projected
+    public combination summary for a target year (or None); without
+    it the per-person combination block reports not provided.
+    Returns a JSON-able dict. Raises ``ValueError`` on any drift,
+    forgery or banned token -- the caller must fail the whole
+    request, never return a partial object.
     """
     if not isinstance(compatibility_result, dict):
         _fail("compatibility result must be a mapping")
@@ -384,7 +443,8 @@ def build_compatibility_presentation(compatibility_result, *,
 
     charts_a = _person_charts(compatibility_result, "person_a")
     charts_b = _person_charts(compatibility_result, "person_b")
-    relations = _relations_facts(compatibility_result, natal_relations)
+    relations = _relations_facts(compatibility_result, natal_relations,
+                                 combination_summaries)
     pres_a = _person_presentations(person_a, "person_a")
     pres_b = _person_presentations(person_b, "person_b")
 
@@ -482,7 +542,8 @@ def build_compatibility_presentation(compatibility_result, *,
 def build_compatibility_presentation_for_births(
         person_a_birth_value, person_b_birth_value, *,
         person_a_zone=None, person_b_zone=None,
-        person_a_traditional_role=None, person_b_traditional_role=None):
+        person_a_traditional_role=None, person_b_traditional_role=None,
+        target_year=None):
     """End-to-end builder from two birth instants.
 
     Runs the existing compatibility scenario, lifts each person's
@@ -525,6 +586,8 @@ def build_compatibility_presentation_for_births(
     if person_b_traditional_role is not None:
         compat_inputs["person_b_traditional_role"] = \
             person_b_traditional_role
+    if target_year is not None:
+        compat_inputs["target_year"] = target_year
     compatibility = execute_scenario("compatibility", compat_inputs)
 
     natal_relations = {}
@@ -576,7 +639,9 @@ def build_compatibility_presentation_for_births(
     return build_compatibility_presentation(
         compatibility["result"],
         person_a=bundles["person_a"], person_b=bundles["person_b"],
-        natal_relations=natal_relations)
+        natal_relations=natal_relations,
+        combination_summaries=compatibility["result"].get(
+            "combination_summaries"))
 
 
 def is_valid_compatibility_presentation(obj):
