@@ -563,8 +563,18 @@ def _bazi_profile(inputs):
     # baseline exactly by the three presentation keys -- xiyong and
     # strength (unconditional, U1 Batch B single-key rule) plus
     # dayun (role-gated, adjudication §9.3).
+    # TJ-031.24 fix round (E0434): target_year and observation_date
+    # are scenario-layer inputs for the year-layer assembly below
+    # only, exactly like the role: they are validated above and
+    # forwarded explicitly to _unified_assembly, and must not flow
+    # into the domain execution either -- chart() has a fixed
+    # signature and rejects them, so a bazi-profile request carrying
+    # target_year failed the whole scenario with 422
+    # ("chart() got an unexpected keyword argument 'target_year'")
+    # and the page lost every presentation plus the flow-year layer.
     domain_inputs = {key: value for key, value in inputs.items()
-                     if key != "traditional_role"}
+                     if key not in ("traditional_role", "target_year",
+                                    "observation_date")}
     if inputs.get("strength_variant") == ADJUDICATION_VARIANT:
         # Baseline behavior verbatim: without the server-side gate this
         # value reaches the engine's client gate and fails with exactly

@@ -9,6 +9,8 @@ import {
 } from "./api";
 import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly } from "./DualLayer";
+import { HowToRead, TimelineOverview, TraceFacts } from "./PresentationBlocks";
+import "./presentation-blocks.css";
 import { joinSentences, dayMasterLine } from "./plainSummary";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import "./period-structure.css";
@@ -250,6 +252,29 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
             <p className="dual-core-lead">{periodCoreLead}</p>
             {periodCorePoints.map((line, index) => <p key={index}>{line}</p>)}
           </CoreInterpretation>
+          <TimelineOverview
+            layers={[
+              { label: "当前大运", text: null, missingNote: "本页不展开大运，大运见八字命理页。" },
+              {
+                label: "今年流年",
+                text: (period.start_date || "").slice(0, 4) ? `${(period.start_date || "").slice(0, 4)} 年` : null,
+                missingNote: "流年见流年运势页。",
+              },
+              {
+                label: "本月",
+                text: isWeekly ? (period.start_date || "").slice(0, 7) || null : period.target_month || targetMonth || null,
+                missingNote: "月份未返回。",
+              },
+            ]}
+          />
+          <HowToRead
+            points={[
+              "先看核心解读：这周/这月每天的干支、十神与咸池命中都在上面。",
+              "金色标记的日子是咸池查表命中日；只表示固定查表结构相同，不等于一定发生感情事件。",
+              "每一天的咸池年支/日支目标与命中状态都写在当天的格子里。",
+              "凡是写“暂不可判”的，都是本次计算没有已审规则，不是省略。",
+            ]}
+          />
           {/* TJ-031.22 Lane F: AI 解读区插入点 */}
           <header className="period-result-head">
             <div>
@@ -296,6 +321,13 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
                   <strong>{item.ganzhi}</strong>
                   <span>{item.stem_ten_god}</span>
                   <em>{item.structure_group_label || "—"}</em>
+                  {/* TJ-031.24 (R2): per-day xianchi activation targets,
+                      computed but previously unshown. */}
+                  {item.xianchi_activation && (
+                    <span>
+                      咸池年支目标 {item.xianchi_activation.year_branch_basis?.target_branch || "—"}（{item.xianchi_activation.year_branch_basis?.matched ? "命中" : "未命中"}）· 咸池日支目标 {item.xianchi_activation.day_branch_basis?.target_branch || "—"}（{item.xianchi_activation.day_branch_basis?.matched ? "命中" : "未命中"}）
+                    </span>
+                  )}
                   {item.xianchi_hit_count > 0 && <b>咸池 {item.xianchi_hit_count}</b>}
                   {item.branch_interactions?.hits?.length > 0 && <b>冲合害 {item.branch_interactions.hits.length}</b>}
                 </article>
@@ -411,6 +443,8 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
                     </li>
                   ))}
                 </ol>
+                {/* TJ-031.24 (R2): trace fact details, professional layer. */}
+                <TraceFacts trace={result.trace} />
               </details>
             </TechnicalOnly>
           </ProfessionalSection>

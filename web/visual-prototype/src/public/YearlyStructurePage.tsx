@@ -3,12 +3,11 @@ import type { FormEvent } from "react";
 import { ConsumerResultSummary } from "./ConsumerResultSummary";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
-import { executeYearlyScenario, type ScenarioExecuteResponse } from "./api";
+import { executeDayunScenario, executeYearlyScenario, type ScenarioExecuteResponse } from "./api";
 import { isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
 import {
   BRANCH_ELEMENTS,
   consumePendingYearRequest,
-  getDayunPresentation,
   getSelectedDayunMethod,
   getSelectedYear,
   locateYearInDayun,
@@ -21,8 +20,11 @@ import {
 } from "./yearContext";
 import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly } from "./DualLayer";
+import { DayunEvidence, HowToRead, TimelineOverview, TraceFacts } from "./PresentationBlocks";
+import "./presentation-blocks.css";
 import { joinSentences, formatPillars, dayMasterLine } from "./plainSummary";
-import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime, getSavedBirthFingerprint } from "./birthProfile";
+import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
+import { currentPeriod, currentPeriodText, flowBoundaryRowForYear } from "./presentation";
 import "./yearly-structure.css";
 
 const relationNames: Record<string, string> = {
@@ -66,28 +68,38 @@ export function YearlyStructurePage() {
   const [result, setResult] = useState<ScenarioExecuteResponse | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  // TJ-0422 phase 2 slice A: session-shared dayun presentation (set by
-  // the bazi page) and the method tab selected there; used only to
-  // locate this year inside the returned intervals. Reads are
-  // fingerprint-checked against the saved birth data (PR #594
-  // re-review fix): when the birth data changed on this page, the
-  // old presentation reads back as null and the section shows
-  // "尚未查看大运" instead of the old data's dayun.
-  const [dayunPresentation, setDayunPresentation] = useState<DayunPresentation | null>(() => getDayunPresentation(getSavedBirthFingerprint()));
+  // TJ-031.24 (E0434): the yearly page asks the backend for the
+  // dayun presentation itself, directly. The presentation lives in
+  // this page's own state only: it is fetched by
+  // `executeDayunScenario` (scenario_id "dayun") with a role the user
+  // selects on this page, and it is never read from the yearly
+  // response (the yearly scenario still rejects traditional_role and
+  // carries no dayun) and never read from the session-shared cache
+  // (the bazi page writes it only for its own use). The page works
+  // without ever visiting the bazi page.
+  const [dayunPresentation, setDayunPresentation] = useState<DayunPresentation | null>(null);
+  const [dayunLoading, setDayunLoading] = useState(false);
+  const [dayunError, setDayunError] = useState("");
+  // The role is component state only: it is sent with this page's
+  // dayun request and is never saved, never defaulted, never
+  // inferred from the birth data.
+  const [dayunRole, setDayunRole] = useState<"" | "male" | "female">("");
   const [dayunMethod, setDayunMethod] = useState<DayunMethod>(() => getSelectedDayunMethod());
   const requestVersion = useRef(0);
+  const dayunVersion = useRef(0);
 
   useEffect(() => () => { requestVersion.current += 1; }, []);
 
-  // TJ-0422 phase 2 slice A: stay in sync with the shared year key and
-  // the session dayun state (e.g. after a timeline year link).
+  // TJ-0422 phase 2 slice A: stay in sync with the shared year key
+  // (e.g. after a timeline year link). The dayun method is this
+  // page's own state (initialised from the shared selection on
+  // mount) and is used consistently by the location, the timeline,
+  // and the evidence block.
   useEffect(() => subscribeYearContext(() => {
     setTargetYear((prev) => {
       const next = getSelectedYear();
       return prev === next ? prev : next;
     });
-    setDayunPresentation(getDayunPresentation(getSavedBirthFingerprint()));
-    setDayunMethod(getSelectedDayunMethod());
   }), []);
 
   // TJ-0422 phase 2 slice A: a timeline year link arms a one-shot
@@ -108,6 +120,61 @@ export function YearlyStructurePage() {
     setResult(null);
     setError("");
     setLoading(false);
+    // The fetched dayun presentation was computed for the old birth
+    // data: clear it with the result. The selected role is kept, so
+    // the user re-fetches for the new data with one tap.
+    dayunVersion.current += 1;
+    setDayunPresentation(null);
+    setDayunError("");
+    setDayunLoading(false);
+  }
+
+  // The birth value sent by both the yearly request and the dayun
+  // request below: the same saved-profile / form-edit rule, so the
+  // two calls always describe the same birth data.
+  function birthApiValue() {
+    const currentProfile = readSavedBirthProfile();
+    const initialSolar = toSolarDateString(currentProfile);
+    if (date === initialSolar && time === currentProfile.time) {
+      return toApiValue(currentProfile);
+    }
+    if (date === initialSolar) {
+      return toApiValue(withUpdatedTime(currentProfile, time));
+    }
+    return toApiValue(fromSolarEdit(date, time, currentProfile.region, currentProfile));
+  }
+
+  // TJ-031.24 (E0434): the direct dayun call. The role is selected
+  // on this page and sent explicitly; the response is the public
+  // dayun presentation only (result.dayun_presentation). Nothing is
+  // read from the yearly response or from the session cache.
+  async function requestDayun(role: "male" | "female") {
+    const version = ++dayunVersion.current;
+    setDayunLoading(true);
+    setDayunError("");
+    try {
+      const response = await executeDayunScenario({
+        birth_value: birthApiValue(),
+        traditional_role: role,
+        birth_zone: toApiZone(readSavedBirthProfile()),
+      });
+      if (version !== dayunVersion.current) return;
+      const presentation = (response.result as any)?.dayun_presentation ?? null;
+      if (!presentation) throw new Error("大运呈现未返回。");
+      setDayunPresentation(presentation);
+    } catch (err) {
+      if (version === dayunVersion.current) {
+        setDayunPresentation(null);
+        setDayunError(err instanceof Error ? err.message : "大运呈现获取失败。");
+      }
+    } finally {
+      if (version === dayunVersion.current) setDayunLoading(false);
+    }
+  }
+
+  function selectDayunRole(role: "male" | "female") {
+    setDayunRole(role);
+    void requestDayun(role);
   }
 
   function fillSample() {
@@ -124,17 +191,7 @@ export function YearlyStructurePage() {
     try {
       if (!isValidTargetYear(year)) throw new Error("请选择 1901 至 2098 年的公历年份");
       const response = await executeYearlyScenario({
-        birth_value: (() => {
-        const currentProfile = readSavedBirthProfile();
-        const initialSolar = toSolarDateString(currentProfile);
-        if (date === initialSolar && time === currentProfile.time) {
-          return toApiValue(currentProfile);
-        }
-        if (date === initialSolar) {
-          return toApiValue(withUpdatedTime(currentProfile, time));
-        }
-        return toApiValue(fromSolarEdit(date, time, currentProfile.region, currentProfile));
-      })(),
+        birth_value: birthApiValue(),
         target_year: year,
         birth_zone: toApiZone(readSavedBirthProfile()),
       });
@@ -153,6 +210,12 @@ export function YearlyStructurePage() {
       })();
       setSelectedYear(year);
       setResult(response);
+      // TJ-031.24 (E0434): the yearly response carries no dayun (its
+      // contract still rejects traditional_role). When a role is
+      // selected on this page and no presentation is loaded for the
+      // current birth data, fetch it directly now, so the "所属大运"
+      // section fills in without a visit to the bazi page.
+      if (dayunRole && !dayunPresentation) void requestDayun(dayunRole);
     } catch (err) {
       if (version === requestVersion.current)
         setError(err instanceof Error ? err.message : "年度结构计算失败。");
@@ -187,9 +250,18 @@ export function YearlyStructurePage() {
         .filter((item): item is NonNullable<typeof item> => item !== null)
     : [];
   const evidenceById = new Map(evidence.map((item) => [item.id, item]));
-  // TJ-0422 phase 2 slice A: locate this year inside the session-shared
-  // dayun presentation (returned intervals only; never computed here).
+  // TJ-0422 phase 2 slice A: locate this year inside the dayun
+  // presentation fetched by this page (returned intervals only;
+  // never computed here).
   const yearLocation = locateYearInDayun(dayunPresentation, dayunMethod, targetYear);
+  // TJ-031.24 (E0434): the backend year-layer facts carried by the
+  // yearly result itself — the current-period location (explicit
+  // observation instant) and the Li Chun interval row for the
+  // target year. When the bazi page's method tab is 神峰通考 the
+  // location line is still labelled 三命通会 (the backend only
+  // locates in the 三命通会 method); see the section below.
+  const yearPeriod = currentPeriod(result?.result ?? null);
+  const yearBoundaryRow = flowBoundaryRowForYear(result?.result ?? null, targetYear);
 
   // TJ-031.22 Lane A: 核心解读只组合本次真实返回的字段，不推断、不编造。
   // 释义句只转述已审页面文字或纯结构事实：日主是日柱天干（见
@@ -326,19 +398,68 @@ export function YearlyStructurePage() {
           模式切换；现移入同一 DualLayer 流程内（六种定位状态的诚实写法
           不变），大众/专业模式由同一 data-mode 管辖。 */}
       <DualLayer>
-      {/* TJ-0422 phase 2 slice A: which dayun this year falls in, from
-          the session-shared presentation only. Shown before any
-          calculation, because locating needs no API call. */}
+      {/* TJ-031.24 (E0434): the dayun presentation is fetched by this
+          page directly (scenario_id "dayun"); the role is selected
+          here and the method tab is this page's own state, used
+          consistently by the location, the timeline, and the
+          evidence block. The backend year-layer facts (current
+          period location + Li Chun boundary row) come from the
+          yearly result itself. */}
       <section className="yearly-dayun-location" aria-label="所属大运">
         <span className="eyebrow">所属大运 · {dayunMethodLabels[dayunMethod]}口径</span>
-        {yearLocation.status === "no_presentation" && (
+        <div className="yearly-dayun-switch" role="tablist" aria-label="传统大运口径">
+          {(["sanming", "shenfeng"] as const).map((method) => (
+            <button
+              key={method}
+              type="button"
+              role="tab"
+              aria-selected={dayunMethod === method}
+              className={dayunMethod === method ? "active" : ""}
+              onClick={() => setDayunMethod(method)}
+            >
+              {dayunMethodLabels[method]}
+            </button>
+          ))}
+        </div>
+        <div className="yearly-dayun-switch" role="group" aria-label="传统大运口径（男/女）">
+          <button
+            type="button"
+            aria-pressed={dayunRole === "male"}
+            className={dayunRole === "male" ? "active" : ""}
+            onClick={() => selectDayunRole("male")}
+            disabled={dayunLoading}
+          >
+            男
+          </button>
+          <button
+            type="button"
+            aria-pressed={dayunRole === "female"}
+            className={dayunRole === "female" ? "active" : ""}
+            onClick={() => selectDayunRole("female")}
+            disabled={dayunLoading}
+          >
+            女
+          </button>
+        </div>
+        <p>口径只用于本次请求，不保存。</p>
+        {dayunLoading && <p>正在获取大运呈现…</p>}
+        {dayunError && (
+          <>
+            <p>{dayunError}</p>
+            {dayunRole && (
+              <p>
+                <button type="button" onClick={() => void requestDayun(dayunRole)}>
+                  重新获取大运呈现
+                </button>
+              </p>
+            )}
+          </>
+        )}
+        {!dayunLoading && !dayunError && yearLocation.status === "no_presentation" && (
           <>
             <h2>尚未查看大运</h2>
             <p>
-              本页不知道 {targetYear} 年处在哪段大运：大运呈现只在八字命理页选择传统口径并计算后，才会保存在本次会话中；这里不编造。
-            </p>
-            <p>
-              <Link href="/bazi-profile">先在八字命理页选择传统大运口径查看完整大运</Link>
+              本页不知道 {targetYear} 年处在哪段大运：请先在上方选择传统大运口径（男/女），本页直接向后端请求大运呈现；口径只用于本次请求，不保存。
             </p>
           </>
         )}
@@ -347,7 +468,7 @@ export function YearlyStructurePage() {
             <h2>{targetYear} 年 · 第 {yearLocation.periodIndex} 运 {yearLocation.ganzhi}</h2>
             <p>
               按{dayunMethodLabels[dayunMethod]}口径，{targetYear} 年处于第 {yearLocation.periodIndex} 运（{yearLocation.ganzhi}，相对日主{yearLocation.tenGod}）。
-              另一口径的定位可能不同，可在八字命理页切换口径查看。
+              另一口径的定位可能不同，可在本页上方切换口径查看。
             </p>
             <p>
               <Link href="/bazi-profile" onClick={() => requestDayunReturn(yearLocation.periodIndex)}>返回所属大运</Link>
@@ -403,6 +524,31 @@ export function YearlyStructurePage() {
             </p>
           </>
         )}
+        {/* TJ-031.24 (E0434): the backend year-layer facts from the
+            yearly result itself. The current-period location is a
+            三命通会-method location (the backend only locates in
+            that method); when this page's method tab is 神峰通考,
+            the line says so and is never mixed with the 神峰通考
+            timeline above. The Li Chun row is the target year's
+            interval from the backend flow boundary. */}
+        {yearPeriod && (
+          <div className="yearly-year-layer">
+            <p>
+              后端当期运定位{yearPeriod.method === "shenfeng" ? "" : "（三命通会口径）"}
+              {yearPeriod.observation ? `，观察时间 ${yearPeriod.observation.slice(0, 10)}` : ""}：
+              {currentPeriodText(yearPeriod) || "当期运暂不可判"}
+            </p>
+            <TechnicalOnly>
+              {yearPeriod.basis && <p>{yearPeriod.basis}</p>}
+              {yearPeriod.scope && <p>{yearPeriod.scope}</p>}
+            </TechnicalOnly>
+          </div>
+        )}
+        {yearBoundaryRow && (
+          <p>
+            {targetYear} 年立春区间：{yearBoundaryRow.startInclusive.slice(0, 10)} 至 {yearBoundaryRow.endExclusive.slice(0, 10)}，干支 {yearBoundaryRow.ganzhi}。
+          </p>
+        )}
       </section>
 
       {!result && !loading && (
@@ -422,6 +568,31 @@ export function YearlyStructurePage() {
             <p className="dual-core-lead">{yearlyCoreLead}</p>
             {yearlyCorePoints.map((line, index) => <p key={index}>{line}</p>)}
           </CoreInterpretation>
+          <TimelineOverview
+            layers={[
+              {
+                label: "当前大运",
+                text: yearLocation.status === "located"
+                  ? `第 ${yearLocation.periodIndex} 运 ${yearLocation.ganzhi}`
+                  : null,
+                missingNote: "所属大运见上方定位区。",
+              },
+              {
+                label: "今年流年",
+                text: annual.ganzhi ? `${targetYear} 年 ${annual.ganzhi}` : null,
+                missingNote: "流年干支未返回。",
+              },
+              { label: "本月", text: null, missingNote: "本页不展开流月，流月见本月运势页。" },
+            ]}
+          />
+          <HowToRead
+            points={[
+              "先看核心解读：流年干支、十神与地支关系都在上面。",
+              "四柱是年、月、日、时四组干支；流年地支与四柱逐一对照，只呈现已审核的六合、六害、六冲。",
+              "这年落在第几运，见上方“所属大运”定位区；只说落在哪运，不作该运的吉凶推断。",
+              "凡是写“暂不可判”的，都是本次计算没有已审规则，不是省略。",
+            ]}
+          />
           {/* TJ-031.22 Lane F: AI 解读区插入点 */}
           <ConsumerResultSummary scenario="yearly" response={result} />
           <header className="yearly-result-head">
@@ -467,6 +638,19 @@ export function YearlyStructurePage() {
               </div>
             </div>
           </div>
+          </ProfessionalSection>
+
+          {/* TJ-031.24 (R1/R2): dayun evidence from this response's own
+              dayun_presentation when present, else the session cache.
+              Rule ids stay in the professional layer. */}
+          <ProfessionalSection id="yearly-dayun-evidence" title="大运呈现的依据与口径" summary="这年落在第几运、按什么口径算，只在专业详解里展开。">
+            <TechnicalOnly>
+              {/* TJ-031.24 (E0434): the evidence block shows only the
+                  presentation this page fetched directly; the yearly
+                  response carries no dayun, so there is no response
+                  fallback here. */}
+              <DayunEvidence presentation={dayunPresentation} />
+            </TechnicalOnly>
           </ProfessionalSection>
 
           <section className="yearly-rule">
@@ -590,6 +774,8 @@ export function YearlyStructurePage() {
                     </li>
                   ))}
                 </ol>
+                {/* TJ-031.24 (R2): trace fact details, professional layer. */}
+                <TraceFacts trace={result.trace} />
               </details>
             </TechnicalOnly>
           </ProfessionalSection>

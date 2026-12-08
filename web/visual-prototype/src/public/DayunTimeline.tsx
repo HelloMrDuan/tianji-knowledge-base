@@ -18,6 +18,9 @@
  *   and arms a one-shot auto-load via requestYearView).
  */
 import { Link } from "../shared/router";
+import { TechnicalOnly } from "./DualLayer";
+import { DayunEvidence } from "./PresentationBlocks";
+import "./presentation-blocks.css";
 import {
   locateCurrentPeriod,
   requestYearView,
@@ -233,6 +236,15 @@ export function DayunTimeline({
             <blockquote key={q.id}><p>{q.quote}</p></blockquote>
           )))}
       </details>
+      {/* TJ-031.24 (R2): method options / role / evidence composition
+          chain from the presentation itself. Rule ids stay pro-only.
+          Current-period selection keeps the existing date-vs-interval
+          behaviour: the backend returns no current_period_index at
+          baseline (see backendCurrentPeriodIndex), so nothing here
+          re-derives it. */}
+      <TechnicalOnly>
+        <DayunEvidence presentation={presentation} />
+      </TechnicalOnly>
     </div>
   );
 }

@@ -6,6 +6,15 @@ import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, Ev
 import { formatPillars, dayMasterMeaningLine, tenGodMeaningLine, wuxingLine, wuxingCountMeaningLine, dayunLine, oneUndecidedLine } from "./plainSummary";
 import { executeBazi, executeBaziProfileScenario, executeTrueSolarComparison, type ExecuteResponse, type TrueSolarComparison } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
+import {
+  ConclusionCard,
+  GlossaryTerm,
+  HowToRead,
+  PresentationSectionList,
+  TimelineOverview,
+} from "./PresentationBlocks";
+import { combinationSummary, currentPeriod, currentPeriodText, flowBoundaryRowForYear, presentationSection, sectionLines } from "./presentation";
+import "./presentation-blocks.css";
 import { readSavedBirthProfile, saveBirthProfile, clearBirthProfile, getSavedBirthFingerprint, toApiValue, toApiZone, validateBirthInput, onBirthProfileCleared, type BirthProfile } from "./birthProfile";
 import { clearAllLocalData, presentLocalDataLabels } from "./localData";
 import { resetThemeDomToDefault } from "./theme";
@@ -17,6 +26,7 @@ import {
   getDayunPresentation,
   getSelectedDayunMethod,
   getSelectedPeriodIndex,
+  getSelectedYear,
   locateCurrentPeriod,
   setDayunPresentation,
   setSelectedDayunMethod,
@@ -294,6 +304,10 @@ export function BaziProfilePage({
   // 不写入出生资料档案、不进 URL。
   const [dayunRole, setDayunRole] = useState<"" | "male" | "female">("");
   const [dayun, setDayun] = useState<any>(null);
+  // TJ-031.24 (E0434): the whole scenario envelope result, kept so
+  // the year-layer facts (R7/R8/R11) can be read from it; the bazi
+  // execute response carries the chart, not these fields.
+  const [scenarioResult, setScenarioResult] = useState<any>(null);
   const [dayunMethod, setDayunMethod] = useState<"sanming" | "shenfeng">(() => getSelectedDayunMethod());
   // TJ-0422 phase 2 slice A: session-shared dayun state (yearContext).
   // storedDayun lets the yearly page's "back to my dayun" link land on
@@ -367,6 +381,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
     setResult(null);
     setXiyong(null);
     setDayun(null);
+    setScenarioResult(null);
     setStrengthPresentation(null);
     setProfilePresentation(null);
     setPatternPresentation(null);
@@ -429,6 +444,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
     setResult(null);
     setXiyong(null);
     setDayun(null);
+    setScenarioResult(null);
     setStrengthPresentation(null);
     setProfilePresentation(null);
     setPatternPresentation(null);
@@ -443,12 +459,16 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
       // 场景调用失败只令 xiyong/dayun 呈现节缺席（既有行为不变），
       // 但强度节必须进入错误态，不得以暂不可判掩盖执行失败。
       try {
-        const scenarioInput: { value: string; zone?: string; strength_variant?: string; traditional_role?: "male" | "female" } = { value: toApiValue(profile), zone: toApiZone(profile), strength_variant: "ditiansui-root-visibility-v1" };
+        const scenarioInput: { value: string; zone?: string; strength_variant?: string; traditional_role?: "male" | "female"; target_year?: number } = { value: toApiValue(profile), zone: toApiZone(profile), strength_variant: "ditiansui-root-visibility-v1", target_year: getSelectedYear() };
         if (dayunRole) scenarioInput.traditional_role = dayunRole;
         const scenario = await executeBaziProfileScenario(scenarioInput);
         if (version !== requestVersion.current) return;
         setXiyong(scenario.result?.xiyong_presentation ?? null);
         setDayun(scenario.result?.dayun_presentation ?? null);
+        // TJ-031.24 (E0434): keep the whole scenario envelope result
+        // for the year-layer facts (R7/R8/R11); the bazi execute
+        // response above carries the chart, not these fields.
+        setScenarioResult(scenario.result ?? null);
         setStrengthPresentation(scenario.result?.strength_presentation ?? null);
         setProfilePresentation(scenario.result?.profile_presentation ?? null);
         setPatternPresentation(scenario.result?.pattern_presentation ?? null);
@@ -514,6 +534,14 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
   const chart = result?.chart || {};
   const strength = chart.strength_factors || null;
   const pillars = Array.isArray(chart.pillars) ? chart.pillars : [];
+  // TJ-031.24 (E0434): the year-layer facts (R7/R8/R11) carried by
+  // the scenario envelope when the page sent target_year: the
+  // combination summary and current-period location for the shared
+  // selected year, and the Li Chun interval row for that year.
+  const baziYear = getSelectedYear();
+  const baziYearPeriod = currentPeriod(scenarioResult);
+  const baziYearBoundary = flowBoundaryRowForYear(scenarioResult, baziYear);
+  const baziCombination = combinationSummary(scenarioResult?.combination_summary ?? null);
   const calendar = result?.calendar || {};
   const evidence = result
     ? Object.entries(result.evidence).map(([id, value]) => displayEvidence(id, value))
@@ -851,6 +879,43 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
             <p>{tenGodMeaningLine()}藏干是地支里面藏着的天干；下面各节出现的藏干只数位置。</p>
             {coreDayun && <p>{coreDayun}</p>}
           </CoreInterpretation>
+          {/* TJ-031.24 (R5/R6): conclusion first + timeline + how-to-read,
+              all from backend facts already on screen. The conclusion
+              card excludes the fuyi research section (research layer). */}
+          {/* TJ-031.24 (R5): conclusion first. true_solar is excluded:
+              it is an interactive research entry whose "not provided"
+              line goes stale the moment the user runs the comparison
+              (the P0-3 spec asserts the page stops saying it). */}
+          <ConclusionCard presentation={profilePresentation} excludeIds={["fuyi_research", "true_solar"]} />
+          <TimelineOverview
+            layers={[
+              {
+                // TJ-031.24 (E0434): the backend current-period
+                // location (explicit observation instant) wins when
+                // the scenario envelope carries it; the old "first
+                // period" fallback stays for envelopes without it.
+                label: "当前大运",
+                text: currentPeriodText(baziYearPeriod)
+                  ?? (dayun?.methods?.[dayunMethod]?.entries?.[0]?.ganzhi
+                    ? `第 1 运 ${dayun.methods[dayunMethod].entries[0].ganzhi}`
+                    : null),
+                missingNote: "未选择传统大运口径，大运未计算。",
+              },
+              { label: "今年流年", text: null, missingNote: "本页不展开流年，流年见流年运势页。" },
+              { label: "本月", text: null, missingNote: "本页不展开流月，流月见本月运势页。" },
+            ]}
+          />
+          <HowToRead
+            points={[
+              "先看页首结论卡：每条结论都能在下面找到对应的计算原文。",
+              "四柱是年、月、日、时四组干支；日主是日柱的天干。",
+              "十神、格局点开有白话解释；凡是写“暂不可判”的，都是本次计算没有已审规则，不是省略。",
+              "大运只给交运区间，不折算起运岁数；第 2–8 运点一运看一运。",
+            ]}
+          />
+          <p>
+            术语点开看白话解释：<GlossaryTerm term="十神" /> <GlossaryTerm term="格局" /> <GlossaryTerm term="喜用" /> <GlossaryTerm term="大运" />
+          </p>
           <AiInterpretationSection
             scene="bazi"
             getRequest={() => {
@@ -992,6 +1057,23 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               wuxingCounts，两处读数一致。 */}
           {wuxingCounts && (
           <ProfessionalSection id="bazi-wuxing" title="五行分布与日主" summary="确定性计数，不作旺衰、喜用、格局或吉凶判断。">
+            {(() => {
+              // TJ-031.24 (R4): when the server-side presentation carries
+              // the five-elements section, render its lines verbatim
+              // instead of re-assembling the same counts from raw fields.
+              const fiveLines = sectionLines(presentationSection(profilePresentation, "five_elements"));
+              if (fiveLines.length > 0) {
+                return (
+                  <section className="bazi-detail-section" aria-label="五行分布与日主">
+                    <span className="eyebrow">命盘结构 · 确定性计数</span>
+                    <h3>五行分布与日主</h3>
+                    {fiveLines.map((line, index) => (
+                      <p key={index}>{line}</p>
+                    ))}
+                  </section>
+                );
+              }
+              return (
               <section className="bazi-detail-section" aria-label="五行分布与日主">
                 <span className="eyebrow">命盘结构 · 确定性计数</span>
                 <h3>五行分布与日主</h3>
@@ -1007,6 +1089,8 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
                 </div>
                 <p className="bazi-strength-scope">以上只是确定性计数，不作旺衰、喜用、格局或吉凶判断。</p>
               </section>
+              );
+            })()}
           </ProfessionalSection>
           )}
 
@@ -1153,6 +1237,48 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
           </section>
 
           {dayun && renderDayunSection(dayun, false)}
+
+          {/* TJ-031.24 (E0434): the year layer (R7/R8/R11) for the
+              shared selected year, from the scenario envelope. Only
+              the facts the envelope actually carries are shown; a
+              missing block renders nothing. The combination summary
+              is structural fact only — its overall effect is always
+              null (no reviewed cross-layer rules), so no verdict is
+              ever shown here. */}
+          {(() => {
+            if (!baziYearPeriod && !baziYearBoundary && !baziCombination) return null;
+            return (
+              <ProfessionalSection id="bazi-year-layer" title={`流年层（${baziYear} 年）`} summary="目标年的组合摘要、当期运定位与立春区间，只转述后端已返回的事实。">
+                {baziCombination && (
+                  <p>
+                    {baziYear} 年组合摘要：结构关系 {baziCombination.relationTotal ?? "—"} 条
+                    {baziCombination.flowGanzhi ? `，流年 ${baziCombination.flowGanzhi}` : ""}
+                    {baziCombination.boundaryStatus ? `，边界状态 ${baziCombination.boundaryStatus}` : ""}
+                    {baziCombination.dayunCurrentPeriodIndex !== null ? `，当期大运第 ${baziCombination.dayunCurrentPeriodIndex} 运` : ""}。
+                    整体效力暂不可判（无已审跨层规则）。
+                  </p>
+                )}
+                {baziYearPeriod && (
+                  <>
+                    <p>
+                      当期运定位
+                      {baziYearPeriod.observation ? `（观察时间 ${baziYearPeriod.observation.slice(0, 10)}）` : ""}：
+                      {currentPeriodText(baziYearPeriod) || "当期运暂不可判"}
+                    </p>
+                    <TechnicalOnly>
+                      {baziYearPeriod.basis && <p>{baziYearPeriod.basis}</p>}
+                      {baziYearPeriod.scope && <p>{baziYearPeriod.scope}</p>}
+                    </TechnicalOnly>
+                  </>
+                )}
+                {baziYearBoundary && (
+                  <p>
+                    {baziYear} 年立春区间：{baziYearBoundary.startInclusive.slice(0, 10)} 至 {baziYearBoundary.endExclusive.slice(0, 10)}，干支 {baziYearBoundary.ganzhi}。
+                  </p>
+                )}
+              </ProfessionalSection>
+            );
+          })()}
 
           {/* TJ-031.19 P0-3：真太阳时对照（研究，详批第 5 节）。按需的
               研究入口：出生地经度与出生地时区由用户显式输入后，服务端
@@ -1390,6 +1516,21 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
           {/* TJ-031.4（Track B F3）：当前分析边界是结果四层结构的第 4 层，
               有结果即须在场，不再随 warnings/limitations 是否为空而消失；
               分界约定在此明示，不用技术字段名。 */}
+          {/* TJ-031.24 (R1/R4): the server-side presentation object,
+              verbatim — the single source for the five public sections.
+              Some lines name internal identifiers, so this whole block
+              is TechnicalOnly (removed from the DOM in public mode). */}
+          <ProfessionalSection id="bazi-presentation" title="服务端呈现对象 · 五节原文" summary="五行、旺衰、格局、喜用、大运五节的服务端原文，只在专业详解里展开。">
+            <TechnicalOnly>
+              <PresentationSectionList
+                presentation={profilePresentation}
+                ids={["five_elements", "strength", "pattern", "xiyong", "dayun"]}
+                heading="八字呈现 · 五节原文"
+                factsInProOnly
+              />
+            </TechnicalOnly>
+          </ProfessionalSection>
+
           <ProfessionalSection id="bazi-boundary" title="当前分析边界" summary="已审结论只覆盖这些范围，其余暂不可判。">
           <section className="live-section result-limitations" aria-label="当前分析边界">
             <h3>当前分析边界</h3>

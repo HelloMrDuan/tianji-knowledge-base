@@ -2,8 +2,18 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
-import { executeBaziProfileScenario, executeCompatibilityScenario, type ScenarioExecuteResponse } from "./api";
+import { executeCompatibilityScenario, type ScenarioExecuteResponse } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
+import {
+  BoundaryNote,
+  ConclusionCard,
+  HowToRead,
+  PresentationSectionList,
+  TimelineOverview,
+  TraceFacts,
+} from "./PresentationBlocks";
+import { combinationSummary, presentationSection } from "./presentation";
+import "./presentation-blocks.css";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly, UndecidedNote } from "./DualLayer";
 import { joinSentences, oneUndecidedLine } from "./plainSummary";
 import { readSavedBirthProfile, saveBirthProfile, clearBirthProfile } from "./birthProfile";
@@ -307,13 +317,6 @@ export function CompatibilityStructurePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   // TJ-0427 Lane D: each person's approved presentations, lifted from a
-  // bazi-profile envelope for the same birth input (exactly as the
-  // career page lifts them server-side). A failed lift only puts the
-  // pattern/xiyong/dayun sections into an error state -- it never
-  // masks itself as not_judgeable and never blocks the compat result.
-  const [profiles, setProfiles] = useState<{ a: ScenarioExecuteResponse | null; b: ScenarioExecuteResponse | null } | null>(null);
-  const [profilesLoading, setProfilesLoading] = useState(false);
-  const [profilesError, setProfilesError] = useState(false);
   const [dayunMethod, setDayunMethod] = useState<"sanming" | "shenfeng">("sanming");
   const requestVersion = useRef(0);
   const [resultNames, setResultNames] = useState({a: "我", b: "对方"});
@@ -336,9 +339,6 @@ export function CompatibilityStructurePage() {
     setResult(null);
     setError("");
     setLoading(false);
-    setProfiles(null);
-    setProfilesLoading(false);
-    setProfilesError(false);
   }
 
   function fillSample() {
@@ -357,14 +357,11 @@ export function CompatibilityStructurePage() {
     setLoading(true);
     setError("");
     setResult(null);
-    setProfiles(null);
-    setProfilesLoading(false);
-    setProfilesError(false);
     try {
       // Both birth values are computed once here and reused for the
-      // compatibility call and the per-person profile lifts below, so
-      // all three requests describe the same two birth instants.
-      // They stay inside try: toApiValue throws on invalid input
+      // single compatibility call, so the response describes the same
+      // two birth instants. They stay inside try: toApiValue throws
+      // on invalid input
       // (e.g. a region spanning multiple time zones) and the catch
       // below must surface it as the form alert instead of letting
       // the submit die silently.
@@ -409,32 +406,10 @@ export function CompatibilityStructurePage() {
       setResultNames({a: aName.trim() || "我", b: bName.trim() || "对方"});
       setResult(next);
       setSubmittedInput(input);
-      // Lift each person's approved presentations (strength / pattern /
-      // xiyong / first-period dayun) from bazi-profile for the same
-      // birth input. The traditional role is only sent when the user
-      // explicitly selected it, so dayun appears only then.
-      setProfilesLoading(true);
-      const [aProfile, bProfile] = await Promise.allSettled([
-        executeBaziProfileScenario({
-          value: aBirth,
-          zone: toApiZone(saved),
-          strength_variant: "ditiansui-root-visibility-v1",
-          ...(aRole ? { traditional_role: aRole } : {}),
-        }),
-        executeBaziProfileScenario({
-          value: bBirth,
-          zone: regionToTimezone(bRegion),
-          strength_variant: "ditiansui-root-visibility-v1",
-          ...(bRole ? { traditional_role: bRole } : {}),
-        }),
-      ]);
-      if (version !== requestVersion.current) return;
-      setProfiles({
-        a: aProfile.status === "fulfilled" ? aProfile.value : null,
-        b: bProfile.status === "fulfilled" ? bProfile.value : null,
-      });
-      setProfilesError(aProfile.status === "rejected" || bProfile.status === "rejected");
-      setProfilesLoading(false);
+      // TJ-031.24 (R1): no second bazi-profile round trip. The
+      // strength / pattern / xiyong / first-period dayun presentations
+      // are lifted server-side into this response's own
+      // compatibility_presentation; the sections below read them.
     } catch (err) {
       if (version === requestVersion.current)
         setError(err instanceof Error ? err.message : "合盘结构计算失败。");
@@ -444,6 +419,13 @@ export function CompatibilityStructurePage() {
   }
 
   const payload = result?.result || {};
+  // TJ-031.24 (R1): the server-side presentation object carried by this
+  // response. Patterns / xiyong / first-period dayun facts come from it
+  // — no second bazi-profile request is ever made. A missing section
+  // renders an honest "not provided" line, never a re-fetch.
+  const compatPres = (payload as any).compatibility_presentation ?? null;
+  const compatPxFacts: any = presentationSection(compatPres, "patterns_and_xiyong")?.facts ?? null;
+  const compatDayunFacts: any = presentationSection(compatPres, "dayun")?.facts ?? null;
   const a = payload.person_a || {};
   const b = payload.person_b || {};
   const relations = payload.day_master_relations || {};
@@ -630,6 +612,31 @@ export function CompatibilityStructurePage() {
             <span className="compat-limited">合盘结构</span>
           </header>
           <DualLayerToggle />
+          {/* TJ-031.24 (R5/R6): conclusion first + timeline + how-to-read
+              + the page's single boundary note, all from backend facts. */}
+          <ConclusionCard presentation={compatPres} />
+          <TimelineOverview
+            layers={[
+              {
+                label: "当前大运",
+                text: compatDayunFacts?.person_a?.methods?.sanming?.entries?.[0]?.ganzhi
+                  ? `我方第 1 运 ${compatDayunFacts.person_a.methods.sanming.entries[0].ganzhi}`
+                  : null,
+                missingNote: "双方大运只看首运，见下方“双方大运”一节。",
+              },
+              { label: "今年流年", text: null, missingNote: "本页不展开流年。" },
+              { label: "本月", text: null, missingNote: "本页不展开流月。" },
+            ]}
+          />
+          <HowToRead
+            points={[
+              "先看页首结论卡：每条结论都能在下面找到对应的计算原文。",
+              "双方的日主互看十神、交叉结构命中只数关系事实，不换算成缘分高低。",
+              "格局与喜用、大运首运取自本次响应附带的服务端呈现对象，不再另发请求。",
+              "凡是写“暂不可判”或“未提供”的，都是本次计算没有已审规则或未传入呈现，不是省略。",
+            ]}
+          />
+          <BoundaryNote sources={[result.limitations]} />
           <CoreInterpretation eyebrow="核心解读" title="先看两人的命理结构">
             <p className="dual-core-lead">{compatCoreLead}</p>
             {compatCoreTenGodMeaning && <p>{compatCoreTenGodMeaning}</p>}
@@ -840,36 +847,55 @@ export function CompatibilityStructurePage() {
             </div>
           </section>
 
+          {/* TJ-031.24 (R2): the relations section's natal-relations
+              four tables, matrix facts and tier policy, verbatim from
+              the presentation object. The full facts dict is
+              professional-layer only; mass mode keeps the backend's own
+              note strings. */}
+          <PresentationSectionList
+            presentation={compatPres}
+            ids={["relations"]}
+            heading="双方结构关系 · 服务端呈现"
+            factsInProOnly
+          />
           <ProfessionalSection
             id="compat-presentations"
             title="双方格局与喜用"
             summary="两人各自的已批准有限呈现：旺衰局部形态、寅月真格试点与调候病药原文依据，并列呈现，不作综合结论。"
           >
             <p className="compat-note">
-              以下取自两人各自八字命理页的已批准公开呈现：U1 最小公开旺衰、D-1 任氏寅月真格白名单、调候与病药 phase-1。
+              以下取自本次合盘响应附带的服务端呈现对象（compatibility_presentation），与合盘计算同源，不再另发八字命理请求：
+              U1 最小公开旺衰、D-1 任氏寅月真格白名单、调候与病药 phase-1。
               格局用神仍未裁定，本页不呈现任何格局用神结论。
             </p>
             <div className="compat-person-presentations">
               {[
-                { id: "a", name: resultNames.a, profile: profiles?.a ?? null, roleSelected: Boolean(aRole) },
-                { id: "b", name: resultNames.b, profile: profiles?.b ?? null, roleSelected: Boolean(bRole) },
+                { id: "a", name: resultNames.a, pres: compatPxFacts?.person_a ?? null },
+                { id: "b", name: resultNames.b, pres: compatPxFacts?.person_b ?? null },
               ].map((person) => (
                 <article key={person.id} className="compat-presentation-card">
-                  <header><strong>{person.name}</strong><small>日主 {person.profile?.result?.strength_presentation?.day_master || person.profile?.result?.pattern_presentation?.day_master || "—"}</small></header>
-                  {profilesLoading && !person.profile && <p>正在加载…</p>}
-                  {profilesError && !person.profile && (
-                    <p className="compat-pres-error" role="alert">个人呈现加载失败，请稍后重试。这不是暂不可判：本次请求未能完成计算。</p>
-                  )}
-                  {person.profile && (
+                  <header><strong>{person.name}</strong><small>日主 {person.pres?.strength?.day_master || person.pres?.pattern?.day_master || "—"}</small></header>
+                  {person.pres ? (
                     <>
-                      {renderCompatStrength(person.profile.result?.strength_presentation)}
-                      {renderCompatPattern(person.profile.result?.pattern_presentation)}
-                      {renderCompatXiyong(person.profile.result?.xiyong_presentation)}
+                      {renderCompatStrength(person.pres.strength)}
+                      {renderCompatPattern(person.pres.pattern)}
+                      {renderCompatXiyong(person.pres.xiyong)}
+                      {person.pres.strength?.status === "not_provided" &&
+                        person.pres.pattern?.status === "not_provided" &&
+                        person.pres.xiyong?.status === "not_provided" && (
+                          <p>未提供：{person.pres.strength?.reason || "本次调用未传入该人的公开呈现。"}</p>
+                        )}
                     </>
+                  ) : (
+                    <p>本次调用未传入该人的公开呈现。</p>
                   )}
                 </article>
               ))}
             </div>
+            {/* TJ-031.24 (R2): the backend's own between-persons note. */}
+            {typeof compatPxFacts?.relations_between_persons?.note === "string" && (
+              <p className="compat-note">{compatPxFacts.relations_between_persons.note}</p>
+            )}
             <p className="compat-note">
               双方格局与喜用只并列呈现，不作综合结论；目前没有已批准的合盘推理输出。
             </p>
@@ -896,27 +922,58 @@ export function CompatibilityStructurePage() {
             </div>
             <div className="compat-person-presentations">
               {[
-                { id: "a", name: resultNames.a, profile: profiles?.a ?? null, roleSelected: Boolean(aRole) },
-                { id: "b", name: resultNames.b, profile: profiles?.b ?? null, roleSelected: Boolean(bRole) },
+                { id: "a", name: resultNames.a, dayun: compatDayunFacts?.person_a ?? null },
+                { id: "b", name: resultNames.b, dayun: compatDayunFacts?.person_b ?? null },
               ].map((person) => (
                 <article key={person.id} className="compat-presentation-card">
                   <header><strong>{person.name}</strong><small>{compatDayunMethodLabels[dayunMethod]}</small></header>
-                  {profilesLoading && !person.profile && <p>正在加载…</p>}
-                  {profilesError && !person.profile && (
-                    <p className="compat-pres-error" role="alert">个人呈现加载失败，请稍后重试。这不是暂不可判：本次请求未能完成计算。</p>
-                  )}
-                  {!person.roleSelected && person.profile && (
-                    <p>未选择传统大运口径，因此不呈现大运。本页不默认、不推断口径。</p>
-                  )}
-                  {person.roleSelected && person.profile && (
+                  {person.dayun?.methods ? (
                     <>
-                      {renderCompatFirstDayun(person.profile.result?.dayun_presentation, dayunMethod)}
+                      {renderCompatFirstDayun(person.dayun, dayunMethod)}
                       <p className="compat-note">交运时间只给区间，不折算起运岁数或单点日期。</p>
                     </>
+                  ) : person.dayun?.status === "not_available" ? (
+                    <p>未选择传统大运口径，因此不呈现大运。本页不默认、不推断口径。</p>
+                  ) : (
+                    <p>本次调用未传入该人的大运呈现。</p>
                   )}
                 </article>
               ))}
             </div>
+          </ProfessionalSection>
+
+          <ProfessionalSection
+            id="compat-combination-summaries"
+            title="每人组合摘要（目标年）"
+            summary="两人各自在目标年的组合摘要：结构关系数、流年干支与当期大运，只转述后端已返回的事实；整体效力暂不可判。"
+          >
+            {(() => {
+              const summaries = (payload as any).combination_summaries ?? null;
+              if (!summaries) return <p>本次调用未传入目标年，因此不呈现组合摘要。</p>;
+              return (
+                <div className="compat-person-presentations">
+                  {[
+                    { id: "a", name: resultNames.a, summary: combinationSummary(summaries.person_a ?? null) },
+                    { id: "b", name: resultNames.b, summary: combinationSummary(summaries.person_b ?? null) },
+                  ].map((person) => (
+                    <article key={person.id} className="compat-presentation-card">
+                      <header><strong>{person.name}</strong></header>
+                      {person.summary ? (
+                        <p>
+                          {person.summary.targetYear} 年组合摘要：结构关系 {person.summary.relationTotal ?? "—"} 条
+                          {person.summary.flowGanzhi ? `，流年 ${person.summary.flowGanzhi}` : ""}
+                          {person.summary.boundaryStatus ? `，边界状态 ${person.summary.boundaryStatus}` : ""}
+                          {person.summary.dayunCurrentPeriodIndex !== null ? `，当期大运第 ${person.summary.dayunCurrentPeriodIndex} 运` : ""}。
+                          整体效力暂不可判（无已审跨层规则）。
+                        </p>
+                      ) : (
+                        <p>本次调用未传入该人的组合摘要。</p>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              );
+            })()}
           </ProfessionalSection>
 
           <ProfessionalSection
@@ -1024,6 +1081,8 @@ export function CompatibilityStructurePage() {
                 <li key={index}><span>{String(index + 1).padStart(2, "0")}</span>{step.step || "deterministic"}</li>
               ))}
             </ol>
+            {/* TJ-031.24 (R2): trace fact details, professional layer. */}
+            <TraceFacts trace={result.trace} />
           </details>
           </TechnicalOnly>
         </section>

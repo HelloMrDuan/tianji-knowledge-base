@@ -43,6 +43,67 @@ class ScenarioEngineTests(unittest.TestCase):
         self.assertEqual(output["result"]["day_master"]["stem"], "甲")
         self.assertTrue(output["evidence"])
 
+    def test_bazi_profile_with_target_year_returns_year_layer(self):
+        # TJ-031.24 fix round (E0434): a bazi-profile request
+        # carrying target_year used to fail the whole scenario with
+        # 422 -- target_year leaked into the domain execution and
+        # chart() rejects it (fixed signature, no **kwargs). The
+        # bazi page always sends target_year, so every submit failed
+        # and the page lost every presentation plus the flow-year
+        # layer. The year-layer keys are scenario-layer inputs only:
+        # they are kept for the assembly below and stripped from the
+        # inputs that reach execute("bazi").
+        output = execute_scenario("bazi-profile", {
+            "value": "1990-06-15T08:30:00+09:00",
+            "zone": "Asia/Shanghai",
+            "target_year": 2026,
+        })
+        self.assertTrue(output["deterministic"])
+        result = output["result"]
+        self.assertEqual(
+            [pillar["ganzhi"] for pillar in result["pillars"]],
+            ["庚午", "壬午", "辛亥", "壬辰"])
+        self.assertEqual(result["day_master"]["stem"], "辛")
+        self.assertIn("xiyong_presentation", result)
+        self.assertIn("strength_presentation", result)
+        self.assertIn("profile_presentation", result)
+        self.assertEqual(result["target_year"], 2026)
+        flow_year = result["flow_year"]
+        self.assertEqual(flow_year["year"], 2026)
+        self.assertEqual(flow_year["ganzhi"], "丙午")
+        boundary = result["flow_boundary"]
+        self.assertIsInstance(boundary, dict)
+        self.assertTrue(boundary["rows"])
+
+    def test_bazi_profile_with_target_year_and_role_returns_full_year_layer(self):
+        # Same birth with an explicitly selected traditional role:
+        # the combination and current-period blocks are role-gated,
+        # so only a role-carrying request produces the complete year
+        # layer. The 2026 location is the production measurement
+        # (3rd period 乙酉, Sanming caliber).
+        output = execute_scenario("bazi-profile", {
+            "value": "1990-06-15T08:30:00+09:00",
+            "zone": "Asia/Shanghai",
+            "traditional_role": "male",
+            "target_year": 2026,
+        })
+        self.assertTrue(output["deterministic"])
+        result = output["result"]
+        self.assertEqual(
+            [pillar["ganzhi"] for pillar in result["pillars"]],
+            ["庚午", "壬午", "辛亥", "壬辰"])
+        self.assertEqual(result["target_year"], 2026)
+        self.assertEqual(result["flow_year"]["ganzhi"], "丙午")
+        self.assertTrue(result["flow_boundary"]["rows"])
+        summary = result["combination_summary"]
+        self.assertIsInstance(summary, dict)
+        self.assertTrue(summary)
+        current = result["current_period"]
+        self.assertEqual(current["status"], "determined")
+        self.assertEqual(current["period_index"], 3)
+        self.assertEqual(current["period_ganzhi"], "乙酉")
+        self.assertIn("dayun_presentation", result)
+
     def test_question_scenario_delegates_to_real_liuyao(self):
         output = execute_scenario("question", {
             "value": "2000-01-07T12:00:00+08:00",

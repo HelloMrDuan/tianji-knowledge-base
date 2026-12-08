@@ -1,0 +1,43 @@
+name: TJ-031.24 Quality Presentation Playwright
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/tj03124-quality-presentation-playwright.yml"
+      - "web/visual-prototype/**"
+      - "tests/test_tj03124_quality_presentation.py"
+      - "docs/product/TASK_STATUS.md"
+      - "docs/product/TASK_HISTORY.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality-presentation-playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/visual-prototype/package-lock.json
+      - name: Install frontend
+        working-directory: web/visual-prototype
+        run: npm ci
+      - name: Install Chromium
+        working-directory: web/visual-prototype
+        run: npx playwright install --with-deps chromium
+      - name: Run quality presentation tests (stub contract; every API reply is a page.route test double, no backend, no secrets, no tunnel)
+        working-directory: web/visual-prototype
+        run: CI=true npm test -- tests/tj-quality-presentation.spec.ts --workers=1
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: tj03124-quality-presentation-browser-failures
+          path: web/visual-prototype/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
