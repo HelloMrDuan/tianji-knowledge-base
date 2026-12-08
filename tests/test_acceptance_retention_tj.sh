@@ -93,6 +93,28 @@ STUBEOF
 # Exit 0 iff the target's basename is $MOUNTPOINT_NAME.
 [ -n "${MOUNTPOINT_NAME:-}" ] && [ "$(basename "${@: -1}")" = "$MOUNTPOINT_NAME" ]
 STUBEOF
+  cat > "$bin/curl" <<'STUBEOF'
+#!/usr/bin/env bash
+# GitHub commits-API stub for the remote-SHA existence check.
+# CURL_GITHUB_API: ok (default, HTTP 200), 404, 422, fail (network
+# error: prints 000, exits 7). Prints only the HTTP code, like
+# curl -fsS -w '%{http_code}'.
+url=""
+for a in "$@"; do case "$a" in http*) url=$a;; esac; done
+echo "curl $url" >> "$CASE_DIR/curl.log"
+case "$url" in
+  *api.github.com/repos/*/commits/*)
+    case "${CURL_GITHUB_API:-ok}" in
+      ok) printf '200'; exit 0 ;;
+      404) printf '404'; exit 22 ;;
+      422) printf '422'; exit 22 ;;
+      fail) printf '000'; exit 7 ;;
+      *) printf '200'; exit 0 ;;
+    esac
+    ;;
+  *) exit 0 ;;
+esac
+STUBEOF
   cat > "$bin/sleep" <<'STUBEOF'
 #!/usr/bin/env bash
 exit 0
@@ -211,7 +233,8 @@ case_acceptance_markers() {
   for m in acceptance_batch_outcome acceptance_batch_sha \
     acceptance_batch_completed_at acceptance_manifest_sha \
     acceptance_code_dirty acceptance_code_unpushed acceptance_is_protected \
-    acceptance_evidence_files \
+    acceptance_remote_sha_exists acceptance_evidence_files \
+    acceptance_result_json_archive_name \
     acceptance_archive_batch acceptance_archive_body acceptance_archive_commit \
     acceptance_archive_verify acceptance_verify_before_delete \
     acceptance_sweep_stale_tmp acceptance_delete_batch \
@@ -737,6 +760,138 @@ case_manifest_unknown_not_current() {
   [ "$manifest" = "unknown" ]
 }
 
+# Review fix (round 2, item 1): evidence added to the batch AFTER
+# archiving refuses deletion -- the archive no longer holds the full
+# source set, even though every manifest file still matches.
+case_archive_set_added_file_refuses() {
+  seed_state "$(SHA40 c)"
+  make_batch 35 a "2026-12-01 10:00:00" SUCCESS
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  acceptance_archive_batch "$ACCEPT_ROOT/tj-accept-repro35"
+  echo "late evidence" > "$ACCEPT_ROOT/tj-accept-repro35/late-note.txt"
+  prune_acceptance_post
+  [ -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  grep -q 'RETENTION_SKIP' "$LOG"
+}
+
+# Review fix (round 2, item 1): an $EVID result JSON appearing after
+# archiving (result_json was null at archive time) is added evidence
+# and refuses deletion.
+case_archive_set_added_result_json_refuses() {
+  local sha
+  seed_state "$(SHA40 c)"
+  make_batch 35 a "2026-12-01 10:00:00" SUCCESS
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  acceptance_archive_batch "$ACCEPT_ROOT/tj-accept-repro35"
+  sha=$(SHA40 a)
+  printf '{"public_sha": "%s", "result": "SUCCESS"}\n' "$sha" \
+    > "$EVID/acceptance-${sha:0:8}.json"
+  prune_acceptance_post
+  [ -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  grep -q 'RETENTION_SKIP' "$LOG"
+}
+
+# Review fix (round 2, item 1): a symlink added to the evidence area
+# after archiving refuses deletion.
+case_archive_set_added_symlink_refuses() {
+  seed_state "$(SHA40 c)"
+  make_batch 35 a "2026-12-01 10:00:00" SUCCESS
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  acceptance_archive_batch "$ACCEPT_ROOT/tj-accept-repro35"
+  ln -s "$ACCEPT_ROOT/tj-accept-repro35/diagnostics.txt" "$ACCEPT_ROOT/tj-accept-repro35/evil-link.txt"
+  prune_acceptance_post
+  [ -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  grep -q 'RETENTION_SKIP' "$LOG"
+}
+
+# Review fix (round 2, item 2): the batch SHA is not confirmed on the
+# remote (API 404) -- the batch is retained, never archived or deleted.
+case_remote_sha_unconfirmed_protects() {
+  seed_state "$(SHA40 c)"
+  make_batch 35 a "2026-12-01 10:00:00" SUCCESS
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  CURL_GITHUB_API=404 prune_acceptance_post
+  [ -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  [ ! -d "$EVID/acceptance-archive/tj-accept-repro35" ]
+  grep -q 'protected batch' "$LOG"
+}
+
+# Review fix (round 2, item 2): the remote check failing outright
+# (network error) fails closed -- the batch is retained.
+case_remote_sha_network_failure_protects() {
+  seed_state "$(SHA40 c)"
+  make_batch 35 a "2026-12-01 10:00:00" SUCCESS
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  CURL_GITHUB_API=fail prune_acceptance_post
+  [ -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  [ ! -d "$EVID/acceptance-archive/tj-accept-repro35" ]
+  grep -q 'protected batch' "$LOG"
+}
+
+# Review fix (round 2, item 2): a confirmed remote SHA allows the
+# normal archive+delete path, and the check actually queries the
+# commits API for the batch SHA.
+case_remote_sha_exists_queried() {
+  local sha
+  seed_state "$(SHA40 c)"
+  make_batch 35 a "2026-12-01 10:00:00" SUCCESS
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  prune_acceptance_post
+  [ ! -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  [ -d "$EVID/acceptance-archive/tj-accept-repro35" ]
+  sha=$(SHA40 a)
+  grep -q "api.github.com/repos/HelloMrDuan/tianji-knowledge-base/commits/$sha" "$CASE_DIR/curl.log"
+}
+
+# Review fix (round 2, item 3): a manual acceptance run takes the
+# unified lock by default -- with no --mutex-lock argument, the
+# RETENTION_LOCK path is used; with neither, the default lock path is
+# resolved (checked without acquiring it, so the test never touches the
+# real machine lock file).
+case_python_mutex_default_lock() {
+  local lockf="$CICD/retention-default.lock" py holder
+  py=$(command -v python3)
+  # Held elsewhere -> default-path acquisition fails (short timeout).
+  ( exec 9>"$lockf"; flock 9; /bin/sleep 10 ) &
+  holder=$!
+  /bin/sleep 0.3
+  # NOTE: a bare "! python ..." would be vacuous here -- bash suppresses
+  # set -e for a negated command -- so assert via if/return.
+  if RETENTION_LOCK="$lockf" "$py" -c "
+import sys; sys.path.insert(0, '$ROOT')
+from scripts.accept_offline import acquire_tianji_mutex
+sys.exit(0 if acquire_tianji_mutex(timeout_s=2) else 1)
+"; then echo "mutex acquired while held" >&2; return 1; fi
+  kill "$holder" 2>/dev/null || true
+  wait "$holder" 2>/dev/null || true
+  # Free -> default-path acquisition succeeds and releases.
+  RETENTION_LOCK="$lockf" "$py" -c "
+import sys; sys.path.insert(0, '$ROOT')
+from scripts.accept_offline import acquire_tianji_mutex, release_tianji_mutex
+assert acquire_tianji_mutex(timeout_s=2)
+release_tianji_mutex()
+"
+  # With no RETENTION_LOCK set, the default machine lock path is resolved.
+  "$py" -c "
+import sys; sys.path.insert(0, '$ROOT')
+from scripts.accept_offline import _mutex_lock_path, DEFAULT_MUTEX_LOCK
+assert _mutex_lock_path(None) == DEFAULT_MUTEX_LOCK, _mutex_lock_path(None)
+assert DEFAULT_MUTEX_LOCK == '/data/workspace/platform-deploy/cicd/retention.lock'
+"
+}
+
 run_case "acceptance markers present" case_acceptance_markers
 run_case "post-deploy keeps newest 3 completed batches" case_post_keeps_newest_three
 run_case "archive integrity independently verified" case_archive_integrity
@@ -762,6 +917,13 @@ run_case "unknown batch SHA protects batch" case_unknown_sha_protects
 run_case "interruption leaves protected set, re-run converges" case_interruption_recovery
 run_case "unknown deployed SHA refuses all deletion" case_state_unknown_refuses_all
 run_case "manifest unknown is not the current manifest" case_manifest_unknown_not_current
+run_case "archive set: added evidence file refuses deletion" case_archive_set_added_file_refuses
+run_case "archive set: added result JSON refuses deletion" case_archive_set_added_result_json_refuses
+run_case "archive set: added symlink refuses deletion" case_archive_set_added_symlink_refuses
+run_case "remote SHA unconfirmed (404) protects batch" case_remote_sha_unconfirmed_protects
+run_case "remote SHA check network failure protects batch" case_remote_sha_network_failure_protects
+run_case "remote SHA confirmed allows deletion, API queried" case_remote_sha_exists_queried
+run_case "python mutex: default lock path" case_python_mutex_default_lock
 
 echo "----"
 echo "simulation cases: PASS=$PASS FAIL=$FAIL"

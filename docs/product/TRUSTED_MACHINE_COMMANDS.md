@@ -159,8 +159,17 @@ python3 scripts/accept_offline.py \
   --expected-sha "$PUBLIC_SHA" \
   --knowledge-snapshot /secure/tianji-knowledge \
   --trusted-manifest-sha256 "$TRUSTED_SHA" \
-  --suite all
+  --suite all \
+  --mutex-lock /data/workspace/platform-deploy/cicd/retention.lock
 ```
+
+统一互斥说明：手动验收与部署代理、清理共享同一把锁
+（`$CICD/retention.lock`，默认即该路径，此处显式写出）。锁被占用
+时验收直接失败退出（fail-closed），稍后重试。注意：#607 合并前
+的旧版检出不含互斥代码，手动运行旧版脚本时不持锁——必须用
+#607 合并后的检出运行本步骤，旧版检出、旧版验收脚本副本
+（如机上历史 repro 目录下的拷贝）不得在部署代理可能运行清理
+的时段手动执行验收。
 
 ## 步骤5（Windows PowerShell）
 

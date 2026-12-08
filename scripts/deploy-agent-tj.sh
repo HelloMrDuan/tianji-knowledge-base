@@ -596,9 +596,10 @@ acceptance_code_unpushed() { # $1 = batch dir, $2 = batch sha (may be empty)
 
 # True when the batch is force-protected: incomplete, for the current or
 # previous deployed SHA, with a dirty checkout, with unpushed/diverged
-# commits, or when the deployed SHA / batch SHA cannot be determined
-# (fail-closed, review fix 5). $STATE is the source for deployed SHAs
-# (never hardcoded). $1 = batch dir.
+# commits, when the deployed SHA / batch SHA cannot be determined, or
+# when the batch SHA cannot be confirmed to exist on the remote
+# (fail-closed, review fix 5 + round-2 item 2). $STATE is the source for
+# deployed SHAs (never hardcoded). $1 = batch dir.
 acceptance_is_protected() { # $1 = batch dir
   local d=$1 outcome sha f s tok
   outcome=$(acceptance_batch_outcome "$d")
@@ -620,7 +621,30 @@ acceptance_is_protected() { # $1 = batch dir
   done
   acceptance_code_dirty "$d" && return 0
   acceptance_code_unpushed "$d" "$sha" && return 0
+  # Review fix (round 2, item 2): a matching local HEAD (or no checkout
+  # at all) is not rebuildability evidence on its own -- the commit must
+  # be confirmed to exist on the remote, or the batch is retained.
+  acceptance_remote_sha_exists "$sha" || return 0
   return 1
+}
+
+# True when the public SHA is confirmed to exist in the remote public
+# repo (review fix, round 2, item 2): a local HEAD match only proves a
+# local clone has the commit; a batch whose code checkout is deleted is
+# rebuildable only if the commit can be re-fetched from the remote.
+# Uses the GitHub commits API (the API resolves short SHAs too): HTTP 200
+# means the commit exists. Any other outcome -- 404/422 for an unknown
+# SHA, 403 on rate limiting, 000 on network failure -- is unconfirmed
+# and fails closed (the caller retains the batch). $1 = SHA (full or
+# short).
+acceptance_remote_sha_exists() { # $1 = sha
+  local sha=${1:-} code
+  case "$sha" in
+    ''|*[!0-9a-f]*|'') return 1 ;;
+  esac
+  code=$(curl -fsS -o /dev/null -w '%{http_code}' --max-time 15 \
+    "https://api.github.com/repos/HelloMrDuan/tianji-knowledge-base/commits/$sha" 2>/dev/null || true)
+  [ "$code" = "200" ]
 }
 
 # Prints the batch's evidence files (relative to the batch dir), one per
@@ -629,6 +653,29 @@ acceptance_is_protected() { # $1 = batch dir
 acceptance_evidence_files() { # $1 = batch dir
   local d=$1
   find "$d" -type f ! -path "$d/code/*" -printf '%P\n' 2>/dev/null | sort
+}
+
+# Prints the archive name of the $EVID result JSON matching this batch's
+# sha (empty when none). Mirrors the archiver's selection in
+# acceptance_archive_body -- first $EVID/acceptance-<sha8>*.json whose
+# embedded public_sha matches, with a "result-" prefix on collision with
+# a batch evidence file -- so the verify-time source set and the manifest
+# agree. Keep the two selections in sync. $1=batch dir $2=sha.
+acceptance_result_json_archive_name() { # $1=batch dir $2=sha
+  local d=$1 sha=$2 j json_name=""
+  [ -n "$sha" ] || return 0
+  for j in "$EVID"/acceptance-"${sha:0:8}"*.json; do
+    [ -f "$j" ] || continue
+    if grep -q "\"public_sha\": *\"$sha" "$j" 2>/dev/null; then json_name=$(basename "$j"); break; fi
+  done
+  [ -n "$json_name" ] || return 0
+  # No -q: grep -q exits on the first match, so the producer would die
+  # of SIGPIPE on its next write and, under pipefail, the pipeline would
+  # report 141 instead of grep's 0. Reading to the end avoids that.
+  if acceptance_evidence_files "$d" | grep -xF "$json_name" >/dev/null 2>&1; then
+    json_name="result-$json_name"
+  fi
+  printf '%s\n' "$json_name"
 }
 
 # Archives one completed batch's evidence into
@@ -741,6 +788,31 @@ print(m.get("result_json") or "")
 PYEOF
   local result_json rel src_sha src_size dst_sha dst_size src2_sha src2_size src dst
   result_json=$(cat "$tmp_arch")
+  # Review fix (round 2, item 1): compare the LIVE source evidence set
+  # against the manifest file set, not just the manifest files against
+  # the archive. Verifying only manifest files would miss evidence added
+  # to the batch (or a new $EVID result JSON) after archiving: every
+  # manifest file still matches, yet the archive is incomplete. Any
+  # added, missing or changed evidence refuses deletion. A symlink added
+  # to the evidence area is refused here too (the archiver refuses them
+  # at archive time; one added later must not slip through verification).
+  local tmp_src result_json_name
+  tmp_src=$(mktemp) || { rm -f "$tmp_list" "$tmp_arch"; return 1; }
+  if [ -n "$(find "$d" ! -path "$d/code/*" -type l -print -quit 2>/dev/null)" ]; then
+    rm -f "$tmp_list" "$tmp_arch" "$tmp_src"; return 1
+  fi
+  acceptance_evidence_files "$d" > "$tmp_src" || { rm -f "$tmp_list" "$tmp_arch" "$tmp_src"; return 1; }
+  result_json_name=$(acceptance_result_json_archive_name "$d" "$sha" || true)
+  [ -n "$result_json_name" ] && printf '%s\n' "$result_json_name" >> "$tmp_src"
+  sort -o "$tmp_src" "$tmp_src" || { rm -f "$tmp_list" "$tmp_arch" "$tmp_src"; return 1; }
+  python3 - "$manifest" > "$tmp_arch" <<'PYEOF' || { rm -f "$tmp_list" "$tmp_arch" "$tmp_src"; return 1; }
+import json,sys
+m=json.load(open(sys.argv[1]))
+for f in sorted(x["name"] for x in (m.get("files") or [])):
+    print(f)
+PYEOF
+  cmp -s "$tmp_src" "$tmp_arch" || { rm -f "$tmp_list" "$tmp_arch" "$tmp_src"; return 1; }
+  rm -f "$tmp_src"
   while read -r src_sha src_size rel; do
     [ -n "$rel" ] || continue
     dst="$archive_dir/$rel"
