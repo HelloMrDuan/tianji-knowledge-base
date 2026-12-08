@@ -21,3 +21,9 @@ jobs:
 
       - name: Syntax check + simulation harness
         run: bash tests/test_deploy_agent_tj.sh
+
+      - name: Build-dir retention simulation
+        run: bash tests/test_build_retention_tj.sh
+
+      - name: Acceptance-batch retention simulation
+        run: bash tests/test_acceptance_retention_tj.sh

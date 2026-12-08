@@ -62,18 +62,25 @@ PREVIEW_PORT_START=${PREVIEW_PORT_START:-8101}
 MAX_PREVIEWS=${MAX_PREVIEWS:-5}
 TIANJI_PREVIEW_NETWORK=${TIANJI_PREVIEW_NETWORK:-tianji_tianji-private-net}
 # Build-dir + acceptance-batch retention (Scheme A, 2026-11-17; approved
-# 2026-12-08): operator configuration, not secrets. RETENTION_DRY_RUN=1
-# lists what would be deleted without deleting anything (first-run
-# validation before automatic execution). The R1 protected set (current +
-# previous + in-flight build) is at most 3 by construction, and protection
-# always takes priority over count, so no keep-count cap is needed.
+# 2026-12-08; safety review fixes 2026-12-08, PR #607 HOLD): operator
+# configuration, not secrets. RETENTION_DRY_RUN=1 lists what would be
+# deleted without deleting anything (first-run validation before
+# automatic execution). The R1 protected set (current + previous +
+# in-flight build) is at most 3 by construction, and protection always
+# takes priority over count, so no keep-count cap is needed.
+# Disk accounting is in exact bytes (review fix 8): df -BG rounds UP to
+# whole GB, so a 1.2GB-free disk reads as 2G and would pass the 2GB hard
+# floor. All gating uses df -B1.
 RETENTION_WARN_GB=${RETENTION_WARN_GB:-5}
 RETENTION_DRY_RUN=${RETENTION_DRY_RUN:-0}
 RETENTION_LOCK=${RETENTION_LOCK:-$CICD/retention.lock}
+RETENTION_GIB=1073741824
 BUILD_RETENTION_ROOT=${BUILD_RETENTION_ROOT:-$BASE/build}
 ACCEPT_ROOT=${ACCEPT_ROOT:-$(cd "$BASE/.." 2>/dev/null && pwd || true)}
 ACCEPT_KEEP_COMPLETED=${ACCEPT_KEEP_COMPLETED:-3}
 ACCEPT_ARCHIVE_ROOT=${ACCEPT_ARCHIVE_ROOT:-$EVID/acceptance-archive}
+# RETENTION_MOUNTS_FILE overrides the mount table read by the nested
+# mount-point check (tests only; default /proc/mounts).
 mkdir -p "$STATE" "$CICD/env" "$CICD/build" "$CICD/channels" "$EVID"
 exec 9>"$CICD/agent-tj.lock"
 flock -n 9 || exit 0
@@ -90,14 +97,21 @@ PYEOF
 log() { local line; line=$(jlog "$@"); echo "$line" >> "$LOG"; echo "$line"; }
 
 # Disk guard: docker data lives on the root fs on this machine; build
-# dirs live on /data. Both need headroom before a build starts.
+# dirs live on /data. Both need headroom before a build starts. All
+# thresholds are exact bytes (df -B1): df -BG rounds up, so a 1.2GB-free
+# disk would read as 2G and pass the 2GB hard floor (review fix 8).
+retention_free_bytes() { # $1 = path -> avail bytes (exact, df -B1)
+  local p=${1:-/data} v
+  v=$(df -B1 --output=avail "$p" 2>/dev/null | tail -1 | tr -dc 0-9 || true)
+  [ -n "$v" ] && printf '%s\n' "$v"
+}
 ensure_disk_tj() {
   local free_root free_data
-  free_root=$(df -BG --output=avail / | tail -1 | tr -dc 0-9)
-  if [ "${free_root:-0}" -lt 5 ]; then docker builder prune -af --keep-storage 256MB >/dev/null 2>&1; docker image prune -f >/dev/null 2>&1; fi
-  free_root=$(df -BG --output=avail / | tail -1 | tr -dc 0-9)
-  free_data=$(df -BG --output=avail /data | tail -1 | tr -dc 0-9)
-  [ "${free_root:-0}" -ge 4 ] && [ "${free_data:-0}" -ge 2 ]
+  free_root=$(retention_free_bytes / || true)
+  if [ "${free_root:-0}" -lt $((5 * RETENTION_GIB)) ]; then docker builder prune -af --keep-storage 256MB >/dev/null 2>&1; docker image prune -f >/dev/null 2>&1; fi
+  free_root=$(retention_free_bytes / || true)
+  free_data=$(retention_free_bytes /data || true)
+  [ "${free_root:-0}" -ge $((4 * RETENTION_GIB)) ] && [ "${free_data:-0}" -ge $((2 * RETENTION_GIB)) ]
 }
 prune_after_build() { docker builder prune -f --keep-storage 512MB >/dev/null 2>&1 || true; }
 
@@ -118,8 +132,89 @@ prune_after_build() { docker builder prune -f --keep-storage 512MB >/dev/null 2>
 # Scope: ONLY first-level cicd-tianji-* directories under $BASE/build.
 # Other first-level entries (tianji-update-* work dirs, web build dirs,
 # stray files) are foreign to this retention logic and are never touched.
-# A single retention lock ($CICD/retention.lock) serializes all retention
-# work; the agent's global flock already serializes whole agent runs.
+# UNIFIED MUTEX (review fix 2, 2026-12-08): ONE lock file
+# ($CICD/retention.lock, $RETENTION_LOCK) serializes acceptance, deploy
+# and cleanup. The deploy agent acquires it once in main() and holds it
+# for the whole run; nested entry points (retention_with_lock, and
+# accept_offline.py as a child process) detect the inherited
+# TIANJI_MUTEX_HELD token and do NOT re-acquire (re-entrant, no
+# deadlock). A standalone offline_accept acquires the same lock itself
+# (bounded wait, fail-closed on timeout). There is exactly one lock, so
+# there is no lock-ordering hazard; every acquisition is non-blocking
+# except the standalone acceptance's bounded wait. The old
+# accept_offline.py command-line scan is gone: listing processes is not
+# mutual exclusion, and it is no longer consulted anywhere.
+
+# Acquires the unified mutex for the whole agent run (main() only).
+# Non-blocking: contention means another acceptance, deploy or cleanup
+# is running, so the caller skips this cycle (the timer retries). Sets
+# and exports the TIANJI_MUTEX_HELD token so nested entry points and
+# child processes know the lock is already held (re-entrant). Returns 1
+# when the lock is held elsewhere or cannot be opened. Idempotent: a
+# second call in the same process sees the token and returns 0.
+# The lock lives on fd 11 for the life of the process (fd 9 is the
+# agent-tj.lock, fd 10 is retention_with_lock's per-call fd).
+RETENTION_MUTEX_OWNED=0
+retention_mutex_acquire() {
+  if [ -n "${TIANJI_MUTEX_HELD:-}" ]; then return 0; fi
+  local lockf=${RETENTION_LOCK:-$CICD/retention.lock}
+  if ! exec 11>"$lockf" 2>/dev/null; then return 1; fi
+  if ! flock -n 11 2>/dev/null; then exec 11>&- 2>/dev/null || true; return 1; fi
+  RETENTION_MUTEX_OWNED=1
+  export TIANJI_MUTEX_HELD=1 RETENTION_LOCK="$lockf"
+  return 0
+}
+
+# Releases a mutex this process acquired (no-op when the token was
+# inherited from an ancestor, which still holds the lock).
+retention_mutex_release() {
+  if [ "${RETENTION_MUTEX_OWNED:-0}" = "1" ]; then
+    exec 11>&- 2>/dev/null || true
+    unset TIANJI_MUTEX_HELD RETENTION_MUTEX_OWNED
+  fi
+  return 0
+}
+
+# True when the current production SHA can be determined from $STATE
+# (review fix 5): without a known deployed SHA the protected set cannot
+# be computed, so no automatic deletion may proceed. Fail-closed.
+# $1 = channel (empty means the stable channel only).
+retention_state_known() { # $1=channel (may be empty)
+  local channel=${1:-} f s
+  f="$STATE/tianji-prerelease.sha"
+  [ -f "$f" ] || return 1
+  s=$(cat "$f" 2>/dev/null || true)
+  [ -n "$s" ] || return 1
+  retention_hex_suffix "$s" >/dev/null || return 1
+  if [ -n "$channel" ] && [ "$channel" != "prerelease" ]; then
+    f="$STATE/tianji-$channel.sha"
+    [ -f "$f" ] || return 1
+    s=$(cat "$f" 2>/dev/null || true)
+    [ -n "$s" ] || return 1
+    retention_hex_suffix "$s" >/dev/null || return 1
+  fi
+  return 0
+}
+
+# True when any mount point is at or below $1: a nested mount inside a
+# dir to be deleted would let rm -rf cross into another filesystem
+# (review fix 4). Reads ${RETENTION_MOUNTS_FILE:-/proc/mounts}
+# (overridable for tests). Unreadable mount table => true (fail-closed).
+retention_has_nested_mountpoint() { # $1 = dir
+  local d=$1 mounts=${RETENTION_MOUNTS_FILE:-/proc/mounts}
+  [ -n "$d" ] || return 0
+  d=${d%/}
+  [ -r "$mounts" ] || return 0
+  awk -v d="$d" '
+    {
+      mp=$2
+      gsub(/\\040/, " ", mp); gsub(/\\011/, "\t", mp)
+      gsub(/\\012/, "\n", mp); gsub(/\\134/, "\\", mp)
+      if (mp == d || index(mp, d "/") == 1) { found=1; exit 0 }
+    }
+    END { exit !found }
+  ' "$mounts" 2>/dev/null
+}
 
 # Prints the trailing hex run of a SHA or image tag (>= 7 chars), or
 # nothing. API tags carry the SHA after the last '-'
@@ -159,14 +254,20 @@ retention_sha_matches() { # $1 $2 = hex SHAs
 
 # Prints the protected build-dir names (R1), one per line. Sources: this
 # channel's and the stable channel's $STATE files (current SHA, current
-# pair), the previous pair passed by the caller (post-deploy only; empty
-# before a deploy), and the in-flight SHA.
+# pair), the persisted previous pair (tianji-*.prev-*, written on every
+# successful deploy so standalone prunes can protect the rollback pair
+# without prev args -- review fix 5), the previous pair passed by the
+# caller (post-deploy only; empty before a deploy), and the in-flight SHA.
 retention_protected_names() { # $1=channel $2=inflight $3=prev_api $4=prev_web
   local channel=${1:-} inflight=${2:-} prev_api=${3:-} prev_web=${4:-}
   local f s name
   for f in "$STATE/tianji-$channel.sha" "$STATE/tianji-$channel.api-image" \
-           "$STATE/tianji-$channel.web-image" "$STATE/tianji-prerelease.sha" \
-           "$STATE/tianji-prerelease.api-image" "$STATE/tianji-prerelease.web-image"; do
+           "$STATE/tianji-$channel.web-image" "$STATE/tianji-$channel.prev-sha" \
+           "$STATE/tianji-$channel.prev-api-image" "$STATE/tianji-$channel.prev-web-image" \
+           "$STATE/tianji-prerelease.sha" \
+           "$STATE/tianji-prerelease.api-image" "$STATE/tianji-prerelease.web-image" \
+           "$STATE/tianji-prerelease.prev-sha" "$STATE/tianji-prerelease.prev-api-image" \
+           "$STATE/tianji-prerelease.prev-web-image"; do
     [ -f "$f" ] || continue
     s=$(cat "$f" 2>/dev/null || true)
     [ -n "$s" ] || continue
@@ -224,8 +325,9 @@ retention_in_use() { # $1 = dir
 
 # Prints deletable build-dir paths, oldest mtime first. Applies every R5
 # check: only first-level cicd-tianji-<hex, >=7 chars> entries under the
-# build root, real directories (never symlinks), not mount points, not in
-# use, and not in the protected set. $1 = protected names, newline-separated.
+# build root, real directories (never symlinks), not mount points, no
+# nested mount point inside, not in use, and not in the protected set.
+# $1 = protected names, newline-separated.
 retention_candidates() { # $1 = protected names
   local protected=$1 root=${BUILD_RETENTION_ROOT:-$BASE/build}
   local d name suffix
@@ -241,16 +343,18 @@ retention_candidates() { # $1 = protected names
     [ "${#suffix}" -ge 7 ] || continue
     if printf '%s\n' "$protected" | grep -qxF "$name" 2>/dev/null; then continue; fi
     retention_is_mountpoint "$d" && continue
+    retention_has_nested_mountpoint "$d" && continue
     retention_in_use "$d" && continue
     printf '%s\n' "$d"
   done
 }
 
 # Deletes the build dirs listed on stdin (one path per line),
-# re-verifying each immediately before removal (real dir, not a symlink,
-# not a mount point, not in use, and still not in the protected set --
-# the last check re-reads $STATE fresh per item, so a dir promoted by a
-# concurrent deploy after enumeration is never deleted). Logs the
+# re-verifying each immediately before removal (real dir under the build
+# root, not a symlink, not a mount point, no nested mount point inside,
+# not in use, deployed SHA determinable, and still not in the protected
+# set -- the last check re-reads $STATE fresh per item, so a dir promoted
+# by a concurrent deploy after enumeration is never deleted). Logs the
 # deletion list, freed bytes and df before/after to deploys.log.
 # $1 = channel, $2 = result label, $3 = in-flight SHA/tag (may be empty),
 # $4 = previous api image (may be empty), $5 = previous web image (may be
@@ -258,14 +362,18 @@ retention_candidates() { # $1 = protected names
 # returns 0.
 retention_delete_list() { # $1=channel $2=label $3=inflight $4=prev_api $5=prev_web; dir paths on stdin
   local channel=$1 label=$2 inflight=${3:-} prev_api=${4:-} prev_web=${5:-}
-  local d size freed=0 deleted="" n=0 df_before df_after
+  local d size freed=0 deleted="" n=0 df_before df_after root
+  root=${BUILD_RETENTION_ROOT:-$BASE/build}; root=${root%/}
   df_before=$(df -h / /data 2>/dev/null | tr '\n' ';' || true)
   while IFS= read -r d; do
     [ -n "$d" ] || continue
+    case "$d" in "$root"/*) ;; *) log tianji "$channel" "" "" "" "" RETENTION_SKIP "refused path outside build root $d"; continue ;; esac
     [ -d "$d" ] || continue
     if [ -L "$d" ]; then log tianji "$channel" "" "" "" "" RETENTION_SKIP "refused symlink $d"; continue; fi
     if retention_is_mountpoint "$d"; then log tianji "$channel" "" "" "" "" RETENTION_SKIP "refused mount point $d"; continue; fi
+    if retention_has_nested_mountpoint "$d"; then log tianji "$channel" "" "" "" "" RETENTION_SKIP "refused nested mount point in $d"; continue; fi
     if retention_in_use "$d"; then log tianji "$channel" "" "" "" "" RETENTION_SKIP "refused in-use dir $d"; continue; fi
+    if ! retention_state_known "$channel"; then log tianji "$channel" "" "" "" "" RETENTION_SKIP "deployed SHA unknown; refusing $d"; continue; fi
     if retention_name_protected "$channel" "$(basename "$d")" "$inflight" "$prev_api" "$prev_web"; then
       log tianji "$channel" "" "" "" "" RETENTION_SKIP "now protected $d; skipping"
       continue
@@ -294,17 +402,24 @@ retention_delete_list() { # $1=channel $2=label $3=inflight $4=prev_api $5=prev_
   return 0
 }
 
-# Free space on /data in whole GB (same df form as ensure_disk_tj).
-retention_free_data_gb() {
-  df -BG --output=avail /data 2>/dev/null | tail -1 | tr -dc 0-9
+# Free space on /data in exact bytes (df -B1; see the review-fix-8 note
+# on ensure_disk_tj).
+retention_free_data_bytes() {
+  retention_free_bytes /data
 }
 
-# Runs a retention worker ($2.. are passed through) with the retention
-# lock held. If another retention run holds the lock, logs
-# RETENTION_SKIPPED and returns 0 (a skipped cleanup never fails a
-# deploy). $1 = channel (for the log).
+# Runs a retention worker ($2.. are passed through) with the unified
+# mutex held. When the token shows an ancestor already holds it (the
+# agent's main() run, or a test that acquired it), the worker runs
+# directly (re-entrant, no second acquisition). Otherwise the lock is
+# acquired non-blocking; contention logs RETENTION_SKIPPED and returns 0
+# (a skipped cleanup never fails a deploy). $1 = channel (for the log).
 retention_with_lock() { # $1=channel $2=worker $3..=args
   local channel=$1 worker=$2; shift 2
+  if [ -n "${TIANJI_MUTEX_HELD:-}" ]; then
+    "$worker" "$@"
+    return $?
+  fi
   local lockf=${RETENTION_LOCK:-$CICD/retention.lock}
   if ! exec 10>"$lockf" 2>/dev/null; then
     log tianji "$channel" "" "" "" "" RETENTION_FAILED "cannot open retention lock $lockf"
@@ -327,6 +442,10 @@ retention_with_lock() { # $1=channel $2=worker $3..=args
 _prune_build_dirs_post() {
   local channel=$1 inflight=${2:-} prev_api=${3:-} prev_web=${4:-}
   local protected cands
+  if ! retention_state_known "$channel"; then
+    log tianji "$channel" "" "" "" "" RETENTION_FAILED "cannot determine deployed SHA; refusing build-dir prune"
+    return 0
+  fi
   protected=$(retention_protected_names "$channel" "$inflight" "$prev_api" "$prev_web" | sort -u)
   cands=$(retention_candidates "$protected")
   if [ -z "$cands" ]; then
@@ -344,9 +463,14 @@ prune_build_dirs_post() { retention_with_lock "$1" _prune_build_dirs_post "$@"; 
 # $1=channel $2=inflight. Always returns 0.
 _prune_build_dirs_for_space() {
   local channel=$1 inflight=${2:-}
-  local free_data protected cands oldest last_oldest="" last_free=-1
-  free_data=$(retention_free_data_gb)
-  while [ "${free_data:-0}" -lt "${RETENTION_WARN_GB:-5}" ]; do
+  local free_data protected cands oldest last_oldest="" last_free=-1 warn_bytes
+  warn_bytes=$(( ${RETENTION_WARN_GB:-5} * RETENTION_GIB ))
+  if ! retention_state_known "$channel"; then
+    log tianji "$channel" "" "" "" "" RETENTION_FAILED "cannot determine deployed SHA; refusing build-dir space prune"
+    return 0
+  fi
+  free_data=$(retention_free_data_bytes)
+  while [ "${free_data:-0}" -lt "$warn_bytes" ]; do
     protected=$(retention_protected_names "$channel" "$inflight" "" "" | sort -u)
     cands=$(retention_candidates "$protected")
     if [ -z "$cands" ]; then
@@ -361,7 +485,7 @@ _prune_build_dirs_for_space() {
     fi
     last_oldest=$oldest; last_free=$free_data
     printf '%s\n' "$oldest" | retention_delete_list "$channel" RETENTION_SPACE "$inflight" "" ""
-    free_data=$(retention_free_data_gb)
+    free_data=$(retention_free_data_bytes)
   done
   return 0
 }
@@ -383,10 +507,20 @@ prune_build_dirs_for_space() { retention_with_lock "$1" _prune_build_dirs_for_sp
 # previous deployed SHA, and batches with a dirty checkout, are
 # force-protected ahead of the count limit. Nothing outside
 # tj-accept-repro[0-9]* directories is ever touched by this section.
-# Mutex: the retention lock serializes cleanups; a live acceptance run
-# (accept_offline.py in any process command line) makes the whole
-# acceptance prune skip; every batch is re-verified immediately before
-# deletion, so an acceptance that starts mid-cleanup is still protected.
+# ARCHIVE ATOMICITY (review fix 1): the archive is built and verified in
+# an independent temp dir under the archive root and committed with one
+# atomic rename; a failure removes ONLY that temp dir, never an existing
+# archive. When an archive already exists it is verified against the live
+# sources first: a match is reused, a mismatch refuses deletion.
+# MUTEX (review fix 2): every prune entry point runs under the unified
+# mutex (retention_with_lock); the acceptance run itself holds the same
+# lock, so acceptance and cleanup can never overlap. Workers assume the
+# mutex is held by the caller. No process-list scan is used anywhere.
+# PRE-DELETE RE-VERIFICATION (review fix 3): after archiving and
+# immediately before removal, acceptance_verify_before_delete re-checks
+# the protection set, process use, dir identity (device+inode recorded
+# in the archive manifest), mount points and archive-vs-source
+# consistency; any change refuses deletion.
 
 # Prints the terminal outcome of a batch dir: SUCCESS, FAILED, or INCOMPLETE.
 acceptance_batch_outcome() { # $1 = batch dir
@@ -423,56 +557,69 @@ acceptance_batch_completed_at() { # $1 = batch dir
 }
 
 # The trusted manifest SHA256 for a batch: from the result JSON embedded
-# in the accept log when present, else from the trusted-acceptance
-# record, else "unknown".
+# in the accept log when present, else "unknown". The current
+# $CICD/env/trusted-acceptance record is NEVER used here: it describes
+# the current snapshot, and using it would impersonate an unverifiable
+# historical manifest (review fix 5).
 acceptance_manifest_sha() { # $1 = batch dir
   local d=$1 s
   s=$(grep -hoE '"knowledge_manifest_sha256": *"[^"]+"' "$d"/accept-*.log 2>/dev/null | head -1 | grep -oE '[0-9a-f]{64}' || true)
   [ -n "$s" ] && { printf '%s\n' "$s"; return 0; }
-  s=$(grep -oE '[0-9a-f]{64}' "$CICD/env/trusted-acceptance" 2>/dev/null | head -1 || true)
-  [ -n "$s" ] && { printf '%s\n' "$s"; return 0; }
   printf 'unknown\n'
 }
 
-# True when an acceptance run is currently executing on this machine
-# (accept_offline.py in any process command line).
-acceptance_running() {
-  local c
-  for c in /proc/[0-9]*/cmdline; do
-    [ -r "$c" ] || continue
-    if tr '\0' ' ' < "$c" 2>/dev/null | grep -q "accept_offline.py"; then return 0; fi
-  done
+# True when the batch's code checkout has uncommitted changes OR the git
+# status check itself fails (fail-closed: an unverifiable checkout must
+# never be deleted). Batches without a git checkout are not dirty by
+# this check (rebuildability is decided by acceptance_is_protected).
+acceptance_code_dirty() { # $1 = batch dir
+  local d=$1 out rc
+  [ -e "$d/code/.git" ] || return 1
+  out=$(git -C "$d/code" status --porcelain 2>/dev/null); rc=$?
+  [ "$rc" -ne 0 ] && return 0
+  [ -n "$out" ]
+}
+
+# True when the code checkout's HEAD is not the batch's public SHA
+# (local commits on top, or a different checkout) or the HEAD cannot be
+# determined (fail-closed). Returns 1 when there is no git checkout or
+# the batch SHA is unknown (those cases are decided by the caller).
+acceptance_code_unpushed() { # $1 = batch dir, $2 = batch sha (may be empty)
+  local d=$1 sha=${2:-} head
+  [ -e "$d/code/.git" ] || return 1
+  [ -n "$sha" ] || return 1
+  head=$(git -C "$d/code" rev-parse HEAD 2>/dev/null || true)
+  [ -n "$head" ] || return 0
+  retention_sha_matches "$head" "$sha" || return 0
   return 1
 }
 
-# True when the batch's code checkout has uncommitted changes (a dirty
-# checkout must never be deleted: it may hold work not in any commit).
-# Batches without a git checkout are not dirty by this check.
-acceptance_code_dirty() { # $1 = batch dir
-  local d=$1
-  [ -d "$d/code/.git" ] || return 1
-  [ -n "$(git -C "$d/code" status --porcelain 2>/dev/null || true)" ]
-}
-
 # True when the batch is force-protected: incomplete, for the current or
-# previous deployed SHA, or with a dirty checkout. $STATE is the source
-# for deployed SHAs (never hardcoded). $1 = batch dir.
+# previous deployed SHA, with a dirty checkout, with unpushed/diverged
+# commits, or when the deployed SHA / batch SHA cannot be determined
+# (fail-closed, review fix 5). $STATE is the source for deployed SHAs
+# (never hardcoded). $1 = batch dir.
 acceptance_is_protected() { # $1 = batch dir
   local d=$1 outcome sha f s tok
   outcome=$(acceptance_batch_outcome "$d")
   [ "$outcome" = "INCOMPLETE" ] && return 0
+  # Without a determinable deployed SHA the protected set is unknown.
+  retention_state_known prerelease || return 0
   sha=$(acceptance_batch_sha "$d" || true)
-  if [ -n "$sha" ]; then
-    for f in "$STATE"/tianji-*.sha "$STATE"/tianji-*.api-image "$STATE"/tianji-*.web-image; do
-      [ -f "$f" ] || continue
-      s=$(cat "$f" 2>/dev/null || true)
-      [ -n "$s" ] || continue
-      tok=$(retention_hex_suffix "$s" || true)
-      [ -n "$tok" ] || continue
-      retention_sha_matches "$sha" "$tok" && return 0
-    done
-  fi
+  # Without a batch SHA neither the production match nor the checkout
+  # rebuildability can be confirmed.
+  [ -n "$sha" ] || return 0
+  for f in "$STATE"/tianji-*.sha "$STATE"/tianji-*.api-image "$STATE"/tianji-*.web-image \
+           "$STATE"/tianji-*.prev-sha "$STATE"/tianji-*.prev-api-image "$STATE"/tianji-*.prev-web-image; do
+    [ -f "$f" ] || continue
+    s=$(cat "$f" 2>/dev/null || true)
+    [ -n "$s" ] || continue
+    tok=$(retention_hex_suffix "$s" || true)
+    [ -n "$tok" ] || continue
+    retention_sha_matches "$sha" "$tok" && return 0
+  done
   acceptance_code_dirty "$d" && return 0
+  acceptance_code_unpushed "$d" "$sha" && return 0
   return 1
 }
 
@@ -486,12 +633,17 @@ acceptance_evidence_files() { # $1 = batch dir
 
 # Archives one completed batch's evidence into
 # $EVID/acceptance-archive/<batch>/ and verifies the archive by
-# count/size/SHA256 against the sources. Writes archive-manifest.json
-# into the archive dir. Returns 0 only when the archive is complete and
-# verified; on any failure it logs RETENTION_ARCHIVE_FAILED, removes a
-# partial archive, and returns 1 (the caller must then refuse deletion).
-acceptance_archive_batch() { # $1 = batch dir; 0 = archived+verified
-  local d=$1 name sha outcome archive_dir manifest_sha
+# count/size/SHA256 against the sources. The archive is built and
+# verified in an independent temp dir and committed with one atomic
+# rename (review fix 1): a failure removes ONLY that temp dir, never an
+# existing archive. When an archive already exists it is verified
+# against the live sources first: a match is reused, a mismatch refuses
+# deletion. Writes archive-manifest.json into the archive dir. Returns 0
+# only when a verified archive is in place; on any failure it logs
+# RETENTION_ARCHIVE_FAILED and returns 1 (the caller must then refuse
+# deletion). Never deletes or overwrites an existing archive.
+acceptance_archive_batch() { # $1 = batch dir; 0 = archived+verified (or matching pre-existing archive reused)
+  local d=$1 name sha outcome archive_dir manifest_sha tmp_dir archive_root
   name=$(basename "$d")
   sha=$(acceptance_batch_sha "$d" || true)
   outcome=$(acceptance_batch_outcome "$d")
@@ -499,26 +651,145 @@ acceptance_archive_batch() { # $1 = batch dir; 0 = archived+verified
     log tianji retention "" "" "" "" RETENTION_ARCHIVE_FAILED "refused to archive incomplete batch $d"
     return 1
   fi
-  archive_dir=${ACCEPT_ARCHIVE_ROOT:-$EVID/acceptance-archive}/$name
+  if retention_has_nested_mountpoint "$d"; then
+    log tianji retention "" "" "" "" RETENTION_ARCHIVE_FAILED "refused to archive batch with a nested mount point $d"
+    return 1
+  fi
+  archive_root=${ACCEPT_ARCHIVE_ROOT:-$EVID/acceptance-archive}
+  archive_dir=$archive_root/$name
   manifest_sha=$(acceptance_manifest_sha "$d" || true)
-  if ( acceptance_archive_body "$d" "$archive_dir" "$name" "$sha" "$outcome" "$manifest_sha" ); then
-    return 0
+  mkdir -p "$archive_root" 2>/dev/null || {
+    log tianji retention "" "" "" "" RETENTION_ARCHIVE_FAILED "cannot create archive root $archive_root"
+    return 1
+  }
+  tmp_dir=$(mktemp -d "$archive_root/.tmp-$name-XXXXXX" 2>/dev/null) || {
+    log tianji retention "" "" "" "" RETENTION_ARCHIVE_FAILED "cannot create archive temp dir for $d"
+    return 1
+  }
+  if ( acceptance_archive_body "$d" "$tmp_dir" "$name" "$sha" "$outcome" "$manifest_sha" ); then
+    acceptance_archive_commit "$d" "$tmp_dir" "$archive_dir"
+    return $?
   fi
   log tianji retention "" "" "" "" RETENTION_ARCHIVE_FAILED "archive verification failed for $d; batch left intact"
-  rm -rf -- "$archive_dir" 2>/dev/null || true
+  rm -rf -- "$tmp_dir" 2>/dev/null || true
   return 1
 }
 
+# Commits a verified temp archive: atomic rename when no archive exists
+# yet, otherwise verify the existing archive against the live sources
+# (reuse on match, refuse on mismatch). Removes the temp dir in every
+# path. Returns 0 only when a verified archive is in place.
+acceptance_archive_commit() { # $1=batch dir $2=tmp dir $3=archive dir
+  local d=$1 tmp_dir=$2 archive_dir=$3 name count
+  name=$(basename "$d")
+  if [ ! -d "$archive_dir" ]; then
+    if mv -- "$tmp_dir" "$archive_dir" 2>/dev/null; then
+      count=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('file_count','?'))" "$archive_dir/archive-manifest.json" 2>/dev/null || echo "?")
+      log tianji retention "" "" "" "" RETENTION_ARCHIVED "batch $name archived+verified ($count files, outcome $(acceptance_batch_outcome "$d"))"
+      return 0
+    fi
+    # Lost a race: the archive appeared between the check and the rename.
+    [ -d "$archive_dir" ] || {
+      log tianji retention "" "" "" "" RETENTION_ARCHIVE_FAILED "could not commit archive for $d"
+      rm -rf -- "$tmp_dir" 2>/dev/null || true
+      return 1
+    }
+  fi
+  if acceptance_archive_verify "$d" "$archive_dir"; then
+    rm -rf -- "$tmp_dir" 2>/dev/null || true
+    log tianji retention "" "" "" "" RETENTION_ARCHIVE_REUSED "existing archive for $name verified against live sources; reusing"
+    return 0
+  fi
+  rm -rf -- "$tmp_dir" 2>/dev/null || true
+  log tianji retention "" "" "" "" RETENTION_ARCHIVE_FAILED "existing archive for $name does not match live sources; refusing deletion"
+  return 1
+}
+
+# Verifies an existing archive against the live batch sources: the
+# manifest parses, batch/public_sha/outcome match the live batch, every
+# manifest file exists in the archive with the recorded size+SHA256 and
+# still matches its live source (batch files, or $EVID/<name> for the
+# result JSON), and the archive holds no extra files. Read-only; returns
+# 0 only when everything matches.
+acceptance_archive_verify() { # $1=batch dir $2=archive dir
+  local d=$1 archive_dir=$2 name sha outcome manifest tmp_list tmp_arch
+  name=$(basename "$d")
+  sha=$(acceptance_batch_sha "$d" || true)
+  outcome=$(acceptance_batch_outcome "$d")
+  manifest="$archive_dir/archive-manifest.json"
+  [ -f "$manifest" ] || return 1
+  python3 - "$manifest" "$name" "$sha" "$outcome" <<'PYEOF' || return 1
+import json,sys
+m=json.load(open(sys.argv[1]))
+if m.get("batch")!=sys.argv[2]: sys.exit(1)
+if (m.get("public_sha") or "")!=(sys.argv[3] or ""): sys.exit(1)
+if m.get("outcome")!=sys.argv[4]: sys.exit(1)
+if m.get("file_count")!=len(m.get("files") or []): sys.exit(1)
+PYEOF
+  tmp_list=$(mktemp) || return 1
+  tmp_arch=$(mktemp) || { rm -f "$tmp_list"; return 1; }
+  if ! python3 - "$manifest" > "$tmp_list" <<'PYEOF'; then rm -f "$tmp_list" "$tmp_arch"; return 1; fi
+import json,sys
+m=json.load(open(sys.argv[1]))
+for f in m.get("files") or []:
+    print(f["sha256"], f["size"], f["name"])
+PYEOF
+  python3 - "$manifest" > "$tmp_arch" <<'PYEOF' || { rm -f "$tmp_list" "$tmp_arch"; return 1; }
+import json,sys
+m=json.load(open(sys.argv[1]))
+print(m.get("result_json") or "")
+PYEOF
+  local result_json rel src_sha src_size dst_sha dst_size src2_sha src2_size src dst
+  result_json=$(cat "$tmp_arch")
+  while read -r src_sha src_size rel; do
+    [ -n "$rel" ] || continue
+    dst="$archive_dir/$rel"
+    [ -f "$dst" ] || { rm -f "$tmp_list" "$tmp_arch"; return 1; }
+    if [ "$rel" = "$result_json" ] && [ -n "$result_json" ]; then
+      src="$EVID/$rel"
+    else
+      src="$d/$rel"
+    fi
+    [ -f "$src" ] || { rm -f "$tmp_list" "$tmp_arch"; return 1; }
+    [ -L "$src" ] && { rm -f "$tmp_list" "$tmp_arch"; return 1; }
+    dst_sha=$(sha256sum "$dst" 2>/dev/null | awk '{print $1}' || true)
+    dst_size=$(stat -c %s "$dst" 2>/dev/null || true)
+    [ "$dst_sha" = "$src_sha" ] && [ "$dst_size" = "$src_size" ] || { rm -f "$tmp_list" "$tmp_arch"; return 1; }
+    src2_sha=$(sha256sum "$src" 2>/dev/null | awk '{print $1}' || true)
+    src2_size=$(stat -c %s "$src" 2>/dev/null || true)
+    [ "$src2_sha" = "$src_sha" ] && [ "$src2_size" = "$src_size" ] || { rm -f "$tmp_list" "$tmp_arch"; return 1; }
+  done < "$tmp_list"
+  python3 - "$manifest" > "$tmp_list" <<'PYEOF' || { rm -f "$tmp_list" "$tmp_arch"; return 1; }
+import json,sys
+m=json.load(open(sys.argv[1]))
+for f in sorted(x["name"] for x in (m.get("files") or [])):
+    print(f)
+PYEOF
+  find "$archive_dir" -type f ! -name 'archive-manifest.json' -printf '%P\n' 2>/dev/null | sort > "$tmp_arch" || { rm -f "$tmp_list" "$tmp_arch"; return 1; }
+  cmp -s "$tmp_list" "$tmp_arch" || { rm -f "$tmp_list" "$tmp_arch"; return 1; }
+  rm -f "$tmp_list" "$tmp_arch"
+  return 0
+}
+
 # The archive body (runs in a subshell; exit 1 on any failure so the
-# caller can remove a partial archive). $1=batch dir, $2=archive dir,
-# $3=batch name, $4=sha, $5=outcome, $6=manifest sha.
+# caller can remove only its temp dir). $1=batch dir, $2=temp archive
+# dir, $3=batch name, $4=sha, $5=outcome, $6=manifest sha. Writes
+# archive-manifest.json into the temp dir (including the batch dir's
+# device+inode for the pre-delete identity check). Logs nothing on
+# success; the committer logs the outcome.
 acceptance_archive_body() {
   local d=$1 archive_dir=$2 name=$3 sha=$4 outcome=$5 manifest_sha=$6
   local tmp_list tmp_files rel src dst src_sha src_size dst_sha dst_size
-  local count=0 v_count=0 json_src="" json_name="" j
+  local count=0 v_count=0 json_src="" json_name="" j dev_ino
   tmp_list=$(mktemp) || exit 1
   tmp_files=$(mktemp) || exit 1
   trap 'rm -f "$tmp_list" "$tmp_files" "$tmp_files.src"' EXIT
+  dev_ino=$(stat -c '%d:%i' "$d" 2>/dev/null || true)
+  [ -n "$dev_ino" ] || exit 1
+  # A symlink anywhere in the evidence area means an evidence file was
+  # replaced or added outside the verified set: fail rather than archive
+  # a silently incomplete set.
+  if [ -n "$(find "$d" ! -path "$d/code/*" -type l -print -quit 2>/dev/null)" ]; then exit 1; fi
   # Evidence JSON from $EVID when present and matching this batch.
   if [ -n "$sha" ]; then
     for j in "$EVID"/acceptance-"${sha:0:8}"*.json; do
@@ -575,9 +846,9 @@ acceptance_archive_body() {
   cmp -s "$tmp_files" "$tmp_files.src" || exit 1
   # Write the archive manifest (verified values only), then a final
   # readability pass over the manifest and every archived file.
-  python3 - "$archive_dir/archive-manifest.json" "$name" "$sha" "$outcome" "$manifest_sha" "$json_name" "$tmp_list" <<'PYEOF' || exit 1
+  python3 - "$archive_dir/archive-manifest.json" "$name" "$sha" "$outcome" "$manifest_sha" "$json_name" "$tmp_list" "$dev_ino" <<'PYEOF' || exit 1
 import json,sys,datetime
-out, name, sha, outcome, manifest_sha, json_name, lst = sys.argv[1:8]
+out, name, sha, outcome, manifest_sha, json_name, lst, dev_ino = sys.argv[1:9]
 files=[]
 for line in open(lst):
     parts=line.rstrip("\n").split(" ",2)
@@ -586,6 +857,7 @@ for line in open(lst):
 d={"batch":name,"public_sha":sha,"outcome":outcome,
    "knowledge_manifest_sha256":manifest_sha,
    "result_json":json_name if json_name else None,
+   "source_dev_ino":dev_ino,
    "files":files,"file_count":len(files),
    "archived_at":datetime.datetime.now(datetime.timezone.utc).isoformat()}
 json.dump(d,open(out,"w"),ensure_ascii=False,indent=1)
@@ -597,21 +869,64 @@ PYEOF
     sha256sum "$archive_dir/$rel" >/dev/null 2>&1 || exit 1
   done < "$tmp_list"
   rm -f "$tmp_list" "$tmp_files" "$tmp_files.src"
-  log tianji retention "" "" "" "" RETENTION_ARCHIVED "batch $name archived+verified ($count files, outcome $outcome)"
   exit 0
+}
+
+# Final re-verification immediately before deleting a batch dir (review
+# fix 3): the protection set, process use, dir identity (device+inode
+# recorded in the archive manifest at archive time), mount points and
+# archive-vs-source consistency are ALL re-checked after archiving.
+# Any change refuses deletion. Returns 0 only when deletion is safe.
+acceptance_verify_before_delete() { # $1=batch dir $2=archive dir
+  local d=$1 archive_dir=$2 name dev_ino manifest recorded
+  name=$(basename "$d")
+  [ -d "$d" ] || return 1
+  [ -L "$d" ] && return 1
+  retention_is_mountpoint "$d" && return 1
+  retention_has_nested_mountpoint "$d" && return 1
+  retention_in_use "$d" && return 1
+  [ "$(acceptance_batch_outcome "$d")" != "INCOMPLETE" ] || return 1
+  acceptance_is_protected "$d" && return 1
+  manifest="$archive_dir/archive-manifest.json"
+  [ -f "$manifest" ] || return 1
+  recorded=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('source_dev_ino',''))" "$manifest" 2>/dev/null || true)
+  [ -n "$recorded" ] || return 1
+  dev_ino=$(stat -c '%d:%i' "$d" 2>/dev/null || true)
+  [ "$dev_ino" = "$recorded" ] || return 1
+  acceptance_archive_verify "$d" "$archive_dir"
+}
+
+# Removes leftover archive temp dirs (.tmp-<batch>-*) under the archive
+# root. Under the unified mutex no other archiver can exist, so any
+# .tmp-* is definitionally stale (left by an interrupted run). Always
+# returns 0.
+acceptance_sweep_stale_tmp() {
+  local archive_root=${ACCEPT_ARCHIVE_ROOT:-$EVID/acceptance-archive} t
+  [ -d "$archive_root" ] || return 0
+  for t in "$archive_root"/.tmp-*; do
+    [ -d "$t" ] || continue
+    [ -L "$t" ] && continue
+    if rm -rf -- "$t" 2>/dev/null; then
+      log tianji retention "" "" "" "" RETENTION_TMP_CLEANED "removed stale archive temp dir $t"
+    fi
+  done
+  return 0
 }
 
 # Deletes one archived batch dir, re-verifying immediately before removal:
 # still completed, still archived+verified, not protected, real dir, not
-# a symlink, not a mount point, no acceptance running. Returns 0 only
-# when the dir is gone (or was already gone); 1 when refused.
+# a symlink, not a mount point, no nested mount point, no process using
+# it, and the dir identity unchanged since archiving. Returns 0 only
+# when the dir is gone (or was already gone); 1 when refused. Assumes
+# the unified mutex is held by the caller.
 acceptance_delete_batch() { # $1 = batch dir
-  local d=$1 name outcome size df_before df_after
+  local d=$1 name outcome size df_before df_after archive_dir
   name=$(basename "$d")
   [ -d "$d" ] || return 0
   if [ -L "$d" ]; then log tianji retention "" "" "" "" RETENTION_SKIP "refused symlink $d"; return 1; fi
   if retention_is_mountpoint "$d"; then log tianji retention "" "" "" "" RETENTION_SKIP "refused mount point $d"; return 1; fi
-  if acceptance_running; then log tianji retention "" "" "" "" RETENTION_SKIP "acceptance running; refused $d"; return 1; fi
+  if retention_has_nested_mountpoint "$d"; then log tianji retention "" "" "" "" RETENTION_SKIP "refused nested mount point in $d"; return 1; fi
+  if retention_in_use "$d"; then log tianji retention "" "" "" "" RETENTION_SKIP "refused in-use batch $d"; return 1; fi
   outcome=$(acceptance_batch_outcome "$d")
   if [ "$outcome" = "INCOMPLETE" ]; then log tianji retention "" "" "" "" RETENTION_SKIP "refused incomplete batch $d"; return 1; fi
   if acceptance_is_protected "$d"; then log tianji retention "" "" "" "" RETENTION_SKIP "refused protected batch $d"; return 1; fi
@@ -622,6 +937,12 @@ acceptance_delete_batch() { # $1 = batch dir
   # The archive must exist and still verify against the live sources.
   if ! acceptance_archive_batch "$d"; then
     log tianji retention "" "" "" "" RETENTION_SKIP "archive not verified for $d; refusing deletion"
+    return 1
+  fi
+  archive_dir=${ACCEPT_ARCHIVE_ROOT:-$EVID/acceptance-archive}/$name
+  # Final re-verification after archiving, immediately before removal.
+  if ! acceptance_verify_before_delete "$d" "$archive_dir"; then
+    log tianji retention "" "" "" "" RETENTION_SKIP "pre-delete re-verification failed for $d; refusing deletion"
     return 1
   fi
   df_before=$(df -h / /data 2>/dev/null | tr '\n' ';' || true)
@@ -661,10 +982,11 @@ acceptance_completed_batches() {
 # the count). Always returns 0.
 _prune_acceptance_post() {
   local keep=${ACCEPT_KEEP_COMPLETED:-3} i=0 d tmp
-  if acceptance_running; then
-    log tianji retention "" "" "" "" RETENTION_SKIPPED "acceptance running; skipping acceptance-batch prune"
+  if ! retention_state_known prerelease; then
+    log tianji retention "" "" "" "" RETENTION_FAILED "cannot determine deployed SHA; refusing acceptance-batch prune"
     return 0
   fi
+  acceptance_sweep_stale_tmp
   tmp=$(mktemp) || return 0
   acceptance_completed_batches > "$tmp" || true
   while IFS= read -r d; do
@@ -688,13 +1010,15 @@ prune_acceptance_post() { retention_with_lock retention _prune_acceptance_post; 
 # fail closed. Always returns 0.
 _prune_acceptance_for_space() {
   local free_data keep=${ACCEPT_KEEP_COMPLETED:-3} list total cands d
-  local last_oldest="" last_free=-1 tmpc
-  free_data=$(retention_free_data_gb)
-  while [ "${free_data:-0}" -lt "${RETENTION_WARN_GB:-5}" ]; do
-    if acceptance_running; then
-      log tianji retention "" "" "" "" RETENTION_SKIPPED "acceptance running; skipping acceptance-batch space prune"
-      return 0
-    fi
+  local last_oldest="" last_free=-1 tmpc warn_bytes
+  warn_bytes=$(( ${RETENTION_WARN_GB:-5} * RETENTION_GIB ))
+  if ! retention_state_known prerelease; then
+    log tianji retention "" "" "" "" RETENTION_FAILED "cannot determine deployed SHA; refusing acceptance-batch space prune"
+    return 0
+  fi
+  acceptance_sweep_stale_tmp
+  free_data=$(retention_free_data_bytes)
+  while [ "${free_data:-0}" -lt "$warn_bytes" ]; do
     list=$(acceptance_completed_batches)
     [ -n "$list" ] || return 0
     total=$(printf '%s\n' "$list" | wc -l)
@@ -720,7 +1044,7 @@ _prune_acceptance_for_space() {
     fi
     last_oldest=$d; last_free=$free_data
     acceptance_delete_batch "$d" || true
-    free_data=$(retention_free_data_gb)
+    free_data=$(retention_free_data_bytes)
   done
   return 0
 }
@@ -781,7 +1105,8 @@ PYEOF
   [ -x "$CICD/env/accept-venv/bin/python" ] && py="$CICD/env/accept-venv/bin/python"
   ( cd "$PUB" && "$py" scripts/accept_offline.py --public-code "$PUB" \
       --expected-sha "$sha" --knowledge-snapshot "$SNAP" \
-      --trusted-manifest-sha256 "$tsha" --suite all ) > "$out" 2>&1
+      --trusted-manifest-sha256 "$tsha" --suite all \
+      --mutex-lock "$RETENTION_LOCK" ) > "$out" 2>&1
   local rc=$?
   python3 - "$out" "$ev" <<'PYEOF'
 import json,sys
@@ -855,6 +1180,14 @@ deploy_tianji() { # channel branch port envfile projargs
   sha=$(gh_head tianji-knowledge-base "$br"); [ -n "$sha" ] || { log tianji "$channel" "$br" "" "" "$port" FAILED "ls-remote failed"; return; }
   cur=$(cat "$STATE/tianji-$channel.sha" 2>/dev/null || true)
   [ "$sha" = "$cur" ] && return 0
+  # Retention (Scheme A, review fix 8): check space BEFORE acceptance
+  # starts -- acceptance assembles a backend and needs headroom; waiting
+  # until after acceptance to clean up is too late. Prune the oldest
+  # unprotected build dirs and archived batches first (best effort),
+  # then the hard floors still fail closed before any acceptance work.
+  prune_build_dirs_for_space "$channel" "$sha" || true
+  prune_acceptance_for_space || true
+  ensure_disk_tj || { log tianji "$channel" "$br" "$sha" "" "$port" FAILED "disk guard: insufficient free space before acceptance"; return; }
   ACCEPT_RAN=0
   if ! offline_accept "$sha"; then
     [ "$ACCEPT_RAN" = 1 ] && log tianji "$channel" "$br" "$sha" "" "$port" ACCEPTANCE_FAILED "offline acceptance (accept_offline.py --suite all vs trusted manifest) did not pass; see cicd/build/acceptance-$sha.out; running service untouched"
@@ -892,6 +1225,14 @@ deploy_tianji() { # channel branch port envfile projargs
   actual_api=$(docker inspect tianji-tianji-api-1 --format '{{.Config.Image}}' 2>/dev/null || true)
   if [ "$ok" = 1 ] && [ "$actual_web" = "$web_img" ] && [ "$actual_api" = "$api_img" ] && curl -sf -m 10 -X POST "http://127.0.0.1:$port/api/v1/public/execute" -H 'Content-Type: application/json' \
       -d '{"domain":"bazi","input":{"year_ganzhi":"庚午","month_ganzhi":"壬午","day_ganzhi":"甲子","hour_ganzhi":"甲子"}}' 2>/dev/null | grep -q '"pillars"'; then
+    # Retention (review fix 5): persist the superseded pair as the
+    # previous production pair, so the retention protected set can find
+    # it from $STATE alone (standalone prunes never receive prev args).
+    if [ -f "$STATE/tianji-$channel.sha" ] && [ -f "$STATE/tianji-$channel.api-image" ] && [ -f "$STATE/tianji-$channel.web-image" ]; then
+      cat "$STATE/tianji-$channel.sha" > "$STATE/tianji-$channel.prev-sha"
+      cat "$STATE/tianji-$channel.api-image" > "$STATE/tianji-$channel.prev-api-image"
+      cat "$STATE/tianji-$channel.web-image" > "$STATE/tianji-$channel.prev-web-image"
+    fi
     echo "$sha" > "$STATE/tianji-$channel.sha"; echo "$api_img" > "$STATE/tianji-$channel.api-image"; echo "$web_img" > "$STATE/tianji-$channel.web-image"
     log tianji "$channel" "$br" "$sha" "$api_img" "$port" DEPLOYED "health+bazi ok; port $port; web=$used_web; pin=$pin"
     # Retention: keep ONLY the just-deployed pair and the previous
@@ -1029,6 +1370,11 @@ deploy_preview() { # $1 = slug, $2 = branch. Web-only preview: never builds
 }
 
 main() {
+  # Unified mutex (review fix 2): the whole agent run -- acceptance,
+  # deploy, cleanup -- holds one lock. Contention means another
+  # acceptance, deploy or cleanup is running; skip this cycle (the
+  # systemd timer retries), never queue behind it.
+  retention_mutex_acquire || exit 0
   local br
   br=$(cat "$CICD/channels/tianji-prerelease.branch" 2>/dev/null || echo main)
   deploy_tianji prerelease "$br" 8080 "$CICD/env/tianji-prerelease.env" ""

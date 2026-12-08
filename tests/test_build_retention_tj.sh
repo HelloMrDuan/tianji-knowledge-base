@@ -28,15 +28,23 @@ write_stubs() { # $1 = stubbin dir; $2 = case dir
   local bin=$1 case_dir=$2
   cat > "$bin/df" <<'STUBEOF'
 #!/usr/bin/env bash
-# Dynamic free space: DF_DATA_BASE_GB + DF_DATA_PER_GB * (deletions so far).
-# Deletions are counted by the rm stub in $CASE_DIR/rm-count. The
-# --output=avail form prints a single column (as the agent parses it);
-# any other form prints a full table.
+# Free space in exact bytes: DF_DATA_BYTES overrides, else
+# DF_DATA_BASE_GB + DF_DATA_PER_GB * (deletions so far), in GiB.
+# -B1 prints exact bytes; -BG prints GiB rounded UP (as real df does);
+# any other form prints a full table. Deletions are counted by the rm
+# stub in $CASE_DIR/rm-count.
 deleted=0
 [ -f "$CASE_DIR/rm-count" ] && deleted=$(cat "$CASE_DIR/rm-count")
-data_gb=$(( ${DF_DATA_BASE_GB:-100} + ${DF_DATA_PER_GB:-0} * deleted ))
-root_gb=${DF_ROOT_GB:-100}
+gib=1073741824
+if [ -n "${DF_DATA_BYTES:-}" ]; then data_bytes=$DF_DATA_BYTES; else data_bytes=$(( (${DF_DATA_BASE_GB:-100} + ${DF_DATA_PER_GB:-0} * deleted) * gib )); fi
+root_bytes=$(( ${DF_ROOT_GB:-100} * gib ))
+data_gb=$(( (data_bytes + gib - 1) / gib ))
+root_gb=$(( (root_bytes + gib - 1) / gib ))
 case "$*" in
+  *-B1*)
+    last="${@: -1}"
+    if [ "$last" = "/data" ]; then printf 'Avail\n%s\n' "$data_bytes"; else printf 'Avail\n%s\n' "$root_bytes"; fi
+    ;;
   *--output=avail*)
     last="${@: -1}"
     if [ "$last" = "/data" ]; then printf 'Avail\n%sG\n' "$data_gb"; else printf 'Avail\n%sG\n' "$root_gb"; fi
@@ -102,7 +110,12 @@ run_case() {
     "$case_dir/cicd/env" "$case_dir/evid" "$case_dir/base/build" "$case_dir/accept-root"
   : > "$case_dir/rm.log"
   write_stubs "$case_dir/stubbin" "$case_dir"
-  if (
+  # NOTE: the case subshell must NOT be the condition of an `if`: bash
+  # suppresses `set -e` inside an if-condition (even inside a subshell
+  # there), so a failing mid-case assertion would not abort the case and
+  # only the function's last command would decide the result. Run the
+  # subshell as a plain statement and capture $? immediately instead.
+  (
     export CASE_DIR="$case_dir"
     export PATH="$case_dir/stubbin:$PATH"
     export BASE="$case_dir/base" CICD="$case_dir/cicd" STATE="$case_dir/cicd/state"
@@ -113,7 +126,9 @@ run_case() {
     source "$AGENT"
     set -e
     "$fn"
-  ); then
+  )
+  local rc=$?
+  if [ "$rc" = "0" ]; then
     PASS=$((PASS+1)); echo "PASS: $name"; rm -rf "$case_dir"
   else
     FAIL=$((FAIL+1)); echo "FAIL: $name (case dir kept: $case_dir)"
@@ -155,12 +170,16 @@ kill_tree() {
 }
 
 case_retention_markers() {
+  local m missing=0
   for m in retention_dir_name retention_protected_names retention_name_protected \
     retention_candidates retention_delete_list retention_with_lock \
+    retention_mutex_acquire retention_has_nested_mountpoint \
+    retention_state_known retention_free_data_bytes \
     prune_build_dirs_post prune_build_dirs_for_space RETENTION_WARN_GB \
     RETENTION_DRY_RUN RETENTION_NOTHING "Scheme A"; do
-    grep -q "$m" "$AGENT"
+    grep -q "$m" "$AGENT" || { echo "missing marker: $m"; missing=1; }
   done
+  [ "$missing" = "0" ]
 }
 
 case_post_keeps_current_and_previous() {
@@ -221,7 +240,9 @@ case_space_stops_and_guard_still_fails() {
   # Guard still fails closed (free_data 1G < 2G hard floor). No space
   # deletion happened (the RETENTION_SPACE result label is absent; the
   # RETENTION_SPACE_NONE audit line does not count as a deletion).
-  ! ensure_disk_tj
+  # NOTE: a bare "! ensure_disk_tj" would be vacuous here -- bash
+  # suppresses set -e for a negated command -- so assert via if/return.
+  if ensure_disk_tj; then echo "guard passed with 1G free" >&2; return 1; fi
   ! grep -q '"result": "RETENTION_SPACE"' "$LOG"
 }
 
@@ -313,6 +334,12 @@ case_in_use_protected() {
   [ -d "$BUILD_RETENTION_ROOT/cicd-tianji-${old1:0:7}" ]
   [ ! -d "$BUILD_RETENTION_ROOT/cicd-tianji-${old2:0:7}" ]
   [ -d "$BUILD_RETENTION_ROOT/cicd-tianji-${cur:0:7}" ]
+  # The in-use dir never reaches the delete list via enumeration (it is
+  # excluded there), so the refusal itself is proven by a direct
+  # delete-list call while the sleeper still holds the dir.
+  printf '%s\n' "$BUILD_RETENTION_ROOT/cicd-tianji-${old1:0:7}" \
+    | retention_delete_list prerelease RETENTION_CLEANUP "" "" ""
+  [ -d "$BUILD_RETENTION_ROOT/cicd-tianji-${old1:0:7}" ]
   grep -q 'refused in-use dir' "$LOG"
   kill "$sleeper" 2>/dev/null || true
   trap - EXIT
@@ -406,6 +433,118 @@ case_rollback_protection() {
   return 0
 }
 
+# Without a determinable deployed SHA the protected set is unknown:
+# every prune refuses everything (review fix 5). No $STATE files here.
+case_state_unknown_refuses_all() {
+  local old1 old2
+  old1=$(SHA40 a); old2=$(SHA40 b)
+  make_build_dir "${old1:0:7}" "2026-12-01 10:00:00"
+  make_build_dir "${old2:0:7}" "2026-12-02 10:00:00"
+  prune_build_dirs_post prerelease "" "" ""
+  [ -d "$BUILD_RETENTION_ROOT/cicd-tianji-${old1:0:7}" ]
+  [ -d "$BUILD_RETENTION_ROOT/cicd-tianji-${old2:0:7}" ]
+  grep -q 'cannot determine deployed SHA' "$LOG"
+  # A direct delete-list call also refuses when the state is unknown.
+  printf '%s\n' "$BUILD_RETENTION_ROOT/cicd-tianji-${old1:0:7}" \
+    | retention_delete_list prerelease RETENTION_CLEANUP "" "" ""
+  [ -d "$BUILD_RETENTION_ROOT/cicd-tianji-${old1:0:7}" ]
+  grep -q 'deployed SHA unknown' "$LOG"
+  ! grep -q '"result": "RETENTION_CLEANUP"' "$LOG"
+}
+
+# A build dir containing a nested mount point is never enumerated and
+# never deleted (review fix 4); the sibling old dir proves the prune ran.
+case_nested_mountpoint_refused() {
+  local cur old1 old2
+  cur=$(SHA40 c); old1=$(SHA40 a); old2=$(SHA40 b)
+  seed_state "$cur"
+  make_build_dir "${cur:0:7}" "2026-12-07 10:00:00"
+  make_build_dir "${old1:0:7}" "2026-12-01 10:00:00"
+  make_build_dir "${old2:0:7}" "2026-12-03 10:00:00"
+  mkdir -p "$BUILD_RETENTION_ROOT/cicd-tianji-${old1:0:7}/sub"
+  printf 'tmpfs %s/sub tmpfs rw 0 0\n' "$BUILD_RETENTION_ROOT/cicd-tianji-${old1:0:7}" > "$CASE_DIR/mounts"
+  export RETENTION_MOUNTS_FILE="$CASE_DIR/mounts"
+  prune_build_dirs_post prerelease "$cur" "" ""
+  [ -d "$BUILD_RETENTION_ROOT/cicd-tianji-${old1:0:7}" ]
+  [ ! -d "$BUILD_RETENTION_ROOT/cicd-tianji-${old2:0:7}" ]
+  [ -d "$BUILD_RETENTION_ROOT/cicd-tianji-${cur:0:7}" ]
+  # A direct delete-list call refuses it too.
+  printf '%s\n' "$BUILD_RETENTION_ROOT/cicd-tianji-${old1:0:7}" \
+    | retention_delete_list prerelease RETENTION_CLEANUP "" "" ""
+  [ -d "$BUILD_RETENTION_ROOT/cicd-tianji-${old1:0:7}" ]
+  grep -q 'refused nested mount point' "$LOG"
+}
+
+# The previous production pair is protected from the persisted $STATE
+# prev files alone, with no prev args passed (review fix 5).
+case_previous_production_protected_via_state() {
+  local cur prev old1
+  cur=$(SHA40 c); prev=$(SHA40 b); old1=$(SHA40 a)
+  seed_state "$cur"
+  echo "$prev" > "$STATE/tianji-prerelease.prev-sha"
+  echo "tianji-api:cicd-prerelease-${prev:0:8}" > "$STATE/tianji-prerelease.prev-api-image"
+  echo "ghcr.io/hellomrduan/tianji-web:$prev" > "$STATE/tianji-prerelease.prev-web-image"
+  make_build_dir "${cur:0:7}" "2026-12-07 10:00:00"
+  make_build_dir "${prev:0:7}" "2026-12-06 10:00:00"
+  make_build_dir "${old1:0:7}" "2026-12-01 10:00:00"
+  prune_build_dirs_post prerelease "$cur" "" ""
+  [ -d "$BUILD_RETENTION_ROOT/cicd-tianji-${cur:0:7}" ]
+  [ -d "$BUILD_RETENTION_ROOT/cicd-tianji-${prev:0:7}" ]
+  [ ! -d "$BUILD_RETENTION_ROOT/cicd-tianji-${old1:0:7}" ]
+}
+
+# Exact bytes, not df -BG rounding (review fix 8): 1.5GiB free reads as
+# 2G under -BG and would have passed the 2GB hard floor; with -B1 the
+# guard fails closed.
+case_bytes_guard_fractional_fail() {
+  local cur
+  cur=$(SHA40 c)
+  seed_state "$cur"
+  make_build_dir "${cur:0:7}" "2026-12-07 10:00:00"
+  # NOTE: a bare "! ensure_disk_tj" would be vacuous here -- bash
+  # suppresses set -e for a negated command -- so assert via if/return.
+  if ensure_disk_tj; then echo "guard passed with 1.5GiB free" >&2; return 1; fi
+  [ -d "$BUILD_RETENTION_ROOT/cicd-tianji-${cur:0:7}" ]
+}
+
+# Just over 2GiB free passes the same guard.
+case_bytes_guard_fractional_pass() {
+  local cur
+  cur=$(SHA40 c)
+  seed_state "$cur"
+  make_build_dir "${cur:0:7}" "2026-12-07 10:00:00"
+  ensure_disk_tj
+  [ -d "$BUILD_RETENTION_ROOT/cicd-tianji-${cur:0:7}" ]
+}
+
+# The unified mutex is re-entrant: a prune called while the run mutex
+# is held (token) runs instead of skipping itself (review fix 2).
+case_mutex_token_reentrant() {
+  local cur holder
+  cur=$(SHA40 c)
+  seed_state "$cur"
+  make_build_dir "${cur:0:7}" "2026-12-07 10:00:00"
+  make_build_dir "aaaaaaa" "2026-12-01 10:00:00"
+  make_build_dir "bbbbbbb" "2026-12-02 10:00:00"
+  retention_mutex_acquire
+  prune_build_dirs_post prerelease "$cur" "" ""
+  [ -d "$BUILD_RETENTION_ROOT/cicd-tianji-${cur:0:7}" ]
+  [ ! -d "$BUILD_RETENTION_ROOT/cicd-tianji-aaaaaaa" ]
+  [ ! -d "$BUILD_RETENTION_ROOT/cicd-tianji-bbbbbbb" ]
+  grep -q 'RETENTION_CLEANUP' "$LOG"
+  ! grep -q 'RETENTION_SKIPPED' "$LOG"
+  retention_mutex_release
+  # After release, an externally held lock makes the prune skip again.
+  ( exec 9>"$CICD/retention.lock"; flock 9; /bin/sleep 5 ) &
+  holder=$!
+  /bin/sleep 0.3
+  make_build_dir "ddddddd" "2026-12-03 10:00:00"
+  prune_build_dirs_post prerelease "$cur" "" ""
+  [ -d "$BUILD_RETENTION_ROOT/cicd-tianji-ddddddd" ]
+  grep -q 'RETENTION_SKIPPED' "$LOG"
+  kill "$holder" 2>/dev/null || true
+}
+
 run_case "retention markers present" case_retention_markers
 run_case "post-deploy keeps current+previous, deletes old" case_post_keeps_current_and_previous
 run_case "space mode deletes oldest until 5GB" case_space_deletes_oldest_until_5gb "DF_DATA_BASE_GB=3" "DF_DATA_PER_GB=1"
@@ -420,6 +559,12 @@ run_case "concurrent prunes are serialized by the lock" case_concurrency_mutex
 run_case "interruption leaves protected set, re-run converges" case_interruption_converges
 run_case "dry-run deletes nothing" case_dry_run
 run_case "rollback inputs untouched by prune" case_rollback_protection
+run_case "unknown deployed SHA refuses all deletion" case_state_unknown_refuses_all
+run_case "nested mount point refused" case_nested_mountpoint_refused
+run_case "previous production protected via persisted state" case_previous_production_protected_via_state
+run_case "1.5GiB free fails the 2GB floor (bytes, not -BG)" case_bytes_guard_fractional_fail "DF_DATA_BYTES=1610612736"
+run_case "just over 2GiB free passes the 2GB floor" case_bytes_guard_fractional_pass "DF_DATA_BYTES=2147483649"
+run_case "mutex token makes nested prune re-entrant" case_mutex_token_reentrant
 
 echo "----"
 echo "simulation cases: PASS=$PASS FAIL=$FAIL"

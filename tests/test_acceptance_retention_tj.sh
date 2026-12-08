@@ -29,15 +29,23 @@ write_stubs() { # $1 = stubbin dir; $2 = case dir
   local bin=$1 case_dir=$2
   cat > "$bin/df" <<'STUBEOF'
 #!/usr/bin/env bash
-# Dynamic free space: DF_DATA_BASE_GB + DF_DATA_PER_GB * (deletions so far).
-# Deletions are counted by the rm stub in $CASE_DIR/rm-count. The
-# --output=avail form prints a single column (as the agent parses it);
-# any other form prints a full table.
+# Free space in exact bytes: DF_DATA_BYTES overrides, else
+# DF_DATA_BASE_GB + DF_DATA_PER_GB * (deletions so far), in GiB.
+# -B1 prints exact bytes; -BG prints GiB rounded UP (as real df does);
+# any other form prints a full table. Deletions are counted by the rm
+# stub in $CASE_DIR/rm-count.
 deleted=0
 [ -f "$CASE_DIR/rm-count" ] && deleted=$(cat "$CASE_DIR/rm-count")
-data_gb=$(( ${DF_DATA_BASE_GB:-100} + ${DF_DATA_PER_GB:-0} * deleted ))
-root_gb=${DF_ROOT_GB:-100}
+gib=1073741824
+if [ -n "${DF_DATA_BYTES:-}" ]; then data_bytes=$DF_DATA_BYTES; else data_bytes=$(( (${DF_DATA_BASE_GB:-100} + ${DF_DATA_PER_GB:-0} * deleted) * gib )); fi
+root_bytes=$(( ${DF_ROOT_GB:-100} * gib ))
+data_gb=$(( (data_bytes + gib - 1) / gib ))
+root_gb=$(( (root_bytes + gib - 1) / gib ))
 case "$*" in
+  *-B1*)
+    last="${@: -1}"
+    if [ "$last" = "/data" ]; then printf 'Avail\n%s\n' "$data_bytes"; else printf 'Avail\n%s\n' "$root_bytes"; fi
+    ;;
   *--output=avail*)
     last="${@: -1}"
     if [ "$last" = "/data" ]; then printf 'Avail\n%sG\n' "$data_gb"; else printf 'Avail\n%sG\n' "$root_gb"; fi
@@ -103,7 +111,12 @@ run_case() {
     "$case_dir/cicd/env" "$case_dir/evid" "$case_dir/base/build" "$case_dir/accept-root"
   : > "$case_dir/rm.log"
   write_stubs "$case_dir/stubbin" "$case_dir"
-  if (
+  # NOTE: the case subshell must NOT be the condition of an `if`: bash
+  # suppresses `set -e` inside an if-condition (even inside a subshell
+  # there), so a failing mid-case assertion would not abort the case and
+  # only the function's last command would decide the result. Run the
+  # subshell as a plain statement and capture $? immediately instead.
+  (
     export CASE_DIR="$case_dir"
     export PATH="$case_dir/stubbin:$PATH"
     export BASE="$case_dir/base" CICD="$case_dir/cicd" STATE="$case_dir/cicd/state"
@@ -114,7 +127,9 @@ run_case() {
     source "$AGENT"
     set -e
     "$fn"
-  ); then
+  )
+  local rc=$?
+  if [ "$rc" = "0" ]; then
     PASS=$((PASS+1)); echo "PASS: $name"; rm -rf "$case_dir"
   else
     FAIL=$((FAIL+1)); echo "FAIL: $name (case dir kept: $case_dir)"
@@ -192,14 +207,19 @@ PYEOF
 }
 
 case_acceptance_markers() {
+  local m missing=0
   for m in acceptance_batch_outcome acceptance_batch_sha \
-    acceptance_batch_completed_at acceptance_manifest_sha acceptance_running \
-    acceptance_code_dirty acceptance_is_protected acceptance_evidence_files \
-    acceptance_archive_batch acceptance_archive_body acceptance_delete_batch \
+    acceptance_batch_completed_at acceptance_manifest_sha \
+    acceptance_code_dirty acceptance_code_unpushed acceptance_is_protected \
+    acceptance_evidence_files \
+    acceptance_archive_batch acceptance_archive_body acceptance_archive_commit \
+    acceptance_archive_verify acceptance_verify_before_delete \
+    acceptance_sweep_stale_tmp acceptance_delete_batch \
     acceptance_completed_batches prune_acceptance_post prune_acceptance_for_space \
     ACCEPT_KEEP_COMPLETED ACCEPT_ARCHIVE_ROOT RETENTION_WARN_GB RETENTION_DRY_RUN; do
-    grep -q "$m" "$AGENT"
+    grep -q "$m" "$AGENT" || { echo "missing marker: $m"; missing=1; }
   done
+  [ "$missing" = "0" ]
 }
 
 # Keep the newest 3 completed batches by completion time (accept-log
@@ -314,18 +334,21 @@ case_archive_failure_refuses_deletion() {
   grep -q 'archive not verified' "$LOG"
 }
 
-# While an acceptance run is executing, the prune logs RETENTION_SKIPPED
-# and deletes nothing.
-case_running_acceptance_skips() {
-  local runner
+# While an acceptance run holds the unified mutex, the prune logs
+# RETENTION_SKIPPED and deletes nothing. The mutex -- not a
+# process-list scan -- is the mutual-exclusion mechanism (review fix 2).
+case_acceptance_lock_blocks_prune() {
+  local holder
   seed_state "$(SHA40 c)"
   make_batch 35 a "2026-12-01 10:00:00" SUCCESS
   make_batch 36 b "2026-12-02 10:00:00" SUCCESS
   make_batch 37 d "2026-12-03 10:00:00" SUCCESS
   make_batch 38 e "2026-12-04 10:00:00" SUCCESS
-  ( exec -a accept_offline.py /bin/sleep 30 ) &
-  runner=$!
-  trap 'kill $runner 2>/dev/null || true' EXIT
+  # Hold the unified mutex in a background process, as a standalone
+  # offline_accept would.
+  ( exec 9>"$CICD/retention.lock"; flock 9; /bin/sleep 30 ) &
+  holder=$!
+  trap 'kill $holder 2>/dev/null || true' EXIT
   /bin/sleep 0.3
   prune_acceptance_post
   [ -d "$ACCEPT_ROOT/tj-accept-repro35" ]
@@ -334,7 +357,7 @@ case_running_acceptance_skips() {
   [ -d "$ACCEPT_ROOT/tj-accept-repro38" ]
   grep -q 'RETENTION_SKIPPED' "$LOG"
   ! grep -q 'RETENTION_ACCEPTANCE"' "$LOG"
-  kill "$runner" 2>/dev/null || true
+  kill "$holder" 2>/dev/null || true
   trap - EXIT
 }
 
@@ -420,6 +443,300 @@ case_delete_batch_refuses_mountpoint() {
   grep -q 'refused mount point' "$LOG"
 }
 
+# Kill a process and all of its descendants (a plain kill leaves the
+# cleanup's pipeline subshell and the rm stub alive as orphans, which
+# would keep deleting after the case dir -- and its PATH stubs -- are
+# torn down).
+kill_tree() {
+  local pid=$1 child
+  for child in $(pgrep -P "$pid" 2>/dev/null); do kill_tree "$child"; done
+  kill -TERM "$pid" 2>/dev/null || true
+}
+
+# A pre-existing archive that verifies against the live sources is
+# reused, not rewritten or deleted (review fix 1).
+case_existing_archive_reused() {
+  local manifest_before
+  seed_state "$(SHA40 c)"
+  make_batch 35 a "2026-12-01 10:00:00" SUCCESS
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  acceptance_archive_batch "$ACCEPT_ROOT/tj-accept-repro35"
+  manifest_before=$(sha256sum "$EVID/acceptance-archive/tj-accept-repro35/archive-manifest.json" | awk '{print $1}')
+  [ -n "$manifest_before" ]
+  prune_acceptance_post
+  [ ! -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  [ "$(sha256sum "$EVID/acceptance-archive/tj-accept-repro35/archive-manifest.json" | awk '{print $1}')" = "$manifest_before" ]
+  verify_archive "$EVID/acceptance-archive/tj-accept-repro35"
+  grep -q 'RETENTION_ARCHIVE_REUSED' "$LOG"
+}
+
+# A pre-existing archive that no longer matches the live sources is
+# left untouched and the batch is kept (review fix 1).
+case_existing_archive_mismatch_refuses() {
+  local manifest_before
+  seed_state "$(SHA40 c)"
+  make_batch 35 a "2026-12-01 10:00:00" SUCCESS
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  acceptance_archive_batch "$ACCEPT_ROOT/tj-accept-repro35"
+  manifest_before=$(sha256sum "$EVID/acceptance-archive/tj-accept-repro35/archive-manifest.json" | awk '{print $1}')
+  echo "tampered" >> "$ACCEPT_ROOT/tj-accept-repro35/diagnostics.txt"
+  prune_acceptance_post
+  [ -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  [ "$(sha256sum "$EVID/acceptance-archive/tj-accept-repro35/archive-manifest.json" | awk '{print $1}')" = "$manifest_before" ]
+  [ -z "$(find "$EVID/acceptance-archive" -maxdepth 1 -type d -name '.tmp-*' 2>/dev/null)" ]
+  grep -q 'does not match live sources' "$LOG"
+}
+
+# An archive failure removes only the temp dir it created: a
+# pre-existing archive survives byte-for-byte and the batch is kept.
+case_archive_failure_cleans_only_tmp() {
+  local manifest_before
+  seed_state "$(SHA40 c)"
+  make_batch 35 a "2026-12-01 10:00:00" SUCCESS
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  acceptance_archive_batch "$ACCEPT_ROOT/tj-accept-repro35"
+  manifest_before=$(sha256sum "$EVID/acceptance-archive/tj-accept-repro35/archive-manifest.json" | awk '{print $1}')
+  # Replace an evidence file with a symlink: the archive must fail
+  # rather than silently archive an incomplete set.
+  rm "$ACCEPT_ROOT/tj-accept-repro35/diagnostics.txt"
+  ln -s /etc/hostname "$ACCEPT_ROOT/tj-accept-repro35/diagnostics.txt"
+  prune_acceptance_post
+  [ -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  [ "$(sha256sum "$EVID/acceptance-archive/tj-accept-repro35/archive-manifest.json" | awk '{print $1}')" = "$manifest_before" ]
+  [ -z "$(find "$EVID/acceptance-archive" -maxdepth 1 -type d -name '.tmp-*' 2>/dev/null)" ]
+  grep -q 'RETENTION_ARCHIVE_FAILED' "$LOG"
+  grep -q 'archive not verified' "$LOG"
+}
+
+# The Python acceptance mutex: acquisition fails while another process
+# holds the lock, succeeds when free, and is skipped when the ancestor
+# token is set (review fix 2).
+case_python_mutex() {
+  local lockf="$CICD/retention.lock" py holder
+  py=$(command -v python3)
+  # Held elsewhere -> acquisition fails (short timeout so the test is fast).
+  ( exec 9>"$lockf"; flock 9; /bin/sleep 10 ) &
+  holder=$!
+  /bin/sleep 0.3
+  # NOTE: a bare "! python ..." would be vacuous here -- bash suppresses
+  # set -e for a negated command -- so assert via if/return.
+  if "$py" -c "
+import sys; sys.path.insert(0, '$ROOT')
+from scripts.accept_offline import acquire_tianji_mutex
+sys.exit(0 if acquire_tianji_mutex('$lockf', timeout_s=2) else 1)
+"; then echo "mutex acquired while held" >&2; return 1; fi
+  kill "$holder" 2>/dev/null || true
+  wait "$holder" 2>/dev/null || true
+  # Free -> acquisition succeeds and releases.
+  "$py" -c "
+import sys; sys.path.insert(0, '$ROOT')
+from scripts.accept_offline import acquire_tianji_mutex, release_tianji_mutex
+assert acquire_tianji_mutex('$lockf', timeout_s=2)
+release_tianji_mutex()
+"
+  # Ancestor token set -> acquisition is skipped even for a bogus path.
+  TIANJI_MUTEX_HELD=1 "$py" -c "
+import sys; sys.path.insert(0, '$ROOT')
+from scripts.accept_offline import acquire_tianji_mutex
+assert acquire_tianji_mutex('/nonexistent-dir-xyz/lock', timeout_s=1)
+"
+}
+
+# A batch containing a nested mount point is never archived or deleted.
+case_nested_mountpoint_refused() {
+  local cur
+  cur=$(SHA40 c)
+  seed_state "$cur"
+  make_batch 35 a "2026-12-01 10:00:00" SUCCESS
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  mkdir -p "$ACCEPT_ROOT/tj-accept-repro35/sub"
+  printf 'tmpfs %s/sub tmpfs rw 0 0\n' "$ACCEPT_ROOT/tj-accept-repro35" > "$CASE_DIR/mounts"
+  export RETENTION_MOUNTS_FILE="$CASE_DIR/mounts"
+  acceptance_delete_batch "$ACCEPT_ROOT/tj-accept-repro35" || true
+  [ -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  grep -q 'refused nested mount point' "$LOG"
+  ! [ -d "$EVID/acceptance-archive/tj-accept-repro35" ]
+}
+
+# A batch for the previous deployed SHA is kept beyond the keep-count.
+case_previous_production_batch_protected() {
+  local cur prev
+  cur=$(SHA40 c); prev=$(SHA40 b)
+  seed_state "$cur"
+  echo "$prev" > "$STATE/tianji-prerelease.prev-sha"
+  echo "tianji-api:cicd-prerelease-${prev:0:8}" > "$STATE/tianji-prerelease.prev-api-image"
+  echo "ghcr.io/hellomrduan/tianji-web:$prev" > "$STATE/tianji-prerelease.prev-web-image"
+  make_batch 35 b "2026-12-01 10:00:00" SUCCESS
+  make_batch 36 a "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  prune_acceptance_post
+  [ -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro36" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro37" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro38" ]
+  [ ! -d "$EVID/acceptance-archive/tj-accept-repro35" ]
+  grep -q 'protected batch' "$LOG"
+}
+
+# A code checkout whose git status check fails is treated as dirty and
+# kept (fail-closed, review fix 5).
+case_git_status_failure_protects() {
+  seed_state "$(SHA40 c)"
+  make_batch 35 a "2026-12-01 10:00:00" SUCCESS
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  rm -rf "$ACCEPT_ROOT/tj-accept-repro35/code/.git" 2>/dev/null || true
+  echo garbage > "$ACCEPT_ROOT/tj-accept-repro35/code/.git"
+  prune_acceptance_post
+  [ -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro36" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro37" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro38" ]
+  [ ! -d "$EVID/acceptance-archive/tj-accept-repro35" ]
+  grep -q 'protected batch' "$LOG"
+}
+
+# A code checkout whose HEAD is not the batch SHA (local commits on top)
+# is kept (review fix 5).
+case_unpushed_commits_protect() {
+  seed_state "$(SHA40 c)"
+  make_batch 35 a "2026-12-01 10:00:00" SUCCESS
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  git init -q "$ACCEPT_ROOT/tj-accept-repro35/code" >/dev/null 2>&1
+  git -C "$ACCEPT_ROOT/tj-accept-repro35/code" config user.email t@t.local
+  git -C "$ACCEPT_ROOT/tj-accept-repro35/code" config user.name t
+  git -C "$ACCEPT_ROOT/tj-accept-repro35/code" add -A >/dev/null 2>&1
+  git -C "$ACCEPT_ROOT/tj-accept-repro35/code" commit -qm base >/dev/null 2>&1
+  git -C "$ACCEPT_ROOT/tj-accept-repro35/code" commit -qm local --allow-empty >/dev/null 2>&1
+  prune_acceptance_post
+  [ -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro36" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro37" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro38" ]
+  [ ! -d "$EVID/acceptance-archive/tj-accept-repro35" ]
+  grep -q 'protected batch' "$LOG"
+}
+
+# A completed batch whose public SHA cannot be determined is kept: with
+# no SHA neither the production match nor the checkout rebuildability
+# can be confirmed (review fix 5).
+case_unknown_sha_protects() {
+  local d
+  seed_state "$(SHA40 c)"
+  # Hand-built batch: terminal line present, but no public_sha anywhere
+  # (no result JSON, hand-named log file).
+  d="$ACCEPT_ROOT/tj-accept-repro35"
+  mkdir -p "$d/code"
+  echo "code payload" > "$d/code/app.py"
+  echo "OFFLINE ACCEPTANCE SUCCESSFUL" > "$d/accept-manual.log"
+  echo "diagnostics" > "$d/diagnostics.txt"
+  touch -d "2026-12-01 10:00:00" "$d/accept-manual.log" "$d/diagnostics.txt"
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  prune_acceptance_post
+  [ -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro36" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro37" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro38" ]
+  [ ! -d "$EVID/acceptance-archive/tj-accept-repro35" ]
+  grep -q 'protected batch' "$LOG"
+}
+
+# Killing a prune mid-cleanup leaves the protected set intact; a re-run
+# converges (excess batches archived+deleted, archives verify) and
+# removes the leftover archive temp dir (review fix 7).
+case_interruption_recovery() {
+  local cur p
+  cur=$(SHA40 c)
+  seed_state "$cur"
+  make_batch 35 a "2026-12-01 10:00:00" SUCCESS
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  make_batch 39 f "2026-12-05 10:00:00" SUCCESS
+  # A stale temp dir left by an earlier killed run.
+  mkdir -p "$EVID/acceptance-archive/.tmp-tj-accept-repro35-OLD"
+  echo stale > "$EVID/acceptance-archive/.tmp-tj-accept-repro35-OLD/junk.txt"
+  export RM_SLEEP=0.5
+  prune_acceptance_post &
+  p=$!
+  /bin/sleep 0.4
+  kill_tree "$p"
+  wait "$p" 2>/dev/null || true
+  # Protected set intact after the kill (newest 3 batches untouched).
+  [ -d "$ACCEPT_ROOT/tj-accept-repro37" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro38" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro39" ]
+  # Re-run converges: excess batches gone, archives verify, no temp dirs left.
+  unset RM_SLEEP
+  prune_acceptance_post
+  [ ! -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  [ ! -d "$ACCEPT_ROOT/tj-accept-repro36" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro37" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro38" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro39" ]
+  verify_archive "$EVID/acceptance-archive/tj-accept-repro35"
+  verify_archive "$EVID/acceptance-archive/tj-accept-repro36"
+  [ -z "$(find "$EVID/acceptance-archive" -maxdepth 1 -type d -name '.tmp-*' 2>/dev/null)" ]
+}
+
+# Without a determinable deployed SHA no acceptance batch is deleted.
+case_state_unknown_refuses_all() {
+  make_batch 35 a "2026-12-01 10:00:00" SUCCESS
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  prune_acceptance_post
+  [ -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro36" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro37" ]
+  [ -d "$ACCEPT_ROOT/tj-accept-repro38" ]
+  [ ! -d "$EVID/acceptance-archive/tj-accept-repro35" ]
+  grep -q 'cannot determine deployed SHA' "$LOG"
+  ! grep -q '"result": "RETENTION_ACCEPTANCE"' "$LOG"
+}
+
+# A batch whose own log carries no manifest SHA records "unknown", never
+# the current trusted-acceptance value (review fix 5).
+case_manifest_unknown_not_current() {
+  local tsha manifest d sha short
+  tsha=$(HEX64 1)
+  printf '%s' "$tsha" > "$CICD/env/trusted-acceptance"
+  seed_state "$(SHA40 c)"
+  # Batch 35: result JSON without a manifest SHA.
+  d="$ACCEPT_ROOT/tj-accept-repro35"
+  sha=$(SHA40 a); short=${sha:0:7}
+  mkdir -p "$d/code"
+  echo "code payload" > "$d/code/app.py"
+  {
+    echo "acceptance run for $sha"
+    printf '{"public_sha": "%s", "result": "SUCCESS", "test_reports": []}\n' "$sha"
+    echo "OFFLINE ACCEPTANCE SUCCESSFUL"
+  } > "$d/accept-$short.log"
+  echo "diagnostics" > "$d/diagnostics.txt"
+  touch -d "2026-12-01 10:00:00" "$d/accept-$short.log" "$d/diagnostics.txt"
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  prune_acceptance_post
+  [ ! -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  manifest=$(python3 -c "import json; print(json.load(open('$EVID/acceptance-archive/tj-accept-repro35/archive-manifest.json'))['knowledge_manifest_sha256'])")
+  [ "$manifest" = "unknown" ]
+}
+
 run_case "acceptance markers present" case_acceptance_markers
 run_case "post-deploy keeps newest 3 completed batches" case_post_keeps_newest_three
 run_case "archive integrity independently verified" case_archive_integrity
@@ -427,12 +744,24 @@ run_case "incomplete batch protected" case_incomplete_protected
 run_case "production SHA batch protected" case_production_sha_protected
 run_case "dirty checkout refused" case_dirty_checkout_refused
 run_case "archive failure refuses deletion" case_archive_failure_refuses_deletion
-run_case "acceptance running skips prune" case_running_acceptance_skips "DF_DATA_BASE_GB=100"
+run_case "acceptance holding the mutex blocks prune" case_acceptance_lock_blocks_prune "DF_DATA_BASE_GB=100"
 run_case "build+acceptance share one lock" case_shared_lock_mutex
 run_case "dry-run deletes nothing, creates no archive" case_dry_run
 run_case "space mode deletes oldest beyond keep until 5GB" case_space_deletes_oldest_beyond_keep "DF_DATA_BASE_GB=3" "DF_DATA_PER_GB=1"
 run_case "delete batch refuses a symlink" case_delete_batch_refuses_symlink
 run_case "delete batch refuses a mount point" case_delete_batch_refuses_mountpoint "MOUNTPOINT_NAME=tj-accept-repro35"
+run_case "existing archive verified and reused" case_existing_archive_reused
+run_case "mismatched existing archive refuses deletion" case_existing_archive_mismatch_refuses
+run_case "archive failure cleans only its temp dir" case_archive_failure_cleans_only_tmp
+run_case "python mutex: held, free, ancestor token" case_python_mutex
+run_case "nested mount point refused" case_nested_mountpoint_refused
+run_case "previous production batch protected" case_previous_production_batch_protected
+run_case "git status failure protects batch" case_git_status_failure_protects
+run_case "unpushed commits protect batch" case_unpushed_commits_protect
+run_case "unknown batch SHA protects batch" case_unknown_sha_protects
+run_case "interruption leaves protected set, re-run converges" case_interruption_recovery
+run_case "unknown deployed SHA refuses all deletion" case_state_unknown_refuses_all
+run_case "manifest unknown is not the current manifest" case_manifest_unknown_not_current
 
 echo "----"
 echo "simulation cases: PASS=$PASS FAIL=$FAIL"

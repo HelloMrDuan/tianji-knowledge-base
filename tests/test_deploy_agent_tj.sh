@@ -114,6 +114,9 @@ case "$url" in
   */)
     if [ "${CURL_FRONTEND:-ok}" = "ok" ]; then exit 0; else exit 1; fi
     ;;
+  */api/v1/public/execute)
+    echo '{"domain":"bazi","pillars":["x"]}'; exit 0
+    ;;
   *)
     exit 0 ;;
 esac
@@ -124,7 +127,27 @@ exit 0
 STUBEOF
   cat > "$bin/df" <<'STUBEOF'
 #!/usr/bin/env bash
-printf 'Avail\n100G\n'
+# -B1 prints exact bytes (DF_ROOT_BYTES / DF_DATA_BYTES, default 100GiB
+# each); -BG prints GiB rounded up (as real df does); anything else
+# prints a full table.
+gib=1073741824
+root_bytes=${DF_ROOT_BYTES:-107374182400}
+data_bytes=${DF_DATA_BYTES:-107374182400}
+root_gb=$(( (root_bytes + gib - 1) / gib ))
+data_gb=$(( (data_bytes + gib - 1) / gib ))
+case "$*" in
+  *-B1*)
+    last="${@: -1}"
+    if [ "$last" = "/data" ]; then printf 'Avail\n%s\n' "$data_bytes"; else printf 'Avail\n%s\n' "$root_bytes"; fi
+    ;;
+  *--output=avail*)
+    last="${@: -1}"
+    if [ "$last" = "/data" ]; then printf 'Avail\n%sG\n' "$data_gb"; else printf 'Avail\n%sG\n' "$root_gb"; fi
+    ;;
+  *)
+    printf 'Filesystem Size Used Avail Use%% Mounted on\n/dev/root 16G 5G %sG 38%% /\n/dev/vdb 20G 17G %sG 87%% /data\n' "$root_gb" "$data_gb"
+    ;;
+esac
 STUBEOF
   cat > "$bin/instabox-port" <<'STUBEOF'
 #!/usr/bin/env bash
@@ -147,7 +170,12 @@ run_case() {
   : > "$case_dir/docker.log"; : > "$case_dir/git.log"; : > "$case_dir/curl.log"
   : > "$case_dir/instabox.log"; : > "$case_dir/containers.txt"; : > "$case_dir/images.txt"
   write_stubs "$case_dir/stubbin" "$case_dir"
-  if (
+  # NOTE: the case subshell must NOT be the condition of an `if`: bash
+  # suppresses `set -e` inside an if-condition (even inside a subshell
+  # there), so a failing mid-case assertion would not abort the case and
+  # only the function's last command would decide the result. Run the
+  # subshell as a plain statement and capture $? immediately instead.
+  (
     export CASE_DIR="$case_dir"
     export PATH="$case_dir/stubbin:$PATH"
     export BASE="$case_dir/base" CICD="$case_dir/cicd" STATE="$case_dir/cicd/state"
@@ -159,7 +187,9 @@ run_case() {
     source "$AGENT"
     set -e
     "$fn"
-  ); then
+  )
+  local rc=$?
+  if [ "$rc" = "0" ]; then
     PASS=$((PASS+1)); echo "PASS: $name"; rm -rf "$case_dir"
   else
     FAIL=$((FAIL+1)); echo "FAIL: $name (case dir kept: $case_dir)"
@@ -172,11 +202,13 @@ SHA40() { # $1 = char -> 40 copies (a realistic 40-hex SHA stand-in)
 }
 
 case_stable_markers() {
+  local m missing=0
   for m in offline_accept build-sealed-for.sh rag_ready FAILED_ROLLED_BACK \
     tianji-prerelease.branch accept_offline.py trusted-acceptance \
     "sealed ok sha=" "tianji-api:cicd-"; do
-    grep -q "$m" "$AGENT"
+    grep -q "$m" "$AGENT" || { echo "missing marker: $m"; missing=1; }
   done
+  [ "$missing" = "0" ]
 }
 
 case_port_assignment() {
@@ -333,6 +365,77 @@ case_main_reconcile() {
   [ "$(grep -c 'compose -p tianji-preview-demo' "$CASE_DIR/docker.log")" = "1" ]
 }
 
+# Stable deploy success persists the superseded pair as the previous
+# production pair in $STATE (review fix 5).
+case_stable_success_writes_prev_files() {
+  local old new tsha pin
+  old=$(SHA40 a); new=$(SHA40 b)
+  tsha=$(printf 'e%.0s' $(seq 1 64))
+  pin=$(printf 'd%.0s' $(seq 1 64))
+  echo "$old" > "$STATE/tianji-prerelease.sha"
+  echo "tianji-api:cicd-prerelease-aaaaaaaa" > "$STATE/tianji-prerelease.api-image"
+  echo "ghcr.io/hellomrduan/tianji-web:$old" > "$STATE/tianji-prerelease.web-image"
+  mkdir -p "$BASE/projects/tianji-private-knowledge/.git" \
+    "$BASE/projects/tianji-knowledge-base/.git" \
+    "$BASE/secure/tianji-knowledge" "$BASE/tianji"
+  printf '%s' "$tsha" > "$CICD/env/trusted-acceptance"
+  cat > "$EVID/acceptance-$new.json" <<JSONEOF
+{"result": "SUCCESS", "mode": "offline-controlled", "public_sha": "$new", "knowledge_manifest_sha256": "$tsha", "suite": "all"}
+JSONEOF
+  printf '#!/usr/bin/env bash\necho "sealed ok sha=$1 pin=%s"\n' "$pin" \
+    > "$BASE/tianji/build-sealed-for.sh"
+  chmod +x "$BASE/tianji/build-sealed-for.sh"
+  deploy_tianji prerelease main 8080 "$CICD/env/tianji-prerelease.env" ""
+  grep -q 'DEPLOYED' "$LOG"
+  [ "$(cat "$STATE/tianji-prerelease.sha")" = "$new" ]
+  [ "$(cat "$STATE/tianji-prerelease.api-image")" = "tianji-api:cicd-prerelease-bbbbbbbb" ]
+  [ "$(cat "$STATE/tianji-prerelease.web-image")" = "ghcr.io/hellomrduan/tianji-web:$new" ]
+  [ "$(cat "$STATE/tianji-prerelease.prev-sha")" = "$old" ]
+  [ "$(cat "$STATE/tianji-prerelease.prev-api-image")" = "tianji-api:cicd-prerelease-aaaaaaaa" ]
+  [ "$(cat "$STATE/tianji-prerelease.prev-web-image")" = "ghcr.io/hellomrduan/tianji-web:$old" ]
+}
+
+# Space is pruned BEFORE acceptance starts (review fix 8): with /data
+# below the warning level, the oldest unprotected build dirs are gone
+# before the ACCEPTED line is written.
+case_pre_acceptance_space_prune() {
+  local old new tsha pin space_line accepted_line
+  old=$(SHA40 a); new=$(SHA40 b)
+  tsha=$(printf 'e%.0s' $(seq 1 64))
+  pin=$(printf 'd%.0s' $(seq 1 64))
+  echo "$old" > "$STATE/tianji-prerelease.sha"
+  echo "tianji-api:cicd-prerelease-aaaaaaaa" > "$STATE/tianji-prerelease.api-image"
+  echo "ghcr.io/hellomrduan/tianji-web:$old" > "$STATE/tianji-prerelease.web-image"
+  mkdir -p "$BASE/projects/tianji-private-knowledge/.git" \
+    "$BASE/projects/tianji-knowledge-base/.git" \
+    "$BASE/secure/tianji-knowledge" "$BASE/tianji" "$BASE/build"
+  printf '%s' "$tsha" > "$CICD/env/trusted-acceptance"
+  cat > "$EVID/acceptance-$new.json" <<JSONEOF
+{"result": "SUCCESS", "mode": "offline-controlled", "public_sha": "$new", "knowledge_manifest_sha256": "$tsha", "suite": "all"}
+JSONEOF
+  printf '#!/usr/bin/env bash\necho "sealed ok sha=$1 pin=%s"\n' "$pin" \
+    > "$BASE/tianji/build-sealed-for.sh"
+  chmod +x "$BASE/tianji/build-sealed-for.sh"
+  # Build dirs: current (protected) + two old ones (the in-flight new
+  # SHA maps to bbbbbbbb, so the old dirs use d/e to stay unprotected).
+  mkdir -p "$BASE/build/cicd-tianji-aaaaaaa/tmp" "$BASE/build/cicd-tianji-ddddddd/tmp" "$BASE/build/cicd-tianji-eeeeeee/tmp"
+  echo x > "$BASE/build/cicd-tianji-aaaaaaa/tmp/f"
+  echo x > "$BASE/build/cicd-tianji-ddddddd/tmp/f"
+  echo x > "$BASE/build/cicd-tianji-eeeeeee/tmp/f"
+  touch -d "2026-12-07 10:00:00" "$BASE/build/cicd-tianji-aaaaaaa"
+  touch -d "2026-12-01 10:00:00" "$BASE/build/cicd-tianji-ddddddd"
+  touch -d "2026-12-02 10:00:00" "$BASE/build/cicd-tianji-eeeeeee"
+  deploy_tianji prerelease main 8080 "$CICD/env/tianji-prerelease.env" ""
+  grep -q 'DEPLOYED' "$LOG"
+  [ -d "$BASE/build/cicd-tianji-aaaaaaa" ]
+  [ ! -d "$BASE/build/cicd-tianji-ddddddd" ]
+  [ ! -d "$BASE/build/cicd-tianji-eeeeeee" ]
+  # The space prune ran before acceptance: its log line precedes ACCEPTED.
+  space_line=$(grep -n 'RETENTION_SPACE' "$LOG" | head -1 | cut -d: -f1)
+  accepted_line=$(grep -n '"result": "ACCEPTED"' "$LOG" | head -1 | cut -d: -f1)
+  [ -n "$space_line" ] && [ -n "$accepted_line" ] && [ "$space_line" -lt "$accepted_line" ]
+}
+
 SHA_A=$(SHA40 a)
 run_case "stable markers present" case_stable_markers
 run_case "preview port assignment" case_port_assignment
@@ -341,6 +444,8 @@ run_case "stable main passes guard to preflight" case_stable_main_passthrough
 run_case "preview first deploy success + publish" case_preview_success "GIT_LSREMOTE_SHA=$SHA_A"
 run_case "preview health fail rolls back to previous preview" case_preview_rollback "GIT_LSREMOTE_SHA=$(SHA40 b)" "CURL_HEALTH=fail"
 run_case "stable health fail rolls back to previous pair" case_stable_rollback "GIT_LSREMOTE_SHA=$(SHA40 b)" "CURL_HEALTH=fail"
+run_case "stable success persists previous pair in state" case_stable_success_writes_prev_files "GIT_LSREMOTE_SHA=$(SHA40 b)"
+run_case "space pruned before acceptance starts" case_pre_acceptance_space_prune "GIT_LSREMOTE_SHA=$(SHA40 b)" "DF_DATA_BYTES=3221225472"
 run_case "preview health fail without previous removes preview" case_preview_no_prev_fail "GIT_LSREMOTE_SHA=$SHA_A" "CURL_HEALTH=fail"
 run_case "preview capacity refusal" case_capacity "MAX_PREVIEWS=2" "GIT_LSREMOTE_SHA=$SHA_A"
 run_case "preview reconcile idempotent" case_reconcile_idempotent "GIT_LSREMOTE_SHA=$SHA_A"

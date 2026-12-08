@@ -28,6 +28,8 @@ Exit 0 on success, non-zero on any failure. Never writes PASS without running.
 from __future__ import annotations
 
 import argparse
+import atexit
+import fcntl
 import hashlib
 import json
 import os
@@ -35,11 +37,84 @@ import platform
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
 TOOL_VERSION = "3"
 TOOL_DATE = "2026-10-22"
+
+# Unified acceptance/deploy/cleanup mutex (review fix 2, PR #607 HOLD,
+# 2026-12-08): ONE lock file shared with scripts/deploy-agent-tj.sh
+# ($CICD/retention.lock). The deploy agent holds it for its whole run
+# and exports TIANJI_MUTEX_HELD=1, so this process -- a child of the
+# agent -- skips acquisition (re-entrant, no deadlock). A standalone run
+# acquires the same lock itself with a bounded wait and fails closed on
+# timeout. There is exactly one lock, so there is no lock-ordering
+# hazard. The old process-list scan is gone: listing processes is not
+# mutual exclusion.
+TIANJI_MUTEX_HELD_ENV = "TIANJI_MUTEX_HELD"
+TIANJI_MUTEX_TIMEOUT_ENV = "TIANJI_MUTEX_TIMEOUT"
+DEFAULT_MUTEX_LOCK = "/data/workspace/platform-deploy/cicd/retention.lock"
+DEFAULT_MUTEX_TIMEOUT_S = 300.0
+_MUTEX_FD: int | None = None
+
+
+def _mutex_lock_path(explicit: str | None) -> str:
+    if explicit:
+        return explicit
+    return os.environ.get("RETENTION_LOCK") or DEFAULT_MUTEX_LOCK
+
+
+def acquire_tianji_mutex(lock_path: str | None = None,
+                         timeout_s: float = DEFAULT_MUTEX_TIMEOUT_S) -> bool:
+    """Acquire the unified acceptance/deploy/cleanup mutex.
+
+    Returns True when the mutex is held by this process, or when it is
+    already held by an ancestor (TIANJI_MUTEX_HELD is set -- the deploy
+    agent holds the lock for its whole run, and this process inherits
+    that protection). Returns False on timeout or any failure; the
+    caller must fail closed. The lock fd stays open for the life of the
+    process and is released at exit.
+    """
+    global _MUTEX_FD
+    if _MUTEX_FD is not None:
+        return True
+    if os.environ.get(TIANJI_MUTEX_HELD_ENV):
+        return True
+    path = _mutex_lock_path(lock_path)
+    parent = os.path.dirname(path)
+    try:
+        os.makedirs(parent, exist_ok=True)
+        fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o644)
+    except OSError:
+        return False
+    deadline = time.monotonic() + max(0.0, timeout_s)
+    while True:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            _MUTEX_FD = fd
+            atexit.register(release_tianji_mutex)
+            return True
+        except OSError:
+            if time.monotonic() >= deadline:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
+                return False
+            time.sleep(0.5)
+
+
+def release_tianji_mutex() -> None:
+    """Release a mutex this process acquired (no-op when inherited)."""
+    global _MUTEX_FD
+    if _MUTEX_FD is not None:
+        try:
+            os.close(_MUTEX_FD)
+        except OSError:
+            pass
+        _MUTEX_FD = None
 
 # Test modules that MUST run on the real public Git checkout.
 GIT_CHECKOUT_TESTS = ("test_public_asset_changes", "test_public_knowledge_boundary")
@@ -254,7 +329,20 @@ def _run_unittest_modules(modules: list[str], cwd: Path, env: dict,
 
 def run_offline_acceptance(public_code: Path, expected_sha: str,
                            snapshot: Path, trusted_manifest_sha256: str,
-                           suite: str) -> dict:
+                           suite: str, mutex_lock: str | None = None) -> dict:
+    # Unified mutex first: no acceptance work runs while a deploy or a
+    # cleanup holds the lock, and no cleanup can start mid-acceptance.
+    # Fails closed (no acceptance evidence) on timeout.
+    try:
+        mutex_timeout = float(os.environ.get(
+            TIANJI_MUTEX_TIMEOUT_ENV, str(DEFAULT_MUTEX_TIMEOUT_S)))
+    except ValueError:
+        mutex_timeout = DEFAULT_MUTEX_TIMEOUT_S
+    if not acquire_tianji_mutex(mutex_lock, timeout_s=mutex_timeout):
+        raise ValueError(
+            "could not acquire the unified acceptance/deploy/cleanup mutex "
+            f"({_mutex_lock_path(mutex_lock)}); another acceptance, deploy "
+            "or cleanup holds it -- refusing to run")
     public_code = _check_path_safety(public_code, "Public code")
     snapshot = _check_path_safety(snapshot, "Knowledge snapshot")
     if snapshot.is_relative_to(public_code) or public_code.is_relative_to(snapshot):
@@ -357,12 +445,17 @@ def main() -> None:
     parser.add_argument("--trusted-manifest-sha256", required=True,
                         help="Independently-known SHA256 of private-data-manifest.json")
     parser.add_argument("--suite", default="all", choices=["all"])
+    parser.add_argument("--mutex-lock", default=None,
+                        help="path of the unified acceptance/deploy/cleanup "
+                             "mutex lock file (default: $RETENTION_LOCK or "
+                             "%s)" % DEFAULT_MUTEX_LOCK)
     args = parser.parse_args()
 
     try:
         evidence = run_offline_acceptance(
             args.public_code, args.expected_sha,
-            args.knowledge_snapshot, args.trusted_manifest_sha256, args.suite)
+            args.knowledge_snapshot, args.trusted_manifest_sha256, args.suite,
+            mutex_lock=args.mutex_lock)
     except Exception as exc:
         print(f"\nOFFLINE ACCEPTANCE FAILED: {exc}", file=sys.stderr)
         sys.exit(1)
