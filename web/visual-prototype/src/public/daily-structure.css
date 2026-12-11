@@ -32,3 +32,16 @@
    面板后，证据条目仍用浅色不透明卡片承载（引文 #3d5844 等深色文字按浅底
    设计），否则深绿文字落在深色面板上对比度仅约 2:1，不满足 AA。 */
 .dual-evidence .live-evidence{background:#fffdf6;color:#3d4a3f;border:1px solid #d9dfd0;border-radius:6px;padding:12px 14px;margin:12px 0}
+
+/* TJ-031.28 渲染层：B1/B2 联动事实层六块。复用 daily-section 卡片与
+   xianchi 网格的配色与字号，只补网格与行距，不另起视觉体系。 */
+.daily-linkage-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}
+.daily-linkage-grid article{border:1px solid #dedfd7;border-radius:5px;background:#fbfaf5;padding:14px}
+.daily-linkage-grid article h3{font-size:14px;font-weight:500;margin:0 0 8px;color:#315943}
+.daily-linkage-grid article strong{font-family:"Noto Serif CJK SC",serif;font-size:22px;font-weight:500;color:#45604e;display:block;margin:4px 0 8px}
+.daily-linkage-grid article p{font-size:11px;line-height:1.8;color:#6d766b;margin:0 0 6px}
+.daily-linkage-grid article p:last-child{margin-bottom:0}
+.daily-linkage-grid article ul{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px}
+.daily-linkage-grid article li{font-size:11px;line-height:1.8;color:#6d766b}
+.daily-linkage-grid article li:before{content:"·";color:#9c7f4b;margin-right:8px}
+@media(max-width:820px){.daily-linkage-grid{grid-template-columns:1fr}}

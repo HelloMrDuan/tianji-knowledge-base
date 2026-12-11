@@ -504,6 +504,9 @@ export async function executeDailyScenario(input: {
   birth_value: string;
   birth_zone?: string;
   target_date: string;
+  // 目标时辰（0–23）。本页固定取北京时间中午，与目标日中午观察
+  // 时间一致；子时（23、0）后端拒判，不传入。
+  target_hour?: number;
 }): Promise<ScenarioExecuteResponse> {
   const data = await requestJson("/api/v1/scenarios/public", {
       scenario_id: "daily",
