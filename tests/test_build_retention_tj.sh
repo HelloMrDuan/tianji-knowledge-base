@@ -169,6 +169,25 @@ kill_tree() {
   kill -TERM "$pid" 2>/dev/null || true
 }
 
+# After killing a prune mid-run, a descendant spawned after kill_tree's
+# pgrep snapshot can outlive the prune shell while still holding the
+# lock fd (inherited): the enumeration phase forks a readlink per fd, so
+# a new one spawns every few ms and no snapshot can cover it. The
+# re-run's non-blocking flock would then skip immediately
+# (RETENTION_SKIPPED) and the case would flake. Wait (bounded) for the
+# lock to free before re-running; a lock that never frees is a real leak
+# and fails the case instead of hanging. $1 = max seconds (default 5).
+wait_lock_free() {
+  local max_s=${1:-5} i=0
+  local tries=$(( max_s * 10 ))
+  while [ "$i" -lt "$tries" ]; do
+    if ( exec 9>"$CICD/retention.lock"; flock -n 9 ); then return 0; fi
+    /bin/sleep 0.1
+    i=$((i+1))
+  done
+  return 1
+}
+
 case_retention_markers() {
   local m missing=0
   for m in retention_dir_name retention_protected_names retention_name_protected \
@@ -386,6 +405,10 @@ case_interruption_converges() {
   wait "$p" 2>/dev/null || true
   # Protected set intact after the kill.
   [ -d "$BUILD_RETENTION_ROOT/cicd-tianji-${cur:0:7}" ]
+  # The killed prune's orphaned descendant may still hold the lock;
+  # wait (bounded) for it to die before re-running, or the re-run
+  # skips and the case flakes.
+  wait_lock_free 5
   # Re-run converges: everything non-protected is gone.
   unset RM_SLEEP
   prune_build_dirs_post prerelease "$cur" "" ""
