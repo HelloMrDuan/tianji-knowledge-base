@@ -66,11 +66,23 @@ function branchHitsText(hits: any): string {
   }).join("、");
 }
 
-function intervalDates(start: unknown, end: unknown): string {
-  const s = typeof start === "string" ? start.slice(0, 10) : "";
-  const e = typeof end === "string" ? end.slice(0, 10) : "";
-  if (s && e) return `${s} → ${e}`;
-  return "—";
+// 立春区间 / 节气月区间：保留后端返回的具体交节时间，不截断为仅
+// 日期。后端区间为 Asia/Shanghai ISO 时间（+08:00），墙钟时间即
+// 北京时间，标注“北京时间”；偏移不是 +08:00 时原样显示，不冒标。
+function intervalMoment(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const match = value.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})([+-]\d{2}:\d{2})?/);
+  if (!match) return "";
+  return match[3] === "+08:00" ? `${match[1]} ${match[2]}` : value;
+}
+
+function intervalText(start: unknown, end: unknown): string {
+  const s = intervalMoment(start);
+  const e = intervalMoment(end);
+  if (!s || !e) return "—";
+  const beijing = typeof start === "string" && start.endsWith("+08:00") &&
+    typeof end === "string" && end.endsWith("+08:00");
+  return beijing ? `${s} → ${e}（北京时间）` : `${s} → ${e}`;
 }
 
 function displayEvidence(id: string, source: Record<string, any>) {
@@ -88,6 +100,9 @@ export function DailyStructurePage() {
   const [birthDate, setBirthDate] = useState(() => toSolarDateString(saved));
   const [birthTime, setBirthTime] = useState(saved.time);
   const [targetDate, setTargetDate] = useState(today);
+  // 目标时辰可选，默认不指定（""）：未指定时不传 target_hour，
+  // 日期层按后端既有中午参考取样、时辰层未列。
+  const [targetHour, setTargetHour] = useState("");
   const [result, setResult] = useState<ScenarioExecuteResponse | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -105,6 +120,7 @@ export function DailyStructurePage() {
     setBirthDate("2000-01-07");
     setBirthTime("12:00");
     setTargetDate(today);
+    setTargetHour("");
     invalidateResult();
   }
 
@@ -129,9 +145,10 @@ export function DailyStructurePage() {
         return toApiValue(fromSolarEdit(birthDate, birthTime, currentProfile.region, currentProfile));
       })(),
         target_date: targetDate,
-        // 时辰层以目标日中午 12 时为准，与本页“目标日固定取北京时间
-        // 中午计算日干支”的观察时间一致；子时不传入，后端不推导。
-        target_hour: 12,
+        // 目标时辰可选：未指定时不传 target_hour，日期层按后端既有
+        // 中午参考取样、时辰层未列；显式选择后交由后端按该时辰统一
+        // 计算流年、流月与时辰层（子时后端拒判，不推导）。
+        ...(targetHour === "" ? {} : {target_hour: Number(targetHour)}),
         birth_zone: toApiZone(readSavedBirthProfile()),
       });
       if (version !== requestVersion.current) return;
@@ -271,11 +288,20 @@ export function DailyStructurePage() {
               <span>查看日期</span>
               <input type="date" value={targetDate} onChange={(e) => { invalidateResult(); setTargetDate(e.target.value); }} required />
             </label>
+            <label>
+              <span>目标时辰（可选）</span>
+              <select value={targetHour} onChange={(e) => { invalidateResult(); setTargetHour(e.target.value); }}>
+                <option value="">不指定</option>
+                {Array.from({length: 24}, (_, hour) => (
+                  <option key={hour} value={hour}>{hour} 时</option>
+                ))}
+              </select>
+            </label>
           </div>
 
           <div className="daily-entry-note">
             <Icon name="shield" size={16} />
-            <span>目标日固定取北京时间中午计算日干支，时辰层以 12 时为准，避免时区与日界混淆；AI 不参与计算。</span>
+            <span>不指定目标时辰时，日期层按北京时间中午参考取样、时辰层未列；选择时辰后，流年、流月与时辰层按该时辰统一计算。子时（23、0 时）日子归属未裁定，时辰层不推导。AI 不参与计算。</span>
           </div>
           <button className="button primary daily-submit" type="submit" disabled={loading}>
             {loading ? "正在计算…" : targetDate === today ? "查看今日结构" : "查看这一天的结构"}
@@ -296,7 +322,7 @@ export function DailyStructurePage() {
             <li>流年与流月干支，以及它们与当日干支的配对</li>
             <li>日干在原局喜用四体系中的在场与否（只报在场与否，不推演喜用）</li>
             <li>大运逐运列举（未给传统口径时不列）</li>
-            <li>时辰层（以目标日中午 12 时为准）</li>
+            <li>时辰层（可选目标时辰，未指定时未列）</li>
             <li>当日十神与原局旺衰事实并列（不建立推导关系）</li>
           </ul>
           <p>当前不会把这些信号换算成“幸运指数”或宜忌清单。</p>
@@ -430,7 +456,7 @@ export function DailyStructurePage() {
                   <>
                     <strong>{flowYearLinkage.flow_year.ganzhi}</strong>
                     <p>流年干相对日主为{flowYearLinkage.flow_year.stem_ten_god}。</p>
-                    <p>立春区间：{intervalDates(flowYearLinkage.flow_year.lichun_interval?.start_inclusive, flowYearLinkage.flow_year.lichun_interval?.end_exclusive)}。{flowYearLinkage.flow_year.derivation_note || ""}</p>
+                    <p>立春区间：{intervalText(flowYearLinkage.flow_year.lichun_interval?.start_inclusive, flowYearLinkage.flow_year.lichun_interval?.end_exclusive)}。{flowYearLinkage.flow_year.derivation_note || ""}</p>
                     <p>{flowYearLinkage.flow_year.boundary_cross_checked ? "已与立春区间交叉核对。" : "立春区间交叉核对未完成，仅列日历值。"}</p>
                     <p>日干与流年干：{stemPairText(flowYearLinkage.stem_pair)}</p>
                     <p>日支与流年支：{branchHitsText(flowYearLinkage.branch_pair_hits)}</p>
@@ -447,7 +473,7 @@ export function DailyStructurePage() {
                   <>
                     <strong>{flowMonthLinkage.flow_month.ganzhi}</strong>
                     <p>流月干相对日主为{flowMonthLinkage.ten_god_parallel?.flow_month_stem_ten_god || "—"}。</p>
-                    <p>节气月区间：{intervalDates(flowMonthLinkage.flow_month.start_inclusive, flowMonthLinkage.flow_month.end_exclusive)}。{flowMonthLinkage.flow_month.derivation_note || ""}</p>
+                    <p>节气月区间：{intervalText(flowMonthLinkage.flow_month.start_inclusive, flowMonthLinkage.flow_month.end_exclusive)}。{flowMonthLinkage.flow_month.derivation_note || ""}</p>
                     <p>日干与月干：{stemPairText(flowMonthLinkage.stem_pair)}</p>
                     <p>日支与月支：{branchHitsText(flowMonthLinkage.branch_pair_hits)}</p>
                     {flowMonthLinkage.ten_god_parallel && (
@@ -494,13 +520,17 @@ export function DailyStructurePage() {
                 {hourLayer?.status === "computed" ? (
                   <>
                     <strong>{hourLayer.hour_ganzhi}</strong>
-                    <p>时辰以目标日 12 时（午时）为准，与本页中午观察时间一致。</p>
+                    <p>所选时辰：{hourLayer.target_hour} 时（{hourLayer.hour_branch}时），流年、流月与时辰层已按该时辰统一计算。</p>
                     <p>时干相对日主为{hourLayer.hour_stem_ten_god}。</p>
                     <p>时支与日支：{branchHitsText(hourLayer.branch_pair_hits?.day)}</p>
                     <p>时支与流年支：{branchHitsText(hourLayer.branch_pair_hits?.flow_year)}</p>
                     <p>时支与流月支：{hourLayer.branch_pair_hits?.flow_month ? branchHitsText(hourLayer.branch_pair_hits.flow_month) : "流月未确定，本项未列。"}</p>
                     <p>{hourLayer.note || ""}</p>
                   </>
+                ) : hourLayer?.status === "uncertain_zi_hour" ? (
+                  <p>{hourLayer.note || "所给时辰为子时，日子归属未裁定，时辰层不作时干支推导。"}</p>
+                ) : hourLayer?.status === "not_provided" ? (
+                  <p>未提供目标时辰：时辰层未列。日期层（流年、流月）按目标日中午参考取样；如需时辰对照，请在上方选择目标时辰后重新查看。</p>
                 ) : <p>{hourLayer?.note || "本维未列：后端未返回时辰层事实。"}</p>}
               </article>
 
