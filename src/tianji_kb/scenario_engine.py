@@ -725,20 +725,25 @@ def _question(inputs):
 
 
 
-def _daily_observation_instant(target_date, parsed_date, observation_date):
+def _daily_observation_instant(target_date, parsed_date, observation_date,
+                               target_hour=None):
     """Actual observation instant for one target day (B2, TJ-031.27).
 
-    Default: the target day at 12:00 Asia/Shanghai, the same noon
-    convention _daily already samples the day ganzhi with. An explicit
-    ``observation_date`` (ISO datetime with a timezone, or a YYYY-MM-DD
-    date equal to the target date) pins the instant; it must fall on
-    the target date in Asia/Shanghai, otherwise the request fails
-    closed. A naive value fails closed. No default to any other date
-    is ever taken.
+    One instant drives the flow year, the flow month and the hour
+    layer together. An explicit ``target_hour`` pins the hour of the
+    instant (instead of the noon default); an explicit
+    ``observation_date`` datetime pins the instant itself and must
+    agree with ``target_hour`` in Asia/Shanghai hour -- a conflict
+    fails closed rather than mixing an early-morning hour with a
+    noon solar-term attribution. A date-only ``observation_date``
+    pins only the date (which must equal the target date), so it
+    never conflicts with an explicit hour. A naive value fails
+    closed. No default to any other date is ever taken.
     """
     if observation_date is None:
+        hour = target_hour if target_hour is not None else 12
         return datetime(parsed_date.year, parsed_date.month,
-                        parsed_date.day, 12, 0, 0,
+                        parsed_date.day, hour, 0, 0,
                         tzinfo=ZoneInfo("Asia/Shanghai"))
     if not isinstance(observation_date, str) or not observation_date:
         raise ValueError("observation_date must be a YYYY-MM-DD date or an "
@@ -752,7 +757,8 @@ def _daily_observation_instant(target_date, parsed_date, observation_date):
             ) from error
         if given != parsed_date:
             raise ValueError("observation_date must fall on the target_date")
-        return datetime(given.year, given.month, given.day, 12, 0, 0,
+        hour = target_hour if target_hour is not None else 12
+        return datetime(given.year, given.month, given.day, hour, 0, 0,
                         tzinfo=ZoneInfo("Asia/Shanghai"))
     try:
         instant = datetime.fromisoformat(observation_date)
@@ -762,8 +768,12 @@ def _daily_observation_instant(target_date, parsed_date, observation_date):
         ) from error
     if instant.tzinfo is None:
         raise ValueError("observation_date must carry a timezone offset")
-    if instant.astimezone(ZoneInfo("Asia/Shanghai")).date() != parsed_date:
+    shanghai = instant.astimezone(ZoneInfo("Asia/Shanghai"))
+    if shanghai.date() != parsed_date:
         raise ValueError("observation_date must fall on the target_date")
+    if target_hour is not None and shanghai.hour != target_hour:
+        raise ValueError(
+            "observation_date hour conflicts with target_hour")
     return instant
 
 
@@ -796,7 +806,8 @@ def _daily(inputs):
         raise ValueError(
             "target_hour must be an integer hour from 0 through 23")
     observation = _daily_observation_instant(
-        target_date, parsed_date, inputs.get("observation_date"))
+        target_date, parsed_date, inputs.get("observation_date"),
+        target_hour)
 
     natal_input = {"value": birth_value, "include_xianchi": True, "include_relations": True}
     if "birth_zone" in inputs:
@@ -858,6 +869,7 @@ def _daily(inputs):
             "stem_ten_god": flow_year["stem_ten_god"],
             "derivation": flow_year["derivation"],
             "derivation_note": flow_year["derivation_note"],
+            "observation_instant": flow_year["observation_instant"],
             "lichun_interval": flow_year["lichun_interval"],
             "boundary_cross_checked": flow_year["boundary_cross_checked"],
         },
@@ -871,9 +883,10 @@ def _daily(inputs):
         "note": "只陈列命中配对；不作效力与吉凶推断。",
     }
 
-    assembly = _unified_assembly(
-        birth_value, zone=inputs.get("birth_zone"),
-        traditional_role=traditional_role)
+    # Reuse the assembly built above for the chart assertion: the
+    # arguments are identical (traditional_role is None here), so a
+    # second build would repeat the same unified computation.
+    assembly = _assembly
     systems = None
     if assembly is not None:
         research_xiyong = assembly["research"]["xiyong"]
@@ -1001,8 +1014,12 @@ def _daily(inputs):
         if pair["same_stem"]:
             return "同干"
         if pair["five_combination"]["matched"]:
-            return "五合化%s" % pair["five_combination"][
-                "traditional_result_element"]
+            # Five-combination structure fact + traditional
+            # attribution only: never phrase it as an established
+            # hehua -- transformation effectiveness is not assessed
+            # and hehua establishment is unadjudicated.
+            return "五合（传统配属%s，仅结构事实，未裁定合化成立）" % (
+                pair["five_combination"]["traditional_result_element"])
         return "无五合、无同干"
 
     def _branch_hits_text(hits):
@@ -1075,8 +1092,6 @@ def _daily(inputs):
                 day_branch, month_branch,
                 _branch_hits_text(
                     flow_month_linkage["branch_pair_hits"])))
-    elif flow_month_linkage["status"] == "pending_b1_rebase":
-        month_sentence = "流月对照待 B1 流月区间函数就绪后接线，本维当前未列。"
     else:
         month_sentence = "流月区间未能确定，本维未列。"
     if hour_layer["status"] == "computed":

@@ -2353,6 +2353,12 @@ def public_daily_xiyong_presence(daily):
     layer turns that into a failed request rather than a partial
     public block. The projected shape carries no derivation and no
     unified conclusion.
+
+    R8 boundary (same as ``public_annual_xiyong``): the fuyi modern
+    candidate-stem list is a research column (Q2=C) and is dropped
+    here -- the presence boolean plus the note carry the对照. The
+    research contract keeps the full list; the public block never
+    carries it.
     """
     if not isinstance(daily, dict):
         _fail('daily xiyong presence must be an object')
@@ -2402,10 +2408,11 @@ def public_daily_xiyong_presence(daily):
             'sequence_stems': list(
                 tiaohou.get('natal_tiaohou_sequence_stems') or [])},
         'fuyi': {
+            # R8: presence boolean only. The modern candidate-stem
+            # list stays in the research contract; it is never a
+            # public daily field.
             'present': fuyi.get(
-                'flow_stem_in_natal_fuyi_modern_candidates'),
-            'candidate_stems': list(
-                fuyi.get('natal_fuyi_modern_candidate_stems') or [])},
+                'flow_stem_in_natal_fuyi_modern_candidates')},
         'bingyao': {'roles': roles},
         'pattern_yongshen': {
             'present': pattern.get('flow_stem_in_pattern_basis'),

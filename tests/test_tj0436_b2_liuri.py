@@ -245,6 +245,20 @@ class DailyXiyongTests(unittest.TestCase):
                          [{"pair_id": "p1", "role": "subject",
                            "pair_status": "triggered"}])
 
+    def test_public_projection_drops_fuyi_candidate_stems(self):
+        # R8 boundary (same as public_annual_xiyong): the fuyi modern
+        # candidate-stem list is a research column (Q2=C); the public
+        # block carries only the presence boolean.
+        daily = evaluate_daily_xiyong(SYSTEMS, "丙午", day_master="辛")
+        refs = daily["flow_references"]
+        self.assertEqual(
+            refs["fuyi"]["natal_fuyi_modern_candidate_stems"], ["壬"])
+        out = public_daily_xiyong_presence(daily)
+        self.assertEqual(set(out["fuyi"]), {"present"})
+        self.assertFalse(out["fuyi"]["present"])
+        self.assertNotIn("candidate_stems",
+                         json.dumps(out, ensure_ascii=False))
+
     def test_public_projection_rejects_drift(self):
         good = evaluate_daily_xiyong(SYSTEMS, "丙午", day_master="辛")
         bad = copy.deepcopy(good)
@@ -431,6 +445,126 @@ class DailyLinkageSealedTests(unittest.TestCase):
             self.daily(BIRTH_MALE, "2026-02-05",
                        observation_date="2026-02-05T12:00:00")
 
+    def test_explicit_hour_pins_flow_year_on_lichun_day(self):
+        # 立春 2026-02-04 04:02:08+08:00: the same target date reads
+        # 乙巳 at 02:00 and 丙午 at 05:00 -- flow year, flow month
+        # and hour layer share the explicit hour as their observation
+        # instant, never the noon default.
+        early = self.daily(BIRTH_MALE, "2026-02-04", target_hour=2)
+        late = self.daily(BIRTH_MALE, "2026-02-04", target_hour=5)
+        self.assertEqual(
+            early["result"]["flow_year_linkage"]["flow_year"]["ganzhi"],
+            "乙巳")
+        self.assertEqual(
+            late["result"]["flow_year_linkage"]["flow_year"]["ganzhi"],
+            "丙午")
+        self.assertEqual(
+            early["result"]["flow_year_linkage"]["flow_year"][
+                "observation_instant"],
+            "2026-02-04T02:00:00+08:00")
+        self.assertEqual(
+            late["result"]["flow_year_linkage"]["flow_year"][
+                "observation_instant"],
+            "2026-02-04T05:00:00+08:00")
+        self.assertEqual(
+            early["result"]["hour_layer"]["hour_branch"], "丑")
+        self.assertEqual(
+            late["result"]["hour_layer"]["hour_branch"], "卯")
+
+    def test_explicit_hour_pins_flow_month_on_term_day(self):
+        # 惊蛰 2026-03-05 21:59:00+08:00: 20:00 is still 庚寅月,
+        # 22:00 is 辛卯月 on the same target date.
+        before = self.daily(BIRTH_MALE, "2026-03-05", target_hour=20)
+        after = self.daily(BIRTH_MALE, "2026-03-05", target_hour=22)
+        self.assertEqual(
+            before["result"]["flow_month_linkage"]["flow_month"][
+                "ganzhi"], "庚寅")
+        self.assertEqual(
+            after["result"]["flow_month_linkage"]["flow_month"][
+                "ganzhi"], "辛卯")
+
+    def test_explicit_hour_conflicts_with_observation_timestamp(self):
+        # An explicit timestamp whose Shanghai hour disagrees with
+        # the explicit hour fails closed -- an early-morning hour
+        # must never be mixed with a noon solar-term attribution.
+        with self.assertRaises(ValueError) as caught:
+            self.daily(BIRTH_MALE, "2026-02-04",
+                       observation_date="2026-02-04T14:00:00+08:00",
+                       target_hour=2)
+        self.assertIn("conflicts with target_hour", str(caught.exception))
+        with self.assertRaises(ValueError):
+            self.daily(BIRTH_MALE, "2026-02-04",
+                       observation_date="2026-02-04T06:00:00+00:00",
+                       target_hour=2)
+        # An agreeing timestamp is accepted and pins the instant.
+        agreed = self.daily(
+            BIRTH_MALE, "2026-02-04",
+            observation_date="2026-02-04T05:30:00+08:00", target_hour=5)
+        self.assertEqual(
+            agreed["result"]["flow_year_linkage"]["flow_year"]["ganzhi"],
+            "丙午")
+        self.assertEqual(
+            agreed["result"]["flow_year_linkage"]["flow_year"][
+                "observation_instant"],
+            "2026-02-04T05:30:00+08:00")
+        # A date-only observation_date pins only the date, so the
+        # explicit hour still drives the instant.
+        dated = self.daily(BIRTH_MALE, "2026-02-04",
+                           observation_date="2026-02-04", target_hour=2)
+        self.assertEqual(
+            dated["result"]["flow_year_linkage"]["flow_year"]["ganzhi"],
+            "乙巳")
+
+    def test_zi_hour_refusal_unchanged(self):
+        # 子时拒判保持不变：both zi hours refuse the hour layer and
+        # never settle a day attribution.
+        for hour in (23, 0):
+            with self.subTest(hour=hour):
+                out = self.daily(BIRTH_MALE, "2026-02-05",
+                                 target_hour=hour)
+                self.assertEqual(out["result"]["hour_layer"]["status"],
+                                 "uncertain_zi_hour")
+                self.assertNotIn("hour_ganzhi",
+                                 out["result"]["hour_layer"])
+
+    def test_five_combination_summary_states_structure_not_hehua(self):
+        # 2026-02-06: day stem 辛 vs flow-year stem 丙 (丙辛合化水);
+        # 2026-02-10: day stem 乙 vs flow-month stem 庚 (乙庚合化金).
+        # The summary states the five-combination structure fact with
+        # its traditional attribution and never implies hehua is
+        # established.
+        year_case = self.daily(BIRTH_MALE, "2026-02-06")
+        pair = year_case["result"]["flow_year_linkage"]["stem_pair"]
+        self.assertTrue(pair["five_combination"]["matched"])
+        self.assertEqual(
+            pair["five_combination"]["traditional_result_element"], "水")
+        text = year_case["result"]["summary"]["text"]
+        self.assertIn("五合（传统配属水，仅结构事实，未裁定合化成立）",
+                      text)
+        self.assertNotIn("五合化", text)
+        month_case = self.daily(BIRTH_MALE, "2026-02-10")
+        month_pair = month_case["result"]["flow_month_linkage"]["stem_pair"]
+        self.assertTrue(month_pair["five_combination"]["matched"])
+        self.assertEqual(
+            month_pair["five_combination"]["traditional_result_element"],
+            "金")
+        month_text = month_case["result"]["summary"]["text"]
+        self.assertIn("五合（传统配属金，仅结构事实，未裁定合化成立）",
+                      month_text)
+        self.assertNotIn("五合化", month_text)
+
+    def test_no_stale_liuyue_pending_note(self):
+        # B1 has merged: the daily summary never again says the
+        # flow-month linkage is waiting for B1.
+        out = self.daily(BIRTH_MALE, "2026-02-05")
+        text = out["result"]["summary"]["text"]
+        self.assertNotIn("待 B1", text)
+        self.assertNotIn("待接线", text)
+        self.assertNotIn("pending_b1_rebase",
+                         json.dumps(out, ensure_ascii=False))
+        self.assertEqual(out["result"]["flow_month_linkage"]["status"],
+                         "resolved")
+
     def test_strength_block_states_no_derivation(self):
         out = self.daily(BIRTH_MALE, "2026-02-05")
         block = out["result"]["strength_side_by_side"]
@@ -484,6 +618,42 @@ class DailyLinkageSealedTests(unittest.TestCase):
         for forbidden in ("fortune_score", "daily_score", "auspicious",
                           "tiaohou_assessment", "overall_effect"):
             self.assertNotIn(forbidden, blob)
+
+    def test_public_http_daily_hides_fuyi_candidate_stems(self):
+        # Real HTTP through the real app (no mocks): the public
+        # projection must not carry the fuyi modern candidate-stem
+        # list anywhere in the response (R8 boundary). The research
+        # contract keeps the list; the public block carries only the
+        # presence boolean.
+        from fastapi.testclient import TestClient
+
+        from tianji_kb.api import create_app
+
+        with TestClient(create_app()) as client:
+            result = client.post("/api/v1/scenarios/public", json={
+                "scenario_id": "daily",
+                "input": {"birth_value": BIRTH_MALE,
+                          "target_date": "2026-02-05"},
+            })
+        self.assertEqual(result.status_code, 200, result.text)
+        payload = result.json()
+        presence = payload["result"]["flow_day_xiyong_presence"]
+        self.assertEqual(presence["status"], "computed")
+        self.assertEqual(set(presence["fuyi"]), {"present"})
+
+        def walk(node):
+            if isinstance(node, dict):
+                for key, value in node.items():
+                    yield key
+                    yield from walk(value)
+            elif isinstance(node, list):
+                for item in node:
+                    yield from walk(item)
+
+        keys = set(walk(payload))
+        self.assertNotIn("candidate_stems", keys)
+        self.assertNotIn("natal_fuyi_modern_candidate_stems", keys)
+        self.assertNotIn("flow_references", keys)
 
 
 if __name__ == "__main__":
