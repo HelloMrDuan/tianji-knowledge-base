@@ -5,7 +5,8 @@ facts, promote research material, or turn structural signals into fortune claims
 """
 import copy
 from calendar import monthrange
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from .bazi_adjudication import ADJUDICATION_VARIANT
 from .bazi_bingyao import VARIANT as _BINGYAO_VARIANT
@@ -22,11 +23,23 @@ from .bazi_dayun_public import (
     public_dayun_presentation,
 )
 from .bazi_dayun_timeline_view import dayun_timeline_view
+from .bazi_liuri import (
+    branch_citations_from_natal,
+    branch_pair_hits,
+    flow_year_for_observation,
+    hour_facts,
+    resolve_flow_month,
+    stem_pair_fact,
+)
 from .bazi_profile_presentation import (
     build_bazi_profile_presentation,
     to_public_bazi_profile_presentation,
 )
 from .bazi_tiaohou import VARIANT as _TIAOHOU_VARIANT
+from .bazi_xiyong_engine import (
+    evaluate_daily_xiyong,
+    public_daily_xiyong_presence,
+)
 from .bazi_xiyong_public import (
     BINGYAO_STEP_ID as _BINGYAO_STEP_ID,
     TIAOHOU_STEP_ID as _TIAOHOU_STEP_ID,
@@ -712,8 +725,62 @@ def _question(inputs):
 
 
 
+def _daily_observation_instant(target_date, parsed_date, observation_date,
+                               target_hour=None):
+    """Actual observation instant for one target day (B2, TJ-031.27).
+
+    One instant drives the flow year, the flow month and the hour
+    layer together. An explicit ``target_hour`` pins the hour of the
+    instant (instead of the noon default); an explicit
+    ``observation_date`` datetime pins the instant itself and must
+    agree with ``target_hour`` in Asia/Shanghai hour -- a conflict
+    fails closed rather than mixing an early-morning hour with a
+    noon solar-term attribution. A date-only ``observation_date``
+    pins only the date (which must equal the target date), so it
+    never conflicts with an explicit hour. A naive value fails
+    closed. No default to any other date is ever taken.
+    """
+    if observation_date is None:
+        hour = target_hour if target_hour is not None else 12
+        return datetime(parsed_date.year, parsed_date.month,
+                        parsed_date.day, hour, 0, 0,
+                        tzinfo=ZoneInfo("Asia/Shanghai"))
+    if not isinstance(observation_date, str) or not observation_date:
+        raise ValueError("observation_date must be a YYYY-MM-DD date or an "
+                         "ISO datetime string with a timezone")
+    if len(observation_date) == 10:
+        try:
+            given = date.fromisoformat(observation_date)
+        except ValueError as error:
+            raise ValueError(
+                "observation_date must be YYYY-MM-DD or ISO datetime"
+            ) from error
+        if given != parsed_date:
+            raise ValueError("observation_date must fall on the target_date")
+        hour = target_hour if target_hour is not None else 12
+        return datetime(given.year, given.month, given.day, hour, 0, 0,
+                        tzinfo=ZoneInfo("Asia/Shanghai"))
+    try:
+        instant = datetime.fromisoformat(observation_date)
+    except ValueError as error:
+        raise ValueError(
+            "observation_date must be YYYY-MM-DD or ISO datetime"
+        ) from error
+    if instant.tzinfo is None:
+        raise ValueError("observation_date must carry a timezone offset")
+    shanghai = instant.astimezone(ZoneInfo("Asia/Shanghai"))
+    if shanghai.date() != parsed_date:
+        raise ValueError("observation_date must fall on the target_date")
+    if target_hour is not None and shanghai.hour != target_hour:
+        raise ValueError(
+            "observation_date hour conflicts with target_hour")
+    return instant
+
+
 def _daily(inputs):
-    _require_with_optional(inputs, {"birth_value", "target_date"}, {"birth_zone"})
+    _require_with_optional(
+        inputs, {"birth_value", "target_date"},
+        {"birth_zone", "target_hour", "observation_date"})
     birth_value = inputs["birth_value"]
     target_date = inputs["target_date"]
     if not isinstance(birth_value, str):
@@ -726,6 +793,21 @@ def _daily(inputs):
         raise ValueError("target_date must be YYYY-MM-DD") from error
     if not 1900 <= parsed_date.year <= 2100:
         raise ValueError("target_date year must be from 1900 through 2100")
+    # traditional_role is NOT accepted on the daily scenario: the role
+    # key stays scoped to bazi-profile and the standalone dayun
+    # sub-function (test_tj0173 pin, TJ-031.25 fix round). The dayun
+    # listing below therefore stays traditional_role_not_given until
+    # the R11/A10 wiring lands; the role is never inferred.
+    traditional_role = None
+    target_hour = inputs.get("target_hour")
+    if target_hour is not None \
+            and (type(target_hour) is not int
+                 or not 0 <= target_hour <= 23):
+        raise ValueError(
+            "target_hour must be an integer hour from 0 through 23")
+    observation = _daily_observation_instant(
+        target_date, parsed_date, inputs.get("observation_date"),
+        target_hour)
 
     natal_input = {"value": birth_value, "include_xianchi": True, "include_relations": True}
     if "birth_zone" in inputs:
@@ -767,6 +849,275 @@ def _daily(inputs):
 
     branch_structure = _annual_branch_structure(natal, day_branch)
 
+    # B2 (TJ-031.27, E0436): daily cross-layer linkage, facts only.
+    # The flow year / flow month are derived from the actual
+    # observation instant (Li Chun interval / solar-term month),
+    # never from a fixed July 1 reference. No strength, no useful-god
+    # derivation, no luck, no auspicious/inauspicious wording here.
+    flow_year = flow_year_for_observation(observation, day_master=day_master)
+    flow_stem, flow_branch = flow_year["stem"], flow_year["branch"]
+    liuri_citations = branch_citations_from_natal(natal)
+    day_stem_pair = stem_pair_fact(day_stem, flow_stem)
+    day_branch_hits = branch_pair_hits(
+        day_branch, flow_branch, citations=liuri_citations)
+    flow_year_linkage = {
+        "flow_year": {
+            "year": flow_year["flow_year"],
+            "ganzhi": flow_year["ganzhi"],
+            "stem": flow_stem,
+            "branch": flow_branch,
+            "stem_ten_god": flow_year["stem_ten_god"],
+            "derivation": flow_year["derivation"],
+            "derivation_note": flow_year["derivation_note"],
+            "observation_instant": flow_year["observation_instant"],
+            "lichun_interval": flow_year["lichun_interval"],
+            "boundary_cross_checked": flow_year["boundary_cross_checked"],
+        },
+        "stem_pair": day_stem_pair,
+        "branch_pair_hits": day_branch_hits,
+        "ten_god_parallel": {
+            "day_stem_ten_god": day_ten_god,
+            "flow_year_stem_ten_god": flow_year["stem_ten_god"],
+            "note": "两者并列陈列，不建立推导关系。",
+        },
+        "note": "只陈列命中配对；不作效力与吉凶推断。",
+    }
+
+    # Reuse the assembly built above for the chart assertion: the
+    # arguments are identical (traditional_role is None here), so a
+    # second build would repeat the same unified computation.
+    assembly = _assembly
+    systems = None
+    if assembly is not None:
+        research_xiyong = assembly["research"]["xiyong"]
+        if isinstance(research_xiyong, dict):
+            systems = research_xiyong.get("systems")
+    if systems is not None:
+        xiyong_presence = public_daily_xiyong_presence(
+            evaluate_daily_xiyong(systems, day_ganzhi,
+                                  day_master=day_master))
+    else:
+        xiyong_presence = {
+            "status": "xiyong_systems_unavailable",
+            "unified_verdict": None,
+            "note": "原局喜用四体系未装配，本日对照暂不可列；不推演流日喜用。",
+        }
+
+    if traditional_role is None:
+        dayun_linkage = {
+            "status": "traditional_role_not_given",
+            "note": "未给传统口径（male/female），大运对照未列；口径永不推断。",
+        }
+    elif assembly is None or assembly.get("dayun") is None:
+        if assembly is None:
+            dayun_reason = "unified assembly unavailable"
+        else:
+            dayun_errors = [
+                err.get("reason")
+                for err in assembly["research"]["errors"]
+                if err.get("block") == "dayun"]
+            dayun_reason = (dayun_errors[0] if dayun_errors
+                            else assembly.get("dayun_status"))
+        dayun_linkage = {
+            "status": "dayun_unresolved",
+            "reason": dayun_reason,
+            "note": "大运序列未能装配，本维未列。",
+        }
+    else:
+        period_rows = []
+        for row in assembly["dayun"]["timeline"]["sequence"]["rows"]:
+            period_ganzhi = row.get("candidate_ganzhi")
+            period_stem = row.get("stem")
+            period_branch = row.get("branch")
+            if period_ganzhi is None or period_stem is None \
+                    or period_branch is None:
+                raise ValueError("Dayun sequence row drifted")
+            period_rows.append({
+                "period_index": row.get("period_index"),
+                "ganzhi": period_ganzhi,
+                "stem": period_stem,
+                "branch": period_branch,
+                "stem_pair": stem_pair_fact(day_stem, period_stem),
+                "branch_pair_hits": branch_pair_hits(
+                    day_branch, period_branch,
+                    citations=liuri_citations),
+            })
+        dayun_linkage = {
+            "status": "listed",
+            "current_period": "not_determined",
+            "periods": period_rows,
+            "note": ("当期运未定位（R11/A10 待接线）；以下为逐运列举，"
+                     "不指定当期，不报年龄与交运单点日期。"),
+        }
+
+    flow_month = resolve_flow_month(observation)
+    if flow_month["status"] == "resolved":
+        month_stem = flow_month["stem"]
+        month_branch = flow_month["branch"]
+        flow_month_linkage = {
+            "status": "resolved",
+            "flow_month": {
+                "ganzhi": flow_month["month_ganzhi"],
+                "stem": month_stem,
+                "branch": month_branch,
+                "start_inclusive": flow_month["start_inclusive"],
+                "end_exclusive": flow_month["end_exclusive"],
+                "derivation": flow_month["derivation"],
+                "derivation_note": flow_month["derivation_note"],
+            },
+            "stem_pair": stem_pair_fact(day_stem, month_stem),
+            "branch_pair_hits": branch_pair_hits(
+                day_branch, month_branch, citations=liuri_citations),
+            "ten_god_parallel": {
+                "day_stem_ten_god": day_ten_god,
+                "flow_month_stem_ten_god": ten_god(day_master, month_stem),
+                "note": "两者并列陈列，不建立推导关系。",
+            },
+        }
+        resolved_month_branch = month_branch
+    else:
+        flow_month_linkage = {
+            "status": flow_month["status"],
+            "note": flow_month["note"],
+        }
+        if flow_month["status"] == "unresolved":
+            flow_month_linkage["reason"] = flow_month["reason"]
+        resolved_month_branch = None
+
+    hour_layer = hour_facts(day_stem, day_master, target_hour)
+    if hour_layer["status"] == "computed":
+        hour_branch = hour_layer["hour_branch"]
+        hour_layer["branch_pair_hits"] = {
+            "day": branch_pair_hits(
+                hour_branch, day_branch, citations=liuri_citations),
+            "flow_year": branch_pair_hits(
+                hour_branch, flow_branch, citations=liuri_citations),
+            "flow_month": (branch_pair_hits(
+                hour_branch, resolved_month_branch,
+                citations=liuri_citations)
+                if resolved_month_branch is not None else None),
+        }
+        hour_layer["natal_branch_structure"] = _annual_branch_structure(
+            natal, hour_branch)
+
+    strength_side_by_side = {
+        "status": "parallel_only",
+        "day_stem_ten_god": day_ten_god,
+        "note": ("原局旺衰事实见八字命理页；"
+                 "此处仅将当日十神与之并列，两者之间无推导关系。"),
+        "derivation_between_layers": False,
+    }
+
+    relation_labels = {"six_harmony": "六合", "harm": "六害", "clash": "六冲"}
+
+    def _stem_pair_text(pair):
+        if pair["same_stem"]:
+            return "同干"
+        if pair["five_combination"]["matched"]:
+            # Five-combination structure fact + traditional
+            # attribution only: never phrase it as an established
+            # hehua -- transformation effectiveness is not assessed
+            # and hehua establishment is unadjudicated.
+            return "五合（传统配属%s，仅结构事实，未裁定合化成立）" % (
+                pair["five_combination"]["traditional_result_element"])
+        return "无五合、无同干"
+
+    def _branch_hits_text(hits):
+        if not hits:
+            return "无命中配对"
+        return "、".join(relation_labels[hit["relation_type"]]
+                         for hit in hits)
+
+    flow_year_sentence = (
+        "流年%s（按观察日所属立春区间确定）：日干%s与流年干%s%s；"
+        "日支%s与流年支%s%s。" % (
+            flow_year["ganzhi"], day_stem, flow_stem,
+            _stem_pair_text(day_stem_pair),
+            day_branch, flow_branch,
+            _branch_hits_text(day_branch_hits)))
+    if xiyong_presence["status"] == "computed":
+        role_labels = {"subject": "所论之神", "disease": "病",
+                       "medicine": "药", "none": "无角色"}
+        present_roles = sorted(
+            {item["role"] for item in
+             xiyong_presence["bingyao"]["roles"]
+             if item["role"] != "none"})
+        roles_text = "、".join(role_labels[role]
+                              for role in present_roles) or "无角色"
+        presence_word = {True: "在", False: "不在", None: "暂不可比"}
+        xiyong_sentence = (
+            "日干%s：调候候选序列%s，扶抑现代候选干%s，"
+            "格局候选格神%s，病药对中为%s。" % (
+                day_stem,
+                presence_word[xiyong_presence["tiaohou"]["present"]],
+                presence_word[xiyong_presence["fuyi"]["present"]],
+                presence_word[
+                    xiyong_presence["pattern_yongshen"]["present"]],
+                roles_text))
+    else:
+        xiyong_sentence = "原局喜用四体系未装配，本日对照暂不可列。"
+    if dayun_linkage["status"] == "listed":
+        hit_periods = [
+            row for row in dayun_linkage["periods"]
+            if row["branch_pair_hits"]
+            or row["stem_pair"]["same_stem"]
+            or row["stem_pair"]["five_combination"]["matched"]]
+        if hit_periods:
+            parts = []
+            for row in hit_periods:
+                bits = []
+                if row["stem_pair"]["same_stem"]:
+                    bits.append("日干与运干同干")
+                elif row["stem_pair"]["five_combination"]["matched"]:
+                    bits.append("日干与运干%s" % _stem_pair_text(
+                        row["stem_pair"]))
+                bits += ["日支与运支%s" % relation_labels[hit["relation_type"]]
+                         for hit in row["branch_pair_hits"]]
+                parts.append("第%d运%s：%s" % (
+                    row["period_index"], row["ganzhi"], "、".join(bits)))
+            dayun_sentence = ("大运逐运对照：" + "；".join(parts)
+                              + "；其余各运无命中配对。当期运未定位。")
+        else:
+            dayun_sentence = "大运逐运对照：8 运均无命中配对。当期运未定位。"
+    elif dayun_linkage["status"] == "traditional_role_not_given":
+        dayun_sentence = "未给传统口径，大运对照未列。"
+    else:
+        dayun_sentence = "大运序列未能装配，本维未列。"
+    if flow_month_linkage["status"] == "resolved":
+        month_sentence = (
+            "流月%s：日干%s与月干%s%s；日支%s与月支%s%s。" % (
+                flow_month_linkage["flow_month"]["ganzhi"],
+                day_stem, month_stem,
+                _stem_pair_text(flow_month_linkage["stem_pair"]),
+                day_branch, month_branch,
+                _branch_hits_text(
+                    flow_month_linkage["branch_pair_hits"])))
+    else:
+        month_sentence = "流月区间未能确定，本维未列。"
+    if hour_layer["status"] == "computed":
+        hour_sentence = ("时辰%d时：时干支%s，时干相对日主为%s。" % (
+            target_hour, hour_layer["hour_ganzhi"],
+            hour_layer["hour_stem_ten_god"]))
+    elif hour_layer["status"] == "uncertain_zi_hour":
+        hour_sentence = "所给时辰为子时，日子归属未裁定，时辰层未列。"
+    else:
+        hour_sentence = ""
+
+    liuri_facts = {
+        "target_date": target_date,
+        "flow_year_ganzhi": flow_year["ganzhi"],
+        "stem_pair_matched": day_stem_pair["five_combination"]["matched"],
+        "stem_pair_same_stem": day_stem_pair["same_stem"],
+        "branch_hit_count": len(day_branch_hits),
+        "xiyong_status": xiyong_presence["status"],
+        "dayun_status": dayun_linkage["status"],
+        "flow_month_status": flow_month_linkage["status"],
+        "hour_status": hour_layer["status"],
+    }
+    liuri_evidence_ids = list(dict.fromkeys(
+        eid for ids in liuri_citations.values() for eid in ids))
+
+
     source_rules = [
         next(rule for rule in natal["rule_matches"] if rule["rule_id"] == "bazi.phase2.ten_gods"),
         next(rule for rule in natal["rule_matches"] if rule["rule_id"] == "bazi.phase2.xianchi_lookup"),
@@ -803,11 +1154,19 @@ def _daily(inputs):
             "target_day_activation": activation,
         },
         "day_branch_interactions": branch_structure,
+        "flow_year_linkage": flow_year_linkage,
+        "flow_day_xiyong_presence": xiyong_presence,
+        "dayun_linkage": dayun_linkage,
+        "flow_month_linkage": flow_month_linkage,
+        "hour_layer": hour_layer,
+        "strength_side_by_side": strength_side_by_side,
         "summary": {
             "headline": f"{target_date} · {day_ganzhi} · {day_ten_god}",
             "text": (
                 f"目标日为{day_ganzhi}；日干{day_stem}相对日主{day_master}为{day_ten_god}。"
                 "咸池依年、日双基准分别查表；另列流日地支与原局四柱的已审六合、六害、六冲，均非吉凶推断。"
+                + flow_year_sentence + xiyong_sentence + dayun_sentence
+                + month_sentence + hour_sentence
             ),
         },
         "release_scope": "daily_structure_only",
@@ -877,6 +1236,23 @@ def _daily(inputs):
                 },
                 "evidence_ids": list(branch_structure["evidence_ids"]),
             },
+            {
+                "rule_id": "bazi.scenario.daily_liuri_linkage",
+                "derived_from_rule_ids": [
+                    "bazi.phase2.ten_gods",
+                    *branch_structure["rule_ids"],
+                ],
+                "variant": "ziping-structural-v1",
+                "matched": True,
+                "kind": "scenario_composition",
+                "evidence_scope": (
+                    "只陈列流日与流年/大运/流月/时辰的结构对照事实；"
+                    "喜用与大运事实取自同一请求的统一装配，"
+                    "不作效力与吉凶推断。"),
+                "facts": copy.deepcopy(liuri_facts),
+                "evidence_ids": list(dict.fromkeys(
+                    [*base_evidence_ids, *liuri_evidence_ids])),
+            },
         ],
         "trace": [
             *trace,
@@ -886,6 +1262,16 @@ def _daily(inputs):
                 "facts": {"date": target_date, "hits": copy.deepcopy(branch_structure["hits"])},
                 "evidence_ids": list(branch_structure["evidence_ids"]),
             },
+            {
+                "step": "daily_liuri_linkage",
+                "derived_from_rule_ids": [
+                    "bazi.phase2.ten_gods",
+                    *branch_structure["rule_ids"],
+                ],
+                "facts": copy.deepcopy(liuri_facts),
+                "evidence_ids": list(dict.fromkeys(
+                    [*base_evidence_ids, *liuri_evidence_ids])),
+            },
         ],
         "evidence": evidence,
         "warnings": [
@@ -894,7 +1280,7 @@ def _daily(inputs):
         "limitations": [
             "目标日天干十神只表示与日主的结构关系，不等同于当天事业、财富、感情或健康结果。",
             "咸池当日命中只表示固定查表结构相同，不等同于今天一定有桃花或感情事件。",
-            "仅纳入六合、六害、六冲静态配对；旺衰、喜用神、大运、流月、三合、刑、破、合化效力、时辰变化和择日体系未裁定。",
+            "仅纳入六合、六害、六冲静态配对与上述流日联动事实陈列；三合、刑、破、合化效力、流日喜用推演、当期运定位与择日体系未裁定；流月对照待 B1 流月区间函数。",
             "不提供投资、健康、法律、安全等现实决策建议。",
             "AI 不参与本场景计算。",
         ],
