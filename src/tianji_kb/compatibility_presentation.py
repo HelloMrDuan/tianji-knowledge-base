@@ -447,6 +447,14 @@ def _person_presentations(bundle, key):
 _PRESENTATION_STATUS_WORDS = {
     "presented": "已呈现",
     "not_judgeable": "暂不可判",
+    # Strength gate conflict state (bazi_strength_public): a
+    # blocking conflict id / root-type source conflict is present
+    # and no verdict is issued -- stated as-is, never relabelled
+    # as a judgement.
+    "conflict": "存在冲突未裁定",
+    # Pattern gate abstention (bazi_pattern_public): no pattern
+    # presentation is made at all.
+    "abstained": "不作呈现",
     "unresolved": "未裁定",
     "not_provided": "未提供",
     "not_available": "未提供",

@@ -125,6 +125,41 @@ class B8NarrativeTests(unittest.TestCase):
         self.assertIn("统一喜用裁决恒为无结论",
                       narrative["facts"]["undecided"])
 
+    def test_narrative_strength_conflict_presented_honestly(self):
+        # Real strength gate state (bazi_strength_public): a
+        # blocking conflict yields status "conflict" with no
+        # verdict. The narrative must state it as-is, not error
+        # and not relabel it as a judgement.
+        bundle = _synthetic_bundle()
+        bundle["profile_result"]["strength_presentation"]["status"] = \
+            "conflict"
+        presentation = build_compatibility_presentation(
+            _synthetic_compatibility_result(),
+            person_a=bundle, person_b=_synthetic_bundle())
+        self.assertTrue(is_valid_compatibility_presentation(presentation))
+        narrative = _compat_section(presentation,
+                                    "cross_person_narrative")
+        self.assertIn("甲方——旺衰存在冲突未裁定",
+                      narrative["facts"]["presentations"])
+        self.assertIn("乙方——旺衰暂不可判",
+                      narrative["facts"]["presentations"])
+        self.assertIsNone(presentation["unified_verdict"])
+
+    def test_narrative_pattern_abstained_presented_honestly(self):
+        # Real pattern gate state (bazi_pattern_public): abstention
+        # means no pattern presentation is made at all.
+        bundle = _synthetic_bundle()
+        bundle["profile_result"]["pattern_presentation"]["status"] = \
+            "abstained"
+        presentation = build_compatibility_presentation(
+            _synthetic_compatibility_result(),
+            person_a=bundle, person_b=_synthetic_bundle())
+        self.assertTrue(is_valid_compatibility_presentation(presentation))
+        narrative = _compat_section(presentation,
+                                    "cross_person_narrative")
+        self.assertIn("甲方——旺衰暂不可判、格局不作呈现",
+                      narrative["facts"]["presentations"])
+
     def test_narrative_unknown_status_fails_closed(self):
         bundle = _synthetic_bundle()
         bundle["profile_result"]["strength_presentation"]["status"] = \

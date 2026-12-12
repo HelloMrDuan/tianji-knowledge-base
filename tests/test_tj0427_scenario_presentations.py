@@ -167,7 +167,8 @@ class ScenarioPresentationWiringTests(unittest.TestCase):
         self.assertEqual(
             [section["id"] for section in presentation["sections"]],
             ["peach_blossom_spouse_star_palace",
-             "natal_marriage_structure", "dayun_liunian_linkage"])
+             "natal_marriage_structure", "dayun_liunian_linkage",
+             "fact_linkage"])
 
     def test_compatibility_presentation_attached_first_period_only(self):
         envelope = _live(self, "compatibility", "male")
@@ -177,7 +178,7 @@ class ScenarioPresentationWiringTests(unittest.TestCase):
         self.assertEqual(
             [section["id"] for section in presentation["sections"]],
             ["charts", "relations", "patterns_and_xiyong", "dayun",
-             "inference_boundary"])
+             "cross_person_narrative", "inference_boundary"])
         self.assertIsNone(presentation["unified_verdict"])
         dayun = next(
             section for section in presentation["sections"]
