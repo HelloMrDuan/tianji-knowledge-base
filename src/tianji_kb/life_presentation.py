@@ -54,6 +54,10 @@ from .career_presentation import (
     build_career_presentation,
     is_valid_career_presentation,
 )
+from .cross_layer_narrative import (
+    build_cross_layer_narrative,
+    is_valid_cross_layer_narrative,
+)
 from .compatibility_presentation import (
     PRESENTATION_VERSION as COMPAT_VERSION,
 )
@@ -70,6 +74,7 @@ VARIANT = "life-presentation-v1"
 _TOP_KEYS = {
     "variant", "page", "public_enabled", "ai_enabled",
     "interpretation_allowed", "unified", "themes", "dayun", "stages",
+    "cross_layer_narrative",
     "boundary", "scope_statement", "limitations", "undecided",
 }
 
@@ -483,7 +488,8 @@ def build_life_presentation(life_envelope, *, life_trim=None,
                             full_dayun_presentation=None,
                             romance=None, compatibility=None,
                             annual_xiyong=None, flow_boundary=None,
-                            current_period=None):
+                            current_period=None,
+                            annual_xiyong_contract=None):
     """Build the plain-language life-overview presentation.
 
     ``life_envelope`` is the executed ``_life`` envelope of the same
@@ -497,7 +503,11 @@ def build_life_presentation(life_envelope, *, life_trim=None,
     ``compatibility`` are pre-built sibling presentations (or None).
     ``annual_xiyong`` / ``flow_boundary`` / ``current_period`` are
     the already-projected public shapes (TJ-031.25 R8/R11), passed
-    through to the career theme's linkage section. Returns a
+    through to the career theme's linkage section.
+    ``annual_xiyong_contract`` is the raw annual contract for the
+    same inputs (or None); it feeds only the cross-layer
+    narrative's existence对照 (B3-1 A档), never a derivation, and
+    is never carried into the presentation itself. Returns a
     JSON-able dict. Raises ``ValueError`` on any drift, forgery or
     ungrounded input -- the caller must fail the request, never
     return a partial presentation.
@@ -550,7 +560,8 @@ def build_life_presentation(life_envelope, *, life_trim=None,
         envelope_result["career"], combination=combination,
         full_dayun_presentation=full_dayun_presentation,
         annual_xiyong=annual_xiyong, flow_boundary=flow_boundary,
-        current_period=current_period)
+        current_period=current_period,
+        annual_xiyong_contract=annual_xiyong_contract)
     if not is_valid_career_presentation(career_theme):
         _fail("built career theme failed its own validation")
     if career_theme.get("day_master") != identity["day_master"]:
@@ -657,6 +668,14 @@ def build_life_presentation(life_envelope, *, life_trim=None,
          "reason": "不折算、不呈现：已注册时间线视图声明 age_presentation 恒为 "
                    "not_presented，无原典口径。"},
     ]
+    # B3-1 (TJ-031.31): the same cross-layer narrative the career
+    # theme carries as a section, surfaced once at the overview
+    # level from the same inputs -- facts layer only, overall_effect
+    # None, no efficacy conclusion. The builder fails the request on
+    # any drift (fail-closed).
+    cross_layer_narrative = build_cross_layer_narrative(
+        combination, annual_xiyong_contract,
+        target_year=identity["target_year"])
     presentation = {
         "variant": VARIANT,
         "page": "life-overview",
@@ -667,6 +686,7 @@ def build_life_presentation(life_envelope, *, life_trim=None,
         "themes": themes,
         "dayun": dayun,
         "stages": stages,
+        "cross_layer_narrative": cross_layer_narrative,
         "boundary": boundary,
         "scope_statement": SCOPE_STATEMENT,
         "limitations": list(LIMITATIONS),
@@ -676,6 +696,7 @@ def build_life_presentation(life_envelope, *, life_trim=None,
     # their own builders' sweeps); age keys across the whole object.
     _sweep_own_strings({
         "unified": unified, "dayun": dayun, "stages": stages,
+        "cross_layer_narrative": cross_layer_narrative,
         "boundary": boundary, "scope_statement": SCOPE_STATEMENT,
         "limitations": list(LIMITATIONS), "undecided": undecided,
     })
@@ -757,6 +778,9 @@ def is_valid_life_presentation(obj):
     else:
         return False
     if not isinstance(obj.get("boundary"), str) or not obj["boundary"]:
+        return False
+    if not is_valid_cross_layer_narrative(
+            obj.get("cross_layer_narrative")):
         return False
     if not isinstance(obj.get("undecided"), list):
         return False
@@ -863,7 +887,8 @@ def _build_life_presentation_for(birth_value, target_year, *,
         full_dayun_presentation=full_dayun, romance=romance_theme,
         compatibility=compatibility_theme,
         annual_xiyong=annual_xiyong, flow_boundary=flow_boundary,
-        current_period=current_period)
+        current_period=current_period,
+        annual_xiyong_contract=assembly.get("annual_xiyong"))
 
 
 def build_life_presentation_for(birth_value, target_year, *,

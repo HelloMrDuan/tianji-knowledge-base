@@ -130,7 +130,7 @@ class ScenarioPresentationWiringTests(unittest.TestCase):
         self.assertEqual(
             [section["id"] for section in presentation["sections"]],
             ["natal_ten_gods", "dayun_timeline", "natal_luck_linkage",
-             "grounded_boundaries"])
+             "cross_layer_narrative", "grounded_boundaries"])
         section = next(
             item for item in presentation["sections"]
             if item["id"] == "dayun_timeline")

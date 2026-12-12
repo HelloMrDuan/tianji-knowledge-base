@@ -3105,6 +3105,9 @@ def _career(inputs):
     # builder fails the request on any drift (fail-closed).
     # TJ-031.25 R7/R8/R11: the linkage section also consumes the
     # projected annual-xiyong / flow-boundary / current-period facts.
+    # B3-1 A档: the raw annual contract feeds only the cross-layer
+    # narrative's existence对照; it never derives an annual useful
+    # god and is never carried into the presentation.
     result["career_presentation"] = build_career_presentation(
         result,
         combination=(_assembly.get("combination")
@@ -3114,7 +3117,9 @@ def _career(inputs):
         full_dayun_presentation=_full_dayun,
         annual_xiyong=result.get("annual_xiyong"),
         flow_boundary=result.get("flow_boundary"),
-        current_period=result.get("current_period"))
+        current_period=result.get("current_period"),
+        annual_xiyong_contract=(_assembly.get("annual_xiyong")
+                                if _assembly is not None else None))
     # The dayun limitation must track the wiring: with a role the
     # first period is presented on the legacy field AND the full
     # 8-period timeline is presented via the career presentation,
@@ -4379,7 +4384,9 @@ def _life(inputs):
         romance=romance["result"]["romance_presentation"],
         annual_xiyong=envelope["result"].get("annual_xiyong"),
         flow_boundary=envelope["result"].get("flow_boundary"),
-        current_period=envelope["result"].get("current_period"))
+        current_period=envelope["result"].get("current_period"),
+        annual_xiyong_contract=(_assembly.get("annual_xiyong")
+                                if _assembly is not None else None))
     return envelope
 
 
