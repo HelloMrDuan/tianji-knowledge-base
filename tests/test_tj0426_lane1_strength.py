@@ -400,7 +400,7 @@ class ChangshengTableTests(unittest.TestCase):
         self.assertEqual(changsheng_reg.CHANGSHENG_TABLE_ID,
                          'bazi-changsheng-conflict-table-v1')
         self.assertTrue(changsheng_reg.CHANGSHENG_TABLE_RESEARCH_ONLY)
-        # B6 (E0441): the per-chart computation entry is declared by
+        # B6 (E0442): the per-chart computation entry is declared by
         # the table (research_only, settled cells only). The table
         # itself still exposes no query function.
         self.assertEqual(changsheng_reg.CHANGSHENG_TABLE_COMPUTATION,

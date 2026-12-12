@@ -1,4 +1,4 @@
-"""十二长生逐盘计算入口（B6，TJ-031.32 / E0441）。
+"""十二长生逐盘计算入口（B6，TJ-031.32 / E0442）。
 
 研究级（research_only / public_enabled=False / ai_enabled=False）。
 以日主（或任一干）与四柱地支为输入，给出每柱长生位；只消费

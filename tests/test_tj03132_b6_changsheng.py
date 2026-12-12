@@ -1,4 +1,4 @@
-"""B6 长生逐格取证接入测试（TJ-031.32 / E0441）。
+"""B6 长生逐格取证接入测试（TJ-031.32 / E0442）。
 
 Offline assembled acceptance only (NOT public CI): the suite runs
 with ``PYTHONPATH=src python -m unittest
