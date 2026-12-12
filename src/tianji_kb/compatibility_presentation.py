@@ -28,11 +28,13 @@ HARD RULES (fail-closed, enforced by the builder and the validator):
 * NO match score, NO percentage, NO "compatibility %" of any kind.
   There is no scoring function anywhere in this module, and the
   builder self-scans its output for scoring tokens before returning.
-* XING (刑): ``PUNISHMENT_TABLE`` is None -- no punishment table
-  exists in the canon -- so 刑 is reported ``not_evaluated``. This
-  module NEVER invents a punishment table or any punishment-based
-  conclusion. If a table is ever registered, the builder raises
-  instead of silently presenting stale "not evaluated" text.
+* XING (刑): the punishment table is registered as research-only
+  fact evidence (B7-A; source 《三命通会》卷二《论三刑》, E0267
+  adjudication), and its effect is unadjudicated (TJ-017.2) -- so
+  刑 is still reported ``not_evaluated`` and this module draws no
+  punishment-based conclusion. A table that is not a registered
+  research-only table makes the builder raise instead of presenting
+  stale text.
 * There is currently NO approved compatibility inference output.
   The presentation says so explicitly (``compatibility_inference``
   is ``not_available`` and ``unified_verdict`` stays None); structure
@@ -84,7 +86,7 @@ _LIMITATIONS = [
     "双方日主互看十神只表示五行生克与阴阳关系，不等于感情适合或不适合。",
     "对方年支或日支落入咸池目标，只表示固定查表结构对照，不等于吸引力、正缘或婚姻结果。",
     "五合或六合命中不代表化气成立，也不代表适合；六害或六冲命中不等于现实关系受害、分手、争执或凶断。",
-    "地支刑未评估：刑表不存在，不自造刑表，不作任何刑相关结论。",
+    "地支刑未评估：刑表已登记为研究级事实，刑的效力未裁定，本页不作任何刑相关结论。",
     "三合只按各自原局呈现；跨两张命盘拼接三合的口径尚未定义。",
     "跨柱矩阵的层级只用于阅读，不表示权重或重要性；命中数量不能换算成缘分高低。",
     "格局只呈现 D-1 白名单内的寅月真格；其余格只作候选、冲突或暂不可判。",
@@ -261,6 +263,24 @@ def _combination_summary_block(summary, key):
     }
 
 
+def _punishment_table_state():
+    """Classify the registered punishment table for the 刑 boundary.
+
+    "absent": no table (the pre-B7 state) -- the old honest reason
+    applies. "registered_research_only": the B7-A table -- 刑 stays
+    not_evaluated with the updated reason, and no punishment fact is
+    presented. Anything else is "unknown" and fails closed.
+    """
+    if PUNISHMENT_TABLE is None:
+        return "absent"
+    if isinstance(PUNISHMENT_TABLE, dict):
+        registration = PUNISHMENT_TABLE.get("registration", {})
+        if registration.get("research_only") is True \
+                and registration.get("public_enabled") is False:
+            return "registered_research_only"
+    return "unknown"
+
+
 def _relations_facts(compatibility_result, natal_relations=None,
                      combination_summaries=None):
     """Structure facts only, copied from the scenario result.
@@ -295,11 +315,14 @@ def _relations_facts(compatibility_result, natal_relations=None,
     summaries = combination_summaries or {}
     if not isinstance(summaries, dict):
         _fail("combination summaries must be a mapping")
-    if PUNISHMENT_TABLE is not None:
-        # A registered table changes the 刑 boundary: stop and let a
-        # human re-review instead of presenting stale "not evaluated".
-        _fail("punishment table is now registered; the 刑 boundary "
-              "needs re-review before any presentation")
+    punishment_state = _punishment_table_state()
+    if punishment_state == "unknown":
+        # A table that is not the registered research-only table
+        # changes the 刑 boundary: stop and let a human re-review
+        # instead of presenting stale "not evaluated".
+        _fail("punishment table is not a registered research-only "
+              "table; the 刑 boundary needs re-review before any "
+              "presentation")
     return {
         "mutual_ten_gods": copy.deepcopy(relations),
         "day_master_five_combination": copy.deepcopy(
@@ -334,8 +357,13 @@ def _relations_facts(compatibility_result, natal_relations=None,
         },
         "punishment": {
             "status": "not_evaluated",
-            "reason": ("刑表不存在（PUNISHMENT_TABLE 为 None）；"
-                       "不自造刑表，不作任何刑相关结论。"),
+            "reason": (
+                "刑表已登记为研究级事实（来源：《三命通会》卷二"
+                "《论三刑》，审定 E0267）；刑的效力未裁定，本页"
+                "不作任何刑相关结论。"
+                if punishment_state == "registered_research_only"
+                else "刑表不存在（PUNISHMENT_TABLE 为 None）；"
+                     "不自造刑表，不作任何刑相关结论。"),
         },
     }
 
@@ -460,7 +488,7 @@ def build_compatibility_presentation(compatibility_result, *,
             "relations", "双方结构关系",
             "已审核结构规则：十神、咸池、五合、六合、六害、六冲、三合",
             "structure_fact",
-            ["地支刑未评估（刑表不存在）；跨盘拼接三合口径未定义；"
+            ["地支刑未评估（刑表已登记为研究级事实，刑的效力未裁定）；跨盘拼接三合口径未定义；"
              "合、害、冲只表示固定结构命中，不作感情结论；原局内部"
              "关系只列在场结构，不作旺衰或喜忌判断。"],
             relations,
