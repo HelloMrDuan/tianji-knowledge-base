@@ -96,10 +96,15 @@ class DailyPeriodBranchRelationsTests(unittest.TestCase):
         self.assertEqual(out["result"]["month"]["day_count"], 31)
         days = out["result"]["month"]["days"]
         self.assertEqual(len(days), 31)
-        self.assertEqual(len(out["trace"]), 62)
-        for step in out["trace"][31:]:
+        # TJ-031.40: 31 day steps + 31 branch-pair steps + 1 flow-month
+        # linkage step, in that exact order.
+        self.assertEqual(len(out["trace"]), 63)
+        for step in out["trace"][31:62]:
             self.assertEqual(step["step"], "monthly_reviewed_target_branch_pairs")
             self.assertTrue(set(step["evidence_ids"]) <= set(out["evidence"]))
+        self.assertEqual(out["trace"][62]["step"], "monthly_liuyue_linkage")
+        self.assertTrue(
+            set(out["trace"][62]["evidence_ids"]) <= set(out["evidence"]))
         self.assertEqual(days[0]["date"], "2026-10-01")
         self.assertEqual(days[-1]["date"], "2026-10-31")
         summary = out["result"]["summary"]

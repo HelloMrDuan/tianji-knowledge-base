@@ -369,3 +369,78 @@ def flow_month_natal_linkage(day_master, year, month_branch, *,
         "ai_enabled": False,
         "scope": facts["scope"],
     }
+
+
+def flow_months_overlapping(window_start, window_end):
+    """Solar-term months overlapping one half-open window (TJ-031.40).
+
+    The Gregorian month and the solar-term month are two different
+    conventions (B1 Q4): a Gregorian month window typically overlaps
+    two flow months, split by the jie instant inside it. This
+    enumerates every ``flow_month_interval`` overlapping
+    ``[window_start, window_end)`` in order, so the monthly scenario
+    can list the real flow-month facts beside its Gregorian
+    aggregation without ever dressing the Gregorian month up as a
+    solar-term month.
+
+    Fail-closed checks: both bounds timezone-aware and strictly
+    increasing; the first interval contains ``window_start`` and its
+    ganzhi agrees with the calendar month ganzhi there; consecutive
+    intervals are contiguous (each start equals the previous end);
+    the last interval reaches ``window_end``. Out-of-range windows
+    (flow year outside 1900..2098) raise ValueError from
+    ``flow_month_interval`` -- the caller degrades that dimension to
+    unresolved instead of fabricating months.
+    """
+    for label, bound in (("window_start", window_start),
+                         ("window_end", window_end)):
+        if not isinstance(bound, datetime) or bound.tzinfo is None:
+            _fail("%s must be a timezone-aware datetime" % label)
+    if not window_start < window_end:
+        _fail("overlap window is not strictly increasing")
+    if window_end - window_start > timedelta(days=62):
+        _fail("overlap window exceeds two flow months")
+    month_ganzhi = calendar(window_start)["month_ganzhi"]
+    month_branch = month_ganzhi[1]
+    china_start = window_start.astimezone(_CHINA)
+    first = None
+    last_error = None
+    for year in (china_start.year, china_start.year - 1):
+        try:
+            interval = flow_month_interval(year, month_branch)
+        except ValueError as exc:
+            last_error = exc
+            continue
+        start = datetime.fromisoformat(interval["start_inclusive"])
+        end = datetime.fromisoformat(interval["end_exclusive"])
+        if interval["ganzhi"] != month_ganzhi:
+            # The other candidate flow year carries this branch with a
+            # different stem; only the containing interval must agree
+            # with the calendar (resolve_flow_month precedent).
+            last_error = ValueError(
+                "flow month interval ganzhi disagrees with the "
+                "calendar month ganzhi at the window start")
+            continue
+        if start <= window_start < end:
+            first = interval
+            break
+        last_error = ValueError(
+            "no containing flow-month interval at the window start")
+    if first is None:
+        raise last_error or ValueError(
+            "no containing flow-month interval at the window start")
+    months = [first]
+    while datetime.fromisoformat(months[-1]["end_exclusive"]) < window_end:
+        if len(months) >= 4:
+            _fail("overlap window spans too many flow months")
+        prev = months[-1]
+        next_branch = BRANCHES[
+            (BRANCHES.index(prev["branch"]) + 1) % 12]
+        # The flow year rolls over at 寅 (Li Chun): 丑 belongs to the
+        # previous flow year, the following 寅 to the next.
+        next_year = prev["flow_year"] + (1 if next_branch == "寅" else 0)
+        interval = flow_month_interval(next_year, next_branch)
+        if interval["start_inclusive"] != prev["end_exclusive"]:
+            _fail("flow-month intervals are not contiguous")
+        months.append(interval)
+    return months

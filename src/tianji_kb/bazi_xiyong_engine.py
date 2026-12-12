@@ -2424,6 +2424,146 @@ def public_daily_xiyong_presence(daily):
     }
 
 
+MONTHLY_CONTRACT_VARIANT = 'bazi-xiyong-monthly-contract-v1'
+# 流月存在性对照：年层/日层模式平移到月干（TJ-031.40，E0440）；
+# 5 项 pending 与年层相同（流月推演规则亦未立）。
+MONTHLY_IMPLEMENTED = (
+    'flow_month_ganzhi_and_ten_god',
+    'flow_month_stem_presence_against_natal_tiaohou_sequence',
+    'flow_month_stem_ten_god_role_against_bingyao_pairs',
+    'rule_call_structure',
+    'flow_month_stem_presence_against_fuyi_modern_candidates',
+    'flow_month_stem_presence_against_pattern_basis',
+)
+
+
+def evaluate_monthly_xiyong(systems, month_ganzhi, *, day_master):
+    """流月喜用存在性对照：年层模式平移到月干（TJ-031.40，E0440）。
+
+    ``systems`` 为四体系输出字典（与 ``evaluate_annual_xiyong`` 同形），
+    ``month_ganzhi`` 为实际节气月的月干支。只报月干在四体系中的在场与
+    否（调候候选序列、扶抑现代候选干、病药对角色、格局候选格神序列），
+    不推演任何流月喜用/忌神，不合并四体系（``unified_verdict`` 恒
+    None，TJ-013.2 裁决 A 不变）。
+    """
+    if type(day_master) is not str or day_master not in STEMS:
+        _fail('day_master must be one heavenly stem')
+    if not isinstance(systems, dict):
+        _fail('systems must be an object')
+    if (type(month_ganzhi) is not str or len(month_ganzhi) != 2
+            or month_ganzhi[0] not in STEMS
+            or month_ganzhi[1] not in BRANCHES):
+        _fail('month_ganzhi must be a sexagenary ganzhi string')
+    month_stem = month_ganzhi[0]
+    month_branch = month_ganzhi[1]
+    flow_ten_god = ten_god_for(day_master, month_stem)
+    references = _flow_stem_presence_references(
+        systems, month_stem, flow_ten_god, flow_label='流月')
+    call_structure = {
+        system: (systems.get(system) or {}).get('status')
+                if isinstance(systems.get(system), dict) else 'not_provided'
+        for system in ('fuyi', 'tiaohou', 'bingyao', 'pattern_yongshen')
+    }
+    return {
+        'variant': MONTHLY_CONTRACT_VARIANT,
+        'status': 'contract_only_pending_rules',
+        'implemented': list(MONTHLY_IMPLEMENTED),
+        'pending': list(ANNUAL_PENDING),
+        'pending_detail': [dict(item) for item in ANNUAL_PENDING_DETAIL],
+        'pending_readiness': [dict(item)
+                              for item in ANNUAL_PENDING_READINESS],
+        'pending_reason': ('流月喜用完整推演待对应规则获批后接入；现阶段只列'
+                           '数据契约与调用结构，不推演任何流月喜用。'
+                           '流年 5 项 pending 同样适用于流月。'),
+        'flow_month': {
+            'ganzhi': month_ganzhi,
+            'stem': month_stem, 'branch': month_branch,
+            'stem_ten_god': flow_ten_god,
+            'derivation': 'solar_term_month_interval',
+            'derivation_note': ('月干支取自节气月区间（[节 instant，下一节 '
+                                'instant））；不以公历月冒充节气月。')},
+        'flow_references': references,
+        'rule_call_structure': call_structure,
+        'derivation': None,
+        'unified_verdict': None,
+        'research_only': True, 'public_enabled': False, 'ai_enabled': False,
+    }
+
+
+def public_monthly_xiyong_presence(monthly):
+    """Project a monthly presence contract to its public shape.
+
+    Same discipline as ``public_daily_xiyong_presence``: only the
+    presence facts themselves -- four items, each present / absent /
+    unknown -- plus the constant ``unified_verdict=None``. Any drift
+    fails closed. R8 boundary: the fuyi modern candidate-stem list is
+    a research column and is dropped here; the presence boolean plus
+    the note carry the对照.
+    """
+    if not isinstance(monthly, dict):
+        _fail('monthly xiyong presence must be an object')
+    if monthly.get('variant') != MONTHLY_CONTRACT_VARIANT:
+        _fail('monthly xiyong presence variant drifted')
+    if monthly.get('unified_verdict') is not None:
+        _fail('monthly xiyong presence carries a unified verdict')
+    refs = monthly.get('flow_references')
+    if not isinstance(refs, dict) or set(refs) != {
+            'tiaohou', 'bingyao', 'fuyi', 'pattern_yongshen'}:
+        _fail('monthly xiyong presence references drifted')
+    flow_month = monthly.get('flow_month')
+    if not isinstance(flow_month, dict):
+        _fail('monthly xiyong presence flow month missing')
+    for key in ('ganzhi', 'stem', 'branch', 'stem_ten_god'):
+        if not isinstance(flow_month.get(key), str):
+            _fail('monthly xiyong presence flow month field drifted')
+    tiaohou = refs['tiaohou']
+    fuyi = refs['fuyi']
+    pattern = refs['pattern_yongshen']
+    bingyao = refs['bingyao']
+    for block in (tiaohou, fuyi, pattern):
+        if not isinstance(block, dict):
+            _fail('monthly xiyong presence block malformed')
+    if not isinstance(bingyao, dict) \
+            or not isinstance(bingyao.get('pairs'), list):
+        _fail('monthly xiyong presence bingyao pairs malformed')
+    roles = []
+    for pair in bingyao['pairs']:
+        if not isinstance(pair, dict):
+            _fail('monthly xiyong presence bingyao pair malformed')
+        role = pair.get('flow_ten_god_role_in_pair')
+        if role not in ('subject', 'disease', 'medicine', 'none'):
+            _fail('monthly xiyong presence bingyao role drifted')
+        roles.append({'pair_id': pair.get('pair_id'), 'role': role,
+                      'pair_status': pair.get('pair_status')})
+    return {
+        'variant': MONTHLY_CONTRACT_VARIANT,
+        'status': 'computed',
+        'flow_month': {
+            'ganzhi': flow_month['ganzhi'], 'stem': flow_month['stem'],
+            'branch': flow_month['branch'],
+            'stem_ten_god': flow_month['stem_ten_god']},
+        'tiaohou': {
+            'present': tiaohou.get(
+                'flow_stem_in_natal_tiaohou_sequence'),
+            'sequence_stems': list(
+                tiaohou.get('natal_tiaohou_sequence_stems') or [])},
+        'fuyi': {
+            # R8: presence boolean only. The modern candidate-stem
+            # list stays in the research contract; it is never a
+            # public monthly field.
+            'present': fuyi.get(
+                'flow_stem_in_natal_fuyi_modern_candidates')},
+        'bingyao': {'roles': roles},
+        'pattern_yongshen': {
+            'present': pattern.get('flow_stem_in_pattern_basis'),
+            'basis_stems': list(
+                pattern.get('pattern_basis_stems') or [])},
+        'unified_verdict': None,
+        'note': ('只报月干在原局四体系中的在场与否；不推演流月喜用/忌神，'
+                 '四体系不合并（TJ-013.2 裁决 A）。'),
+    }
+
+
 def evaluate_annual_xiyong(systems, target_year, *, day_master):
     """流年喜用：接入组合引擎契约已实现的 4 项，余 5 项保持 pending。
 
