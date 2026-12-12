@@ -496,6 +496,11 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
                             流月 {fm.ganzhi}
                             {item.contains_observation ? <b>观察日所在流月</b> : null}
                           </strong>
+                          {item.contains_observation ? (
+                            <p className="period-note">
+                              观察日为日期型观察值，按北京时间中午参考取样确定所在流月，不代表实时观察时刻。
+                            </p>
+                          ) : null}
                           <p>
                             {fm.start_term} {formatTermInstant(fm.start_inclusive)} 起，
                             至{fm.end_term} {formatTermInstant(fm.end_exclusive)}；

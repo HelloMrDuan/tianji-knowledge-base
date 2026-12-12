@@ -143,6 +143,9 @@ test("monthly flow-month facts: Dec 2026 overlaps jihai and gengzi", async ({ pa
   await expect(section).not.toContainText("五合化");
   if (today.slice(0, 7) === "2026-12") {
     await expect(section.getByText("观察日所在流月")).toHaveCount(1);
+    // Date-only observation: noon reference sampling, not real time.
+    await expect(section).toContainText("北京时间中午参考取样");
+    await expect(section).toContainText("不代表实时观察时刻");
   }
 
   // Back to public: clean text, no overflow at 390px.
@@ -189,6 +192,7 @@ test("monthly flow-month facts: Feb 2027 spans two flow years, no observation", 
   await expect(section).toBeVisible();
   await expect(section).toContainText("立春 2027-02-04 09:46:18（北京时间）");
   await expect(section.getByText("观察日所在流月")).toHaveCount(0);
+  await expect(section).not.toContainText("中午参考取样");
 });
 
 test("weekly page carries no flow-month block", async ({ page }) => {
