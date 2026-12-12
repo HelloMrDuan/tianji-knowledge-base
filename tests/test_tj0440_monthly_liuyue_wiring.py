@@ -433,14 +433,18 @@ class MonthlyLiuyueSealedTests(unittest.TestCase):
                 ["structure_group_counts"].values()), 31)
 
     def test_unresolved_window_still_returns_gregorian_aggregation(self):
-        for target in ("2099-12", "2100-06"):
+        # Inside the supported calendar range (1900..2099) but outside the
+        # flow-month window (flow years 1900..2098): the linkage degrades
+        # to unresolved while the Gregorian aggregation still returns.
+        for target, day_count in (("2099-12", 31), ("2099-02", 28),
+                                  ("1900-01", 31)):
             with self.subTest(target_month=target):
                 out, linkage = self.linkage(BIRTH_MALE, target)
                 self.assertEqual(linkage["status"], "unresolved")
                 self.assertEqual(linkage["months"], [])
                 self.assertTrue(linkage["reason"])
-                self.assertEqual(out["result"]["month"]["day_count"], 31
-                                 if target.endswith("12") else 30)
+                self.assertEqual(out["result"]["month"]["day_count"],
+                                 day_count)
                 self.assertEqual(
                     sum(out["result"]["summary"]
                         ["structure_group_counts"].values()),
