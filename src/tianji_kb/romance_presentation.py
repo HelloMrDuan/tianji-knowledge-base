@@ -24,9 +24,15 @@ expected:
   (pillars, day master, day branch as the spouse-palace position).
   No new inference engine.
 * §3 流年联动与大运 -- structural activation facts for the target
-  year only. Dayun linkage is explicitly undecided: the romance
-  scenario does not compute dayun and no approved dayun-marriage
-  combination rule exists.
+  year only. Dayun facts are presented side by side (see §4); the
+  dayun-marriage combination rule is explicitly undecided.
+* §4 旺衰·格局·喜用·大运事实并列 -- presence-only facts from this
+  request's own unified assembly (strength / pattern / xiyong /
+  dayun computed or not), presented side by side with the romance
+  structure facts. No inference is drawn from them: a hit is a
+  table fact, a computed block is a presence fact, and neither
+  becomes a romance strength, marriage-timing or dayun-effect
+  judgment.
 
 Hard rules, enforced by construction and by a final banned-text sweep
 over the serialized output:
@@ -35,7 +41,9 @@ over the serialized output:
   timing prediction; never invent a match/score; never present a
   research candidate as a definite romance verdict, and never convert
   strength scores or fuyi candidates into romance fortune judgments
-  (this builder does not consume strength / fuyi output at all);
+  (this builder consumes only the presence flags of the assembly's
+  strength / pattern / xiyong / dayun blocks, never their verdicts
+  or scores);
 * show the existing structural computation FULLY: every xianchi match
   (with its target branch), every spouse-star candidate position
   (visible and hidden, paired or not), every spouse-palace and
@@ -76,9 +84,10 @@ SCOPE_STATEMENT = (
     "配偶星候选位置、目标年结构激活），不作任何婚恋推断；"
     "未命中不等于缺失，未列出的关系不等于不存在。")
 NO_INFERENCE_STATEMENT = (
-    "目前没有已获批的桃花姻缘推理输出：旺衰、格局、喜用、组合推理均未"
-    "接入本页公开呈现，配偶星与桃花推理的公开口径须另行提请晋升。"
-    "本呈现只陈述结构事实，不作婚恋推断。")
+    "旺衰、格局、喜用、大运事实已并列呈现（见“旺衰·格局·喜用·大运"
+    "事实并列”一节），但推理结论均未接入本页公开呈现：目前没有已"
+    "获批的桃花姻缘推理输出，配偶星与桃花推理的公开口径须另行提请"
+    "晋升。本呈现只陈述事实，不作婚恋推断。")
 LIMITATIONS = (
     "年支与日支两个起查基准分别展示，不裁定其中任何一个为唯一标准。",
     "目标年份落在咸池目标支，只表示固定查表结构命中，不等同于桃花旺、"
@@ -125,6 +134,7 @@ _SECTION_IDS = (
     "peach_blossom_spouse_star_palace",
     "natal_marriage_structure",
     "dayun_liunian_linkage",
+    "fact_linkage",
 )
 
 
@@ -346,7 +356,9 @@ def _validate_envelope(envelope):
         if not isinstance(target, dict) or target.get("ganzhi") != ganzhi \
                 or target.get("branch") != branch:
             _fail("spouse star pairing target year drifted")
-    return result, pillars, day_master_stem, day_master_element, day_branch
+    linkage = _validate_fact_linkage(result)
+    return result, pillars, day_master_stem, day_master_element, day_branch, \
+        linkage
 
 
 def _validate_relation(row, key, natal_branch, flow_branch,
@@ -802,7 +814,9 @@ def _section_linkage(result, target_year, annual_branch_relations=None,
         "id": "dayun_liunian_linkage",
         "title": "流年联动与大运",
         "caliber": CALIBER_STRUCTURE,
-        "basis": "目标年流年干支与原局结构的配对事实；大运不在本场景计算范围内。",
+        "basis": ("目标年流年干支与原局结构的配对事实；大运事实见“旺衰·"
+                  "格局·喜用·大运事实并列”一节，大运与婚姻的组合规则"
+                  "尚未获批。"),
         "basis_rules": ["bazi.phase2.spouse_palace_day_branch"],
         "summary": ("%d 年与原局的联动只有流年结构事实：咸池激活%s，"
                     "夫妻宫配对%s；大运联动暂不可判。"
@@ -815,12 +829,92 @@ def _section_linkage(result, target_year, annual_branch_relations=None,
         "facts": facts,
         "undecided": [
             {"item": "大运与婚姻结构的联动",
-             "reason": "暂不可判：本场景不计算大运，大运与婚姻的组合规则尚未获批；"
-                       "大运时间轴请见八字命理页，"
-                       "本页不由流年结构推断大运影响。"},
+             "reason": "暂不可判：大运事实已并列呈现（见“旺衰·格局·喜用·"
+                       "大运事实并列”一节），但大运与婚姻的组合规则尚未"
+                       "获批；大运时间轴请见八字命理页，本页不由流年或"
+                       "大运结构推断大运影响。"},
             {"item": "结婚年份或具体时间",
              "reason": "没有任何已审规则可以从本页结构事实推断结婚时间；"
                        "本呈现不作此类推断。"},
+        ],
+    }
+
+
+_FACT_LINKAGE_STATUSES = ("computed", "not_computed")
+_DAYUN_LINKAGE_STATUSES = ("assembled", "not_assembled")
+
+
+def _validate_fact_linkage(result):
+    """Closed-shape check for the B9-A presence-only linkage block.
+
+    The block reports only whether each of strength / pattern /
+    xiyong / dayun was computed. Any missing key, unknown status
+    or missing note is a drift and fails closed: the presentation
+    must never render a linkage fact the scenario did not attest.
+    """
+    linkage = result.get("fact_linkage")
+    if not isinstance(linkage, dict):
+        _fail("result fact_linkage must be a mapping")
+    if linkage.get("scope") != \
+            "strength_pattern_xiyong_dayun_presence_only":
+        _fail("fact_linkage scope drifted")
+    for block in ("strength", "pattern", "xiyong"):
+        entry = linkage.get(block)
+        if not isinstance(entry, dict) \
+                or entry.get("status") not in _FACT_LINKAGE_STATUSES \
+                or not isinstance(entry.get("note"), str) \
+                or not entry["note"]:
+            _fail("fact_linkage " + block + " must carry a known status")
+    dayun = linkage.get("dayun")
+    if not isinstance(dayun, dict) \
+            or dayun.get("status") not in _DAYUN_LINKAGE_STATUSES \
+            or not isinstance(dayun.get("note"), str) \
+            or not dayun["note"]:
+        _fail("fact_linkage dayun must carry a known status")
+    if not isinstance(linkage.get("note"), str) or not linkage["note"]:
+        _fail("fact_linkage must carry a note")
+    return linkage
+
+
+def _section_fact_linkage(linkage):
+    facts = []
+    for key, label in (("strength", "旺衰事实"),
+                       ("pattern", "格局事实"),
+                       ("xiyong", "喜用事实"),
+                       ("dayun", "大运事实")):
+        entry = linkage[key]
+        if key == "dayun":
+            value = ("已计算（8 运序列）"
+                     if entry["status"] == "assembled" else "未计算")
+        else:
+            value = ("已计算" if entry["status"] == "computed"
+                     else "未计算")
+        facts.append({"label": label,
+                      "value": "%s；%s" % (value, entry["note"])})
+    facts.append({"label": "并列说明", "value": linkage["note"]})
+    done = sum(1 for key in ("strength", "pattern", "xiyong")
+               if linkage[key]["status"] == "computed")
+    done += 1 if linkage["dayun"]["status"] == "assembled" else 0
+    return {
+        "id": "fact_linkage",
+        "title": "旺衰·格局·喜用·大运事实并列",
+        "caliber": CALIBER_STRUCTURE,
+        "basis": ("同一请求的统一装配（strength / pattern / xiyong / "
+                  "dayun）只报在场与否，与本页桃花结构事实并列呈现；"
+                  "不作任何婚恋推断。"),
+        "basis_rules": [],
+        "summary": ("旺衰、格局、喜用、大运事实与桃花结构事实并列呈现；"
+                    "其中已计算 %d 项、未计算 %d 项，均不作推断。"
+                    % (done, 4 - done)),
+        "facts": facts,
+        "undecided": [
+            {"item": "桃花旺衰判断",
+             "reason": "暂不可判：咸池命中是查表事实，强弱是效力判断；"
+                       "旺衰事实只并列呈现，不作桃花强弱判断。"},
+            {"item": "大运与婚姻结构的联动",
+             "reason": "暂不可判：大运事实只并列呈现，大运与婚姻的"
+                       "组合规则尚未获批；本页不由流年或大运结构"
+                       "推断大运影响。"},
         ],
     }
 
@@ -840,8 +934,8 @@ def build_romance_presentation(envelope, natal_relations=None,
     """
     if not isinstance(envelope, dict):
         _fail("envelope must be a mapping")
-    result, pillars, day_master_stem, day_master_element, day_branch = \
-        _validate_envelope(envelope)
+    result, pillars, day_master_stem, day_master_element, day_branch, \
+        linkage = _validate_envelope(envelope)
     # An omitted block is read from the same envelope's result, so
     # the scenario's own attached presentation (built with no
     # explicit blocks) carries the same R10 facts as the wrapper
@@ -860,6 +954,7 @@ def build_romance_presentation(envelope, natal_relations=None,
         _section_linkage(result, target_year,
                          annual_branch_relations=annual_branch_relations,
                          day_master_stem=day_master_stem),
+        _section_fact_linkage(linkage),
     ]
     presentation = {
         "variant": VARIANT,
@@ -931,7 +1026,7 @@ def build_romance_presentation_for(birth_value, target_year,
 def is_valid_romance_presentation(obj):
     """Closed-shape validator for the presentation object.
 
-    Exact top-level key set, the three sections in order, structure
+    Exact top-level key set, the four sections in order, structure
     caliber throughout, no banned wording and no internal reference
     fields. Anything else is not a valid romance presentation.
     """

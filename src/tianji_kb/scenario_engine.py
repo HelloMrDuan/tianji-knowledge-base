@@ -1642,6 +1642,66 @@ def _spouse_star_year_pairing(natal, traditional_role, target_year,
     return block, block_evidence_ids
 
 
+def _fact_linkage_from_assembly(assembly):
+    """B9-A fact layer: presence-only linkage facts (TJ-031.34, E0444).
+
+    Reads this request's own unified assembly (Lane 6 entry) and
+    reports, for each of strength / pattern / xiyong / dayun, only
+    whether the fact was computed -- never a verdict, never a score,
+    never an efficacy conclusion. An absent assembly (the entry
+    could not be built in this checkout) is reported honestly as
+    not computed for all four blocks, never backfilled. The romance
+    presentation renders this block as a side-by-side section; the
+    combination rules (B9-E1/E2/E3) stay unapproved and are never
+    derived from it.
+    """
+    research = None
+    dayun = None
+    traditional_role = None
+    if isinstance(assembly, dict):
+        research = assembly.get("research")
+        dayun = assembly.get("dayun")
+        traditional_role = assembly.get("traditional_role")
+    if not isinstance(research, dict):
+        research = {}
+
+    def _presence(block):
+        return "computed" if research.get(block) is not None \
+            else "not_computed"
+
+    if dayun is not None:
+        dayun_status = "assembled"
+        dayun_note = ("大运 8 运序列已计算；本页只报在场与否，"
+                      "首运区间见八字命理页。")
+    elif traditional_role is not None:
+        dayun_status = "not_assembled"
+        dayun_note = "已选择传统口径，但大运装配未返回结果。"
+    else:
+        dayun_status = "not_assembled"
+        dayun_note = "未选择传统口径，大运未计算。"
+    return {
+        "scope": "strength_pattern_xiyong_dayun_presence_only",
+        "strength": {
+            "status": _presence("strength"),
+            "note": "旺衰事实只报在场与否；完整呈现见八字命理页。",
+        },
+        "pattern": {
+            "status": _presence("pattern"),
+            "note": "格局事实只报在场与否；完整呈现见八字命理页。",
+        },
+        "xiyong": {
+            "status": _presence("xiyong"),
+            "note": "喜用事实只报在场与否；完整呈现见八字命理页。",
+        },
+        "dayun": {
+            "status": dayun_status,
+            "note": dayun_note,
+        },
+        "note": ("以上四项只报在场与否，与本页桃花结构事实并列呈现；"
+                 "不由其中任何一项推断桃花旺衰、婚姻结果或大运影响。"),
+    }
+
+
 def _romance(inputs):
     _require_with_optional(inputs, {"birth_value", "target_year"}, {"birth_zone", "traditional_role"})
     birth_value = inputs["birth_value"]
@@ -1842,6 +1902,11 @@ def _romance(inputs):
             _assembly["combination"])
     if pairing is not None:
         result["spouse_star_year_pairing"] = pairing
+    # TJ-031.34 (E0444) B9-A: presence-only fact linkage from this
+    # request's own unified assembly. The block reports only whether
+    # each of strength / pattern / xiyong / dayun was computed; it
+    # never carries a verdict or an efficacy conclusion.
+    result["fact_linkage"] = _fact_linkage_from_assembly(_assembly)
     rule_match = {
         "rule_id": "bazi.scenario.xianchi_structure",
         "derived_from_rule_id": "bazi.phase2.xianchi_lookup",

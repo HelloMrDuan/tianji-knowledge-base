@@ -122,6 +122,23 @@ def _fixture_envelope(traditional_role=None, pairing_state="paired"):
                                "natal_pillar": "day"}],
                 "interpretation_allowed": False,
             },
+            "fact_linkage": {
+                "scope": "strength_pattern_xiyong_dayun_presence_only",
+                "strength": {"status": "computed",
+                             "note": "旺衰事实只报在场与否；"
+                                     "完整呈现见八字命理页。"},
+                "pattern": {"status": "computed",
+                            "note": "格局事实只报在场与否；"
+                                    "完整呈现见八字命理页。"},
+                "xiyong": {"status": "computed",
+                           "note": "喜用事实只报在场与否；"
+                                   "完整呈现见八字命理页。"},
+                "dayun": {"status": "not_assembled",
+                          "note": "未选择传统口径，大运未计算。"},
+                "note": "以上四项只报在场与否，与本页桃花结构事实并列"
+                        "呈现；不由其中任何一项推断桃花旺衰、婚姻结果"
+                        "或大运影响。",
+            },
         },
     }
     if traditional_role is not None:
@@ -165,7 +182,7 @@ def _fact(section, label):
 
 
 class RomancePresentationLocalTests(unittest.TestCase):
-    def test_three_sections_in_order_with_structure_caliber(self):
+    def test_four_sections_in_order_with_structure_caliber(self):
         presentation = build_romance_presentation(_fixture_envelope())
         self.assertEqual(presentation["variant"], VARIANT)
         self.assertEqual(presentation["scenario_id"], "romance")
@@ -174,7 +191,8 @@ class RomancePresentationLocalTests(unittest.TestCase):
         self.assertEqual(
             [s["id"] for s in presentation["sections"]],
             ["peach_blossom_spouse_star_palace",
-             "natal_marriage_structure", "dayun_liunian_linkage"])
+             "natal_marriage_structure", "dayun_liunian_linkage",
+             "fact_linkage"])
         for section in presentation["sections"]:
             self.assertEqual(section["caliber"], "structure_only")
             self.assertTrue(section["basis"])
@@ -233,7 +251,8 @@ class RomancePresentationLocalTests(unittest.TestCase):
         dayun = next(u for u in section["undecided"]
                      if u["item"] == "大运与婚姻结构的联动")
         self.assertIn("暂不可判", dayun["reason"])
-        self.assertIn("不计算大运", dayun["reason"])
+        self.assertIn("组合规则尚未获批", dayun["reason"])
+        self.assertIn("不由流年或大运结构推断大运影响", dayun["reason"])
         marriage_year = next(u for u in section["undecided"]
                              if u["item"] == "结婚年份或具体时间")
         self.assertIn("不作此类推断", marriage_year["reason"])
