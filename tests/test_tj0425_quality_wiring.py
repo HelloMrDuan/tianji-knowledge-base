@@ -1203,6 +1203,26 @@ class RomancePresentationWiringTests(unittest.TestCase):
                                    "natal_pillar": "day"}],
                     "interpretation_allowed": False,
                 },
+                # B9 fact linkage (TJ-031.34, E0444): presence-only
+                # block the presentation now requires fail-closed.
+                "fact_linkage": {
+                    "scope":
+                        "strength_pattern_xiyong_dayun_presence_only",
+                    "strength": {"status": "computed",
+                                 "note": "旺衰事实只报在场与否；"
+                                         "完整呈现见八字命理页。"},
+                    "pattern": {"status": "computed",
+                                "note": "格局事实只报在场与否；"
+                                        "完整呈现见八字命理页。"},
+                    "xiyong": {"status": "computed",
+                               "note": "喜用事实只报在场与否；"
+                                       "完整呈现见八字命理页。"},
+                    "dayun": {"status": "not_assembled",
+                              "note": "未选择传统口径，大运未计算。"},
+                    "note": "以上四项只报在场与否，与本页桃花结构事实"
+                            "并列呈现；不由其中任何一项推断桃花旺衰、"
+                            "婚姻结果或大运影响。",
+                },
             },
         }
         return envelope
