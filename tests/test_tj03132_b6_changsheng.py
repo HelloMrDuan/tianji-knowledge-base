@@ -26,10 +26,15 @@ Coverage:
 - No public wiring: no engine or scenario module imports the
   computation entry; ``overall_effect`` and the F4 single-cell
   path are untouched (F4 still goes through FORM_BING_YIN).
+- Entry fail-closed (pre-review supplement): a tampered
+  registration value or a broken death/lu cross-check makes the
+  computation entry itself refuse (ValueError) — not only the
+  independent validator report invalid.
 """
 import json
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tianji_kb import bazi_changsheng_compute as compute
 from tianji_kb import bazi_changsheng_table as table_reg
@@ -283,6 +288,88 @@ class ComputeEntryTests(unittest.TestCase):
         adjudication = (ROOT / 'src' / 'tianji_kb'
                         / 'bazi_adjudication.py').read_text('utf-8')
         self.assertIn('strength_assessment_changsheng', adjudication)
+
+
+class RegistrationAnomalyFailClosedTests(unittest.TestCase):
+    """Entry-side fail-closed: registration / cross-check anomalies
+    make the computation entry refuse, not only the validator fail.
+    Tampering is in-memory only (mock.patch.dict restores)."""
+
+    def test_tampered_settled_branch_refuses_entry(self):
+        # 甲 registered 亥； tamper to 子 — derived death/lu no
+        # longer match the registered death/lu sentences.
+        cell = table_reg.CHANGSHENG_TABLE['甲']
+        with mock.patch.dict(cell, {'changsheng_branch': '子'}):
+            with self.assertRaises(ValueError):
+                compute.palace_sequence_for_settled_stem('甲')
+            with self.assertRaises(ValueError):
+                compute.changsheng_stage('甲', '亥')
+            with self.assertRaises(ValueError):
+                compute.per_chart_changsheng(
+                    '甲', ['亥', '寅', '午', '子'])
+            # The independent validator reports invalid; it does
+            # not raise and is not what stops the entry.
+            result = compute.validate_changsheng_compute()
+            self.assertFalse(result['valid'], result['checks'])
+            self.assertFalse(
+                result['checks']['settled_cross_checks_pass'],
+                result['checks'])
+        # Registration restored: the entry computes again.
+        self.assertEqual(
+            compute.changsheng_stage('甲', '亥')['stage'], '长生')
+
+    def test_broken_death_cross_check_refuses_entry(self):
+        with mock.patch.dict(compute.SETTLED_CROSS_CHECKS['甲'],
+                             {'death_branch': '子'}):
+            with self.assertRaises(ValueError):
+                compute.palace_sequence_for_settled_stem('甲')
+            with self.assertRaises(ValueError):
+                compute.changsheng_stage('甲', '午')
+
+    def test_broken_lu_cross_check_refuses_entry(self):
+        with mock.patch.dict(compute.SETTLED_CROSS_CHECKS['丙'],
+                             {'lu_branch': '午'}):
+            with self.assertRaises(ValueError):
+                compute.palace_sequence_for_settled_stem('丙')
+            with self.assertRaises(ValueError):
+                compute.per_chart_changsheng(
+                    '丙', ['卯', '巳', '午', '午'])
+
+    def test_missing_cross_check_registration_refuses_entry(self):
+        with mock.patch.dict(compute.SETTLED_CROSS_CHECKS):
+            del compute.SETTLED_CROSS_CHECKS['庚']
+            with self.assertRaises(ValueError):
+                compute.changsheng_stage('庚', '巳')
+
+    def test_invalid_settled_branch_value_refuses_entry(self):
+        cell = table_reg.CHANGSHENG_TABLE['壬']
+        for bad in (None, 'X', '申酉', ''):
+            with mock.patch.dict(cell, {'changsheng_branch': bad}):
+                with self.assertRaises(ValueError, msg=repr(bad)):
+                    compute.changsheng_stage('壬', '申')
+
+    def test_conflict_registration_anomaly_refuses_report(self):
+        cell = table_reg.CHANGSHENG_TABLE['乙']
+        # One branch instead of the two named branches.
+        with mock.patch.dict(
+                cell, {'branches': [cell['branches'][0]]}):
+            with self.assertRaises(ValueError):
+                compute.changsheng_stage('乙', '子')
+        # A stray settled-style changsheng branch on a conflict
+        # cell must not be reported as a well-formed missing entry.
+        with mock.patch.dict(cell, {'changsheng_branch': '午'}):
+            with self.assertRaises(ValueError):
+                compute.changsheng_stage('乙', '子')
+        # Unknown status is refused, never silently treated as
+        # unregistered.
+        with mock.patch.dict(cell, {'status': 'bogus'}):
+            with self.assertRaises(ValueError):
+                compute.changsheng_stage('乙', '子')
+            result = compute.validate_changsheng_compute()
+            self.assertFalse(result['valid'], result['checks'])
+        entry = compute.changsheng_stage('乙', '子')
+        self.assertEqual(entry['status'], 'conflict')
+        self.assertIsNone(entry['stage'])
 
 
 if __name__ == '__main__':

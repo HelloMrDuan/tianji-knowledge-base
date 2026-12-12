@@ -16,8 +16,11 @@
 长生位本身为 ``per_stem_listed``（逐干明句级），其余十一宫位
 为 ``framework_derived``（推步级），两级永不混同。每个 settled
 格另以两处独立登记核对：死位须等于逐干死句明句，临官位须等
-于禄句（双证）；核对失败即 ``validate_changsheng_compute()``
-报 invalid，计算入口拒用（fail-closed）。
+于禄句（双证）。核对在计算入口内执行（fail-closed）：登记值
+异常（状态未知、长生位缺失/非法、核对登记缺失、conflict 格
+结构异常）或死/禄交叉核对不合时，入口抛 ``ValueError`` 拒绝
+计算，不产生任何宫位；独立 validator 只把同一检查报为
+invalid。入口与 validator 共享纯检查函数，互不调用，无递归。
 
 分支甲条件性研究试点（2026-12-06 用户批准，比较文档 §9.1）：
 计算入口另立试点函数（``palace_sequence_for_pilot_stem`` /
@@ -31,7 +34,9 @@
 赖丁生酉——丁取酉后理据成立（见 ``JI_DING_LINKAGE``），丁
 将来若另有处置须复核理据强度（生句本身不受影响）。丁形态
 继续 ``blocked_by_conflict``，不得据试点口径提前建形态；试
-点晋升公开须另行裁定。
+点晋升公开须另行裁定。试点入口同为 fail-closed：试点登记值
+与表内阴阳分判分支不一致、表状态不再为 conflict、或死/禄/
+帝旺核对不合时，入口抛 ``ValueError`` 拒绝计算。
 """
 
 from .bazi_changsheng_table import (
@@ -84,6 +89,140 @@ def _require_branch(branch):
     return branch
 
 
+def _is_branch(value):
+    return isinstance(value, str) and len(value) == 1 \
+        and value in BRANCHES
+
+
+def _derive_sequence(start_branch, direction):
+    """Pure palace-sequence derivation (no registration access).
+
+    Walks the registered twelve-palace order from the changsheng
+    branch: ``forward`` for yang stems, ``reverse`` for yin stems
+    under the branch-A pilot caliber. Callers validate the
+    registration first; this helper only derives.
+    """
+    start = BRANCH_ORDER.index(start_branch)
+    if direction == 'forward':
+        return {branch: PALACE_STAGES[(idx - start) % 12]
+                for idx, branch in enumerate(BRANCH_ORDER)}
+    return {branch: PALACE_STAGES[(start - idx) % 12]
+            for idx, branch in enumerate(BRANCH_ORDER)}
+
+
+def _cross_check_failures(sequence, expected):
+    """Pure death/lu cross-check: failure strings, empty = pass.
+
+    Shared by the computation entries (which refuse to compute on
+    any failure) and the independent validators (which report the
+    same failure as invalid), so the two can never drift apart.
+    Neither path calls the other, so there is no recursion.
+    """
+    failures = []
+    death = [b for b, s in sequence.items() if s == '死']
+    if death != [expected['death_branch']]:
+        failures.append(
+            f'death branch {death} != registered death sentence '
+            f"{expected['death_branch']}")
+    lu = [b for b, s in sequence.items() if s == '临官']
+    if lu != [expected['lu_branch']]:
+        failures.append(
+            f'lu （临官） branch {lu} != registered lu sentence '
+            f"{expected['lu_branch']}")
+    return failures
+
+
+# Value-bearing registration keys every cell must carry; a cell
+# missing any of them is a registration anomaly, not a reportable
+# entry.
+_CELL_KEYS = ('status', 'changsheng_branch', 'branches', 'anchors',
+              'register_ref', 'conflict_id', 'gap')
+
+
+def _registered_cell(stem):
+    cell = CHANGSHENG_TABLE.get(stem)
+    if cell is None or not isinstance(cell, dict) \
+            or any(key not in cell for key in _CELL_KEYS):
+        raise ValueError(
+            f'Registration anomaly for {stem}: no well-formed '
+            f'changsheng cell registered; refusing to compute')
+    return cell
+
+
+def _require_settled_sequence(stem):
+    """Fail-closed gate for the settled computation entry.
+
+    Returns the derived palace sequence only when the registered
+    cell is structurally sound AND the derived sequence passes the
+    independent death/lu cross-checks. Any registration anomaly —
+    non-settled status, missing/invalid changsheng branch, missing
+    cross-check registration — or a death/lu mismatch raises
+    ValueError and no stage is computed.
+    """
+    cell = _registered_cell(stem)
+    if cell['status'] != 'settled':
+        raise ValueError(
+            f'No palace sequence for {stem}: status '
+            f"{cell['status']} (settled cells only)")
+    branch = cell['changsheng_branch']
+    if not _is_branch(branch):
+        raise ValueError(
+            f'Registration anomaly for {stem}: settled cell '
+            f'changsheng_branch {branch!r} is not a branch; '
+            f'refusing to compute')
+    expected = SETTLED_CROSS_CHECKS.get(stem)
+    if expected is None:
+        raise ValueError(
+            f'Registration anomaly for {stem}: settled cell has no '
+            f'death/lu cross-check registration; '
+            f'refusing to compute')
+    sequence = _derive_sequence(branch, 'forward')
+    failures = _cross_check_failures(sequence, expected)
+    if failures:
+        raise ValueError(
+            f'Cross-check anomaly for {stem}: '
+            + '; '.join(failures) + '; refusing to compute')
+    return sequence
+
+
+def _require_missing_cell(stem):
+    """Fail-closed gate for explicit-missing entries.
+
+    Conflict / unregistered cells compute no stage, but the entry
+    still reports their registration; a structurally anomalous
+    registration (unknown status, wrong branch list, a stray
+    changsheng branch) is refused rather than reported as a
+    well-formed missing entry.
+    """
+    cell = _registered_cell(stem)
+    status = cell['status']
+    if status == 'conflict':
+        branches = cell['branches']
+        sound = cell['changsheng_branch'] is None \
+            and isinstance(branches, list) and len(branches) == 2 \
+            and bool(cell['conflict_id']) \
+            and all(isinstance(b, dict) and _is_branch(b.get('branch'))
+                    and bool(b.get('system')) for b in branches)
+        if not sound:
+            raise ValueError(
+                f'Registration anomaly for {stem}: conflict cell '
+                f'must carry exactly two named branches, a '
+                f'conflict_id and no changsheng_branch; '
+                f'refusing to report')
+    elif status == 'unregistered':
+        if not (cell['changsheng_branch'] is None
+                and cell['branches'] is None and cell['gap']):
+            raise ValueError(
+                f'Registration anomaly for {stem}: unregistered '
+                f'cell must carry a gap and no branch; '
+                f'refusing to report')
+    else:
+        raise ValueError(
+            f'Registration anomaly for {stem}: unknown status '
+            f'{status!r}; refusing to report')
+    return cell
+
+
 def palace_sequence_for_settled_stem(stem):
     """Return the branch->stage map for a settled stem.
 
@@ -92,17 +231,13 @@ def palace_sequence_for_settled_stem(stem):
     walking forward (yang stems go forward). Only settled stems
     have a sequence; conflict / unregistered stems raise ValueError
     (callers that must report a missing cell use changsheng_stage
-    instead, which returns an explicit missing entry).
+    instead, which returns an explicit missing entry). A settled
+    cell whose registration is anomalous or whose derived sequence
+    fails the death/lu cross-checks also raises ValueError — the
+    entry refuses to compute (fail-closed).
     """
     _require_stem(stem)
-    cell = CHANGSHENG_TABLE[stem]
-    if cell['status'] != 'settled':
-        raise ValueError(
-            f'No palace sequence for {stem}: status '
-            f"{cell['status']} (settled cells only)")
-    start = BRANCH_ORDER.index(cell['changsheng_branch'])
-    return {branch: PALACE_STAGES[(idx - start) % 12]
-            for idx, branch in enumerate(BRANCH_ORDER)}
+    return _require_settled_sequence(stem)
 
 
 def changsheng_stage(stem, branch):
@@ -113,11 +248,19 @@ def changsheng_stage(stem, branch):
     ``framework_derived`` for the other eleven stages). Conflict
     and unregistered stems return ``stage=None`` with the explicit
     missing reason — never a stage, never an empty value.
-    Unknown stems / branches raise ValueError.
+    Unknown stems / branches raise ValueError, as does any
+    registration anomaly or death/lu cross-check failure
+    (fail-closed: the entry refuses rather than computing or
+    reporting from a corrupted registration).
     """
     _require_stem(stem)
     _require_branch(branch)
-    cell = CHANGSHENG_TABLE[stem]
+    cell = _registered_cell(stem)
+    sequence = None
+    if cell['status'] == 'settled':
+        sequence = _require_settled_sequence(stem)
+    else:
+        _require_missing_cell(stem)
     entry = {
         'stem': stem,
         'branch': branch,
@@ -134,8 +277,7 @@ def changsheng_stage(stem, branch):
         'computation': CHANGSHENG_COMPUTE_ID,
         'research_only': True,
     }
-    if cell['status'] == 'settled':
-        sequence = palace_sequence_for_settled_stem(stem)
+    if sequence is not None:
         stage = sequence[branch]
         entry['stage'] = stage
         entry['palace_index'] = PALACE_STAGES.index(stage)
@@ -173,7 +315,7 @@ def per_chart_changsheng(day_master_stem, branches):
             f'got {len(branches)}')
     for branch in branches:
         _require_branch(branch)
-    cell = CHANGSHENG_TABLE[day_master_stem]
+    cell = _registered_cell(day_master_stem)
     pillars = []
     for name, branch in zip(PILLAR_NAMES, branches):
         entry = changsheng_stage(day_master_stem, branch)
@@ -216,15 +358,13 @@ def validate_changsheng_compute():
         len(PALACE_STAGES) == 12 and len(set(PALACE_STAGES)) == 12
     cross_ok = True
     for stem, expected in SETTLED_CROSS_CHECKS.items():
-        try:
-            sequence = palace_sequence_for_settled_stem(stem)
-        except ValueError:
+        cell = CHANGSHENG_TABLE.get(stem) or {}
+        branch = cell.get('changsheng_branch')
+        if cell.get('status') != 'settled' or not _is_branch(branch):
             cross_ok = False
             continue
-        death = [b for b, s in sequence.items() if s == '死']
-        lu = [b for b, s in sequence.items() if s == '临官']
-        if (death != [expected['death_branch']]
-                or lu != [expected['lu_branch']]):
+        sequence = _derive_sequence(branch, 'forward')
+        if _cross_check_failures(sequence, expected):
             cross_ok = False
     checks['settled_cross_checks_pass'] = cross_ok
     checks['settled_cells_match_table'] = sorted(
@@ -240,7 +380,13 @@ def validate_changsheng_compute():
             conflict_ok = False
         except ValueError:
             pass
-        entry = changsheng_stage(stem, '子')
+        try:
+            entry = changsheng_stage(stem, '子')
+        except ValueError:
+            # Anomalous registration: the entry refuses, which the
+            # validator reports as invalid rather than propagating.
+            conflict_ok = False
+            continue
         if entry['stage'] is not None:
             conflict_ok = False
     checks['non_settled_cells_have_no_sequence'] = conflict_ok
@@ -356,6 +502,64 @@ JI_DING_LINKAGE = (
 )
 
 
+def _require_pilot_sequence(stem):
+    """Fail-closed gate for the branch-A pilot entry.
+
+    Returns the derived palace sequence only when the pilot
+    registration is sound: the branch-A value matches the table's
+    阴阳分判 branch, the table status is still ``conflict``, the
+    direction / basis / diwang registrations are present, and the
+    derived sequence passes the death/lu cross-checks and the
+    diwang check. Any anomaly raises ValueError and no pilot stage
+    is computed.
+    """
+    if stem not in PILOT_BRANCH_A:
+        raise ValueError(
+            f'No pilot palace sequence for {stem}: pilot stems only')
+    branch = PILOT_BRANCH_A[stem]
+    direction = PILOT_DIRECTIONS.get(stem)
+    if not _is_branch(branch) \
+            or direction not in ('forward', 'reverse') \
+            or stem not in PILOT_BASIS:
+        raise ValueError(
+            f'Registration anomaly for {stem}: pilot branch / '
+            f'direction / basis registration unsound; '
+            f'refusing to compute')
+    cell = _registered_cell(stem)
+    if cell['status'] != 'conflict':
+        raise ValueError(
+            f'Registration anomaly for {stem}: pilot requires the '
+            f"table status to stay 'conflict', got "
+            f"{cell['status']!r}; refusing to compute")
+    branch_a = [b for b in (cell['branches'] or [])
+                if isinstance(b, dict)
+                and b.get('system') == '阴阳分判']
+    if len(branch_a) != 1 or branch_a[0].get('branch') != branch:
+        raise ValueError(
+            f'Registration anomaly for {stem}: pilot branch-A '
+            f'value {branch!r} does not match the table '
+            f'阴阳分判 registration; refusing to compute')
+    expected = PILOT_CROSS_CHECKS.get(stem)
+    if expected is None:
+        raise ValueError(
+            f'Registration anomaly for {stem}: pilot cell has no '
+            f'death/lu cross-check registration; '
+            f'refusing to compute')
+    sequence = _derive_sequence(branch, direction)
+    failures = _cross_check_failures(sequence, expected)
+    if failures:
+        raise ValueError(
+            f'Cross-check anomaly for {stem}: '
+            + '; '.join(failures) + '; refusing to compute')
+    diwang = PILOT_DIWANG.get(stem)
+    if not _is_branch(diwang) or sequence[diwang] != '帝旺':
+        raise ValueError(
+            f'Registration anomaly for {stem}: pilot diwang '
+            f'{diwang!r} is not the derived 帝旺 branch; '
+            f'refusing to compute')
+    return sequence
+
+
 def palace_sequence_for_pilot_stem(stem):
     """Return the branch->stage map for a pilot stem (branch A).
 
@@ -365,18 +569,12 @@ def palace_sequence_for_pilot_stem(stem):
     乙/丁/己/辛/癸 (yin stems). Only the six pilot stems have a
     sequence; settled / unregistered stems raise ValueError (the
     base entry covers settled stems; the pilot never re-derives
-    them).
+    them). A pilot registration anomaly or a death/lu/diwang
+    cross-check failure also raises ValueError — the entry refuses
+    to compute (fail-closed).
     """
     _require_stem(stem)
-    if stem not in PILOT_BRANCH_A:
-        raise ValueError(
-            f'No pilot palace sequence for {stem}: pilot stems only')
-    start = BRANCH_ORDER.index(PILOT_BRANCH_A[stem])
-    if PILOT_DIRECTIONS[stem] == 'forward':
-        return {branch: PALACE_STAGES[(idx - start) % 12]
-                for idx, branch in enumerate(BRANCH_ORDER)}
-    return {branch: PALACE_STAGES[(start - idx) % 12]
-            for idx, branch in enumerate(BRANCH_ORDER)}
+    return _require_pilot_sequence(stem)
 
 
 def changsheng_stage_pilot(stem, branch):
@@ -390,15 +588,14 @@ def changsheng_stage_pilot(stem, branch):
     linkage note. The table status stays ``conflict`` and both
     branches stay listed: the pilot is a conditional research
     caliber, not an adjudication. Settled / unregistered stems
-    raise ValueError. Unknown stems / branches raise ValueError.
+    raise ValueError. Unknown stems / branches raise ValueError,
+    as does any pilot registration anomaly or cross-check failure
+    (fail-closed).
     """
     _require_stem(stem)
     _require_branch(branch)
-    if stem not in PILOT_BRANCH_A:
-        raise ValueError(
-            f'No pilot stage for {stem}: pilot stems only')
-    cell = CHANGSHENG_TABLE[stem]
-    sequence = palace_sequence_for_pilot_stem(stem)
+    sequence = _require_pilot_sequence(stem)
+    cell = _registered_cell(stem)
     stage = sequence[branch]
     entry = {
         'stem': stem,
@@ -440,10 +637,7 @@ def per_chart_changsheng_pilot(day_master_stem, branches):
     settled stems.
     """
     _require_stem(day_master_stem)
-    if day_master_stem not in PILOT_BRANCH_A:
-        raise ValueError(
-            f'No pilot per-chart result for {day_master_stem}: '
-            f'pilot stems only')
+    _require_pilot_sequence(day_master_stem)
     if isinstance(branches, dict):
         branches = [branches[name] for name in PILLAR_NAMES]
     branches = list(branches)
@@ -453,7 +647,7 @@ def per_chart_changsheng_pilot(day_master_stem, branches):
             f'branches, got {len(branches)}')
     for branch in branches:
         _require_branch(branch)
-    cell = CHANGSHENG_TABLE[day_master_stem]
+    cell = _registered_cell(day_master_stem)
     pillars = []
     for name, branch in zip(PILLAR_NAMES, branches):
         entry = changsheng_stage_pilot(day_master_stem, branch)
@@ -500,28 +694,37 @@ def validate_changsheng_pilot():
             if c['status'] == 'conflict')
     branch_a_ok = True
     for stem in PILOT_BRANCH_A:
-        branch_a = [b for b in CHANGSHENG_TABLE[stem]['branches']
-                    if b['system'] == '阴阳分判']
+        cell = CHANGSHENG_TABLE.get(stem) or {}
+        branch_a = [b for b in (cell.get('branches') or [])
+                    if isinstance(b, dict)
+                    and b.get('system') == '阴阳分判']
         if len(branch_a) != 1 \
-                or branch_a[0]['branch'] != PILOT_BRANCH_A[stem]:
+                or branch_a[0].get('branch') != PILOT_BRANCH_A[stem]:
             branch_a_ok = False
     checks['pilot_branches_match_table_branch_a'] = branch_a_ok
     checks['pilot_directions_cover_all'] = \
         set(PILOT_DIRECTIONS) == set(PILOT_BRANCH_A) \
         and set(PILOT_DIRECTIONS.values()) <= {'forward', 'reverse'}
     cross_ok = True
-    for stem, expected in PILOT_CROSS_CHECKS.items():
-        sequence = palace_sequence_for_pilot_stem(stem)
-        death = [b for b, s in sequence.items() if s == '死']
-        lu = [b for b, s in sequence.items() if s == '临官']
-        if (death != [expected['death_branch']]
-                or lu != [expected['lu_branch']]):
+    diwang_ok = True
+    for stem in PILOT_BRANCH_A:
+        branch = PILOT_BRANCH_A[stem]
+        direction = PILOT_DIRECTIONS.get(stem)
+        if not _is_branch(branch) \
+                or direction not in ('forward', 'reverse'):
             cross_ok = False
+            diwang_ok = False
+            continue
+        sequence = _derive_sequence(branch, direction)
+        expected = PILOT_CROSS_CHECKS.get(stem)
+        if expected is None \
+                or _cross_check_failures(sequence, expected):
+            cross_ok = False
+        diwang = PILOT_DIWANG.get(stem)
+        if not _is_branch(diwang) or sequence[diwang] != '帝旺':
+            diwang_ok = False
     checks['pilot_cross_checks_pass'] = cross_ok
-    checks['pilot_diwang_match_sequences'] = all(
-        palace_sequence_for_pilot_stem(stem)[PILOT_DIWANG[stem]]
-        == '帝旺'
-        for stem in PILOT_BRANCH_A)
+    checks['pilot_diwang_match_sequences'] = diwang_ok
     settled_ok = True
     for stem in ('甲', '丙', '庚', '壬'):
         try:
@@ -535,14 +738,27 @@ def validate_changsheng_pilot():
         except ValueError:
             pass
     checks['settled_stems_raise_on_pilot'] = settled_ok
+
+    def _base_entry_missing(stem):
+        try:
+            return changsheng_stage(stem, '子')['stage'] is None
+        except ValueError:
+            # Anomalous registration: entry refuses; validator
+            # reports invalid instead of propagating.
+            return False
+
     checks['base_entry_still_missing_for_pilot_stems'] = all(
-        changsheng_stage(stem, '子')['stage'] is None
-        for stem in PILOT_BRANCH_A)
+        _base_entry_missing(stem) for stem in PILOT_BRANCH_A)
     checks['table_status_still_conflict'] = all(
-        CHANGSHENG_TABLE[stem]['status'] == 'conflict'
+        (CHANGSHENG_TABLE.get(stem) or {}).get('status')
+        == 'conflict'
         for stem in PILOT_BRANCH_A)
-    checks['ji_carries_ding_linkage'] = (
-        changsheng_stage_pilot('己', '酉').get('ding_linkage')
-        == JI_DING_LINKAGE
-        and 'ding_linkage' not in changsheng_stage_pilot('乙', '午'))
+    try:
+        checks['ji_carries_ding_linkage'] = (
+            changsheng_stage_pilot('己', '酉').get('ding_linkage')
+            == JI_DING_LINKAGE
+            and 'ding_linkage'
+            not in changsheng_stage_pilot('乙', '午'))
+    except ValueError:
+        checks['ji_carries_ding_linkage'] = False
     return {'valid': all(checks.values()), 'checks': checks}

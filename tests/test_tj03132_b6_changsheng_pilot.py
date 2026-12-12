@@ -36,10 +36,16 @@ Coverage:
 - No public wiring: no engine or scenario module imports the
   computation entry (pilot included); ``overall_effect`` is
   untouched.
+- Entry fail-closed (pre-review supplement): a tampered pilot /
+  table registration value or a broken death/lu/diwang cross-check
+  makes the pilot entry itself refuse (ValueError) — not only the
+  independent validator report invalid. The approved branch-A
+  values themselves are unchanged.
 """
 import json
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tianji_kb import bazi_changsheng_compute as compute
 from tianji_kb import bazi_changsheng_table as table_reg
@@ -323,6 +329,70 @@ class PilotFailClosedTests(unittest.TestCase):
             self.assertNotIn('bazi_changsheng_compute', src, rel)
             self.assertNotIn('bazi_changsheng_table', src, rel)
             self.assertNotIn(compute.CHANGSHENG_PILOT_ID, src, rel)
+
+
+class PilotRegistrationAnomalyFailClosedTests(unittest.TestCase):
+    """Entry-side fail-closed for the pilot: registration /
+    cross-check anomalies make the pilot entry refuse, not only
+    the validator fail. Tampering is in-memory only
+    (mock.patch.dict restores); approved values are unchanged."""
+
+    def test_tampered_pilot_branch_refuses_entry(self):
+        # 乙 approved branch-A 午； tamper to the branch-B value 亥.
+        with mock.patch.dict(compute.PILOT_BRANCH_A, {'乙': '亥'}):
+            with self.assertRaises(ValueError):
+                compute.palace_sequence_for_pilot_stem('乙')
+            with self.assertRaises(ValueError):
+                compute.changsheng_stage_pilot('乙', '午')
+            with self.assertRaises(ValueError):
+                compute.per_chart_changsheng_pilot(
+                    '乙', ['午', '卯', '亥', '子'])
+            result = compute.validate_changsheng_pilot()
+            self.assertFalse(result['valid'], result['checks'])
+        self.assertEqual(
+            compute.changsheng_stage_pilot('乙', '午')['stage'],
+            '长生')
+
+    def test_tampered_table_branch_a_refuses_entry(self):
+        cell = table_reg.CHANGSHENG_TABLE['丁']
+        branches = [dict(b) for b in cell['branches']]
+        for b in branches:
+            if b['system'] == '阴阳分判':
+                b['branch'] = '寅'
+        with mock.patch.dict(cell, {'branches': branches}):
+            with self.assertRaises(ValueError):
+                compute.changsheng_stage_pilot('丁', '酉')
+
+    def test_broken_death_cross_check_refuses_entry(self):
+        with mock.patch.dict(compute.PILOT_CROSS_CHECKS['辛'],
+                             {'death_branch': '子'}):
+            with self.assertRaises(ValueError):
+                compute.palace_sequence_for_pilot_stem('辛')
+            with self.assertRaises(ValueError):
+                compute.changsheng_stage_pilot('辛', '子')
+
+    def test_broken_lu_cross_check_refuses_entry(self):
+        with mock.patch.dict(compute.PILOT_CROSS_CHECKS['癸'],
+                             {'lu_branch': '卯'}):
+            with self.assertRaises(ValueError):
+                compute.per_chart_changsheng_pilot(
+                    '癸', ['卯', '子', '申', '亥'])
+
+    def test_tampered_diwang_refuses_entry(self):
+        with mock.patch.dict(compute.PILOT_DIWANG, {'戊': '卯'}):
+            with self.assertRaises(ValueError):
+                compute.changsheng_stage_pilot('戊', '寅')
+
+    def test_table_status_no_longer_conflict_refuses_entry(self):
+        cell = table_reg.CHANGSHENG_TABLE['己']
+        with mock.patch.dict(cell, {'status': 'settled'}):
+            with self.assertRaises(ValueError):
+                compute.changsheng_stage_pilot('己', '酉')
+            result = compute.validate_changsheng_pilot()
+            self.assertFalse(result['valid'], result['checks'])
+        self.assertEqual(
+            compute.changsheng_stage_pilot('己', '酉')['stage'],
+            '长生')
 
 
 if __name__ == '__main__':
