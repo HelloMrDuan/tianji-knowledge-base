@@ -145,6 +145,117 @@ class B8NarrativeTests(unittest.TestCase):
                       narrative["facts"]["presentations"])
         self.assertIsNone(presentation["unified_verdict"])
 
+    def test_narrative_both_strength_conflict_keeps_all_dimensions(self):
+        # Public-CI contract regression (user incremental review
+        # item 5): BOTH persons in strength conflict must still
+        # return the full presentation -- conflict stated as-is for
+        # each side, no strength verdict picked, and every other
+        # computed dimension (charts, relations, pattern, xiyong,
+        # dayun, boundary) preserved exactly.
+        bundles = []
+        for _ in range(2):
+            bundle = _synthetic_bundle()
+            bundle["profile_result"]["strength_presentation"][
+                "status"] = "conflict"
+            bundles.append(bundle)
+        presentation = build_compatibility_presentation(
+            _synthetic_compatibility_result(),
+            person_a=bundles[0], person_b=bundles[1])
+        self.assertTrue(is_valid_compatibility_presentation(presentation))
+        self.assertEqual(
+            [s["id"] for s in presentation["sections"]],
+            ["charts", "relations", "patterns_and_xiyong", "dayun",
+             "cross_person_narrative", "inference_boundary"])
+        narrative = _compat_section(presentation,
+                                    "cross_person_narrative")
+        self.assertEqual(
+            narrative["facts"]["presentations"],
+            "甲方——旺衰存在冲突未裁定、格局暂不可判、喜用已呈现、"
+            "大运首运未提供；乙方——旺衰存在冲突未裁定、格局暂不可判、"
+            "喜用已呈现、大运首运未提供。")
+        self.assertEqual(
+            narrative["facts"]["cross_person"],
+            "日主互看十神：甲方看乙方为食神，乙方看甲方为偏印；日干"
+            "五合未命中；日支关系命中 1 处；咸池交叉对照命中 0 处；"
+            "跨柱关系矩阵命中 1 处（核心 1 处）。")
+        charts = _compat_section(presentation, "charts")["facts"]
+        self.assertEqual(charts["person_a"]["day_master"]["stem"], "乙")
+        self.assertEqual(charts["person_b"]["day_master"]["stem"], "丁")
+        px = _compat_section(
+            presentation, "patterns_and_xiyong")["facts"]
+        for person in ("person_a", "person_b"):
+            self.assertEqual(px[person]["strength"]["status"],
+                             "conflict")
+            self.assertNotIn("classification", px[person]["strength"])
+            self.assertEqual(px[person]["pattern"]["status"],
+                             "not_judgeable")
+            self.assertIsNone(px[person]["xiyong"]["unified_verdict"])
+        self.assertIsNone(presentation["unified_verdict"])
+        text = json.dumps(narrative["facts"], ensure_ascii=False)
+        self.assertNotIn("旺衰已呈现", text)
+
+    def test_narrative_status_words_cover_all_legal_statuses(self):
+        # Public-CI contract regression (user incremental review
+        # items 3+5): every status the approved gates actually emit
+        # must map to its exact honest word -- strength
+        # (bazi_strength_public: presented/not_judgeable/conflict),
+        # pattern (bazi_pattern_public:
+        # presented/not_judgeable/abstained), dayun
+        # (bazi_dayun_public: presented/unresolved, plus the
+        # builder's not_available), xiyong phase-1 (no top-level
+        # status counts as presented; absent counts not_provided).
+        # Anything outside this set still fails closed (see
+        # test_narrative_unknown_status_fails_closed).
+        cases = [
+            ("strength_presentation", "presented", "旺衰已呈现"),
+            ("strength_presentation", "not_judgeable", "旺衰暂不可判"),
+            ("strength_presentation", "conflict",
+             "旺衰存在冲突未裁定"),
+            ("pattern_presentation", "presented", "格局已呈现"),
+            ("pattern_presentation", "not_judgeable", "格局暂不可判"),
+            ("pattern_presentation", "abstained", "格局不作呈现"),
+        ]
+        for key, status, word in cases:
+            with self.subTest(key=key, status=status):
+                bundle = _synthetic_bundle()
+                bundle["profile_result"][key]["status"] = status
+                presentation = build_compatibility_presentation(
+                    _synthetic_compatibility_result(),
+                    person_a=bundle, person_b=_synthetic_bundle())
+                narrative = _compat_section(
+                    presentation, "cross_person_narrative")
+                self.assertIn("甲方——", narrative["facts"]
+                              ["presentations"])
+                self.assertIn(word, narrative["facts"]
+                              ["presentations"].split("；")[0])
+        for status, word in (("presented", "大运首运已呈现"),
+                             ("unresolved", "大运首运未裁定"),
+                             ("not_available", "大运首运未提供")):
+            with self.subTest(key="dayun_first_period",
+                              status=status):
+                bundle = _synthetic_bundle()
+                bundle["dayun_first_period"] = {"status": status}
+                presentation = build_compatibility_presentation(
+                    _synthetic_compatibility_result(),
+                    person_a=bundle, person_b=_synthetic_bundle())
+                narrative = _compat_section(
+                    presentation, "cross_person_narrative")
+                self.assertIn(word, narrative["facts"]
+                              ["presentations"].split("；")[0])
+        # Xiyong absent -> not_provided word; present phase-1 object
+        # (no top-level status) -> presented word.
+        bundle = _synthetic_bundle()
+        del bundle["profile_result"]["xiyong_presentation"]
+        presentation = build_compatibility_presentation(
+            _synthetic_compatibility_result(),
+            person_a=bundle, person_b=_synthetic_bundle())
+        narrative = _compat_section(presentation,
+                                    "cross_person_narrative")
+        self.assertIn("喜用未提供",
+                      narrative["facts"]["presentations"].split("；")[0])
+        self.assertIn("喜用已呈现",
+                      narrative["facts"]["presentations"].split("；")[1])
+
     def test_narrative_pattern_abstained_presented_honestly(self):
         # Real pattern gate state (bazi_pattern_public): abstention
         # means no pattern presentation is made at all.
