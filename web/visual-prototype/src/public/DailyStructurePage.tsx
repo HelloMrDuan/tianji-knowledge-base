@@ -31,6 +31,60 @@ function beijingToday() {
 const relationNames: Record<string, string> = {six_harmony: "六合", harm: "六害", clash: "六冲"};
 const pillarNames: Record<string, string> = {year: "年柱", month: "月柱", day: "日柱", hour: "时柱"};
 
+// B1/B2 联动事实层（TJ-031.28 渲染层）：只转述后端已计算的公开
+// 字段，不推导、不新增规则。
+// - 五合只作结构事实与传统配属说明（“五合结构：甲己合，传统配属
+//   化土；成化与否未评估”），不写“五合化某元素”，不暗示合化成立。
+// - 喜用对照只报在场与否，永不渲染候选干支序列（sequence_stems、
+//   candidate_stems、basis_stems 均不读），公开层只作存在性对照。
+function presenceWord(value: unknown): string {
+  if (value === true) return "在";
+  if (value === false) return "不在";
+  return "暂不可比";
+}
+
+function stemPairText(pair: any): string {
+  if (!pair) return "—";
+  if (pair.same_stem) return "同干";
+  const combo = pair.five_combination || {};
+  if (combo.matched) {
+    const stems = Array.isArray(combo.stems) ? combo.stems.join("") : "";
+    const element = combo.traditional_result_element || "—";
+    return `五合结构：${stems}合，传统配属化${element}；成化与否未评估。`;
+  }
+  return "无五合、无同干";
+}
+
+function branchHitsText(hits: any): string {
+  if (!Array.isArray(hits) || hits.length === 0) return "无命中配对";
+  return hits.map((hit: any) => {
+    const name = relationNames[hit.relation_type] || hit.relation_type;
+    if (hit.relation_type === "six_harmony" && hit.traditional_result_element) {
+      return `${name}（传统配属化${hit.traditional_result_element}；成化与否未评估）`;
+    }
+    return name;
+  }).join("、");
+}
+
+// 立春区间 / 节气月区间：保留后端返回的具体交节时间，不截断为仅
+// 日期。后端区间为 Asia/Shanghai ISO 时间（+08:00），墙钟时间即
+// 北京时间，标注“北京时间”；偏移不是 +08:00 时原样显示，不冒标。
+function intervalMoment(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const match = value.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})([+-]\d{2}:\d{2})?/);
+  if (!match) return "";
+  return match[3] === "+08:00" ? `${match[1]} ${match[2]}` : value;
+}
+
+function intervalText(start: unknown, end: unknown): string {
+  const s = intervalMoment(start);
+  const e = intervalMoment(end);
+  if (!s || !e) return "—";
+  const beijing = typeof start === "string" && start.endsWith("+08:00") &&
+    typeof end === "string" && end.endsWith("+08:00");
+  return beijing ? `${s} → ${e}（北京时间）` : `${s} → ${e}`;
+}
+
 function displayEvidence(id: string, source: Record<string, any>) {
   const title = source.classic_title || source.title || source.source_title;
   const quote = source.original_text;
@@ -46,6 +100,9 @@ export function DailyStructurePage() {
   const [birthDate, setBirthDate] = useState(() => toSolarDateString(saved));
   const [birthTime, setBirthTime] = useState(saved.time);
   const [targetDate, setTargetDate] = useState(today);
+  // 目标时辰可选，默认不指定（""）：未指定时不传 target_hour，
+  // 日期层按后端既有中午参考取样、时辰层未列。
+  const [targetHour, setTargetHour] = useState("");
   const [result, setResult] = useState<ScenarioExecuteResponse | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -63,6 +120,7 @@ export function DailyStructurePage() {
     setBirthDate("2000-01-07");
     setBirthTime("12:00");
     setTargetDate(today);
+    setTargetHour("");
     invalidateResult();
   }
 
@@ -87,6 +145,10 @@ export function DailyStructurePage() {
         return toApiValue(fromSolarEdit(birthDate, birthTime, currentProfile.region, currentProfile));
       })(),
         target_date: targetDate,
+        // 目标时辰可选：未指定时不传 target_hour，日期层按后端既有
+        // 中午参考取样、时辰层未列；显式选择后交由后端按该时辰统一
+        // 计算流年、流月与时辰层（子时后端拒判，不推导）。
+        ...(targetHour === "" ? {} : {target_hour: Number(targetHour)}),
         birth_zone: toApiZone(readSavedBirthProfile()),
       });
       if (version !== requestVersion.current) return;
@@ -123,6 +185,34 @@ export function DailyStructurePage() {
   const evidenceById = new Map(evidence.map((row) => [row.id, row]));
   const branchStructure = payload.day_branch_interactions;
   const branchHits: Array<any> = Array.isArray(branchStructure?.hits) ? branchStructure.hits : [];
+
+  // B1/B2 联动事实层：后端 _daily 返回的六个公开键；缺失时各块只
+  // 显示后端原话或“未列”，不补算、不推导。
+  const flowYearLinkage: any = payload.flow_year_linkage || null;
+  const xiyongPresence: any = payload.flow_day_xiyong_presence || null;
+  const dayunLinkage: any = payload.dayun_linkage || null;
+  const flowMonthLinkage: any = payload.flow_month_linkage || null;
+  const hourLayer: any = payload.hour_layer || null;
+  const strengthSide: any = payload.strength_side_by_side || null;
+  const roleLabels: Record<string, string> = {subject: "所论之神", disease: "病", medicine: "药", none: "无角色"};
+  const xiyongRolesText = (() => {
+    if (!xiyongPresence || xiyongPresence.status !== "computed" ||
+        !Array.isArray(xiyongPresence.bingyao?.roles)) return null;
+    const present = Array.from(new Set(
+      xiyongPresence.bingyao.roles
+        .map((item: any) => item.role)
+        .filter((role: any) => role !== "none"),
+    ));
+    return present.map((role: any) => roleLabels[role] || role).join("、") || "无角色";
+  })();
+  // 大运逐运列举只列命中配对的运；其余各运无命中配对（与后端摘要
+  // 句口径一致）。当期运未定位，永不指定当期。
+  const dayunHitPeriods: Array<any> = Array.isArray(dayunLinkage?.periods)
+    ? dayunLinkage.periods.filter((row: any) =>
+        (Array.isArray(row.branch_pair_hits) && row.branch_pair_hits.length > 0) ||
+        row.stem_pair?.same_stem ||
+        row.stem_pair?.five_combination?.matched)
+    : [];
   const hitCount =
     Number(Boolean(activation.year_branch_basis?.matched)) +
     Number(Boolean(activation.day_branch_basis?.matched));
@@ -198,11 +288,20 @@ export function DailyStructurePage() {
               <span>查看日期</span>
               <input type="date" value={targetDate} onChange={(e) => { invalidateResult(); setTargetDate(e.target.value); }} required />
             </label>
+            <label>
+              <span>目标时辰（可选）</span>
+              <select value={targetHour} onChange={(e) => { invalidateResult(); setTargetHour(e.target.value); }}>
+                <option value="">不指定</option>
+                {Array.from({length: 24}, (_, hour) => (
+                  <option key={hour} value={hour}>{hour} 时</option>
+                ))}
+              </select>
+            </label>
           </div>
 
           <div className="daily-entry-note">
             <Icon name="shield" size={16} />
-            <span>目标日固定取北京时间中午计算日干支，避免时区与日界混淆；AI 不参与计算。</span>
+            <span>不指定目标时辰时，日期层按北京时间中午参考取样、时辰层未列；选择时辰后，流年、流月与时辰层按该时辰统一计算。子时（23、0 时）日子归属未裁定，时辰层不推导。AI 不参与计算。</span>
           </div>
           <button className="button primary daily-submit" type="submit" disabled={loading}>
             {loading ? "正在计算…" : targetDate === today ? "查看今日结构" : "查看这一天的结构"}
@@ -213,13 +312,18 @@ export function DailyStructurePage() {
 
         <aside>
           <span className="eyebrow">每天真正变化的部分</span>
-          <h2>日干支 + 十神 + 咸池 + 地支冲合害</h2>
+          <h2>日干支 + 十神 + 咸池 + 地支冲合害 + 跨层对照</h2>
           <ul>
             <li>当天是什么干支</li>
             <li>当天的天干与你日主是什么十神</li>
             <li>当天地支是否等于年支基准咸池目标</li>
             <li>当天地支是否等于日支基准咸池目标</li>
             <li>当日地支与原局四柱是否匹配已审六合、六害、六冲</li>
+            <li>流年与流月干支，以及它们与当日干支的配对</li>
+            <li>日干在原局喜用四体系中的在场与否（只报在场与否，不推演喜用）</li>
+            <li>大运逐运列举（未给传统口径时不列）</li>
+            <li>时辰层（可选目标时辰，未指定时未列）</li>
+            <li>当日十神与原局旺衰事实并列（不建立推导关系）</li>
           </ul>
           <p>当前不会把这些信号换算成“幸运指数”或宜忌清单。</p>
         </aside>
@@ -330,6 +434,118 @@ export function DailyStructurePage() {
               <p className="daily-note">结构命中不是吉凶、宜忌、婚期或投资建议。</p>
             </section>
           )}
+          </ProfessionalSection>
+
+          {/* TJ-031.28 渲染层：B1/B2 联动事实层。六个公开键只陈列已
+              计算字段，不推导、不新增规则；各块缺失时只显示后端原
+              话或“未列”，不补算。 */}
+          <ProfessionalSection id="daily-linkage" title="流年 · 流月 · 大运 · 时辰对照" summary="流年、流月、喜用对照、大运列举、时辰层与旺衰并列的事实层，只陈列已计算字段，不作推导与吉凶判断。">
+          <section className="daily-section daily-linkage" aria-label="流年流月大运时辰对照">
+            <div className="result-section-heading">
+              <div><span>联</span><h2>流年 · 流月 · 大运 · 时辰</h2></div>
+              <small>事实层 · 不作推导</small>
+            </div>
+            <p>以下六项均取自本次真实计算的公开事实层；只陈列、不推导、不作吉凶判断。</p>
+            <p>
+              术语点开看白话解释：<GlossaryTerm term="流年" /> <GlossaryTerm term="大运" /> <GlossaryTerm term="喜用" /> <GlossaryTerm term="十神" />
+            </p>
+            <div className="daily-linkage-grid">
+              <article aria-label="流年对照">
+                <h3>流年</h3>
+                {flowYearLinkage?.flow_year ? (
+                  <>
+                    <strong>{flowYearLinkage.flow_year.ganzhi}</strong>
+                    <p>流年干相对日主为{flowYearLinkage.flow_year.stem_ten_god}。</p>
+                    <p>立春区间：{intervalText(flowYearLinkage.flow_year.lichun_interval?.start_inclusive, flowYearLinkage.flow_year.lichun_interval?.end_exclusive)}。{flowYearLinkage.flow_year.derivation_note || ""}</p>
+                    <p>{flowYearLinkage.flow_year.boundary_cross_checked ? "已与立春区间交叉核对。" : "立春区间交叉核对未完成，仅列日历值。"}</p>
+                    <p>日干与流年干：{stemPairText(flowYearLinkage.stem_pair)}</p>
+                    <p>日支与流年支：{branchHitsText(flowYearLinkage.branch_pair_hits)}</p>
+                    {flowYearLinkage.ten_god_parallel && (
+                      <p>当日天干十神{flowYearLinkage.ten_god_parallel.day_stem_ten_god}、流年干十神{flowYearLinkage.ten_god_parallel.flow_year_stem_ten_god}：{flowYearLinkage.ten_god_parallel.note}</p>
+                    )}
+                  </>
+                ) : <p>本维未列：后端未返回流年联动事实。</p>}
+              </article>
+
+              <article aria-label="流月对照">
+                <h3>流月</h3>
+                {flowMonthLinkage?.status === "resolved" && flowMonthLinkage.flow_month ? (
+                  <>
+                    <strong>{flowMonthLinkage.flow_month.ganzhi}</strong>
+                    <p>流月干相对日主为{flowMonthLinkage.ten_god_parallel?.flow_month_stem_ten_god || "—"}。</p>
+                    <p>节气月区间：{intervalText(flowMonthLinkage.flow_month.start_inclusive, flowMonthLinkage.flow_month.end_exclusive)}。{flowMonthLinkage.flow_month.derivation_note || ""}</p>
+                    <p>日干与月干：{stemPairText(flowMonthLinkage.stem_pair)}</p>
+                    <p>日支与月支：{branchHitsText(flowMonthLinkage.branch_pair_hits)}</p>
+                    {flowMonthLinkage.ten_god_parallel && (
+                      <p>当日天干十神{flowMonthLinkage.ten_god_parallel.day_stem_ten_god}、流月干十神{flowMonthLinkage.ten_god_parallel.flow_month_stem_ten_god}：{flowMonthLinkage.ten_god_parallel.note}</p>
+                    )}
+                  </>
+                ) : <p>{flowMonthLinkage?.note || "本维未列：后端未返回流月联动事实。"}{flowMonthLinkage?.reason ? `（${flowMonthLinkage.reason}）` : ""}</p>}
+              </article>
+
+              <article aria-label="喜用对照">
+                <h3>喜用对照</h3>
+                {xiyongPresence?.status === "computed" ? (
+                  <>
+                    <p>日干{target.stem || "—"}：调候候选序列{presenceWord(xiyongPresence.tiaohou?.present)}，扶抑现代候选干{presenceWord(xiyongPresence.fuyi?.present)}，格局候选格神{presenceWord(xiyongPresence.pattern_yongshen?.present)}，病药对中为{xiyongRolesText || "无角色"}。</p>
+                    <p>{xiyongPresence.note || ""}</p>
+                  </>
+                ) : <p>{xiyongPresence?.note || "本维未列：后端未返回喜用对照事实。"}</p>}
+              </article>
+
+              <article aria-label="大运对照">
+                <h3>大运</h3>
+                {dayunLinkage?.status === "listed" ? (
+                  <>
+                    {dayunHitPeriods.length > 0 ? (
+                      <ul>
+                        {dayunHitPeriods.map((row: any) => (
+                          <li key={row.period_index}>
+                            第{row.period_index}运{row.ganzhi}：
+                            {row.stem_pair?.same_stem ? "日干与运干同干" : row.stem_pair?.five_combination?.matched ? `日干与运干${stemPairText(row.stem_pair)}` : ""}
+                            {Array.isArray(row.branch_pair_hits) && row.branch_pair_hits.length > 0
+                              ? `日支与运支${branchHitsText(row.branch_pair_hits)}`
+                              : ""}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : <p>大运逐运对照：8 运均无命中配对。</p>}
+                    <p>当期运未定位；{dayunLinkage.note || ""}</p>
+                  </>
+                ) : <p>{dayunLinkage?.note || "本维未列：后端未返回大运联动事实。"}{dayunLinkage?.reason ? `（${dayunLinkage.reason}）` : ""}</p>}
+              </article>
+
+              <article aria-label="时辰对照">
+                <h3>时辰</h3>
+                {hourLayer?.status === "computed" ? (
+                  <>
+                    <strong>{hourLayer.hour_ganzhi}</strong>
+                    <p>所选时辰：{hourLayer.target_hour} 时（{hourLayer.hour_branch}时），流年、流月与时辰层已按该时辰统一计算。</p>
+                    <p>时干相对日主为{hourLayer.hour_stem_ten_god}。</p>
+                    <p>时支与日支：{branchHitsText(hourLayer.branch_pair_hits?.day)}</p>
+                    <p>时支与流年支：{branchHitsText(hourLayer.branch_pair_hits?.flow_year)}</p>
+                    <p>时支与流月支：{hourLayer.branch_pair_hits?.flow_month ? branchHitsText(hourLayer.branch_pair_hits.flow_month) : "流月未确定，本项未列。"}</p>
+                    <p>{hourLayer.note || ""}</p>
+                  </>
+                ) : hourLayer?.status === "uncertain_zi_hour" ? (
+                  <p>{hourLayer.note || "所给时辰为子时，日子归属未裁定，时辰层不作时干支推导。"}</p>
+                ) : hourLayer?.status === "not_provided" ? (
+                  <p>未提供目标时辰：时辰层未列。日期层（流年、流月）按目标日中午参考取样；如需时辰对照，请在上方选择目标时辰后重新查看。</p>
+                ) : <p>{hourLayer?.note || "本维未列：后端未返回时辰层事实。"}</p>}
+              </article>
+
+              <article aria-label="旺衰并列">
+                <h3>旺衰并列</h3>
+                {strengthSide?.status === "parallel_only" ? (
+                  <>
+                    <p>当日天干{target.stem || "—"}相对日主{natal.day_master?.stem || "—"}为{strengthSide.day_stem_ten_god || target.stem_ten_god || "—"}。</p>
+                    <p>{strengthSide.note || ""}</p>
+                  </>
+                ) : <p>{strengthSide?.note || "本维未列：后端未返回旺衰并列事实。"}</p>}
+              </article>
+            </div>
+            <p className="daily-note">以上只陈列已计算的结构事实；不作效力与吉凶推断，不作择日、择时或运势建议。</p>
+          </section>
           </ProfessionalSection>
 
           <div className="daily-double">
