@@ -1,8 +1,8 @@
-"""B6 长生分支甲条件性研究试点测试（TJ-031.29 / E0438）。
+"""B6 长生分支甲条件性研究试点测试（TJ-031.32 / E0441）。
 
 Offline assembled acceptance only (NOT public CI): the suite runs
 with ``PYTHONPATH=src python -m unittest
-tests.test_tj03129_b6_changsheng_pilot``. It needs no sealed data —
+tests.test_tj03132_b6_changsheng_pilot``. It needs no sealed data —
 all evidence is in public registered modules
 (``bazi_changsheng_table``, ``bazi_changsheng_compute``,
 ``bazi_fire_morphology.DING_BLOCK``) and the comparison document
@@ -16,7 +16,7 @@ Coverage:
   twelve-palace stage per pillar from their branch-A changsheng
   branch (乙午、丁酉、戊寅、己酉、辛子、癸卯); the settled four
   (甲/丙/庚/壬) are untouched and raise on pilot functions.
-- Golden ``tests/golden_tj03129_b6_changsheng_pilot.json``: palace
+- Golden ``tests/golden_tj03132_b6_changsheng_pilot.json``: palace
   sequences hand-derived independently (branch-A changsheng
   sentence + twelve-palace order + yin-stem reverse / yang-stem
   forward walk); death / lu cross-checks; diwang positions derived
@@ -49,7 +49,7 @@ from tianji_kb.foundations import BRANCHES
 ROOT = Path(__file__).resolve().parents[1]
 
 GOLDEN = json.loads(
-    (ROOT / 'tests' / 'golden_tj03129_b6_changsheng_pilot.json'
+    (ROOT / 'tests' / 'golden_tj03132_b6_changsheng_pilot.json'
      ).read_text('utf-8'))
 
 PILOT_STEMS = ('乙', '丁', '戊', '己', '辛', '癸')

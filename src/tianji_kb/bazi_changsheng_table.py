@@ -1,5 +1,5 @@
 """十二长生全表：纯冲突登记（TJ-0426 Lane 1，S-03；B6 取证接入
-TJ-031.29 / E0438）。
+TJ-031.32 / E0441）。
 
 研究级登记草稿（research_only / public_enabled=False /
 ai_enabled=False）。本文件**只登记**：它不提供任何长生位查询
@@ -27,7 +27,7 @@ ai_enabled=False）。本文件**只登记**：它不提供任何长生位查询
 TU_CHANGSHENG_CONFLICT、辛 XIN_CHANGSHENG_CONFLICT、癸
 GUI_CHANGSHENG_CONFLICT、乙 YI_CHANGSHENG_CONFLICT）。
 
-B6 取证结论（E0438）：甲/乙两格在 TJ-018-A 已登记的
+B6 取证结论（E0441）：甲/乙两格在 TJ-018-A 已登记的
 STEM_COVERAGE 中确有逐干明句，此前“无甲/乙明句”的缺口陈述
 是检索不全（当时只查了火/金水/土根表与司令矩阵，未查核对表），
 现予纠正——甲：逐干明句「长生于亥」＋死句「故甲木死于午」＋
@@ -96,7 +96,7 @@ CHANGSHENG_TABLE = {
              'locator': {'char_start': 79744, 'char_end': 79769},
              'note': '神峰五行级四生「木生在亥」：五行级与干级于阳干甲一致，'
                      '无冲突'}],
-        'note': 'B6 取证接入（E0438）：甲由 unregistered 改 settled；'
+        'note': 'B6 取证接入（E0441）：甲由 unregistered 改 settled；'
                 '逐盘计算入口按亥起阳干顺行给宫位。',
     },
     '乙': {
@@ -138,7 +138,7 @@ CHANGSHENG_TABLE = {
              'locator': {'char_start': 79744, 'char_end': 79769},
              'note': '神峰五行级四生「木生在亥」：五行级陈述，甲乙共用；'
                      '分支乙（五行统摄）的依据'}],
-        'note': 'B6 取证接入（E0438）：乙由 unregistered 改 conflict；'
+        'note': 'B6 取证接入（E0441）：乙由 unregistered 改 conflict；'
                 '与丁/辛/癸同型阴干分歧。本 conflict 处置（用户裁定级'
                 '流派取舍或长期并列分支登记）之前，不得以任一分支单'
                 '独建模；逐盘计算入口对乙一律显式缺位。',
@@ -315,7 +315,7 @@ CHANGSHENG_TABLE = {
     },
 }
 
-# 乙长生 conflict 登记（B6，E0438；与 018-A DING_CHANGSHENG_CONFLICT
+# 乙长生 conflict 登记（B6，E0441；与 018-A DING_CHANGSHENG_CONFLICT
 # 及 S1 辛/癸 conflict 同形制：两说并列、各自来源定位、不裁定）。
 # 分支甲（阴阳分判）：三命卷二乙段逐干铺陈自述——生午句、死亥句、
 # 禄卯句三句同属阴干逆行宫序（午长生→巳沐浴→辰冠带→卯临官→寅

@@ -1,8 +1,8 @@
-"""B6 长生逐格取证接入测试（TJ-031.29 / E0438）。
+"""B6 长生逐格取证接入测试（TJ-031.32 / E0441）。
 
 Offline assembled acceptance only (NOT public CI): the suite runs
 with ``PYTHONPATH=src python -m unittest
-tests.test_tj03129_b6_changsheng``. It needs no sealed data — all
+tests.test_tj03132_b6_changsheng``. It needs no sealed data — all
 evidence is in public registered modules
 (``bazi_sanming_juan2_collation.STEM_COVERAGE``,
 ``bazi_changsheng_table``, ``bazi_changsheng_compute``).
@@ -18,7 +18,7 @@ Coverage:
   conflict / unregistered cells return explicit missing entries
   (``stage=None`` with branches / conflict id / gap) — never a
   computed stage, never an empty value.
-- Golden ``tests/golden_tj03129_b6_changsheng.json``: palace
+- Golden ``tests/golden_tj03132_b6_changsheng.json``: palace
   sequences hand-derived independently (changsheng sentence +
   twelve-palace order + yang-stem forward walk); death / lu
   cross-checks; two real-chart cases (1927-05-12 丙 settled,
@@ -38,7 +38,7 @@ from tianji_kb.foundations import BRANCHES, STEMS
 ROOT = Path(__file__).resolve().parents[1]
 
 GOLDEN = json.loads(
-    (ROOT / 'tests' / 'golden_tj03129_b6_changsheng.json'
+    (ROOT / 'tests' / 'golden_tj03132_b6_changsheng.json'
      ).read_text('utf-8'))
 
 
