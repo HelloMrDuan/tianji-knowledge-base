@@ -26,6 +26,33 @@ const groupLabel: Record<string, string> = {
   peers: "比劫",
 };
 
+// TJ-031.40: keep the exact solar-term transition time with its
+// Beijing label; a non-+08:00 offset is shown as-is, never
+// relabelled as Beijing time (#610 convention).
+function formatTermInstant(iso: string): string {
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})([+-]\d{2}:\d{2}|Z)?$/.exec(iso || "");
+  if (!match) return iso || "—";
+  const [, day, time, offset] = match;
+  if (offset === "+08:00") return `${day} ${time}（北京时间）`;
+  return `${day} ${time}${offset ? `（UTC${offset}）` : ""}`;
+}
+
+function presenceWord(value: boolean | null | undefined): string {
+  if (value === true) return "在";
+  if (value === false) return "不在";
+  return "暂不可比";
+}
+
+// Five-combination is a structure fact plus traditional attribution
+// only; never phrase it as an established transformation.
+function stemPairText(pair: any): string {
+  if (!pair) return "—";
+  if (pair.same_stem) return "同干";
+  if (pair.five_combination?.matched)
+    return `五合（传统配属${pair.five_combination.traditional_result_element}，仅结构事实，未裁定合化成立）`;
+  return "无五合、无同干";
+}
+
 function beijingToday() {
   const formatter = new Intl.DateTimeFormat("zh-CN", {
     timeZone: "Asia/Shanghai",
@@ -86,7 +113,17 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
       })();
       const next = isWeekly
         ? await executeWeeklyScenario({ birth_value: birthValue, birth_zone: toApiZone(readSavedBirthProfile()), anchor_date: anchorDate })
-        : await executeMonthlyScenario({ birth_value: birthValue, birth_zone: toApiZone(readSavedBirthProfile()), target_month: targetMonth });
+        : await executeMonthlyScenario({
+            birth_value: birthValue,
+            birth_zone: toApiZone(readSavedBirthProfile()),
+            target_month: targetMonth,
+            // Only the current month carries an observation (today,
+            // Beijing); other months send none and no flow month is
+            // marked. The backend refuses an out-of-month value.
+            ...(targetMonth === today.slice(0, 7)
+              ? { observation_date: today }
+              : {}),
+          });
       if (version !== requestVersion.current) return;
       (() => {
         const currentProfile = readSavedBirthProfile();
@@ -149,11 +186,28 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
   ]);
   const tenGodDistribution = (Object.entries(groupLabel) as Array<[string, string]>)
     .map(([id, label]) => `${label}${counts[id] || 0}天`).join("、");
+  // TJ-031.40: real flow-month facts overlapping the target Gregorian
+  // month, composed only from this response. The calendar stays a
+  // Gregorian aggregation; the solar-term months are a separate view.
+  const flowMonthLinkage = !isWeekly ? payload.flow_month_linkage || null : null;
+  const flowMonths: Array<any> = Array.isArray(flowMonthLinkage?.months)
+    ? flowMonthLinkage.months : [];
+  const flowMonthGanzhis = flowMonths
+    .map((item: any) => item.flow_month?.ganzhi).filter(Boolean);
+  const flowYearGanzhis = Array.from(new Set(
+    flowMonths.map((item: any) => item.flow_month?.flow_year_ganzhi)
+      .filter(Boolean)));
   const periodCorePoints = [
     `十神结构分布：${tenGodDistribution}。十神是按五行生克与阴阳，把每天的天干相对日主归入的类别，这里只数分布，不判定吉凶。`,
     `咸池查表命中 ${xianchiDates.length} 天。命中只表示当天干支等于固定查表目标，不等于感情事件一定发生。`,
     summary.branch_relation_counts
       ? `六合 ${branchCounts.six_harmony || 0} 条、六害 ${branchCounts.harm || 0} 条、六冲 ${branchCounts.clash || 0} 条，出现于 ${branchDates.length} 个日期。六合、六害、六冲是三类已审核的地支成对结构关系，这里只数出现情况，不判断作用效力。`
+      : null,
+    !isWeekly && flowMonthLinkage?.status === "resolved" && flowMonthGanzhis.length > 0
+      ? `本公历月跨 ${flowMonthGanzhis.length} 个节气月：${flowMonthGanzhis.join("、")}。日历按公历月聚合，流月按节气交界划分，两种口径不同；流月区间与配对事实在专业详解里，只陈列结构，不判定吉凶。`
+      : null,
+    !isWeekly && flowMonthLinkage?.status === "unresolved"
+      ? "本公历月重叠的节气月区间未能确定，流月事实未列；不以公历月冒充节气月。"
       : null,
   ].filter((line): line is string => line !== null);
 
@@ -212,7 +266,7 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
           </div>
           <div className="period-entry-note">
             <Icon name="shield" size={16} />
-            <span>{isWeekly ? "按北京时间自然周：周一至周日。" : "当前按公历自然月展示，不等同于传统节气流月。"}</span>
+            <span>{isWeekly ? "按北京时间自然周：周一至周日。" : "日历按公历自然月聚合；另列重叠的节气月（流月）事实，口径不同。"}</span>
           </div>
           <button className="button primary period-submit" type="submit" disabled={loading}>
             {loading ? "正在计算…" : `查看${title}`}
@@ -257,12 +311,18 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
               { label: "当前大运", text: null, missingNote: "本页不展开大运，大运见八字命理页。" },
               {
                 label: "今年流年",
-                text: (period.start_date || "").slice(0, 4) ? `${(period.start_date || "").slice(0, 4)} 年` : null,
+                text: !isWeekly && flowYearGanzhis.length > 0
+                  ? `${flowYearGanzhis.join(" → ")} 年`
+                  : (period.start_date || "").slice(0, 4) ? `${(period.start_date || "").slice(0, 4)} 年` : null,
                 missingNote: "流年见流年运势页。",
               },
               {
                 label: "本月",
-                text: isWeekly ? (period.start_date || "").slice(0, 7) || null : period.target_month || targetMonth || null,
+                text: isWeekly
+                  ? (period.start_date || "").slice(0, 7) || null
+                  : flowMonthGanzhis.length > 0
+                    ? `${period.target_month || targetMonth} · 流月${flowMonthGanzhis.join("→")}`
+                    : period.target_month || targetMonth || null,
                 missingNote: "月份未返回。",
               },
             ]}
@@ -395,6 +455,109 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
                 </div>
               ) : <p>本周期未命中本版审核的三类成对结构，不等于没有其他关系。</p>}
               <p className="period-note">只是结构分布，不判断作用效力、宜忌、财富或婚恋事件。</p>
+            </section>
+            </ProfessionalSection>
+          )}
+
+          {!isWeekly && flowMonthLinkage && (
+            /* TJ-031.40: real flow-month (solar-term month) facts
+               overlapping the target Gregorian month, rendered only
+               from this response. Presence-only xiyong, five-
+               combination as structure fact, dayun unlisted without
+               a traditional role (backend wording verbatim). */
+            <ProfessionalSection id="period-liuyue" title="流月事实（节气月）" summary="与本公历月重叠的节气月区间、干支与配对事实，只陈列结构。">
+            <section className="period-section period-liuyue" aria-label="流月事实">
+              <div className="result-section-heading">
+                <div><span>月</span><h2>流月事实（节气月）</h2></div>
+                <small>公历月与节气月是两种口径</small>
+              </div>
+              {flowMonthLinkage.status === "resolved" ? (
+                <>
+                  <div className="period-liuyue-months">
+                    {flowMonths.map((item: any) => {
+                      const fm = item.flow_month || {};
+                      const presence = item.xiyong_presence || {};
+                      const branchHits: Array<any> = Array.isArray(item.month_branch_structure?.hits)
+                        ? item.month_branch_structure.hits : [];
+                      const flowYearHits: Array<any> = Array.isArray(item.flow_year_pair?.branch_pair_hits)
+                        ? item.flow_year_pair.branch_pair_hits : [];
+                      const roleLabels: Record<string, string> = {
+                        subject: "所论之神", disease: "病",
+                        medicine: "药", none: "无角色",
+                      };
+                      const presentRoles: string[] = Array.isArray(presence.bingyao?.roles)
+                        ? Array.from(new Set<string>(presence.bingyao.roles
+                            .map((row: any) => row.role)
+                            .filter((role: string) => role !== "none")))
+                        : [];
+                      return (
+                        <article key={fm.ganzhi}>
+                          <strong>
+                            流月 {fm.ganzhi}
+                            {item.contains_observation ? <b>观察日所在流月</b> : null}
+                          </strong>
+                          <p>
+                            {fm.start_term} {formatTermInstant(fm.start_inclusive)} 起，
+                            至{fm.end_term} {formatTermInstant(fm.end_exclusive)}；
+                            与本公历月重叠 {formatTermInstant(item.overlap_start_inclusive)}
+                            {" → "}{formatTermInstant(item.overlap_end_exclusive)}。
+                          </p>
+                          <p>
+                            月干{fm.stem}相对日主{periodDayMaster || "—"}为{item.month_stem_ten_god}；
+                            所属流年{fm.flow_year_ganzhi}。
+                          </p>
+                          <ul>
+                            {(Array.isArray(item.natal_stem_rows) ? item.natal_stem_rows : []).map((row: any) => (
+                              <li key={row.natal_pillar}>
+                                月干{row.month_stem}与{pillarLabel[row.natal_pillar] || row.natal_pillar}干{row.natal_stem}：{stemPairText(row)}
+                              </li>
+                            ))}
+                            {branchHits.length > 0 ? branchHits.map((hit: any, index: number) => (
+                              <li key={`branch-${index}`}>
+                                月支{hit.flow_branch}与{pillarLabel[hit.natal_pillar] || hit.natal_pillar}支{hit.natal_branch}：{relationLabel[hit.relation_type] || hit.relation_type}
+                              </li>
+                            )) : <li>月支{fm.branch}与原局四支无命中配对</li>}
+                            <li>
+                              咸池年支目标 {item.xianchi_month?.year_target_branch || "—"}（{item.xianchi_month?.year_target_hit ? "命中" : "未命中"}）·
+                              咸池日支目标 {item.xianchi_month?.day_target_branch || "—"}（{item.xianchi_month?.day_target_hit ? "命中" : "未命中"}）
+                            </li>
+                            <li>
+                              月干{fm.stem}与流年干{item.flow_year_pair?.stem_pair?.flow_year_stem || "—"}：{stemPairText(item.flow_year_pair?.stem_pair)}；
+                              月支{fm.branch}与流年支{fm.flow_year_ganzhi?.slice(1) || "—"}：
+                              {flowYearHits.length > 0
+                                ? flowYearHits.map((hit: any) => relationLabel[hit.relation_type] || hit.relation_type).join("、")
+                                : "无命中配对"}
+                            </li>
+                            {presence.status === "computed" ? (
+                              <li>
+                                月干{fm.stem}：调候候选序列{presenceWord(presence.tiaohou?.present)}，
+                                扶抑现代候选干{presenceWord(presence.fuyi?.present)}，
+                                格局候选格神{presenceWord(presence.pattern_yongshen?.present)}，
+                                病药对中为{presentRoles.length > 0
+                                  ? presentRoles.map((role: string) => roleLabels[role] || role).join("、")
+                                  : "无角色"}（只报在场与否）
+                              </li>
+                            ) : (
+                              <li>{presence.note || "喜用对照暂不可列。"}</li>
+                            )}
+                          </ul>
+                        </article>
+                      );
+                    })}
+                  </div>
+                  <p className="period-note">{flowMonthLinkage.note}</p>
+                  <p className="period-note">{flowMonthLinkage.strength_side_by_side?.note}</p>
+                  <p className="period-note">{flowMonthLinkage.dayun_linkage?.note}</p>
+                </>
+              ) : (
+                <>
+                  <p>{flowMonthLinkage.summary?.text || flowMonthLinkage.note}</p>
+                  <p className="period-note">{flowMonthLinkage.dayun_linkage?.note}</p>
+                  <TechnicalOnly>
+                    <p className="period-note">{flowMonthLinkage.reason}</p>
+                  </TechnicalOnly>
+                </>
+              )}
             </section>
             </ProfessionalSection>
           )}

@@ -31,6 +31,7 @@ from .bazi_liuri import (
     resolve_flow_month,
     stem_pair_fact,
 )
+from .bazi_liuyue import flow_months_overlapping
 from .bazi_profile_presentation import (
     build_bazi_profile_presentation,
     to_public_bazi_profile_presentation,
@@ -38,7 +39,9 @@ from .bazi_profile_presentation import (
 from .bazi_tiaohou import VARIANT as _TIAOHOU_VARIANT
 from .bazi_xiyong_engine import (
     evaluate_daily_xiyong,
+    evaluate_monthly_xiyong,
     public_daily_xiyong_presence,
+    public_monthly_xiyong_presence,
 )
 from .bazi_xiyong_public import (
     BINGYAO_STEP_ID as _BINGYAO_STEP_ID,
@@ -2044,7 +2047,10 @@ def _period_context(birth_value, birth_zone=None):
                 evidence_ids.append(eid)
     base_evidence_ids = list(dict.fromkeys(eid for rule in source_rules[:2] for eid in rule["evidence_ids"]))
     evidence = {eid: copy.deepcopy(natal["evidence"][eid]) for eid in evidence_ids}
-    return natal, base_evidence_ids, evidence
+    # TJ-031.40: the assembly rides along so the monthly scene can
+    # read the xiyong systems from the same single charting (daily
+    # precedent); weekly ignores it and its output is unchanged.
+    return natal, base_evidence_ids, evidence, _assembly
 
 
 def _period_day_fact(natal, target_date):
@@ -2128,7 +2134,7 @@ def _weekly(inputs):
     if not 1900 <= anchor.year <= 2100:
         raise ValueError("anchor_date year must be from 1900 through 2100")
 
-    natal, evidence_ids, evidence = _period_context(birth_value, inputs.get("birth_zone"))
+    natal, evidence_ids, evidence, _assembly = _period_context(birth_value, inputs.get("birth_zone"))
     week_start = anchor - timedelta(days=anchor.weekday())
     dates = [week_start + timedelta(days=offset) for offset in range(7)]
     days = [_period_day_fact(natal, item.isoformat()) for item in dates]
@@ -2229,8 +2235,309 @@ def _weekly(inputs):
     }
 
 
+def _monthly_observation_instant(target_month, first_day, total_days,
+                                 observation_date):
+    """Optional observation instant inside the target Gregorian month.
+
+    Same discipline as the daily scene: a date-only value pins the
+    date (noon reference sampling), a datetime must carry a timezone.
+    An observation outside the target month conflicts with the
+    requested month and fails closed instead of marking a flow month
+    the user did not ask about. No observation is ever invented.
+    """
+    if observation_date is None:
+        return None
+    if not isinstance(observation_date, str) or not observation_date:
+        raise ValueError("observation_date must be a YYYY-MM-DD date or an "
+                         "ISO datetime string with a timezone")
+    month_end = first_day + timedelta(days=total_days)
+    if len(observation_date) == 10:
+        try:
+            given = date.fromisoformat(observation_date)
+        except ValueError as error:
+            raise ValueError(
+                "observation_date must be YYYY-MM-DD or ISO datetime"
+            ) from error
+        if not first_day <= given < month_end:
+            raise ValueError(
+                "observation_date must fall in the target_month")
+        return datetime(given.year, given.month, given.day, 12, 0, 0,
+                        tzinfo=ZoneInfo("Asia/Shanghai"))
+    try:
+        instant = datetime.fromisoformat(observation_date)
+    except ValueError as error:
+        raise ValueError(
+            "observation_date must be YYYY-MM-DD or ISO datetime"
+        ) from error
+    if instant.tzinfo is None:
+        raise ValueError("observation_date must carry a timezone offset")
+    shanghai = instant.astimezone(ZoneInfo("Asia/Shanghai"))
+    if not first_day <= shanghai.date() < month_end:
+        raise ValueError("observation_date must fall in the target_month")
+    return instant
+
+
+def _monthly_flow_month_linkage(natal, assembly, target_month, first_day,
+                                total_days, observation):
+    """Real flow-month facts overlapping the target Gregorian month.
+
+    TJ-031.40 (E0440): the B1 solar-term month fact layer wired into
+    the monthly scene. The Gregorian month and the solar-term month
+    are two conventions (B1 Q4): the calendar aggregation stays
+    Gregorian, and this block lists every flow month overlapping it
+    with its interval, ganzhi, month-stem ten god, natal linkage,
+    xianchi month hits, flow-year pair facts and xiyong presence
+    (presence only, R8 boundary as daily). No strength derivation, no
+    useful-god derivation, no luck wording; dayun stays unlisted
+    without an explicit traditional role (never inferred, daily
+    precedent). An out-of-range window degrades this block to
+    unresolved with a named reason; the Gregorian aggregation is
+    still returned and no month facts are fabricated.
+    """
+    result_chart = natal["result"]
+    day_master = result_chart["day_master"]["stem"]
+    pillars = result_chart["pillars"]
+    xianchi_targets = result_chart["xianchi_lookup"]["targets"]
+    citations = branch_citations_from_natal(natal)
+    window_start = datetime(first_day.year, first_day.month, first_day.day,
+                            tzinfo=ZoneInfo("Asia/Shanghai"))
+    window_end = window_start + timedelta(days=total_days)
+    dayun_linkage = {
+        "status": "traditional_role_not_given",
+        "note": "未给传统口径（male/female），大运对照未列；口径永不推断。",
+    }
+    observation_instant = (observation.isoformat()
+                           if observation is not None else None)
+    try:
+        intervals = flow_months_overlapping(window_start, window_end)
+    except ValueError as error:
+        linkage = {
+            "status": "unresolved",
+            "target_month": target_month,
+            "basis": "gregorian_month_overlap",
+            "observation_instant": observation_instant,
+            "months": [],
+            "dayun_linkage": dayun_linkage,
+            "reason": str(error)[:200],
+            "note": "流月区间未能确定，本维未列；不以公历月冒充节气月。",
+            "summary": {
+                "headline": "%s · 流月未列" % target_month,
+                "text": ("目标公历月重叠的节气月区间未能确定，"
+                         "流月事实本维未列；不以公历月冒充节气月。"),
+            },
+        }
+        facts = {"target_month": target_month,
+                 "flow_month_status": "unresolved",
+                 "flow_month_ganzhis": [],
+                 "observation_instant": observation_instant}
+        return linkage, facts, []
+    systems = None
+    if assembly is not None:
+        research_xiyong = assembly["research"]["xiyong"]
+        if isinstance(research_xiyong, dict):
+            systems = research_xiyong.get("systems")
+    relation_labels = {"six_harmony": "六合", "harm": "六害",
+                       "clash": "六冲"}
+    pillar_labels = {"year": "年柱", "month": "月柱",
+                     "day": "日柱", "hour": "时柱"}
+
+    def _stem_pair_text(pair):
+        if pair["same_stem"]:
+            return "同干"
+        if pair["five_combination"]["matched"]:
+            # Five-combination structure fact + traditional
+            # attribution only: never phrase it as an established
+            # hehua (daily precedent, TJ-031.28 HOLD fix).
+            return "五合（传统配属%s，仅结构事实，未裁定合化成立）" % (
+                pair["five_combination"]["traditional_result_element"])
+        return "无五合、无同干"
+
+    def _stem_pair_block(first_key, first_stem, second_key, second_stem):
+        combo = stem_five_combination(first_stem, second_stem)
+        return {
+            first_key: first_stem,
+            second_key: second_stem,
+            "five_combination": {
+                "matched": combo["matched"],
+                "stems": list(combo["stems"]),
+                "traditional_result_element":
+                    combo["traditional_result_element"],
+                "transformation_effectiveness_assessed": False,
+                "rule_id": None,
+            },
+            "same_stem": first_stem == second_stem,
+        }
+
+    months = []
+    evidence_ids = []
+    sentences = []
+    for interval in intervals:
+        month_stem = interval["stem"]
+        month_branch = interval["branch"]
+        month_ganzhi = interval["ganzhi"]
+        start = datetime.fromisoformat(interval["start_inclusive"])
+        end = datetime.fromisoformat(interval["end_exclusive"])
+        month_ten_god = ten_god(day_master, month_stem)
+        stem_rows = []
+        for pillar in pillars:
+            natal_stem = pillar["stem"]["value"]
+            row = {"natal_pillar": pillar["name"]}
+            row.update(_stem_pair_block(
+                "month_stem", month_stem, "natal_stem", natal_stem))
+            stem_rows.append(row)
+        branch_structure = _annual_branch_structure(natal, month_branch)
+        evidence_ids.extend(branch_structure["evidence_ids"])
+        flow_year_ganzhi = interval["flow_year_ganzhi"]
+        flow_year_stem, flow_year_branch = flow_year_ganzhi
+        flow_year_stem_pair = _stem_pair_block(
+            "month_stem", month_stem,
+            "flow_year_stem", flow_year_stem)
+        flow_year_branch_hits = []
+        for relation in reviewed_branch_pair_relations(
+                month_branch, flow_year_branch):
+            kind = relation["kind"]
+            hit = {
+                "relation_type": kind,
+                "rule_id": {
+                    "six_harmony": "bazi.phase2.branch_six_harmonies",
+                    "harm": "bazi.phase2.branch_six_harms",
+                    "clash": "bazi.phase2.branch_six_clashes",
+                }[kind],
+                "month_branch": month_branch,
+                "flow_year_branch": flow_year_branch,
+                "branches": list(relation["branches"]),
+                "evidence_ids": list(citations[kind]),
+            }
+            if kind == "six_harmony":
+                hit["traditional_result_element"] = \
+                    relation["traditional_result_element"]
+                hit["transformation_effectiveness_assessed"] = False
+            flow_year_branch_hits.append(hit)
+            evidence_ids.extend(citations[kind])
+        if systems is not None:
+            xiyong_presence = public_monthly_xiyong_presence(
+                evaluate_monthly_xiyong(systems, month_ganzhi,
+                                        day_master=day_master))
+        else:
+            xiyong_presence = {
+                "status": "xiyong_systems_unavailable",
+                "unified_verdict": None,
+                "note": "原局喜用四体系未装配，本月对照暂不可列；不推演流月喜用。",
+            }
+        contains_observation = (
+            None if observation is None
+            else start <= observation < end)
+        months.append({
+            "flow_month": {
+                "ganzhi": month_ganzhi,
+                "stem": month_stem,
+                "branch": month_branch,
+                "start_inclusive": interval["start_inclusive"],
+                "end_exclusive": interval["end_exclusive"],
+                "start_term": interval["start_term"],
+                "end_term": interval["end_term"],
+                "flow_year": interval["flow_year"],
+                "flow_year_ganzhi": flow_year_ganzhi,
+                "derivation": "solar_term_month_interval",
+                "derivation_note": (
+                    "流月按节气月区间确定（[节 instant，下一节 instant），"
+                    "北京时间）；公历月与节气月是两种口径，"
+                    "不以公历月冒充节气月。"),
+            },
+            "overlap_start_inclusive":
+                max(start, window_start).isoformat(),
+            "overlap_end_exclusive":
+                min(end, window_end).isoformat(),
+            "contains_observation": contains_observation,
+            "month_stem_ten_god": month_ten_god,
+            "natal_stem_rows": stem_rows,
+            "month_branch_structure": branch_structure,
+            "xianchi_month": {
+                "year_target_branch": xianchi_targets["year_branch"],
+                "year_target_hit":
+                    month_branch == xianchi_targets["year_branch"],
+                "day_target_branch": xianchi_targets["day_branch"],
+                "day_target_hit":
+                    month_branch == xianchi_targets["day_branch"],
+            },
+            "flow_year_pair": {
+                "stem_pair": flow_year_stem_pair,
+                "branch_pair_hits": flow_year_branch_hits,
+                "ten_god_parallel": {
+                    "month_stem_ten_god": month_ten_god,
+                    "flow_year_stem_ten_god":
+                        ten_god(day_master, flow_year_stem),
+                    "note": "两者并列陈列，不建立推导关系。",
+                },
+            },
+            "xiyong_presence": xiyong_presence,
+        })
+        stem_bits = []
+        for row in stem_rows:
+            text = _stem_pair_text(row)
+            if text != "无五合、无同干":
+                stem_bits.append("月干%s与%s干%s%s" % (
+                    month_stem, pillar_labels[row["natal_pillar"]],
+                    row["natal_stem"], text))
+        branch_bits = [
+            "月支%s与%s支%s%s" % (
+                month_branch, pillar_labels[hit["natal_pillar"]],
+                hit["natal_branch"],
+                relation_labels[hit["relation_type"]])
+            for hit in branch_structure["hits"]]
+        pair_bits = stem_bits + branch_bits
+        sentences.append(
+            "流月%s（%s %s 起，至%s %s，北京时间）：月干%s相对日主%s为%s；%s。" % (
+                month_ganzhi, interval["start_term"],
+                start.strftime("%Y-%m-%d %H:%M:%S"),
+                interval["end_term"],
+                end.strftime("%Y-%m-%d %H:%M:%S"),
+                month_stem, day_master, month_ten_god,
+                "；".join(pair_bits) if pair_bits
+                else "月干与原局四干无五合、无同干，月支与原局四支无命中配对"))
+    linkage = {
+        "status": "resolved",
+        "target_month": target_month,
+        "basis": "gregorian_month_overlap",
+        "observation_instant": observation_instant,
+        "months": months,
+        "dayun_linkage": dayun_linkage,
+        "strength_side_by_side": {
+            "status": "parallel_only",
+            "month_stem_ten_gods": [
+                {"ganzhi": m["flow_month"]["ganzhi"],
+                 "month_stem_ten_god": m["month_stem_ten_god"]}
+                for m in months],
+            "note": ("原局旺衰事实见八字命理页；此处仅将流月干十神与之并列，"
+                     "两者之间无推导关系。"),
+            "derivation_between_layers": False,
+        },
+        "note": ("公历月与节气月是两种口径：以上列出与目标公历月重叠的"
+                 "节气月（流月）结构事实；只陈列命中配对与在场与否，"
+                 "不作效力与吉凶推断。"),
+        "summary": {
+            "headline": "%s · 流月%s" % (
+                target_month,
+                "→".join(m["flow_month"]["ganzhi"] for m in months)),
+            "text": (
+                "目标公历月与%d个节气月重叠。" % len(months)
+                + "".join(sentences)
+                + "未给传统口径，大运对照未列。"),
+        },
+    }
+    facts = {
+        "target_month": target_month,
+        "flow_month_status": "resolved",
+        "flow_month_ganzhis": [m["flow_month"]["ganzhi"] for m in months],
+        "observation_instant": observation_instant,
+    }
+    return linkage, facts, list(dict.fromkeys(evidence_ids))
+
+
 def _monthly(inputs):
-    _require_with_optional(inputs, {"birth_value", "target_month"}, {"birth_zone"})
+    _require_with_optional(
+        inputs, {"birth_value", "target_month"},
+        {"birth_zone", "observation_date"})
     birth_value = inputs["birth_value"]
     target_month = inputs["target_month"]
     if not isinstance(target_month, str) or len(target_month) != 7:
@@ -2241,12 +2548,27 @@ def _monthly(inputs):
         raise ValueError("target_month must be YYYY-MM") from error
     if not 1900 <= first_day.year <= 2100:
         raise ValueError("target_month year must be from 1900 through 2100")
-
-    natal, evidence_ids, evidence = _period_context(birth_value, inputs.get("birth_zone"))
     total_days = monthrange(first_day.year, first_day.month)[1]
+    # traditional_role is NOT accepted on the monthly scenario either
+    # (daily precedent): the dayun block stays
+    # traditional_role_not_given and the role is never inferred.
+    observation = _monthly_observation_instant(
+        target_month, first_day, total_days,
+        inputs.get("observation_date"))
+
+    natal, evidence_ids, evidence, assembly = _period_context(
+        birth_value, inputs.get("birth_zone"))
     dates = [first_day + timedelta(days=offset) for offset in range(total_days)]
     days = [_period_day_fact(natal, item.isoformat()) for item in dates]
     summary = _period_summary(days)
+    # TJ-031.40 (E0440): real flow-month facts beside the Gregorian
+    # aggregation; the calendar itself is untouched.
+    flow_month_linkage, liuyue_facts, liuyue_evidence_ids = \
+        _monthly_flow_month_linkage(
+            natal, assembly, target_month, first_day, total_days,
+            observation)
+    liuyue_rule_evidence_ids = list(dict.fromkeys(
+        [*evidence_ids, *liuyue_evidence_ids]))
 
     rule_match = {
         "rule_id": "bazi.scenario.monthly_structure",
@@ -2288,6 +2610,18 @@ def _monthly(inputs):
             "evidence_ids": list(item["branch_interactions"]["evidence_ids"]),
         }
         for item in days
+    ] + [
+        {
+            "step": "monthly_liuyue_linkage",
+            "derived_from_rule_ids": [
+                "bazi.phase2.ten_gods",
+                "bazi.phase2.branch_six_harmonies",
+                "bazi.phase2.branch_six_harms",
+                "bazi.phase2.branch_six_clashes",
+            ],
+            "facts": copy.deepcopy(liuyue_facts),
+            "evidence_ids": list(liuyue_rule_evidence_ids),
+        },
     ]
     return {
         "scenario_id": "monthly",
@@ -2304,6 +2638,7 @@ def _monthly(inputs):
                 "days": days,
             },
             "summary": summary,
+            "flow_month_linkage": flow_month_linkage,
             "release_scope": "monthly_structure_only",
         },
         "rule_matches": [
@@ -2326,6 +2661,25 @@ def _monthly(inputs):
                 "evidence_ids": list(dict.fromkeys(
                     eid for day in days for eid in day["branch_interactions"]["evidence_ids"])),
             },
+            {
+                "rule_id": "bazi.scenario.monthly_liuyue_linkage",
+                "derived_from_rule_ids": [
+                    "bazi.phase2.ten_gods",
+                    "bazi.phase2.branch_six_harmonies",
+                    "bazi.phase2.branch_six_harms",
+                    "bazi.phase2.branch_six_clashes",
+                ],
+                "variant": "ziping-structural-v1",
+                "matched": True,
+                "kind": "scenario_composition",
+                "evidence_scope": (
+                    "只陈列与目标公历月重叠的节气月（流月）结构事实："
+                    "区间、干支、月干十神、与原局及流年的配对命中、"
+                    "咸池月命中与喜用在场与否；喜用事实取自同一请求的"
+                    "统一装配，不作效力与吉凶推断。"),
+                "facts": copy.deepcopy(liuyue_facts),
+                "evidence_ids": list(liuyue_rule_evidence_ids),
+            },
         ],
         "trace": trace,
         "evidence": evidence,
@@ -2335,8 +2689,8 @@ def _monthly(inputs):
         "limitations": [
             "一个月内十神结构出现次数只是日期分布，不代表某类力量更旺、更吉或更凶。",
             "咸池命中日只表示固定查表结构相同，不等于当天发生感情事件。",
-            "当前按公历月聚合；尚未实现完整节气月/流月命理规则。",
-            "流日地支仅纳入六合、六害、六冲成对结构；旺衰、喜用神、大运、流月支、三合、刑、破、合化效力、时辰及择日体系未裁定。",
+            "日历按公历月聚合；另列与目标公历月重叠的节气月（流月）结构事实，两种口径不同，不以公历月冒充节气月；流月事实只陈列区间、干支、十神与配对命中，不推演流月喜用/忌神，不输出月运吉凶。",
+            "流日与流月地支仅纳入六合、六害、六冲成对结构；旺衰推导、喜用神推演、大运当期定位、三合、刑、破、合化效力、时辰及择日体系未裁定；未给传统口径时大运对照未列，口径永不推断。",
             "不提供投资、健康、法律、安全等现实决策建议。",
             "AI 不参与本场景计算。",
         ],

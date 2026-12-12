@@ -533,6 +533,7 @@ export async function executeMonthlyScenario(input: {
   birth_value: string;
   birth_zone?: string;
   target_month: string;
+  observation_date?: string;
 }): Promise<ScenarioExecuteResponse> {
   const data = await requestJson("/api/v1/scenarios/public", {
       scenario_id: "monthly",

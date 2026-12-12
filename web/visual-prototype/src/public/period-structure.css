@@ -19,3 +19,11 @@
    面板后，证据条目仍用浅色不透明卡片承载（引文 #3d5844 等深色文字按浅底
    设计），否则深绿文字落在深色面板上对比度仅约 2:1，不满足 AA。 */
 .dual-evidence .live-evidence{background:#fffdf6;color:#3d4a3f;border:1px solid #d9dfd0;border-radius:6px;padding:12px 14px;margin:12px 0}
+.period-liuyue-months{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}
+.period-liuyue-months>article{padding:14px;border:1px solid #d8e0d4;border-radius:7px;background:#fffdf8;min-width:0}
+.period-liuyue-months>article>strong{display:block;font-size:14px;color:#48644e;margin-bottom:8px}
+.period-liuyue-months>article>strong>b{margin-left:8px;border:1px solid #b69a68;border-radius:10px;background:#f5eee0;color:#8a6e40;padding:2px 8px;font-size:10px;font-weight:500}
+.period-liuyue-months p{font-size:12px;line-height:1.8;color:#5c6f60;margin:0 0 8px;overflow-wrap:anywhere}
+.period-liuyue-months ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.period-liuyue-months li{font-size:12px;line-height:1.75;color:#506b57;overflow-wrap:anywhere}
+.period-liuyue-months li:before{content:"·";color:#9b7f4d;margin-right:8px}
