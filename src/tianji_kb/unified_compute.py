@@ -112,8 +112,10 @@ PIN_XIYONG_CONTRACT_VARIANT = 'bazi-xiyong-combination-contract-v1'
 PIN_FLOW_BOUNDARY_VARIANT = 'bazi-annual-lichun-boundary-v1'
 PIN_SILING_YIN_VARIANT = 'bazi-siling-yin-pilot-v1'
 PIN_SILING_SI_VARIANT = 'bazi-siling-si-pilot-v1'
+PIN_SILING_MAO_VARIANT = 'bazi-siling-mao-pilot-v1'
 PIN_SILING_YIN_VERSION_ID = 'ditiansui-yuanshuo'
 PIN_SILING_SI_VERSION_ID = 'sanming-t1'
+PIN_SILING_MAO_VERSION_ID = 'sanming-t1'
 
 _CACHE_MAX_ENTRIES = 8
 
@@ -475,10 +477,14 @@ def _jie_facts(birth_value, *, first_term, next_term, first_key,
 def _live_pilot(birth_value, month_branch):
     """为同一出生瞬时实算司令试点；返回 (pilot, note)。
 
-    只在 寅月 / 巳月 运行对应的已批试点；其余月份返回
+    只在 寅月 / 巳月 / 卯月 运行对应的已批试点；其余月份返回
     ``(None, 'month_not_piloted')``。试点返回非 computed 状态或
     出生形状被拒（ValueError）时返回 ``(None, reason)``：对应谓词恒
     不点火（fail-closed），调用方不得以此为由合成试点。
+
+    卯月试点（B10 / E0445，用户 2026-12-05 21:19 裁定 A）：仅把已
+    登记授权的 ``mao_siling_pilot`` 接入 research 层调用链，不进
+    公开面、不接强度 / 格局 / 喜用；Q4=C 不变，其余 9 月继续暂缓。
     """
     if month_branch == '寅':
         from .bazi_siling_pilot import yin_siling_pilot
@@ -526,6 +532,29 @@ def _live_pilot(birth_value, month_branch):
                 and pilot.get('scope_month_branch') != '巳':
             return None, 'si_pilot_month_mismatch'
         return pilot, 'si_pilot_computed'
+    if month_branch == '卯':
+        from .bazi_siling_mao_pilot import mao_siling_pilot
+
+        try:
+            jie_facts = _jie_facts(
+                birth_value, first_term='惊蛰', next_term='春分',
+                first_key='jingzhe', next_key='next_jie',
+                first_window=(3, 5, 7), next_window=(3, 19, 22))
+            pilot = mao_siling_pilot(
+                birth_value, version_id=PIN_SILING_MAO_VERSION_ID,
+                jie_facts=jie_facts)
+        except ValueError as exc:
+            return None, 'mao_pilot_uncomputable: %s' % exc
+        if not isinstance(pilot, dict):
+            return None, 'mao_pilot_malformed'
+        if pilot.get('variant') != PIN_SILING_MAO_VARIANT:
+            return None, 'mao_pilot_variant_mismatch'
+        if pilot.get('status') != 'computed':
+            return None, 'mao_pilot_%s' % pilot.get('status')
+        if pilot.get('month_branch') != '卯' \
+                and pilot.get('scope_month_branch') != '卯':
+            return None, 'mao_pilot_month_mismatch'
+        return pilot, 'mao_pilot_computed'
     return None, 'month_not_piloted'
 
 
@@ -574,14 +603,16 @@ def _assemble_birth_core(birth_value, zone):
     month_branch = pillars[1]['branch']['value']
     errors = []
 
-    yin_pilot = si_pilot = None
+    yin_pilot = si_pilot = mao_pilot = None
     pilot, pilot_note = _live_pilot(birth_value, month_branch)
     if month_branch == '寅':
         yin_pilot = pilot
     elif month_branch == '巳':
         si_pilot = pilot
+    elif month_branch == '卯':
+        mao_pilot = pilot
     pilots = {'yin_pilot': yin_pilot, 'si_pilot': si_pilot,
-              'note': pilot_note}
+              'mao_pilot': mao_pilot, 'note': pilot_note}
 
     strength = pattern = xiyong = tiaohou = bingyao = None
     try:
