@@ -64,7 +64,7 @@ _DAY_WINDOW_UNDECIDED = [
     "流月",
     "三合、刑、破、合化效力",
     "时辰变化",
-    "择日、宜忌、吉凶、应期",
+    "择日与应期",
 ]
 
 
@@ -97,9 +97,17 @@ def _limitations(limitations):
 
 
 def _ganzhi_text(ganzhi):
-    """A ``(stem, branch)`` pair as one plain string, e.g. ``丙午``."""
+    """A ganzhi as one plain string, e.g. ``丙午``.
+
+    The engine carries ganzhi as a two-character string (calendar
+    ``day_ganzhi``, flow-year/month ganzhi); a ``(stem, branch)``
+    pair is also accepted. Anything else fails closed.
+    """
+    if isinstance(ganzhi, str) and len(ganzhi) == 2:
+        return ganzhi
     if isinstance(ganzhi, (list, tuple)) and len(ganzhi) == 2 \
-            and all(isinstance(part, str) for part in ganzhi):
+            and all(isinstance(part, str) and len(part) == 1
+                    for part in ganzhi):
         return "".join(ganzhi)
     raise ValueError("period presentation requires a two-part ganzhi")
 
@@ -139,7 +147,7 @@ def _branch_lines(structure, flow_branch):
             lines.append(f"{flow_branch}与{pillar}{branch}：{relation}。")
     else:
         lines.append("与原局四柱没有已审六合、六害、六冲配对。")
-    lines.append("以上只列已审成对结构，不推断作用强弱与吉凶；"
+    lines.append("以上只列已审成对结构，不推断作用强弱；"
                  "三合、刑、破、合化效力未裁定。")
     return lines
 
@@ -427,7 +435,7 @@ def build_yearly_presentation(result, evidence, limitations, *,
     undecided = [
         "大运与原局、流年的相互作用效力",
         "流年喜用推演",
-        "年度吉凶、宜忌、应期",
+        "年度应期",
         "桃花、婚恋、事业、财富、健康或事件应期判断",
     ]
     return _base("流年结构", summary, sections, evidence, limitations,

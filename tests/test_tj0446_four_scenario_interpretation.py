@@ -107,7 +107,7 @@ def _daily_result():
         },
         "target_day": {
             "date": "2026-06-15",
-            "ganzhi": ["丙", "午"],
+            "ganzhi": "丙午",
             "stem": "丙",
             "branch": "午",
             "stem_ten_god": "正官",
@@ -140,10 +140,13 @@ def _daily_result():
 
 
 def _day_fact(date, ganzhi, ten_god, label, hit_count=0, hits=None):
+    # Real engine shape: ganzhi is a two-character string (calendar
+    # day_ganzhi), not a [stem, branch] list -- the sealed acceptance
+    # failure of 2026-12-13 came from fixtures using the list form.
     counts = {"six_harmony": 0, "harm": 0, "clash": len(hits or [])}
     return {
         "date": date,
-        "ganzhi": list(ganzhi),
+        "ganzhi": ganzhi,
         "stem": ganzhi[0],
         "branch": ganzhi[1],
         "stem_ten_god": ten_god,
@@ -242,7 +245,7 @@ def _yearly_result():
         },
         "target_year": {
             "year": 2026,
-            "ganzhi": ["丙", "午"],
+            "ganzhi": "丙午",
             "stem": "丙",
             "branch": "午",
             "stem_ten_god": "正官",
