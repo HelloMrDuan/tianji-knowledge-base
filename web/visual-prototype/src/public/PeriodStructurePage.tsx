@@ -8,6 +8,7 @@ import {
   type ScenarioExecuteResponse,
 } from "./api";
 import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
+import { AiInterpretationSection } from "./AiInterpretationSection";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly } from "./DualLayer";
 import { HowToRead, TimelineOverview, TraceFacts } from "./PresentationBlocks";
 import "./presentation-blocks.css";
@@ -92,6 +93,19 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
   const title = isWeekly ? "本周结构" : "本月结构";
   const glyph = isWeekly ? "周" : "月";
 
+  function birthValue() {
+    const currentProfile = readSavedBirthProfile();
+    const initialSolar = toSolarDateString(currentProfile);
+    // 如果用户未修改日期，使用原始档案（含农历信息）；否则按阳历编辑处理
+    if (birthDate === initialSolar && birthTime === currentProfile.time) {
+      return toApiValue(currentProfile);
+    }
+    if (birthDate === initialSolar) {
+      return toApiValue(withUpdatedTime(currentProfile, birthTime));
+    }
+    return toApiValue(fromSolarEdit(birthDate, birthTime, currentProfile.region, currentProfile));
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const version = ++requestVersion.current;
@@ -99,22 +113,10 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
     setError("");
     setResult(null);
     try {
-      const birthValue = (() => {
-        const currentProfile = readSavedBirthProfile();
-        const initialSolar = toSolarDateString(currentProfile);
-        // 如果用户未修改日期，使用原始档案（含农历信息）；否则按阳历编辑处理
-        if (birthDate === initialSolar && birthTime === currentProfile.time) {
-          return toApiValue(currentProfile);
-        }
-        if (birthDate === initialSolar) {
-          return toApiValue(withUpdatedTime(currentProfile, birthTime));
-        }
-        return toApiValue(fromSolarEdit(birthDate, birthTime, currentProfile.region, currentProfile));
-      })();
       const next = isWeekly
-        ? await executeWeeklyScenario({ birth_value: birthValue, birth_zone: toApiZone(readSavedBirthProfile()), anchor_date: anchorDate })
+        ? await executeWeeklyScenario({ birth_value: birthValue(), birth_zone: toApiZone(readSavedBirthProfile()), anchor_date: anchorDate })
         : await executeMonthlyScenario({
-            birth_value: birthValue,
+            birth_value: birthValue(),
             birth_zone: toApiZone(readSavedBirthProfile()),
             target_month: targetMonth,
             // Only the current month carries an observation (today,
@@ -336,6 +338,24 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
             ]}
           />
           {/* TJ-031.22 Lane F: AI 解读区插入点 */}
+          {/* TJ-031.36 (E0446): AI 解读接线。只解读上方已算出的确定性结果，
+              未启用时如实展示未启用，不发起模型调用。 */}
+          <AiInterpretationSection
+            scene={isWeekly ? "weekly" : "monthly"}
+            getRequest={() => ({
+              input: isWeekly
+                ? {
+                    birth_value: birthValue(),
+                    birth_zone: toApiZone(readSavedBirthProfile()),
+                    anchor_date: anchorDate,
+                  }
+                : {
+                    birth_value: birthValue(),
+                    birth_zone: toApiZone(readSavedBirthProfile()),
+                    target_month: targetMonth,
+                  },
+            })}
+          />
           <header className="period-result-head">
             <div>
               <TechnicalOnly><span className="eyebrow">真实 Scenario Engine · {payload.release_scope}</span></TechnicalOnly>

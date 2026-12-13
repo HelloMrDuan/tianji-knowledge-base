@@ -413,13 +413,15 @@ def project_execution(data):
         'true_solar_comparison')
     # TJ-031.20 (E0428): the same scoped-release discipline for the
     # AI interpretation: only a scenario page that may carry one
-    # (bazi-profile, career, romance, compatibility, life), only in
-    # exactly the validated allowlisted shape; any other carrier is
-    # stripped below as usual. The release is an allowlist projection,
-    # never a verbatim copy.
+    # (bazi-profile, career, romance, compatibility, life, daily,
+    # weekly, monthly, yearly -- the four period scenes added by
+    # TJ-031.36 / E0446), only in exactly the validated allowlisted
+    # shape; any other carrier is stripped below as usual. The release
+    # is an allowlist projection, never a verbatim copy.
     scoped_ai_interpretation = None
     if data.get('scenario_id') in ('bazi-profile', 'career', 'romance',
-                                    'compatibility', 'life') \
+                                    'compatibility', 'life', 'daily',
+                                    'weekly', 'monthly', 'yearly') \
             and isinstance(data.get('result'), dict):
         _ai_candidate = data['result'].get('ai_interpretation')
         if _ai_candidate is not None:
@@ -508,6 +510,15 @@ def project_execution(data):
             # lifted above (the true-solar scenario only) is the
             # only one re-attached (below).
             container.pop('true_solar_comparison', None)
+            # TJ-031.36 (E0446): same for the four period presentation
+            # keys. They are AI-input organizers only: the pages render
+            # the same facts from the scenario result keys, and the
+            # interpret endpoint reads the raw scenario result, so the
+            # raw presentation never reaches a public response.
+            container.pop('daily_presentation', None)
+            container.pop('weekly_presentation', None)
+            container.pop('monthly_presentation', None)
+            container.pop('yearly_presentation', None)
             # TJ-031.20 (E0428): same for the AI interpretation key.
             # The raw value is stripped from every container here;
             # the single validated allowlisted copy lifted above

@@ -125,14 +125,14 @@ function assertScenarioResponse(data: unknown, scenarioId: string): ScenarioExec
   return data as ScenarioExecuteResponse;
 }
 
-async function requestJson(path: string, body: unknown): Promise<unknown> {
+async function requestJson(path: string, body: unknown, extraHeaders: Record<string, string> = {}): Promise<unknown> {
   const controller = new AbortController();
   // Hold the deadline through response BODY consumption, not only HTTP headers.
   const timer = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
   try {
     const response = await fetch(`${apiBase}${path}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...extraHeaders },
       cache: "no-store",
       body: JSON.stringify(body),
       signal: controller.signal,
@@ -793,6 +793,45 @@ export async function fetchAiStatus(): Promise<AiVendorStatus> {
   return data as AiVendorStatus;
 }
 
+
+/**
+ * TJ-031.36 (E0446): anonymous client id for the AI interpret layer.
+ * A UUID v4 generated once and kept in localStorage under
+ * "tianji-anon-id", sent as the X-Tianji-Anon header on every
+ * interpret request so the D4 per-user rate limit can key on it
+ * (the server stores only a SHA-256 digest). It carries no birth
+ * data and no account identity. A stored value that is not a UUID
+ * v4 is replaced; storage failures fall back to a per-page id.
+ */
+const ANON_ID_KEY = "tianji-anon-id";
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+let anonIdFallback: string | null = null;
+
+function newUuidV4(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+export function getOrCreateAnonId(): string {
+  try {
+    const stored = window.localStorage.getItem(ANON_ID_KEY);
+    if (stored && UUID_V4.test(stored)) return stored;
+    const created = newUuidV4();
+    window.localStorage.setItem(ANON_ID_KEY, created);
+    return created;
+  } catch {
+    if (!anonIdFallback) anonIdFallback = newUuidV4();
+    return anonIdFallback;
+  }
+}
+
 export type AiInterpretRequestBody = {
   input?: Record<string, unknown>;
   dream_text?: string;
@@ -802,7 +841,7 @@ export async function requestAiInterpretation(
   scene: string,
   body: AiInterpretRequestBody,
 ): Promise<AiInterpretation> {
-  const data: any = await requestJson("/api/v1/ai/interpret", { scene, ...body });
+  const data: any = await requestJson("/api/v1/ai/interpret", { scene, ...body }, { "X-Tianji-Anon": getOrCreateAnonId() });
   if (data?.api_version !== "v1" || data?.scene !== scene ||
       !["not_enabled", "interpreted", "degraded"].includes(data?.status) ||
       typeof data?.enabled !== "boolean" ||

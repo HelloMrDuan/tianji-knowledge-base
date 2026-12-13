@@ -53,6 +53,12 @@ from .career_presentation import build_career_presentation
 from .compatibility_presentation import build_compatibility_presentation
 from .engine import execute
 from .life_presentation import build_life_presentation
+from .period_presentation import (
+    build_daily_presentation,
+    build_monthly_presentation,
+    build_weekly_presentation,
+    build_yearly_presentation,
+)
 from .resolver import EvidenceResolver
 from .romance_presentation import build_romance_presentation
 from .scenario_public_wiring import (
@@ -1174,13 +1180,28 @@ def _daily(inputs):
         },
         "release_scope": "daily_structure_only",
     }
+    # TJ-031.36 (E0446): the AI presentation organizes the facts above
+    # for the interpret layer; the basis strings are the same scope
+    # texts the rule matches below carry.
+    _daily_day_basis = "复用已验证十神与咸池 Evidence；只描述当日结构，不输出吉凶。"
+    _daily_branch_basis = "仅核当日地支与原局四柱的六合、六害、六冲结构；不作作用效力和吉凶推断。"
+    _daily_limitations = [
+        "目标日天干十神只表示与日主的结构关系，不等同于当天事业、财富、感情或健康结果。",
+        "咸池当日命中只表示固定查表结构相同，不等同于今天一定有桃花或感情事件。",
+        "仅纳入六合、六害、六冲静态配对与上述流日联动事实陈列；三合、刑、破、合化效力、流日喜用推演、当期运定位与择日体系未裁定。",
+        "不提供投资、健康、法律、安全等现实决策建议。",
+        "AI 只解读已算出的确定性结果，不参与本场景计算。",
+    ]
+    result["daily_presentation"] = build_daily_presentation(
+        result, evidence, _daily_limitations,
+        day_basis=_daily_day_basis, branch_basis=_daily_branch_basis)
     rule_match = {
         "rule_id": "bazi.scenario.daily_structure",
         "derived_from_rule_ids": ["bazi.phase2.ten_gods", "bazi.phase2.xianchi_lookup"],
         "variant": "ziping-structural-v1",
         "matched": True,
         "kind": "scenario_composition",
-        "evidence_scope": "复用已验证十神与咸池 Evidence；只描述当日结构，不输出吉凶。",
+        "evidence_scope": _daily_day_basis,
         "facts": {
             "target_date": target_date,
             "day_ganzhi": day_ganzhi,
@@ -1230,7 +1251,7 @@ def _daily(inputs):
                 "variant": "ziping-structural-v1",
                 "matched": True,
                 "kind": "scenario_composition",
-                "evidence_scope": "仅核当日地支与原局四柱的六合、六害、六冲结构；不作作用效力和吉凶推断。",
+                "evidence_scope": _daily_branch_basis,
                 "facts": {
                     "target_date": target_date,
                     "target_day_branch": day_branch,
@@ -1280,13 +1301,7 @@ def _daily(inputs):
         "warnings": [
             "今日结构可重复计算，但当前不把十神或咸池命中转换成好运/坏运、宜忌或事件预测。",
         ],
-        "limitations": [
-            "目标日天干十神只表示与日主的结构关系，不等同于当天事业、财富、感情或健康结果。",
-            "咸池当日命中只表示固定查表结构相同，不等同于今天一定有桃花或感情事件。",
-            "仅纳入六合、六害、六冲静态配对与上述流日联动事实陈列；三合、刑、破、合化效力、流日喜用推演、当期运定位与择日体系未裁定。",
-            "不提供投资、健康、法律、安全等现实决策建议。",
-            "AI 不参与本场景计算。",
-        ],
+        "limitations": _daily_limitations,
     }
 
 
@@ -1446,6 +1461,21 @@ def _yearly(inputs):
         if _assembly.get("current_period") is not None:
             result["current_period"] = copy.deepcopy(
                 _assembly["current_period"])
+    # TJ-031.36 (E0446): AI presentation for the interpret layer.
+    # Yearly rejects traditional_role, so no dayun presentation is
+    # computed here; the presentation states the current-period
+    # position as undecided instead of borrowing another page's cache.
+    _yearly_branch_basis = "仅复用已验证六合、六害、六冲规则的地支成对结构，不推断作用强弱和吉凶。"
+    _yearly_limitations = [
+        "只描述目标干支年相对日主的十神，以及流年地支与原局四柱地支的已审核六合、六害、六冲结构，不等同于年度运势。",
+        "已核六合、六害、六冲仅列成对匹配；三合、刑、破、合化效力、冲害应事、旺衰、喜用神和大运均未在此裁定。",
+        "不输出桃花、婚恋、事业、财富、健康或事件应期判断。",
+        "AI 只解读已算出的确定性结果，不参与本场景计算。",
+    ]
+    result["yearly_presentation"] = build_yearly_presentation(
+        result, evidence, _yearly_limitations,
+        year_basis=base_rule["evidence_scope"],
+        branch_basis=_yearly_branch_basis)
     rule_match = {
         "rule_id": "bazi.scenario.flow_stem_ten_god",
         "derived_from_rule_id": "bazi.phase2.ten_gods",
@@ -1493,7 +1523,7 @@ def _yearly(inputs):
                 "variant": "ziping-structural-v1",
                 "matched": True,
                 "kind": "scenario_composition",
-                "evidence_scope": "仅复用已验证六合、六害、六冲规则的地支成对结构，不推断作用强弱和吉凶。",
+                "evidence_scope": _yearly_branch_basis,
                 "facts": {
                     "flow_branch": flow_branch,
                     "hits": copy.deepcopy(branch_structure["hits"]),
@@ -1518,12 +1548,7 @@ def _yearly(inputs):
         ],
         "evidence": evidence,
         "warnings": ["年度结构运行层已可用，但当前不对普通用户自动发布年度吉凶解释。"],
-        "limitations": [
-            "只描述目标干支年相对日主的十神，以及流年地支与原局四柱地支的已审核六合、六害、六冲结构，不等同于年度运势。",
-            "已核六合、六害、六冲仅列成对匹配；三合、刑、破、合化效力、冲害应事、旺衰、喜用神和大运均未在此裁定。",
-            "不输出桃花、婚恋、事业、财富、健康或事件应期判断。",
-            "AI 不参与本场景计算。",
-        ],
+        "limitations": _yearly_limitations,
     }
 
 
@@ -2205,13 +2230,42 @@ def _weekly(inputs):
     days = [_period_day_fact(natal, item.isoformat()) for item in dates]
     summary = _period_summary(days)
 
+    # TJ-031.36 (E0446): the AI presentation organizes the facts above
+    # for the interpret layer; the basis strings are the same scope
+    # texts the rule matches below carry.
+    _weekly_day_basis = "复用已验证十神与咸池 Evidence；按自然周聚合每日结构，不输出周运吉凶。"
+    _weekly_branch_basis = "按自然周汇总每日地支与原局四柱的已审核六合、六害、六冲结构；不得推断吉凶。"
+    _weekly_limitations = [
+        "一周内十神结构出现次数只是日期分布，不代表某类力量更旺、更吉或更凶。",
+        "咸池命中日只表示固定查表结构相同，不等于当天发生感情事件。",
+        "流日地支仅纳入六合、六害、六冲成对结构；旺衰、喜用神、大运、流月、三合、刑、破、合化效力和时辰变化未裁定。",
+        "不提供投资、健康、法律、安全等现实决策建议。",
+        "AI 只解读已算出的确定性结果，不参与本场景计算。",
+    ]
+    _weekly_result = {
+        "natal": {
+            "day_master": copy.deepcopy(natal["result"]["day_master"]),
+        },
+        "week": {
+            "anchor_date": anchor_date,
+            "start_date": dates[0].isoformat(),
+            "end_date": dates[-1].isoformat(),
+            "days": days,
+        },
+        "summary": summary,
+        "release_scope": "weekly_structure_only",
+    }
+    _weekly_result["weekly_presentation"] = build_weekly_presentation(
+        _weekly_result, evidence, _weekly_limitations,
+        day_basis=_weekly_day_basis, branch_basis=_weekly_branch_basis)
+
     rule_match = {
         "rule_id": "bazi.scenario.weekly_structure",
         "derived_from_rule_ids": ["bazi.phase2.ten_gods", "bazi.phase2.xianchi_lookup"],
         "variant": "ziping-structural-v1",
         "matched": True,
         "kind": "scenario_composition",
-        "evidence_scope": "复用已验证十神与咸池 Evidence；按自然周聚合每日结构，不输出周运吉凶。",
+        "evidence_scope": _weekly_day_basis,
         "facts": {
             "week_start": dates[0].isoformat(),
             "week_end": dates[-1].isoformat(),
@@ -2251,19 +2305,7 @@ def _weekly(inputs):
         "status": "production_limited",
         "public_release": False,
         "deterministic": True,
-        "result": {
-            "natal": {
-                "day_master": copy.deepcopy(natal["result"]["day_master"]),
-            },
-            "week": {
-                "anchor_date": anchor_date,
-                "start_date": dates[0].isoformat(),
-                "end_date": dates[-1].isoformat(),
-                "days": days,
-            },
-            "summary": summary,
-            "release_scope": "weekly_structure_only",
-        },
+        "result": _weekly_result,
         "rule_matches": [
             rule_match,
             {
@@ -2276,7 +2318,7 @@ def _weekly(inputs):
                 "variant": "ziping-structural-v1",
                 "matched": True,
                 "kind": "scenario_composition",
-                "evidence_scope": "按自然周汇总每日地支与原局四柱的已审核六合、六害、六冲结构；不得推断吉凶。",
+                "evidence_scope": _weekly_branch_basis,
                 "facts": {
                     "branch_relation_counts": copy.deepcopy(summary["branch_relation_counts"]),
                     "branch_relation_dates": copy.deepcopy(summary["branch_relation_dates"]),
@@ -2290,13 +2332,7 @@ def _weekly(inputs):
         "warnings": [
             "本周结构只是七个日级结构的确定性聚合，不等同于周运吉凶、宜忌或事件预测。",
         ],
-        "limitations": [
-            "一周内十神结构出现次数只是日期分布，不代表某类力量更旺、更吉或更凶。",
-            "咸池命中日只表示固定查表结构相同，不等于当天发生感情事件。",
-            "流日地支仅纳入六合、六害、六冲成对结构；旺衰、喜用神、大运、流月、三合、刑、破、合化效力和时辰变化未裁定。",
-            "不提供投资、健康、法律、安全等现实决策建议。",
-            "AI 不参与本场景计算。",
-        ],
+        "limitations": _weekly_limitations,
     }
 
 
@@ -2635,13 +2671,43 @@ def _monthly(inputs):
     liuyue_rule_evidence_ids = list(dict.fromkeys(
         [*evidence_ids, *liuyue_evidence_ids]))
 
+    # TJ-031.36 (E0446): the AI presentation organizes the facts above
+    # for the interpret layer; the basis strings are the same scope
+    # texts the rule matches below carry.
+    _monthly_day_basis = "复用已验证十神与咸池 Evidence；按公历月聚合每日结构，不输出月运吉凶。"
+    _monthly_branch_basis = "按公历月汇总每日地支与原局四柱的已审核六合、六害、六冲结构；不得推断吉凶。"
+    _monthly_limitations = [
+        "一个月内十神结构出现次数只是日期分布，不代表某类力量更旺、更吉或更凶。",
+        "咸池命中日只表示固定查表结构相同，不等于当天发生感情事件。",
+        "日历按公历月聚合；另列与目标公历月重叠的节气月（流月）结构事实，两种口径不同，不以公历月冒充节气月；流月事实只陈列区间、干支、十神与配对命中，不推演流月喜用/忌神，不输出月运吉凶。",
+        "流日与流月地支仅纳入六合、六害、六冲成对结构；旺衰推导、喜用神推演、大运当期定位、三合、刑、破、合化效力、时辰及择日体系未裁定；未给传统口径时大运对照未列，口径永不推断。",
+        "不提供投资、健康、法律、安全等现实决策建议。",
+        "AI 只解读已算出的确定性结果，不参与本场景计算。",
+    ]
+    _monthly_result = {
+        "natal": {
+            "day_master": copy.deepcopy(natal["result"]["day_master"]),
+        },
+        "month": {
+            "target_month": target_month,
+            "day_count": total_days,
+            "days": days,
+        },
+        "summary": summary,
+        "flow_month_linkage": flow_month_linkage,
+        "release_scope": "monthly_structure_only",
+    }
+    _monthly_result["monthly_presentation"] = build_monthly_presentation(
+        _monthly_result, evidence, _monthly_limitations,
+        day_basis=_monthly_day_basis, branch_basis=_monthly_branch_basis)
+
     rule_match = {
         "rule_id": "bazi.scenario.monthly_structure",
         "derived_from_rule_ids": ["bazi.phase2.ten_gods", "bazi.phase2.xianchi_lookup"],
         "variant": "ziping-structural-v1",
         "matched": True,
         "kind": "scenario_composition",
-        "evidence_scope": "复用已验证十神与咸池 Evidence；按公历月聚合每日结构，不输出月运吉凶。",
+        "evidence_scope": _monthly_day_basis,
         "facts": {
             "target_month": target_month,
             "day_count": total_days,
@@ -2693,19 +2759,7 @@ def _monthly(inputs):
         "status": "production_limited",
         "public_release": False,
         "deterministic": True,
-        "result": {
-            "natal": {
-                "day_master": copy.deepcopy(natal["result"]["day_master"]),
-            },
-            "month": {
-                "target_month": target_month,
-                "day_count": total_days,
-                "days": days,
-            },
-            "summary": summary,
-            "flow_month_linkage": flow_month_linkage,
-            "release_scope": "monthly_structure_only",
-        },
+        "result": _monthly_result,
         "rule_matches": [
             rule_match,
             {
@@ -2718,7 +2772,7 @@ def _monthly(inputs):
                 "variant": "ziping-structural-v1",
                 "matched": True,
                 "kind": "scenario_composition",
-                "evidence_scope": "按公历月汇总每日地支与原局四柱的已审核六合、六害、六冲结构；不得推断吉凶。",
+                "evidence_scope": _monthly_branch_basis,
                 "facts": {
                     "branch_relation_counts": copy.deepcopy(summary["branch_relation_counts"]),
                     "branch_relation_dates": copy.deepcopy(summary["branch_relation_dates"]),
@@ -2751,14 +2805,7 @@ def _monthly(inputs):
         "warnings": [
             "本月结构只是日级结构的确定性聚合，不等同于月运吉凶、宜忌或事件预测。",
         ],
-        "limitations": [
-            "一个月内十神结构出现次数只是日期分布，不代表某类力量更旺、更吉或更凶。",
-            "咸池命中日只表示固定查表结构相同，不等于当天发生感情事件。",
-            "日历按公历月聚合；另列与目标公历月重叠的节气月（流月）结构事实，两种口径不同，不以公历月冒充节气月；流月事实只陈列区间、干支、十神与配对命中，不推演流月喜用/忌神，不输出月运吉凶。",
-            "流日与流月地支仅纳入六合、六害、六冲成对结构；旺衰推导、喜用神推演、大运当期定位、三合、刑、破、合化效力、时辰及择日体系未裁定；未给传统口径时大运对照未列，口径永不推断。",
-            "不提供投资、健康、法律、安全等现实决策建议。",
-            "AI 不参与本场景计算。",
-        ],
+        "limitations": _monthly_limitations,
     }
 
 

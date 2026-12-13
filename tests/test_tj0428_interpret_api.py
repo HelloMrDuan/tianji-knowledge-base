@@ -180,8 +180,10 @@ class AiInterpretHttpTest(unittest.TestCase):
                       str(body["basis"]["zhouyi_classic"]))
 
     def test_unknown_scene_rejected(self):
+        # TJ-031.36 (E0446): monthly is wired now, so the unknown-scene
+        # example moves to liuyue, which remains an unregistered scheme.
         response = self.client.post(
-            "/api/v1/ai/interpret", json={"scene": "monthly"})
+            "/api/v1/ai/interpret", json={"scene": "liuyue"})
         self.assertEqual(response.status_code, 422)
         self.assertEqual(response.json()["detail"]["code"],
                          "unsupported_ai_scene")
@@ -237,8 +239,10 @@ class AiProjectionTest(unittest.TestCase):
         self.assertNotIn("ai_interpretation", projected["result"])
 
     def test_ai_interpretation_stripped_from_other_scenarios(self):
+        # TJ-031.36 (E0446): daily carries an interpretation now, so
+        # the negative example moves to question, which still may not.
         projected = project_execution(
-            self._envelope("daily", self._valid_ai()))
+            self._envelope("question", self._valid_ai()))
         self.assertNotIn("ai_interpretation", projected["result"])
 
     def test_absent_ai_interpretation_stays_absent(self):
