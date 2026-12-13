@@ -39,10 +39,13 @@
  * - public-mode result text passes assertPublicModeClean (zero hits) and
  *   carries no technical identifiers (rule ids, scope tokens, trace);
  * - no horizontal overflow at 390px;
- * - AI-off readability: deterministic content is shown, no AI
- *   interpretation section is rendered.
+ * - AI-off readability (TJ-031.36/E0446 wired the AI section onto these
+ *   four pages): deterministic content is shown and the AI section
+ *   renders its honest not_enabled state from the stubbed status reply,
+ *   with no generate button and zero interpret calls.
  * - no un-stubbed /api/v1/ fetch escapes: every API request the page
- *   makes is the stubbed POST /api/v1/scenarios/public (asserted per test).
+ *   makes is the stubbed POST /api/v1/scenarios/public or the stubbed
+ *   GET /api/v1/ai/status (asserted per test).
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -84,6 +87,20 @@ async function stubFortuneApis(page: Page) {
       apiCalls.push(`${request.method()} ${new URL(request.url()).pathname}`);
     }
   });
+  // STUB: AI status reports not enabled (TJ-031.36 section wiring).
+  await page.route("**/api/v1/ai/status", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        api_version: "v1",
+        ai_enabled: false,
+        vendor_available: false,
+        vendors: [],
+        message: "AI 解读尚未启用。",
+      }),
+    }),
+  );
   await page.route("**/api/v1/scenarios/public", async (route) => {
     const body = route.request().postDataJSON() as { scenario_id?: string };
     const fixture = FIXTURES[body?.scenario_id ?? ""];
@@ -99,9 +116,10 @@ async function stubFortuneApis(page: Page) {
 async function assertOnlyStubbedCalls(apiCalls: string[]) {
   expect(apiCalls.length).toBeGreaterThan(0);
   for (const call of apiCalls) {
-    expect(call, `un-stubbed API fetch escaped the stub: ${call}`).toBe(
-      "POST /api/v1/scenarios/public",
-    );
+    expect(
+      ["POST /api/v1/scenarios/public", "GET /api/v1/ai/status"],
+      `un-stubbed API fetch escaped the stub: ${call}`,
+    ).toContain(call);
   }
 }
 
@@ -169,8 +187,15 @@ async function assertDualLayer(page: Page, resultSelector: string) {
   await expect(layer).not.toContainText("deterministic steps");
   await expect(layer).not.toContainText("Trace");
 
-  // AI-off readability: deterministic content, no AI section rendered.
-  await expect(page.getByTestId("ai-interpretation-section")).toHaveCount(0);
+  // AI-off readability: deterministic content shown; the AI section
+  // (wired by TJ-031.36) shows the honest not_enabled state, offers no
+  // generate button, and renders no interpreted text.
+  const aiSection = page.getByTestId("ai-interpretation-section");
+  await expect(aiSection).toBeVisible();
+  await expect(aiSection).toHaveAttribute("data-ai-status", "not_enabled");
+  await expect(aiSection).toContainText("AI 解读尚未启用");
+  await expect(page.getByRole("button", { name: "生成 AI 解读" })).toHaveCount(0);
+  await expect(page.locator(".ai-interpretation-text")).toHaveCount(0);
 
   // Switch to pro: sections open by default and technical content appears.
   await toggle.getByRole("tab", { name: "专业详解" }).click();

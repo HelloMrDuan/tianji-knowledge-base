@@ -28,8 +28,9 @@
  * - public-mode result text passes assertPublicModeClean (zero hits) and
  *   carries no technical identifiers (rule ids, scope tokens, trace);
  * - no horizontal overflow at 390px;
- * - AI-off readability: deterministic content is shown, no AI
- *   interpretation section is rendered (Lane F wires AI later).
+ * - AI-off readability: deterministic content is shown; the AI section
+ *   wired by TJ-031.36 renders its honest not_enabled state (live
+ *   backend, AI off), no generate button, no interpreted text.
  */
 import { test, expect, type Page } from "@playwright/test";
 import { assertPublicModeClean } from "../src/public/plainSummary";
@@ -108,8 +109,14 @@ async function assertDualLayer(page: Page, resultSelector: string) {
   await expect(layer).not.toContainText("deterministic steps");
   await expect(layer).not.toContainText("Trace");
 
-  // AI-off readability: deterministic content, no AI section rendered.
-  await expect(page.getByTestId("ai-interpretation-section")).toHaveCount(0);
+  // AI-off readability: deterministic content shown; the AI section
+  // (TJ-031.36) shows the honest not_enabled state against the live
+  // backend, offers no generate button, renders no interpreted text.
+  const aiSection = page.getByTestId("ai-interpretation-section");
+  await expect(aiSection).toBeVisible();
+  await expect(aiSection).toHaveAttribute("data-ai-status", "not_enabled");
+  await expect(page.getByRole("button", { name: "生成 AI 解读" })).toHaveCount(0);
+  await expect(page.locator(".ai-interpretation-text")).toHaveCount(0);
 
   // Switch to pro: sections open by default and technical content appears.
   await toggle.getByRole("tab", { name: "专业详解" }).click();
