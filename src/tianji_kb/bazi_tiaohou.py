@@ -2028,6 +2028,10 @@ def tiaohou_lookup(day_master, month_branch, visible_stems, hidden_stems):
             'entry': {'quote': entry['quote'],
                       'quote_locator': dict(entry['quote_locator']),
                       'section': dict(entry['section']),
+                      # B3-2（E0447，TJ-031.37）：贯通 source_section_id，
+                      # 供组合引擎 R-T3-v1 记录的 basis 定位条目出处；
+                      # 纯加法，不改既有键值。
+                      'source_section_id': entry['source_section_id'],
                       'order_basis': entry['order_basis']},
             'sequence': _sequence_with_presence(entry['sequence'],
                                                 visible_stems, hidden_stems),

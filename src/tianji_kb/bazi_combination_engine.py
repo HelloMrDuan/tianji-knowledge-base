@@ -101,6 +101,23 @@
 - 以上新增均为加法：不改既有关系枚举、条件结论、LIMITATIONS 已决
   条目（C2–C6）与 PATTERN_ENGINE_VARIANT_V2 pin。
 
+B3-2 调候序列支持（R-T3-v1，E0447，TJ-031.37；用户裁定
+2026-12-06，Q1/Q2/Q3/Q4 = A/A/A/A；用户裁定 2026-12-06 10:09
+第 5 条显式研究入口隔离）：首条已审跨层效力规则进入条件性
+研究实现——原局调候序列中原局缺位的干由大运干或流年干补位时
+效力成立（仅原典首选分量先行；备选与分支分量暂缓，求值恒返
+``abstain / pending_golden``）。本规则**仅通过显式研究入口**
+``evaluate_tiaohou_sequence_support`` 可达；默认 ``combine()``
+路径不调用、不含调候分量，``overall_effect`` 恒 None，研究效力
+不进入公开投影、AI 输入及用户报告。跨层桥接推论暂无直接典籍
+定位依据，**本规则标注为研究假设（``evidence_status`` 为
+``research_hypothesis``），不得注册为已证实的经典效力规则**；
+M2 前置按本规则实际依赖分项核查（TJ-013.2 冲突裁决与扶抑/格局
+用神不是本规则的功能依赖），**仅解除该项研究立项阻塞，不解除
+TJ-017.2 整体生产门禁**。不产统一喜用、不推流年喜用、不作吉凶；
+公开面不动（``research_only`` 起步，``public_enabled``/``ai_enabled``
+恒 False）。
+
 2026-11-25 14:41 第二轮 33 问全部裁定，第三批限制解除：
 
 - C2 已批：冲/害/六合作为跨层结构条件结论（Q3-A 口径），只作
@@ -161,6 +178,18 @@ RULE_DIRECTIONAL_MEETINGS = "bazi.phase2.branch_directional_meetings"
 RULE_DAYUN_SEQUENCE = "bazi-dayun-month-sequence-research-v1"
 RULE_TIAOHOU_ASSESSMENT = "bazi.phase2.tiaohou_assessment"
 RULE_BINGYAO_ASSESSMENT = "bazi.phase2.bingyao_assessment"
+# B3-2 调候序列支持（R-T3-v1，E0447，TJ-031.37；用户裁定
+# 2026-12-06，Q1/Q2/Q3/Q4 = A/A/A/A）：首条已审跨层效力规则，
+# 条件性研究实现。跨层桥接推论暂无直接典籍定位依据，本规则标注
+# 为研究假设（evidence_status = "research_hypothesis"），不得注
+# 册为已证实的经典效力规则；仅解除该项研究立项阻塞，不解除
+# TJ-017.2 整体生产门禁。basis 的 rule_ids 沿用条件结论的依据
+# id（RULE_TIAOHOU_ASSESSMENT）；证据文档 §1.4 所写的
+# "bazi.rule.tiaohou_assessment" 在代码库中不存在，属文档笔误，
+# 以代码实际值为准。
+RULE_TIAOHOU_SEQUENCE_SUPPORT = "tiaohou_sequence_supported_by_dayun_or_flow"
+RULE_TIAOHOU_SEQUENCE_SUPPORT_VERSION = "tiaohou-sequence-support-v1"
+TIAOHOU_SUPPORT_STATUS = "research_rule_registered"
 RULE_STRENGTH_FACTORS = "ditiansui-root-visibility-v1"
 RULE_PATTERN_CANDIDATES = "bazi-pattern-structure-candidates-v1"
 RULE_FUYI_SLICE = "bazi-fuyi-slice-adjudication-v1"
@@ -239,9 +268,9 @@ EFFECT_RULE_GAP_CATALOG = (
     {"rule_id": "fuyi_candidate_supported_by_dayun_or_flow",
      "question": "大运/流年干与扶抑现代候选干同字，是否成立扶抑效力",
      "gap": "TJ-017.2: no reviewed rule for fuyi-candidate support"},
-    {"rule_id": "tiaohou_sequence_supported_by_dayun_or_flow",
-     "question": "大运/流年干在原局调候序列中，是否成立调候效力",
-     "gap": "TJ-017.2: no reviewed rule for tiaohou-sequence support"},
+    # B3-2（E0447，TJ-031.37）：R-T3-v1 已转为已审规则（见
+    # cross_layer_effect_rules），本条已不在候选缺口之列；其余 6 条
+    # 仍为候选缺口。
     {"rule_id": "bingyao_medicine_effective_in_dayun_or_flow",
      "question": "大运/流年干属已触发病药对的药神类，是否药已去病",
      "gap": "TJ-017.2/TJ-023.3: medicine effect unadjudicated"},
@@ -351,9 +380,9 @@ _STEM_POLARITY = {stem: ("阳" if i % 2 == 0 else "阴")
                   for i, stem in enumerate(STEMS)}
 
 LIMITATIONS = (
-    "本引擎只报告跨层干支结构事实，不推断任何效力：无已审跨层效力规则 "
-    "（TJ-017.2 原局＋大运＋流年跨规则调用阻塞，TJ-023.3 流年用神阻塞），"
-    "效力层一律 abstain。",
+    "本引擎只报告跨层干支结构事实，不推断任何效力：无已审跨层"
+    "效力规则（TJ-017.2 原局＋大运＋流年跨规则调用阻塞，TJ-023.3"
+    "流年用神阻塞），效力层一律 abstain。",
     "合化是否成立未裁定：五合、六合、三合只报配对事实，化气成立需另行 "
     "审定的合化规则（《渊海》合化事实审定亦只记 unresolved）。",
     "刑未评估：已审地支关系表（canonical foundations_v1.json 的 "
@@ -807,22 +836,35 @@ def _mapping_condition(current_period_index, current_period_basis,
 def cross_layer_effect_rules():
     """跨层效力规则注册表（D-01，TJ-017.2 真定义）。
 
-    当前无任何已审跨层效力规则：注册表恒为空，overall_effect 恒
-    None；候选效力问题只登记具名缺口。有已审规则时逐条立项（独立
-    Golden + 证据绑定），本函数对应条目才转为规则。
+    B3-2（E0447，TJ-031.37；用户裁定 2026-12-06，Q1/Q2/Q3/Q4 =
+    A/A/A/A）：首条已审跨层效力规则 R-T3-v1（调候序列支持，仅原典
+    首选分量）已注册为条件性研究规则，其余 6 条候选效力问题仍只
+    登记具名缺口。有已审规则时逐条立项（独立 Golden + 证据绑定），
+    本函数对应条目才转为规则。显式研究入口隔离（用户裁定
+    2026-12-06 10:09 第 5 条）：默认 combine() 路径不应用本规则；
+    研究效力仅经 evaluate_tiaohou_sequence_support 可达。
+
+    M2 前置分项结论（裁定 Q2=A）：M2 前置按规则实际依赖分项适用
+    ——TJ-013.2 冲突裁决与扶抑/格局用神不是 R-T3-v1 的功能依赖；
+    仅解除该项研究立项阻塞，不解除 TJ-017.2 整体生产门禁。
+    跨层桥接推论暂无直接典籍定位依据，R-T3-v1 标注为研究假设
+    （``evidence_status`` 为 ``research_hypothesis``），不得注册
+    为已证实的经典效力规则。
     """
     return {
         "variant": VARIANT,
-        "status": "no_reviewed_rules",
-        "rules_registered": [],
-        "rules_count": 0,
+        "status": TIAOHOU_SUPPORT_STATUS,
+        "rules_registered": [_tiaohou_sequence_support_registry_entry()],
+        "rules_count": 1,
         "overall_effect": None,
         "candidate_gaps": [dict(entry)
                            for entry in EFFECT_RULE_GAP_CATALOG],
-        "note": ("无已审跨层效力规则：TJ-017.2（原局＋大运＋流年跨规则"
-                 "调用）与 TJ-023.3（流年用神）均阻塞；前置条件（M2 实"
-                 "质：TJ-013.2 冲突裁决、扶抑/格局用神）仍未就绪。结构"
-                 "事实本身不推效力，条件结论只记存在性事实。"),
+        "note": ("已注册一条研究规则 R-T3-v1（调候序列支持，仅原典首"
+                 "选分量，研究假设；跨层桥接推论暂无直接典籍定位依"
+                 "据）：仅解除该项研究立项阻塞，不解除 TJ-017.2 整体"
+                 "生产门禁；其余 6 条候选效力问题与 TJ-023.3（流年用"
+                 "神）均阻塞。结构事实本身不推效力，条件结论只记存在"
+                 "性事实。"),
     }
 
 
@@ -837,6 +879,21 @@ def evaluate_cross_layer_effect(rule_id, context=None):
         _fail("cross-layer effect context must be an object")
     if type(rule_id) is not str or not rule_id:
         _fail("cross-layer effect rule_id must be a non-empty string")
+    if rule_id == RULE_TIAOHOU_SEQUENCE_SUPPORT:
+        # B3-2（E0447，TJ-031.37）：R-T3-v1 已注册为研究规则；本入口
+        # 不据上下文推导效力，单条求值须经
+        # evaluate_tiaohou_sequence_support（须传入调候评估与供给干）。
+        return {
+            "verdict": None,
+            "status": "registered",
+            "rule_id": rule_id,
+            "gap": None,
+            "reason": ("已注册的研究规则 R-T3-v1（调候序列支持，仅原典"
+                       "首选分量，研究假设；跨层桥接推论暂无直接典籍定"
+                       "位依据）：单条求值须经 evaluate_tiaohou_sequence"
+                       "_support，本入口不据上下文推导效力。"),
+            "rule_ids": [RULE_TIAOHOU_ASSESSMENT],
+        }
     for entry in EFFECT_RULE_GAP_CATALOG:
         if entry["rule_id"] == rule_id:
             return {
@@ -857,6 +914,254 @@ def evaluate_cross_layer_effect(rule_id, context=None):
                    "效力一律 abstain，不凭空立项，故拒判。"),
         "rule_ids": [],
     }
+
+
+def _tiaohou_sequence_support_registry_entry():
+    """R-T3-v1 在注册表中的登记行（B3-2，E0447，TJ-031.37）。"""
+    return {
+        "rule_id": RULE_TIAOHOU_SEQUENCE_SUPPORT,
+        "rule_version": RULE_TIAOHOU_SEQUENCE_SUPPORT_VERSION,
+        "question": "大运/流年干在原局调候序列中，是否成立调候效力",
+        "scope": "tiaohou_only",
+        "implemented_components": ["canonical_first"],
+        "deferred_components": ["alternative", "branch"],
+        "evidence_status": "research_hypothesis",
+        "basis": ("用户裁定 2026-12-06（B3-2 Q1/Q2/Q3/Q4 = A/A/A/A）；"
+                  "证据 ~/workspace/tj-quality-rectification/"
+                  "b3-2-tiaohou-pilot-evidence.md（R-T3-v1，§1–§11）"),
+        "note": ("跨层桥接推论暂无直接典籍定位依据，标注为研究假设，"
+                 "不得注册为已证实的经典效力规则；仅解除该项研究立项"
+                 "阻塞，不解除 TJ-017.2 整体生产门禁。"),
+    }
+
+
+def _tiaohou_system_from_statement(statement):
+    """把 tiaohou_lookup 原始输出归一化为调候评估形态的子集。
+
+    仅供显式研究入口 evaluate_tiaohou_sequence_support 的 legacy
+    输入归一化（未传入 xiyong 时）使用：只读取 lookup 输出的
+    status / sequence / branches / entry；不 import 喜用引擎，避免
+    对 legacy JSON 夹具的严格校验风险与新增耦合。形态漂移一律
+    fail-closed。默认 combine() 路径不调用本适配器。
+    """
+    if not isinstance(statement, dict):
+        _fail("tiaohou statement must be an object")
+    status = statement.get("status")
+    if status not in ("matched", "not_applicable"):
+        _fail("tiaohou statement status drifted")
+    sequence_in = statement.get("sequence") or []
+    if not isinstance(sequence_in, list):
+        _fail("tiaohou statement sequence malformed")
+    branches_in = statement.get("branches") or []
+    if not isinstance(branches_in, list):
+        _fail("tiaohou statement branches malformed")
+    for item in sequence_in:
+        if not isinstance(item, dict) or item.get("stem") not in STEMS \
+                or type(item.get("order")) is not int \
+                or item.get("order") < 1 \
+                or item.get("presence") not in (
+                    "visible", "hidden", "absent"):
+            _fail("tiaohou statement sequence item drifted")
+    active_kind = "main"
+    active_sequence = sequence_in
+    for branch in branches_in:
+        if not isinstance(branch, dict) \
+                or type(branch.get("applied")) is not bool \
+                or type(branch.get("id")) is not str \
+                or not branch.get("id"):
+            _fail("tiaohou statement branch drifted")
+        sequence = branch.get("sequence")
+        if not isinstance(sequence, list):
+            _fail("tiaohou statement branch sequence malformed")
+        for item in sequence:
+            if not isinstance(item, dict) \
+                    or item.get("stem") not in STEMS \
+                    or type(item.get("order")) is not int \
+                    or item.get("order") < 1 \
+                    or item.get("presence") not in (
+                        "visible", "hidden", "absent"):
+                _fail("tiaohou statement branch sequence item drifted")
+        if branch.get("applied"):
+            active_kind = "branch:%s" % branch.get("id")
+            active_sequence = sequence
+            break
+    entry = statement.get("entry") or {}
+    if not isinstance(entry, dict):
+        _fail("tiaohou statement entry malformed")
+    return {
+        "status": status,
+        "basis": {"status": status},
+        "candidates": [{"stem": item["stem"], "order": item["order"],
+                        "presence": item["presence"]}
+                       for item in active_sequence],
+        "active_sequence": active_kind if status == "matched" else None,
+        "condition": {
+            "quote_locator": entry.get("quote_locator"),
+            "source_section_id": entry.get("source_section_id")},
+    }
+
+
+def evaluate_tiaohou_sequence_support(tiaohou_system, supplies):
+    """R-T3-v1 调候序列支持效力求值（B3-2，E0447，TJ-031.37）。
+
+    显式研究入口（用户裁定 2026-12-06 10:09 第 5 条）：仅供直接
+    调用可达；默认 combine() 路径不调用本函数、不含调候分量。
+    研究效力不进入公开投影、AI 输入及用户报告。
+
+    输入：``tiaohou_system`` 为 evaluate_tiaohou_xiyong 的调候体系
+    输出（或经 _tiaohou_system_from_statement 归一化的 lookup 输
+    出）；``supplies`` 为供给干列表，每项 ``{"side": "dayun",
+    "stem": 干, "period_index": 运序号}`` 或 ``{"side":
+    "flow_year", "stem": 干, "target_year": 年份}``。
+
+    判定顺序（证据 §1.3）：P1 条目已成立（basis.status ==
+    'matched'；喜用评估的顶层 status 为 presented/not_judgeable，
+    永不取 'matched'，故以 basis 判断）→ P2 候选序列非空 → P3
+    在场情况已确定（非 present_detail_unknown）→ C1 供给干在有效
+    序列内 → C2 供给干原局缺位 → C3 序列首位（order == 1）→
+    tiaohou_canonical_first_supplied。Q4=A：备选（order ≥ 2）与
+    分支有效序列分量暂缓，求值恒返 abstain / pending_golden。
+
+    输出：逐条记录，永不合并；每条记录含 rule_id / rule_version /
+    side / stem / verdict / abstain_reason / sequence_order /
+    sequence_kind / natal_presence / canonical_first_still_absent /
+    basis / research_only / public_enabled / ai_enabled，另附
+    evidence_status（恒 "research_hypothesis"）与 note。只给调候
+    单体系效力，不产统一喜用、不推流年喜用、不作吉凶。
+    """
+    if not isinstance(tiaohou_system, dict):
+        _fail("tiaohou system must be an object")
+    if not isinstance(supplies, list):
+        _fail("tiaohou supplies must be a list")
+    for supply in supplies:
+        if not isinstance(supply, dict) \
+                or supply.get("stem") not in STEMS:
+            _fail("tiaohou supply stem drifted")
+        if supply.get("side") == "dayun":
+            if type(supply.get("period_index")) is not int \
+                    or not 1 <= supply.get("period_index") <= 12:
+                _fail("tiaohou dayun supply period_index drifted")
+        elif supply.get("side") == "flow_year":
+            if type(supply.get("target_year")) is not int:
+                _fail("tiaohou flow-year supply target_year drifted")
+        else:
+            _fail("tiaohou supply side drifted")
+    basis = tiaohou_system.get("basis")
+    if basis is not None and not isinstance(basis, dict):
+        _fail("tiaohou system basis drifted")
+    condition = tiaohou_system.get("condition")
+    if condition is not None and not isinstance(condition, dict):
+        _fail("tiaohou system condition drifted")
+    candidates_in = tiaohou_system.get("candidates")
+    if not isinstance(candidates_in, list):
+        _fail("tiaohou system candidates drifted")
+    candidates = []
+    for item in candidates_in:
+        if not isinstance(item, dict) or item.get("stem") not in STEMS \
+                or type(item.get("order")) is not int \
+                or item.get("order") < 1 \
+                or item.get("presence") not in (
+                    "visible", "hidden", "absent",
+                    "present_detail_unknown"):
+            _fail("tiaohou system candidate drifted")
+        candidates.append(item)
+    if len({c["stem"] for c in candidates}) != len(candidates) \
+            or len({c["order"] for c in candidates}) != len(candidates):
+        _fail("tiaohou system candidates must carry distinct stems "
+              "and orders")
+    active_kind = tiaohou_system.get("active_sequence")
+    if active_kind is not None and type(active_kind) is not str:
+        _fail("tiaohou system active_sequence drifted")
+    entry_status = (basis or {}).get("status")
+    if entry_status not in ("matched", "not_applicable"):
+        _fail("tiaohou system basis status drifted")
+    if entry_status == "matched" \
+            and (type(active_kind) is not str or not active_kind):
+        _fail("tiaohou system active_sequence drifted")
+    basis_out = {
+        "rule_ids": [RULE_TIAOHOU_ASSESSMENT],
+        "source_section_id": (condition or {}).get("source_section_id"),
+        "quote_locator": (condition or {}).get("quote_locator"),
+    }
+    canonical_first = candidates[0] if candidates else None
+    by_stem = {c["stem"]: c for c in candidates}
+    # P1/P2/P3：任一前置不满足时，全部供给干均记同一 not_applicable。
+    if entry_status != "matched":
+        blocker = "entry_absent"
+    elif not candidates:
+        blocker = "empty_sequence"
+    elif any(c["presence"] == "present_detail_unknown"
+             for c in candidates):
+        blocker = "presence_undetermined"
+    else:
+        blocker = None
+    records = []
+    for supply in supplies:
+        stem = supply["stem"]
+        side = ({"side": "dayun",
+                 "period_index": supply["period_index"]}
+                if supply["side"] == "dayun" else
+                {"side": "flow_year",
+                 "target_year": supply["target_year"]})
+        candidate = by_stem.get(stem)
+        still_absent = (
+            None if canonical_first is None else
+            canonical_first["stem"] != stem
+            and canonical_first["presence"] == "absent")
+        record = {
+            "rule_id": RULE_TIAOHOU_SEQUENCE_SUPPORT,
+            "rule_version": RULE_TIAOHOU_SEQUENCE_SUPPORT_VERSION,
+            "side": side,
+            "stem": stem,
+            "verdict": None,
+            "abstain_reason": None,
+            "sequence_order": (candidate["order"]
+                               if candidate is not None else None),
+            "sequence_kind": active_kind,
+            "natal_presence": (candidate["presence"]
+                               if candidate is not None else None),
+            "canonical_first_still_absent": still_absent,
+            "basis": copy.deepcopy(basis_out),
+            "research_only": True,
+            "public_enabled": False,
+            "ai_enabled": False,
+            "evidence_status": "research_hypothesis",
+            "note": None,
+        }
+        if blocker is not None:
+            record["verdict"] = "not_applicable"
+            record["abstain_reason"] = blocker
+            records.append(record)
+            continue
+        if candidate is None:
+            record["verdict"] = "abstain"
+            record["abstain_reason"] = "stem_not_in_active_sequence"
+            records.append(record)
+            continue
+        if candidate["presence"] != "absent":
+            record["verdict"] = "abstain"
+            record["abstain_reason"] = "already_present_in_natal"
+            records.append(record)
+            continue
+        if active_kind != "main":
+            # Q4=A：分支分量暂缓（G-T3-6 合成 Golden 已钉，待分量实现）。
+            record["verdict"] = "abstain"
+            record["abstain_reason"] = "pending_golden"
+            record["note"] = ("分支分量暂缓（G-T3-6 合成 Golden 已钉，待分量实现），求值恒返 "
+                              "abstain / pending_golden。")
+            records.append(record)
+            continue
+        if candidate["order"] != 1:
+            # Q4=A：备选分量暂缓（G-T3-7 合成 Golden 已钉，待分量实现）。
+            record["verdict"] = "abstain"
+            record["abstain_reason"] = "pending_golden"
+            record["note"] = ("备选分量暂缓（G-T3-7 合成 Golden 已钉，待分量实现），求值恒返 "
+                              "abstain / pending_golden。")
+            records.append(record)
+            continue
+        record["verdict"] = "tiaohou_canonical_first_supplied"
+        records.append(record)
+    return records
 
 
 def validate_current_period(current_period_index, dayun_periods,
@@ -2435,9 +2740,9 @@ def combine(natal_pillars, day_master, dayun_periods, target_year, *,
         "research_only": True,
         "public_enabled": False,
         "ai_enabled": False,
-        # 顶层镜像：与 effects.overall_effect 同值，恒 None（无已审
-        # 跨层效力规则；cross_layer_efficacy 亦同值）；统一入口的
-        # 装配直接读此键，见 test_combination_overall_effect_stays_none。
+        # 顶层镜像：与 effects.overall_effect 同值，恒 None（无已审跨层
+        # 效力规则；cross_layer_efficacy 亦同值）；统一入口的装配直接
+        # 读此键，见 test_combination_overall_effect_stays_none。
         "overall_effect": None,
         "natal": {
             "pillars": copy.deepcopy(natal),
@@ -2511,9 +2816,9 @@ def combine(natal_pillars, day_master, dayun_periods, target_year, *,
             "conditional_count": conditional_count,
             "conditional_effects": conditional_list,
             "verdict_counts": verdict_counts,
-            # D-01：跨层效力注册表（TJ-017.2 真定义）。当前无已审跨
-            # 层效力规则，注册表恒为空；8 种条件结论逐条登记为存在
-            # 性事实，不是效力断言；overall_effect 恒 None。
+            # D-01：跨层效力注册表（TJ-017.2 真定义）。8 种条件结论
+            # 逐条登记为存在性事实，不是效力断言；overall_effect 恒
+            # 为 None。
             "cross_layer_efficacy": {
                 "status": "no_reviewed_rules",
                 "rules_registered": [],
@@ -2532,15 +2837,17 @@ def combine(natal_pillars, day_master, dayun_periods, target_year, *,
                     "TJ-023.3: annual yongshen derivation blocked",
                 ],
                 "note": (
-                    _ABSTAIN_EFFECT_REASON if conditional_count == 0 else
+                    _ABSTAIN_EFFECT_REASON
+                    if conditional_count == 0 else
                     "效力层：无依据者仍 abstain（TJ-017.2/TJ-023.3 阻塞）；"
                     "条件结论只记存在性事实，overall_effect 恒为 None。"),
             },
             "note": (
-                _ABSTAIN_EFFECT_REASON if conditional_count == 0 else
-                "效力层：无依据者仍 abstain（TJ-017.2/TJ-023.3 阻塞）；有"
-                "依据者只给条件结论（格神/扶抑候选干/调候序列/病药角色"
-                "的存在性事实，或 Q3-A 模型口径），"
+                _ABSTAIN_EFFECT_REASON
+                if conditional_count == 0 else
+                "效力层：无依据者仍 abstain（TJ-017.2/TJ-023.3 阻塞）；"
+                "有依据者只给条件结论（格神/扶抑候选干/调候序列/病药"
+                "角色的存在性事实，或 Q3-A 模型口径），"
                 "conditional_conclusions 逐条附依据；条件结论不是跨层"
                 "效力断言，overall_effect 恒为 None。"),
         },

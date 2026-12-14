@@ -29,6 +29,10 @@ import copy
 import unittest
 
 from tianji_kb import unified_compute as uc
+from tianji_kb.bazi_combination_engine import combine
+from tianji_kb.bazi_tiaohou import tiaohou_lookup
+from tianji_kb.bazi_xiyong_engine import evaluate_xiyong
+from tianji_kb.foundations import CYCLE
 from tianji_kb.unified_compute import (
     UnifiedComputeInputError,
     UnifiedComputePinError,
@@ -45,6 +49,46 @@ from tianji_kb.unified_compute import (
 
 F2_BIRTH = '2024-02-11T16:27:07+08:00'
 F2_GANZHI = ['甲辰', '丙寅', '乙巳', '甲申']
+
+# B3-2（E0447，TJ-031.37）：显式研究入口隔离后，本文件只作默认
+# combine() overall_effect 恒 None 断言（与
+# tests/test_tj0447_b32_tiaohou_impl.py 同源，逐字断言以该文件为准）。
+# A：男 1990-06-15 08:30
+# 北京，庚午/壬午/辛亥/壬辰，日主辛、月支午，顺行；B：女 1992-03-20
+# 14:00 上海，壬申/癸卯/乙未/癸未，日主乙、月支卯，逆行。大运干支
+# 序列为手推值，以 CYCLE 邻接算术自检（不依赖 candidate_sequence，
+# 公开检出无密封数据时该函数不可运行）。
+_B32_CHARTS = {
+    'A': dict(pillars=['庚午', '壬午', '辛亥', '壬辰'], day='辛',
+              month='午', visible=['庚', '壬', '辛', '壬'],
+              hidden=[['丁', '己'], ['丁', '己'], ['壬', '甲'],
+                      ['戊', '乙', '癸']],
+              dayun=['癸未', '甲申', '乙酉', '丙戌', '丁亥', '戊子',
+                     '己丑', '庚寅'], step=1),
+    'B': dict(pillars=['壬申', '癸卯', '乙未', '癸未'], day='乙',
+              month='卯', visible=['壬', '癸', '乙', '癸'],
+              hidden=[['庚', '壬', '戊'], ['乙'], ['己', '乙', '丁'],
+                      ['己', '乙', '丁']],
+              dayun=['壬寅', '辛丑', '庚子', '己亥', '戊戌', '丁酉',
+                     '丙申', '乙未'], step=-1),
+}
+
+
+def _combine_b32(key, target_year):
+    """B3-2 真实 combine() 调用：调候查表 → 喜用评估 → 组合引擎。"""
+    chart = _B32_CHARTS[key]
+    rows = [{'period_index': i + 1, 'candidate_ganzhi': ganzhi}
+            for i, ganzhi in enumerate(chart['dayun'])]
+    for first, second in zip(chart['dayun'], chart['dayun'][1:]):
+        assert CYCLE[(CYCLE.index(first) + chart['step']) % 60] == second
+    lookup = tiaohou_lookup(chart['day'], chart['month'],
+                            chart['visible'], chart['hidden'])
+    xiyong = evaluate_xiyong(day_master=chart['day'],
+                             month_branch=chart['month'],
+                             pillars=chart['pillars'], tiaohou=lookup,
+                             flow_year=target_year)
+    return combine(chart['pillars'], chart['day'], rows, target_year,
+                   xiyong=xiyong)
 
 # 公开 presentation 的四个键：裁剪输出中永不得出现。
 PUBLIC_PRESENTATION_KEYS = (
@@ -610,11 +654,32 @@ class LiveAssemblyTests(unittest.TestCase):
             'not_attempted_here')
 
     def test_combination_overall_effect_stays_none(self):
+        # B3-2（E0447，TJ-031.37；显式研究入口隔离，用户裁定
+        # 2026-12-06 10:09 第 5 条）：默认 combine() 不含调候分量，
+        # overall_effect 恒 None。真实 combine() 调用，非合成夹具
+        # 断言（TJ-010.3：绝不放宽断言）。
         if self.assembly['combination'] is None:
             self.skipTest('combination not assembled: %s'
                           % self.assembly['research']['errors'])
+        # f2 装配（统一入口真实装配）：overall 为 None。
         self.assertIsNone(
             self.assembly['combination']['overall_effect'])
+        # A 盘 2026（辛×午 [己1 藏干，壬2 透干]）：无触发，overall
+        # 恒 None。
+        out_a = _combine_b32('A', 2026)
+        self.assertIsNone(out_a['overall_effect'])
+        self.assertIsNone(out_a['effects']['overall_effect'])
+        # B 盘 2026（乙×卯 [丙1 缺位，癸2 透干]；第 7 运丙申与流年
+        # 丙午曾触发 R-T3-v1）：默认 combine() 不含调候分量，overall
+        # 恒 None，效力层注册表恒为空。
+        out_b = _combine_b32('B', 2026)
+        self.assertIsNone(out_b['overall_effect'])
+        self.assertIsNone(out_b['effects']['overall_effect'])
+        efficacy_b = out_b['effects']['cross_layer_efficacy']
+        self.assertEqual(efficacy_b['status'], 'no_reviewed_rules')
+        self.assertEqual(efficacy_b['rules_registered'], [])
+        self.assertNotIn('tiaohou_sequence_support', efficacy_b)
+        self.assertIsNone(out_b['xiyong']['unified_verdict'])
 
     def test_no_trim_carries_public_presentation(self):
         for trim in self.trims.values():

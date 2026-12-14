@@ -1666,6 +1666,10 @@ def evaluate_tiaohou_xiyong(tiaohou, *, pillars=None):
                 'month_label': tiaohou.get('month_label'),
                 'quote': entry.get('quote'),
                 'quote_locator': entry.get('quote_locator'),
+                # B3-2（E0447，TJ-031.37）：贯通 source_section_id，
+                # 供组合引擎 R-T3-v1 记录的 basis 定位条目出处；
+                # 纯加法，不改既有键值。
+                'source_section_id': entry.get('source_section_id'),
                 'order_basis': entry.get('order_basis')},
             'active_sequence': active_kind,
             'branches': {'applied': applied_branches,

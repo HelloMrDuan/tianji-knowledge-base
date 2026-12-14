@@ -2,9 +2,12 @@
 
 范围（只测本 lane 在 bazi_combination_engine.py 内新增的内容）：
 
-- D-01 跨层效力（TJ-017.2 真定义）：效力规则逐条立项——当前无任何
-  已审跨层效力规则，故注册表为空；无证据的效力一律 abstain 并具名
-  缺口；overall_effect 恒 None。
+- D-01 跨层效力（TJ-017.2 真定义）：效力规则逐条立项——R-T3-v1
+  （调候序列支持，仅原典首选分量，研究假设）已注册为研究规则
+  （B3-2，E0447，TJ-031.37），其余 6 条候选效力问题仍只登记具
+  名缺口；无依据的效力一律 abstain；默认 combine() 的
+  overall_effect 恒 None——R-T3-v1 仅经显式研究入口可达（用户裁
+  定 2026-12-06 10:09 第 5 条隔离）。
 - D-02 期位映射：调用方显式指定当期运的校验口径；不起运岁数、不算
   交运单点日期；区间口径（TJ-017.1/017.4）不动。
 - D-03 流年边界：边界对照完备性（调用方传入
@@ -42,6 +45,9 @@ from tianji_kb.bazi_combination_engine import (
     CONDITIONAL_VERDICTS,
     FLOW_BOUNDARY_VARIANT,
     PERIOD_BASIS_KINDS,
+    RULE_TIAOHOU_SEQUENCE_SUPPORT,
+    RULE_TIAOHOU_SEQUENCE_SUPPORT_VERSION,
+    TIAOHOU_SUPPORT_STATUS,
     check_flow_year_boundary,
     combine,
     cross_layer_effect_rules,
@@ -126,19 +132,48 @@ def _combine_f2(target_year, **overrides):
 
 
 class D01CrossLayerEfficacyTests(unittest.TestCase):
-    """D-01：无已审跨层效力规则时，注册表为空、效力一律 abstain。"""
+    """D-01：跨层效力规则逐条立项——R-T3-v1 已注册为研究规则，其余
+    6 条候选问题仍 abstain；默认 combine() 的 overall_effect 恒
+    None（显式研究入口隔离，用户裁定 2026-12-06 10:09 第 5 条；
+    B3-2，E0447，TJ-031.37）。"""
 
-    def test_registry_is_empty_by_design(self):
+    def test_registry_lists_only_r_t3_research_rule(self):
+        # B3-2（E0447，TJ-031.37；用户裁定 2026-12-06）：注册表不再
+        # 为空，只登记 R-T3-v1 一条研究规则；其余 6 条候选效力问题
+        # 仍为具名缺口，不在注册表内。
         registry = cross_layer_effect_rules()
-        self.assertEqual(registry["rules_registered"], [])
-        self.assertEqual(registry["rules_count"], 0)
+        self.assertEqual(registry["status"], TIAOHOU_SUPPORT_STATUS)
+        self.assertEqual(registry["rules_count"], 1)
         self.assertIsNone(registry["overall_effect"])
-        self.assertEqual(registry["status"], "no_reviewed_rules")
-        # 候选效力问题逐条具名缺口，不是不记缺口。
-        self.assertTrue(registry["candidate_gaps"])
+        self.assertEqual(len(registry["rules_registered"]), 1)
+        entry = registry["rules_registered"][0]
+        self.assertEqual(entry["rule_id"],
+                         RULE_TIAOHOU_SEQUENCE_SUPPORT)
+        self.assertEqual(entry["rule_version"],
+                         RULE_TIAOHOU_SEQUENCE_SUPPORT_VERSION)
+        self.assertEqual(entry["scope"], "tiaohou_only")
+        self.assertEqual(entry["implemented_components"],
+                         ["canonical_first"])
+        self.assertEqual(entry["deferred_components"],
+                         ["alternative", "branch"])
+        self.assertEqual(entry["evidence_status"], "research_hypothesis")
+        # 候选效力问题逐条具名缺口，不是不记缺口；R-T3 已转规则，
+        # 不再列入候选缺口。
+        self.assertEqual(len(registry["candidate_gaps"]), 6)
+        self.assertNotIn(RULE_TIAOHOU_SEQUENCE_SUPPORT,
+                         {gap["rule_id"]
+                          for gap in registry["candidate_gaps"]})
         for gap in registry["candidate_gaps"]:
             self.assertIn("gap", gap)
             self.assertIn("TJ-017.2", gap["gap"])
+
+    def test_registered_tiaohou_rule_answers_registered(self):
+        result = evaluate_cross_layer_effect(
+            RULE_TIAOHOU_SEQUENCE_SUPPORT)
+        self.assertIsNone(result["verdict"])
+        self.assertEqual(result["status"], "registered")
+        self.assertIsNone(result["gap"])
+        self.assertIn("研究假设", result["reason"])
 
     def test_every_candidate_efficacy_question_abstains(self):
         registry = cross_layer_effect_rules()
@@ -161,8 +196,11 @@ class D01CrossLayerEfficacyTests(unittest.TestCase):
         efficacy = output["effects"]["cross_layer_efficacy"]
         self.assertIsNone(output["effects"]["overall_effect"])
         self.assertIsNone(efficacy["overall_effect"])
+        # 默认 combine() 的效力层注册表恒为空：无已审跨层效力规则；
+        # R-T3-v1 仅经显式研究入口可达，不入 combine() 输出。
         self.assertEqual(efficacy["rules_registered"], [])
         self.assertEqual(efficacy["status"], "no_reviewed_rules")
+        self.assertNotIn("tiaohou_sequence_support", efficacy)
         # 8 种条件结论逐条登记为“存在性事实，不是效力断言”。
         self.assertEqual(
             {row["verdict"] for row in efficacy["conditional_verdicts"]},
