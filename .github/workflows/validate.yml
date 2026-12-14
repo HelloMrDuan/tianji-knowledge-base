@@ -70,6 +70,12 @@ jobs:
       # test_b022_rollback_http.py (offline acceptance only, NOT
       # public CI).
       - run: PYTHONPATH=src python -m unittest discover -s tests -p 'test_b022_rollback.py' -v
+      # D4 user rate limiting (E0449): per-user daily + per-scene
+      # daily caps on product AI calls, file-backed atomic counters
+      # (pure stdlib, no FastAPI or private data). HTTP-level
+      # verification lives in test_tj0449_d4_rate_limit_http.py
+      # (offline acceptance only, NOT public CI).
+      - run: PYTHONPATH=src python -m unittest discover -s tests -p 'test_tj0449_d4_rate_limit.py' -v
       # B018 dream demand matrix view contract (pure file parsing of the
       # DreamCulturePage matrix section, no backend or data required).
       - run: python -m unittest discover -s tests -p 'test_b018_dream_matrix.py' -v
