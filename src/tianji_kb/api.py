@@ -691,6 +691,40 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
             boundaries=list(boundaries))
         return JSONResponse(content=response.model_dump(),headers={'Cache-Control':'no-store'})
 
+    def _enforce_ai_rate_limit(store, *, token, scene):
+        # D4 (E0449): map the limiter's refusal onto HTTP. Missing
+        # identity is a client-input problem (422); an exhausted
+        # quota -- per-user, per-scene, or the global daily cap --
+        # is a rate limit (429); the cumulative hard budget being
+        # spent is a service outage until the operator raises it
+        # (503); a counter-store or configuration failure fails
+        # closed (503) -- no model call is made in any of these
+        # cases.
+        from .ai_rate_limit import RateLimitError
+        try:
+            store.check_and_reserve(user_token=token, scene=scene)
+        except RateLimitError as error:
+            if error.code == 'rate_limit_identity_missing':
+                raise HTTPException(422, detail={
+                    'code': error.code,
+                    'message': 'AI 解读需要匿名标识：请提供 X-Tianji-Anon 请求头。'})
+            if error.code in ('rate_limit_daily_exceeded',
+                              'rate_limit_scene_exceeded'):
+                raise HTTPException(429, detail={
+                    'code': error.code,
+                    'message': '今日 AI 解读次数已用完，请明天再试。'})
+            if error.code == 'rate_limit_global_daily_exceeded':
+                raise HTTPException(429, detail={
+                    'code': error.code,
+                    'message': '今日 AI 解读总次数已用完，请明天再试。'})
+            if error.code == 'rate_limit_hard_budget_exceeded':
+                raise HTTPException(503, detail={
+                    'code': error.code,
+                    'message': 'AI 解读总额度已用完，请联系管理员。'})
+            raise HTTPException(503, detail={
+                'code': 'rate_limit_unavailable',
+                'message': 'AI 解读限流暂不可用，请稍后再试。'})
+
     @app.get('/api/v1/ai/status', response_model=AiVendorStatusResponse,
               tags=['ai-interpretation'])
     def ai_vendor_status():
@@ -714,7 +748,9 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
 
     @app.post('/api/v1/ai/interpret', response_model=AiInterpretResponse,
               tags=['ai-interpretation'])
-    async def ai_interpret(request: AiInterpretRequest):
+    async def ai_interpret(request: AiInterpretRequest,
+                           anon_token: str | None = Header(
+                               default=None, alias='X-Tianji-Anon')):
         # TJ-031.20 (E0428, Lane B): AI INTERPRETS ONLY. The
         # deterministic payload is re-executed server-side from the
         # scene + input (never trusted from the client); the model is
@@ -791,6 +827,19 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
             evidence = raw.get('evidence') or {}
         enabled = is_ai_enabled()
         call_fn = resolve_call_fn() if enabled else None
+        if enabled:
+            # D4 (E0449): per-user daily rate limit, enforced before
+            # any model call and only when a call would actually be
+            # made (AI off means no reservation, no store touch).
+            # The limiter is a layer on top of the manager: it does
+            # not touch the authorization budget ledger. A denied
+            # request never reaches the model; a reserved request is
+            # charged even if the model call later fails, matching
+            # the manager's attempt accounting.
+            from .ai_rate_limit import RateLimitStore
+            _enforce_ai_rate_limit(
+                RateLimitStore.from_environment(),
+                token=anon_token, scene=scene)
 
         def _run():
             import asyncio as _asyncio
