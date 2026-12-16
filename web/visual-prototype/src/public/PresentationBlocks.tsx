@@ -12,7 +12,11 @@ import type { ReactNode } from "react";
 import { TechnicalOnly } from "./DualLayer";
 import {
   boundaryItems,
+  careerNarrative,
   conclusionItems,
+  crossLayerNarrativeParagraphs,
+  crossPersonNarrativeLines,
+  narrativeSectionTitle,
   dayunEvidence,
   glossaryNote,
   isRecord,
@@ -381,4 +385,65 @@ export function FactsText({ facts }: { facts: unknown }) {
   const text = stringifyFacts(facts);
   if (!text) return null;
   return <p>{text}</p>;
+}
+
+// ------------------------------------------------ narrative (TJ-031.41)
+
+/**
+ * TJ-031.41 (E0450): dedicated rendering for the backend narrative
+ * sections the final acceptance found in the API but on no page.
+ * Mass layer, verbatim backend sentences only: the frontend adds no
+ * conclusion, no direction word and no placeholder — when the
+ * backend sent no narrative, nothing renders. The professional layer
+ * does not repeat the section.
+ */
+export function CrossLayerNarrativeSection({
+  narrative,
+  title,
+}: {
+  narrative: unknown;
+  title: string;
+}) {
+  const paragraphs = crossLayerNarrativeParagraphs(narrative);
+  if (paragraphs.length === 0) return null;
+  return (
+    <section className="qb-narrative" aria-label={title} data-testid="cross-layer-narrative">
+      <span className="eyebrow">综合叙述 · 只组织已算事实，不下效力结论</span>
+      <h2>{title}</h2>
+      {paragraphs.map((paragraph) => (
+        <article key={paragraph.heading} aria-label={paragraph.heading}>
+          <h3>{paragraph.heading}</h3>
+          {paragraph.sentences.map((sentence, index) => (
+            <p key={index}>{sentence}</p>
+          ))}
+        </article>
+      ))}
+    </section>
+  );
+}
+
+/** Career page entry: narrative from `career_presentation` section. */
+export function CareerNarrativeSection({ presentation }: { presentation: unknown }) {
+  return (
+    <CrossLayerNarrativeSection
+      narrative={careerNarrative(presentation)}
+      title={narrativeSectionTitle(presentation, "cross_layer_narrative", "综合叙述（事实层）")}
+    />
+  );
+}
+
+/** Compatibility page entry: the four cross-person fact sentences. */
+export function CrossPersonNarrativeSection({ presentation }: { presentation: unknown }) {
+  const lines = crossPersonNarrativeLines(presentation);
+  if (lines.length === 0) return null;
+  const title = narrativeSectionTitle(presentation, "cross_person_narrative", "双方事实对照叙述");
+  return (
+    <section className="qb-narrative" aria-label={title} data-testid="cross-person-narrative">
+      <span className="eyebrow">双方事实对照 · 只并列已算事实，不作综合结论</span>
+      <h2>{title}</h2>
+      {lines.map((line, index) => (
+        <p key={index}>{line}</p>
+      ))}
+    </section>
+  );
 }
