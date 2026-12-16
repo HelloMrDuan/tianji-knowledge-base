@@ -14,6 +14,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from .bazi_strength_display import get_display_decision
+from .public_text import clean_public_value
 
 # B014: ziwei/qimen/fengshui join the public execution gate (connection only;
 # engines already exist with real tests). Out-of-scope tools stay out.
@@ -635,7 +636,13 @@ def project_execution(data):
     if scoped_ai_interpretation is not None \
             and isinstance(result.get('result'), dict):
         result['result']['ai_interpretation'] = scoped_ai_interpretation
-    return result
+    # TJ-031.43 (E0452): presentation-layer token mapping, last step.
+    # Internal task numbers / engineering caliber words / constant
+    # None-0 field names inside Chinese presentation prose are mapped
+    # to user-readable wording; enum and identifier values (status,
+    # kind, rule ids) are internal fields and pass through untouched.
+    # Calculation and adjudication semantics do not change.
+    return clean_public_value(result)
 
 
 # TJ-031.7 (Track B evidence gap): backend calendar conversion for

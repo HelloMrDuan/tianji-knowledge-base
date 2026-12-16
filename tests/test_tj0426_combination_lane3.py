@@ -183,7 +183,10 @@ class D01CrossLayerEfficacyTests(unittest.TestCase):
                 self.assertIsNone(result["verdict"])
                 self.assertEqual(result["status"], "abstain")
                 self.assertEqual(result["gap"], gap["gap"])
-                self.assertIn("TJ-017.2", result["reason"])
+                # TJ-031.43: reason names the gap in plain Chinese;
+                # the internal task number stays in the gap field.
+                self.assertIn("无已审跨层效力规则", result["reason"])
+                self.assertNotIn("TJ-017.2", result["reason"])
 
     def test_unregistered_rule_abstains_not_invented(self):
         result = evaluate_cross_layer_effect("not_a_registered_rule")
@@ -369,7 +372,10 @@ class D04PunishmentAndGroupsTests(unittest.TestCase):
         self.assertFalse(status["table_available"])
         self.assertEqual(status["gap"], "S-06/D-04")
         self.assertEqual(status["branch_pairs_examined_for_punishment"], 0)
-        self.assertIn("Lane 1", status["reason"])
+        # TJ-031.43: reason is user-readable; gap id stays internal.
+        self.assertIn("刑表登记已先行", status["reason"])
+        self.assertNotIn("Lane 1", status["reason"])
+        self.assertNotIn("foundations_v1.json", status["reason"])
 
     def test_no_punishment_relation_is_ever_emitted(self):
         for pillars, day_master, dayun, year in (

@@ -1548,10 +1548,16 @@ class Batch3ConditionalTests(unittest.TestCase):
     def test_limitations_record_batch3_blockers(self):
         output = _combine_a()
         text = "\n".join(output["limitations"])
-        for marker in ("C2", "C3", "C4", "C5", "C6",
-                       "已批为研究模型", "已批保留",
-                       "overall_effect 恒为 None"):
+        # TJ-031.43: limitations state the blockers in plain
+        # Chinese; engineering caliber codes and constant-field
+        # names must not render.
+        for marker in ("已批为研究模型", "已批保留",
+                       "综合效力暂不可判", "现代模型口径",
+                       "弃判传导已批"):
             self.assertIn(marker, text)
+        for token in ("overall_effect", "Q3-A", "TJ-017.2",
+                      "score_adjustment", "foundations_v1.json"):
+            self.assertNotIn(token, text)
         self.assertNotIn("proposed_pending_adjudication", text)
         self.assertIsNone(output["effects"]["overall_effect"])
 

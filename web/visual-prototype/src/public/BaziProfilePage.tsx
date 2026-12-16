@@ -13,7 +13,7 @@ import {
   PresentationSectionList,
   TimelineOverview,
 } from "./PresentationBlocks";
-import { combinationSummary, currentPeriod, currentPeriodText, flowBoundaryRowForYear, presentationSection, sectionLines } from "./presentation";
+import { cleanPublicText, combinationSummary, currentPeriod, currentPeriodText, flowBoundaryRowForYear, presentationSection, sectionLines, stringifyFacts } from "./presentation";
 import "./presentation-blocks.css";
 import { readSavedBirthProfile, saveBirthProfile, clearBirthProfile, getSavedBirthFingerprint, toApiValue, toApiZone, validateBirthInput, onBirthProfileCleared, type BirthProfile } from "./birthProfile";
 import { clearAllLocalData, presentLocalDataLabels } from "./localData";
@@ -190,7 +190,7 @@ const strengthPredicateLabels: Record<string, string> = {
 // 大运区块不经过本函数，内容保持原样；专业审计视图内的技术信息也
 // 不经过本函数。
 function plainUserText(text: string): string {
-  return text
+  return cleanPublicText(text)
     .replace(/充分谓词家族/g, "局部形态条件类型")
     .replace(/充分谓词/g, "局部形态条件")
     .replace(/谓词已注册/g, "这一类已通过审核")
@@ -1494,12 +1494,12 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
                 )}
                 {(fuyiResearch.uncertainty || []).map((line: any, i: number) => (
                   typeof line === "string"
-                    ? <p key={`fu-${i}`} className="bazi-detail-undecided">{line}</p>
-                    : <TechnicalOnly key={`fu-${i}`}><p className="bazi-detail-undecided">{JSON.stringify(line)}</p></TechnicalOnly>
+                    ? <p key={`fu-${i}`} className="bazi-detail-undecided">{cleanPublicText(line)}</p>
+                    : <TechnicalOnly key={`fu-${i}`}><p className="bazi-detail-undecided">{stringifyFacts(line)}</p></TechnicalOnly>
                 ))}
-                {fuyiResearch.reason && <p className="bazi-strength-scope">模型说明：{fuyiResearch.reason}</p>}
+                {fuyiResearch.reason && <p className="bazi-strength-scope">模型说明：{cleanPublicText(fuyiResearch.reason)}</p>}
                 {fuyiResearchSection?.basis && (
-                  <p className="bazi-strength-scope">计算依据：{fuyiResearchSection.basis}</p>
+                  <p className="bazi-strength-scope">计算依据：{cleanPublicText(fuyiResearchSection.basis)}</p>
                 )}
                 <p>候选不是确定用神：扶抑现代层只给候选方向与候选干，不作确定用神结论。</p>
               </>

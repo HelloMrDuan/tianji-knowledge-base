@@ -564,10 +564,10 @@ ANNUAL_PENDING_DETAIL = (
     {'item': 'annual_pattern_yongshen_derivation',
      'missing_underlying_rule': '格局用神逐格规则（逐格用神取法）',
      'blocked_by_adjudication': 'X6 已批准逐格规则开发方向（2026-11-25）；具体逐格规则仍待证据审查',
-     'note': '密封树全部格 useful_god 恒未审，具体逐格用神规则仍待证据审查，流年格局用神推演无已获批的底层计算。'},
+     'note': '全部格格局用神恒未审，具体逐格用神规则仍待证据审查，流年格局用神推演无已获批的底层计算。'},
     {'item': 'unified_annual_verdict',
      'missing_underlying_rule': '统一裁决规则（四体系如何合并为统一流年喜用）',
-     'blocked_by_adjudication': 'TJ-013.2 裁决 A（四体系并列呈现、统一裁决恒拒判）',
+     'blocked_by_adjudication': '已裁定口径（四体系并列呈现、统一裁决恒拒判）',
      'note': '统一裁决恒拒判，流年统一结论永不输出。'},
 )
 
@@ -604,7 +604,7 @@ ANNUAL_PENDING_READINESS = (
      'prerequisite_status': 'never',
      'unlock': None,
      'derivation': None,
-     'note': 'TJ-013.2 裁决 A：四体系并列呈现、统一裁决恒拒判；统一裁决永不立，'
+     'note': '已裁定口径：四体系并列呈现、统一裁决恒拒判；统一裁决永不立，'
              '不得提请。'},
 )
 
@@ -628,8 +628,8 @@ ANNUAL_PENDING = (
 GLOBAL_LIMITATIONS = (
     '本引擎 research_only / public_enabled=false / ai_enabled=false，'
     '不接任何公开场景；不新增公开字段。',
-    '四体系并列呈现、统一裁决恒拒判（TJ-013.2 裁决 A）；'
-    'unified_verdict 恒为 None，任何体系的候选都不合并为统一喜用神。',
+    '四体系并列呈现、统一裁决恒拒判（已裁定口径）；'
+    '统一结论恒拒判，任何体系的候选都不合并为统一喜用神。',
     '古典与现代工程模型严格区分：现代层恒标 modern_engineering、'
     'research_only，不冒充古典规则；现代扶抑规则已获批为现代研究模型'
     '（X1，2026-11-25），仍只作研究级候选，不升格为古典规则。',
@@ -2664,7 +2664,7 @@ def evaluate_xiyong(*, day_master, month_branch, pillars=None, strength=None,
         'annual_xiyong': annual,
         'unified_verdict': None,
         'unified_verdict_status': 'abstain_by_adjudication_TJ-013.2-A',
-        'unified_verdict_note': ('TJ-013.2 裁决 A：四体系并列呈现、统一裁决拒判；'
+        'unified_verdict_note': ('已裁定口径：四体系并列呈现、统一裁决拒判；'
                                  '本引擎永不输出统一喜用神。'),
         'research_only': True, 'public_enabled': False, 'ai_enabled': False,
         'limitations': list(GLOBAL_LIMITATIONS),

@@ -665,8 +665,7 @@ def build_life_presentation(life_envelope, *, life_trim=None,
         {"item": "人生综合判断",
          "reason": "尚无证据将四个主题合成为事业、收入、婚恋或人生定论。"},
         {"item": "起运岁数",
-         "reason": "不折算、不呈现：已注册时间线视图声明 age_presentation 恒为 "
-                   "not_presented，无原典口径。"},
+         "reason": "不折算、不呈现：无原典口径。"},
     ]
     # B3-1 (TJ-031.31): the same cross-layer narrative the career
     # theme carries as a section, surfaced once at the overview

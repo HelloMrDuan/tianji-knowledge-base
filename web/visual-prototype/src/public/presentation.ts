@@ -31,6 +31,186 @@ export function asStringList(value: unknown): string[] {
   return value.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
 }
 
+
+// ------------------------------------------- public text mapping (TJ-031.43)
+
+/**
+ * Presentation-layer token mapping: internal task numbers,
+ * engineering caliber words and constant None/0 field names never
+ * render as-is. Chinese presentation prose is mapped phrase-wise to
+ * user-readable wording (mirrors the backend public_text mapping);
+ * exact enum values are mapped by the label tables below where a
+ * page displays them. Normal Chinese prose is unchanged.
+ */
+const PUBLIC_TEXT_PHRASES: Array<[string, string]> = [
+  ["格局用神恒未审（useful_god 恒 None）", "格局用神恒未审"],
+  ["unified_verdict 恒为 None，已裁定恒拒判", "已裁定恒拒判"],
+  ["unified_verdict 恒为 None", "统一结论恒拒判"],
+  ["unified_verdict 恒 None", "统一结论恒拒判"],
+  ["overall_effect 恒为 None", "综合效力暂不可判"],
+  ["overall_effect 恒 None", "综合效力暂不可判"],
+  ["score_adjustment 恒为 0", "不作调整"],
+  ["useful_god 恒为 None", "格局用神暂不可判"],
+  ["useful_god 恒 None", "格局用神暂不可判"],
+  ["useful_god 恒未审", "格局用神恒未审"],
+  ["canonical foundations_v1.json 的 earthly_branch_relations", "已审地支关系表"],
+  ["foundations_v1.json", "已审关系表"],
+  ["earthly_branch_relations", "地支关系表"],
+  ["bazi-combination-engine-v1（组合引擎条件结论层）", "组合引擎条件结论层"],
+  ["bazi.phase2.ten_gods", "十神映射"],
+  ["bazi.phase2.hidden_stems", "藏干映射"],
+  ["bazi.phase2.stem_five_combinations", "天干五合"],
+  ["bazi.phase2.branch_six_harmonies", "地支六合"],
+  ["bazi.phase2.branch_six_harms", "地支六害"],
+  ["bazi.phase2.branch_six_clashes", "地支六冲"],
+  ["bazi.phase2.branch_triple_harmonies", "地支三合"],
+  ["bazi.phase2.xianchi_lookup", "咸池查表"],
+  ["bazi.phase2.spouse_palace_day_branch", "日支配偶宫"],
+  ["bazi.phase2.spouse_star_lens", "配偶星候选"],
+  ["（TJ-023.3 阻塞）", "（流年喜用推演未裁定）"],
+  ["TJ-023.3 阻塞", "流年喜用推演阻塞"],
+  ["刑表登记由 Lane 1 先行（S-06）", "刑表登记已先行"],
+  ["TJ-017.2 真定义", "跨层效力"],
+  ["TJ-013.2 裁决 A", "已裁定口径"],
+  ["Q3-A 工程模型口径", "现代模型口径"],
+  ["Q3-A 模型口径", "现代模型口径"],
+  ["Q3-A 口径", "现代模型口径"],
+  ["Q3-A", "现代模型"],
+  ["在 interaction_effects 中", "在作用条件记录中"],
+  ["interaction_effects", "作用条件记录"],
+  ["conditional_conclusions", "条件结论"],
+  ["medicine_effect_status", "病药效力"],
+  ["compatibility_presentation", "合盘呈现"],
+  ["career_presentation", "事业财运呈现"],
+  ["production_limited", "限定呈现"],
+  ["stem_five_combinations", "天干五合"],
+  ["stem_five_combination", "天干五合"],
+  ["not_evaluated", "未评估"],
+  ["evidence_ids", "依据编号"],
+  ["喜用 phase-1 公开呈现", "喜用公开呈现"],
+  ["调候与病药 phase-1", "调候与病药"],
+  ["U1（旺衰）", "旺衰"],
+  ["U1 最小公开旺衰", "最小公开旺衰"],
+  ["除 D-1 外", "除寅月真格外"],
+  ["除 D-1 任氏寅月", "除任氏寅月"],
+  ["D-1 任氏寅月", "任氏寅月"],
+  ["D-1 格局公开呈现", "格局公开呈现"],
+  ["D-1 白名单", "白名单"],
+  ["B3-A 模式", "事实并列模式"],
+  ["D7（B15）未裁定", "展开范围未裁定"],
+  ["B3 六爻映射未获批", "六爻映射未获批"],
+  ["（PUNISHMENT_TABLE 为 None）", ""],
+  ["abstain", "弃判"],
+  ["validated", "已验证"],
+];
+
+export function cleanPublicText(text: string): string {
+  if (!/[\u4e00-\u9fff]/.test(text)) return text;
+  let out = text;
+  for (const [oldText, newText] of PUBLIC_TEXT_PHRASES) {
+    out = out.split(oldText).join(newText);
+  }
+  out = out.replace(/bazi\.(?:phase2|rule)\.[a-z0-9_]+/g, "已审规则");
+  out = out.replace(/TJ-\d+(?:\.\d+)*/g, "");
+  out = out.replace(/Lane \d+/g, "");
+  out = out.replace(/\bS-\d+\b/g, "");
+  out = out.replace(/ phase-1/g, "").replace(/phase-1 /g, "");
+  out = out.replace(/ D-1/g, "").replace(/D-1 /g, "");
+  out = out.replace(/（D7）/g, "");
+  out = out.replace(/恒为 None/g, "恒无结论").replace(/为 None/g, "为空");
+  out = out
+    .replace(/（\s*）/g, "")
+    .replace(/（\s*[，、；]/g, "（")
+    .replace(/[，、；]\s*）/g, "）")
+    .replace(/，\s*，/g, "，")
+    .replace(/、\s*、/g, "、")
+    .replace(/\s+([，。；：、）])/g, "$1")
+    .replace(/ {2,}/g, " ");
+  return out.trim() ? out : text;
+}
+
+/** Relation-kind labels for counts the pages display. */
+export const RELATION_KIND_LABELS: Record<string, string> = {
+  stem_five_combination: "天干五合",
+  stem_five_combinations: "天干五合",
+  stem_five_element: "天干五行",
+  branch_six_harmony: "地支六合",
+  branch_six_harmonies: "地支六合",
+  branch_harm: "地支六害",
+  branch_six_harm: "地支六害",
+  branch_six_harms: "地支六害",
+  branch_clash: "地支六冲",
+  branch_six_clash: "地支六冲",
+  branch_six_clashes: "地支六冲",
+  branch_triple_harmony: "地支三合",
+  branch_triple_harmonies: "地支三合",
+  six_harmony: "六合",
+  harm: "六害",
+  clash: "六冲",
+};
+
+const RULE_ID_LABELS: Record<string, string> = {
+  "bazi.phase2.ten_gods": "十神映射",
+  "bazi.phase2.hidden_stems": "藏干映射",
+  "bazi.phase2.xianchi_lookup": "咸池查表",
+  "bazi.phase2.spouse_palace_day_branch": "日支配偶宫",
+  "bazi.phase2.spouse_star_lens": "配偶星候选",
+  "bazi.phase2.stem_five_combinations": "天干五合",
+  "bazi.phase2.branch_six_harmonies": "地支六合",
+  "bazi.phase2.branch_six_harms": "地支六害",
+  "bazi.phase2.branch_six_clashes": "地支六冲",
+};
+
+export function relationKindLabel(kind: string): string {
+  return RELATION_KIND_LABELS[kind] || RULE_ID_LABELS[kind]
+    || (kind.startsWith("bazi.") ? "已审规则" : cleanPublicText(kind));
+}
+
+/** Field labels for structured facts rendered in the professional layer. */
+const FACT_KEY_LABELS: Record<string, string> = {
+  status: "状态", reason: "理由", kind: "类型", tier: "层级",
+  relation_type: "关系类型", rule_id: "规则编号",
+  person_a: "甲方", person_b: "乙方",
+  person_a_pillar: "甲方柱位", person_b_pillar: "乙方柱位",
+  person_a_day_branch: "甲方日支", person_b_day_branch: "乙方日支",
+  result_element: "合化五行", traditional_result_element: "传统配属五行",
+  branches: "地支", stems: "天干", other_branches: "对方地支",
+  year_branch: "年支", day_branch: "日支", ten_god: "十神",
+  targets: "目标支", subject_day_master: "本方日主",
+  other_day_master: "对方日主", summary: "汇总", hits: "命中",
+  core: "核心", day_context: "日柱相关", supplemental: "辅助",
+  matched: "命中", note: "说明", count: "数量", total: "合计",
+  label: "名称", value: "内容", verdict: "结论类型",
+  mutual_ten_gods: "双方十神互看",
+  day_master_five_combination: "日主天干五合",
+  spouse_palace_day_branch_relation: "日支配偶宫关系",
+  xianchi_cross_matches: "咸池交叉命中",
+  cross_pillar_relation_matrix: "跨柱关系矩阵",
+  combination_summaries: "组合汇总", tier_policy: "层级口径",
+  punishment: "地支刑", a_sees_b: "甲方看乙方", b_sees_a: "乙方看甲方",
+  a_targets_vs_b: "甲方目标支对乙方", b_targets_vs_a: "乙方目标支对甲方",
+  stem_five_combination: "天干五合", six_harmony: "六合",
+  harm: "六害", clash: "六冲",
+};
+
+/** Constant None/0 internal fields never render in facts text. */
+const FACT_HIDDEN_KEYS = new Set([
+  "evidence_ids", "overall_effect", "useful_god", "unified_verdict",
+  "unified_annual_verdict", "score_adjustment", "score_adjustment_total",
+  "age_presentation",
+]);
+
+const FACT_VALUE_LABELS: Record<string, string> = {
+  not_evaluated: "未评估", not_presented: "未呈现",
+  not_provided: "未提供", not_assembled: "未聚合",
+  not_judgeable: "暂不可判", presented: "已呈现",
+  year: "年柱", month: "月柱", day: "日柱", hour: "时柱",
+  core: "核心", day_context: "日柱相关", supplemental: "辅助",
+  algorithm_selection: "规则选择", conditional: "条件结论",
+  sanming: "三命口径", shenfeng: "神峰口径",
+  ...RELATION_KIND_LABELS,
+};
+
 // ------------------------------------------------------- presentation (R1)
 
 /** One section of a server-side presentation object (`sections[]`). */
@@ -55,13 +235,13 @@ export function presentationSectionIds(presentation: unknown): string[] {
 export function sectionLines(section: AnyRecord | null): string[] {
   if (!section) return [];
   const lines = asStringList(section.lines);
-  if (lines.length > 0) return lines;
+  if (lines.length > 0) return lines.map(cleanPublicText);
   if (isRecord(section.content)) {
     const relations = asStringList(section.content.computed_relations);
-    if (relations.length > 0) return relations;
+    if (relations.length > 0) return relations.map(cleanPublicText);
     const lines = asStringList(section.content.lines);
-    if (lines.length > 0) return lines;
-    return asStringList(section.content.not_claimed);
+    if (lines.length > 0) return lines.map(cleanPublicText);
+    return asStringList(section.content.not_claimed).map(cleanPublicText);
   }
   return [];
 }
@@ -77,7 +257,8 @@ export function sectionUndecided(section: AnyRecord | null): string[] {
         if (isRecord(item) && typeof item.item === "string") return item.item;
         return null;
       })
-      .filter((item): item is string => item !== null && item.trim().length > 0);
+      .filter((item): item is string => item !== null && item.trim().length > 0)
+      .map(cleanPublicText);
   }
   return [];
 }
@@ -90,7 +271,7 @@ export function sectionFacts(section: AnyRecord | null): Array<{ label: string; 
     if (!isRecord(fact)) continue;
     const label = typeof fact.label === "string" ? fact.label : "";
     const value = typeof fact.value === "string" ? fact.value : "";
-    if (label || value) rows.push({ label, value });
+    if (label || value) rows.push({ label: cleanPublicText(label), value: cleanPublicText(value) });
   }
   return rows;
 }
@@ -120,8 +301,8 @@ export function conclusionItems(presentation: unknown): Array<{
     items.push({
       id: section.id,
       title,
-      summary,
-      basis: typeof section.basis === "string" && section.basis.trim() ? section.basis : null,
+      summary: cleanPublicText(summary),
+      basis: typeof section.basis === "string" && section.basis.trim() ? cleanPublicText(section.basis) : null,
     });
   }
   return items;
@@ -140,7 +321,7 @@ export function boundaryItems(...lists: Array<unknown>): string[] {
   const out: string[] = [];
   for (const list of lists) {
     for (const item of asStringList(list)) {
-      const text = item.trim();
+      const text = cleanPublicText(item.trim());
       if (!seen.has(text)) {
         seen.add(text);
         out.push(text);
@@ -150,7 +331,7 @@ export function boundaryItems(...lists: Array<unknown>): string[] {
       for (const entry of list) {
         if (isRecord(entry)) {
           for (const key of ["reason", "item"]) {
-            const text = typeof entry[key] === "string" ? (entry[key] as string).trim() : "";
+            const text = typeof entry[key] === "string" ? cleanPublicText((entry[key] as string).trim()) : "";
             if (text && !seen.has(text)) {
               seen.add(text);
               out.push(text);
@@ -167,7 +348,7 @@ export function boundaryItems(...lists: Array<unknown>): string[] {
 export function notClaimedItems(presentation: unknown, sectionId: string): string[] {
   const section = presentationSection(presentation, sectionId);
   if (!section) return [];
-  return asStringList(section.content?.not_claimed);
+  return asStringList(section.content?.not_claimed).map(cleanPublicText);
 }
 
 // -------------------------------------------------------- linkage (R2, R5)
@@ -193,11 +374,11 @@ export function conditionalConclusions(linkageContent: unknown): Array<{
     if (!isRecord(entry)) continue;
     if (typeof entry.reason !== "string" || !entry.reason.trim()) continue;
     out.push({
-      verdict: typeof entry.verdict === "string" ? entry.verdict : "",
+      verdict: typeof entry.verdict === "string" ? (FACT_VALUE_LABELS[entry.verdict] || cleanPublicText(entry.verdict)) : "",
       side: typeof entry.side === "string" ? entry.side : null,
       stem: typeof entry.stem === "string" ? entry.stem : null,
       tenGod: typeof entry.ten_god === "string" ? entry.ten_god : null,
-      reason: entry.reason,
+      reason: cleanPublicText(entry.reason),
     });
   }
   return out;
@@ -235,23 +416,33 @@ export function traceFactRows(trace: unknown): Array<{ step: string; facts: stri
       ? entry.step
       : typeof entry.rule_id === "string" ? entry.rule_id : "";
     if (!step) continue;
-    rows.push({ step, facts: stringifyFacts(entry.facts) });
+    rows.push({ step: step.startsWith("bazi.") ? "计算步骤" : cleanPublicText(step), facts: stringifyFacts(entry.facts) });
   }
   return rows;
 }
 
 export function stringifyFacts(facts: unknown): string {
   if (facts === null || facts === undefined) return "";
-  if (typeof facts === "string") return facts;
-  if (typeof facts === "number" || typeof facts === "boolean") return String(facts);
+  if (typeof facts === "string") {
+    return FACT_VALUE_LABELS[facts] || cleanPublicText(facts);
+  }
+  if (typeof facts === "number") return String(facts);
+  if (typeof facts === "boolean") return facts ? "是" : "否";
   if (Array.isArray(facts)) {
     return facts.map((item) => stringifyFacts(item)).filter(Boolean).join("；");
   }
   if (isRecord(facts)) {
     return Object.entries(facts)
+      .filter(([key]) => !FACT_HIDDEN_KEYS.has(key))
       .map(([key, value]) => {
         const text = stringifyFacts(value);
-        return text ? `${key}：${text}` : "";
+        if (!text) return "";
+        const label = FACT_KEY_LABELS[key] || cleanPublicText(key);
+        // Unknown snake_case keys are internal field names; keep the
+        // value only when it is user-readable prose, else drop the row.
+        if (!FACT_KEY_LABELS[key] && /^[a-z][a-z0-9_]*$/.test(key)
+            && !/[\u4e00-\u9fff]/.test(text)) return "";
+        return `${label}：${text}`;
       })
       .filter(Boolean)
       .join("；");
@@ -282,7 +473,9 @@ export function dayunEvidence(presentation: unknown): {
       } else if (isRecord(option) && typeof option.method === "string") {
         methodOptions.push({
           method: option.method,
-          label: typeof option.label === "string" ? option.label : option.method,
+          label: typeof option.label === "string" && option.label !== option.method
+            ? option.label
+            : (FACT_VALUE_LABELS[option.method] || option.method),
         });
       }
     }
@@ -293,17 +486,17 @@ export function dayunEvidence(presentation: unknown): {
       if (!isRecord(rule)) continue;
       const id = typeof rule.id === "string" ? rule.id : typeof rule.rule_id === "string" ? rule.rule_id : "";
       const text = typeof rule.text === "string" ? rule.text : typeof rule.description === "string" ? rule.description : "";
-      if (id || text) rules.push({ id, text });
+      if (id || text) rules.push({ id: cleanPublicText(id), text: cleanPublicText(text) });
     }
   }
   return {
     role,
     methodOptions,
-    compositionChain: evidence ? asStringList(evidence.composition_chain) : [],
+    compositionChain: evidence ? asStringList(evidence.composition_chain).map(cleanPublicText).filter((item) => /[\u4e00-\u9fff]/.test(item)) : [],
     rules,
     validation: evidence
       ? typeof evidence.validation === "string"
-        ? evidence.validation
+        ? cleanPublicText(evidence.validation)
         : isRecord(evidence.validation)
           ? stringifyFacts(evidence.validation)
           : ""
@@ -364,8 +557,8 @@ export function currentPeriodFromBlock(block: unknown): CurrentPeriod | null {
     periodIndex,
     candidateIndices,
     ganzhi: typeof block.period_ganzhi === "string" && block.period_ganzhi ? block.period_ganzhi : null,
-    basis: typeof block.basis === "string" ? block.basis : "",
-    scope: typeof block.scope === "string" ? block.scope : "",
+    basis: typeof block.basis === "string" ? cleanPublicText(block.basis) : "",
+    scope: typeof block.scope === "string" ? cleanPublicText(block.scope) : "",
     observation: typeof block.observation === "string" ? block.observation : null,
     method: typeof block.method === "string" ? block.method : null,
   };
@@ -502,11 +695,11 @@ export function annualXiyongFromBlock(block: unknown): AnnualXiyong | null {
   }
   return {
     status: typeof block.status === "string" ? block.status : null,
-    implemented: asStringList(block.implemented),
-    pending: asStringList(block.pending),
-    pendingReason: typeof block.pending_reason === "string" ? block.pending_reason : "",
+    implemented: asStringList(block.implemented).map(cleanPublicText),
+    pending: asStringList(block.pending).map(cleanPublicText),
+    pendingReason: typeof block.pending_reason === "string" ? cleanPublicText(block.pending_reason) : "",
     systems,
-    scope: typeof block.scope === "string" ? block.scope : "",
+    scope: typeof block.scope === "string" ? cleanPublicText(block.scope) : "",
   };
 }
 
@@ -643,7 +836,7 @@ export function glossaryNote(term: string): string | null {
 export function yearBoundaryText(targetYear: unknown): string | null {
   if (!isRecord(targetYear)) return null;
   return typeof targetYear.year_boundary === "string" && targetYear.year_boundary.trim()
-    ? targetYear.year_boundary
+    ? cleanPublicText(targetYear.year_boundary)
     : null;
 }
 

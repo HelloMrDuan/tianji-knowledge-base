@@ -607,8 +607,13 @@ class CombineIntegrationTests(unittest.TestCase):
         self.assertIsNone(efficacy['overall_effect'])
         self.assertNotIn('tiaohou_sequence_support', efficacy)
         self.assertNotIn('R-T3', output['scope'])
-        self.assertIn('overall_effect 恒为 None',
+        # TJ-031.43: the constant-None field name stays internal;
+        # limitations state the refusal in plain words (the field
+        # itself is asserted None above).
+        self.assertIn('综合效力暂不可判',
                       ' '.join(output['limitations']))
+        self.assertNotIn('overall_effect',
+                         ' '.join(output['limitations']))
 
     def test_explicit_research_entry_triggers_for_b_chart(self):
         # 研究功能未撤回：显式研究入口对 B 盘 2026 仍触发恰 2 条记

@@ -869,7 +869,7 @@ export function CompatibilityStructurePage() {
             summary="两人各自的已批准有限呈现：旺衰局部形态、寅月真格试点与调候病药原文依据，并列呈现，不作综合结论。"
           >
             <p className="compat-note">
-              以下取自本次合盘响应附带的服务端呈现对象（compatibility_presentation），与合盘计算同源，不再另发八字命理请求：
+              以下取自本次合盘响应附带的服务端合盘呈现，与合盘计算同源，不再另发八字命理请求：
               U1 最小公开旺衰、D-1 任氏寅月真格白名单、调候与病药 phase-1。
               格局用神仍未裁定，本页不呈现任何格局用神结论。
             </p>

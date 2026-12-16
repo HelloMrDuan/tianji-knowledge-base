@@ -97,10 +97,10 @@ SCOPE_STATEMENT = (
     "流年的条件结论。不作任何事业、财运、收入或吉凶判断。")
 LIMITATIONS = (
     "不输出事业指数、财运指数、收入金额或投资建议。",
-    "大运呈现全部 8 运（Q3=A，2026-11-28）；交运时间只给区间，"
-    "起运岁数不折算、不呈现（age_presentation 恒 not_presented）；"
+    "大运呈现全部 8 运；交运时间只给区间，"
+    "起运岁数不折算、不呈现；"
     "神峰口径第 2–8 运区间未提供（已注册设计，非本场景扣留）。",
-    "原局与大运流年的跨层效力无已审规则，overall_effect 恒为 None。",
+    "原局与大运流年的跨层效力无已审规则，综合效力暂不可判。",
     "六爻事业用神映射未获批，不作问占口径呈现。")
 
 _GROUP_ORDER = ("wealth", "authority", "output", "resource", "peers")
@@ -131,7 +131,7 @@ _NOT_CLAIMED = (
     "不输出事业指数、财运指数或任何分数。",
     "不推荐行业、职业方向或具体岗位。",
     "不判定大运、流年对原局的实际作用效力（无已审跨层效力规则）。",
-    "不作流年喜用推演（TJ-023.3 阻塞）与统一喜用裁决（TJ-013.2 裁决 A，恒拒判）。",
+    "不作流年喜用推演（未裁定）与统一喜用裁决（已裁定恒拒判）。",
     "六爻事业官职用神映射未获批，不作问占口径呈现。",
 )
 
@@ -312,23 +312,23 @@ def _natal_section(result):
         "flow_year": flow_year,
         "lifted_presentations": lifted,
         "computed_relations": (
-            "十神映射（bazi.phase2.ten_gods）",
-            "藏干映射（bazi.phase2.hidden_stems）",
+            "十神映射",
+            "藏干映射",
             "流年天干十神（同一十神映射）",
         ),
     }
     return _section(
         "natal_ten_gods", "原局十神位置",
-        "bazi.phase2.ten_gods / bazi.phase2.hidden_stems；"
-        "已开放门控 U1（旺衰）/ D-1（寅月真格）/ 喜用 phase-1（调候+病药）",
+        "十神映射 / 藏干映射；已开放呈现：旺衰、寅月真格、"
+        "喜用（调候+病药）",
         "结构事实：只陈述十神在天干/藏干的位置与已开放呈现，"
         "不比较旺衰、月令权重，不作全局强弱、格局成立或喜用判断",
         "presented", content,
         (
             "全盘旺衰：除已审谓词命中外暂不可判（未命中不等于弱）。",
-            "格局：除 D-1 任氏寅月局部真格外，逐格成立与破格暂不可判；"
+            "格局：除任氏寅月局部真格外，逐格成立与破格暂不可判；"
             "比肩/劫财格不在公开白名单内。",
-            "格局用神：14 格全部待证据审查，useful_god 恒未审。",
+            "格局用神：14 格全部待证据审查，恒未审。",
             "扶抑古典方向：十行全部含量化词且未阈值化，已裁定关闭，不重提。",
             "从格/化气成立：无已审规则，只有候选屏，暂不可判。",
         ))
@@ -554,7 +554,7 @@ def _dayun_section(result, full_dayun, combination):
     """
     day_master = result["natal"]["day_master"]["stem"]
     undecided = (
-        "起运岁数不折算、不呈现（age_presentation 恒 not_presented，"
+        "起运岁数不折算、不呈现（"
         "无原典口径）；交运时间只给区间，不给单点日期。",
         "神峰口径第 2–8 运区间未提供：日级十年平移未推导，"
         "属已注册设计，非本场景扣留。",
@@ -678,7 +678,7 @@ def _dayun_section(result, full_dayun, combination):
         "presented",
         {"traditional_role_selected": True, "methods": methods,
          "interval_note": "起运岁数不折算、不呈现：已注册时间线视图本身"
-                     "声明 age_presentation='not_presented'；"
+                     "声明不呈现起运岁数；"
                      "交运区间即本运的时间范围。"},
         undecided)
 
@@ -774,9 +774,9 @@ def _linkage_section(combination, combination_note, annual_xiyong=None,
     given, hence no combination was assembled).
     """
     undecided = (
-        "跨层效力（原局＋大运＋流年跨规则调用，TJ-017.2 真定义）："
-        "无已审规则，注册表恒为空，overall_effect 恒为 None。",
-        "流年喜用推演（TJ-023.3）：4 项推演全部待立项，暂不可判。",
+        "跨层效力（原局＋大运＋流年跨规则调用）："
+        "无已审规则，综合效力暂不可判。",
+        "流年喜用推演：4 项推演全部待立项，暂不可判。",
         "地支刑：刑表已登记为研究级事实（来源：《三命通会》卷二"
         "《论三刑》），效力未裁定，不评估、不作刑相关结论。",
         "大运×流年期位映射：除非调用方显式指定当期运及其依据，"
@@ -893,7 +893,7 @@ def _linkage_section(combination, combination_note, annual_xiyong=None,
         "conditional_conclusions": carried,
         "abstain_gaps": list(efficacy.get("abstain_gaps") or []),
         "note": ("条件结论只记存在性事实或现代工程模型的处理口径，"
-                 "不是跨层效力断言；无依据者仍 abstain。"),
+                 "不是跨层效力断言；无依据者仍弃判。"),
     }
     # TJ-031.25 R7: the remaining three scopes (flow_x_natal /
     # dayun_x_flow / dayun_x_flow_x_natal) with the relation summary
@@ -915,8 +915,7 @@ def _linkage_section(combination, combination_note, annual_xiyong=None,
     content.update(extra)
     return _section(
         "natal_luck_linkage", "原局与大运流年的关联",
-        "bazi-combination-engine-v1（组合引擎条件结论层）；"
-        "TJ-017.2 真定义仍阻塞，效力层注册表恒为空",
+        "组合引擎条件结论层；跨层效力仍未裁定",
         "存在性事实：只陈述大运/流年干与原局引用干的同字/同十神"
         "等存在性事实，不作效力断言",
         "assembled", content, undecided)
@@ -939,16 +938,16 @@ def _narrative_section(combination, annual_xiyong, target_year):
         combination, annual_xiyong, target_year=target_year)
     return _section(
         "cross_layer_narrative", "综合叙述（事实层）",
-        "bazi-combination-engine-v1（组合引擎条件结论层）+ 年度喜用"
-        "契约（存在性对照）；B3-1 A 档（2026-12-05 裁定）：只组织"
+        "组合引擎条件结论层 + 年度喜用存在性对照；"
+        "已裁定口径：只组织"
         "事实，不下效力结论",
         "事实层综合：本层事实并列＋跨层对照存在性陈述＋未裁定事项；"
         "不作跨层效力判断、不取统一喜用、不作吉凶结论",
         "assembled" if combination is not None else "not_assembled",
         narrative,
         (
-            "跨层效力（TJ-017.2）：无已审规则，overall_effect 恒为 None。",
-            "流年喜用推演（TJ-023.3）：5 项待立项，不取流年喜用。",
+            "跨层效力：无已审规则，综合效力暂不可判。",
+            "流年喜用推演：5 项待立项，不取流年喜用。",
             "合化效力：三合/六合只报结构事实，合化是否成立未裁定。",
             "地支刑：刑表已登记为研究级事实（来源：《三命通会》卷二"
             "《论三刑》），效力未裁定，不评估、不作刑相关结论。",
@@ -959,8 +958,8 @@ def _boundaries_section():
     """Section 4: grounded traditional analysis only -- what is not said."""
     return _section(
         "grounded_boundaries", "不能下的结论",
-        "用户裁定与产品边界：TJ-013.2 裁决 A、TJ-017.2 真定义阻塞、"
-        "TJ-023.3 阻塞、D7（B15）未裁定、B3 六爻映射未获批",
+        "用户裁定与产品边界：统一喜用恒拒判、跨层效力未裁定、"
+        "流年喜用推演未裁定、展开范围未裁定、六爻映射未获批",
         "白话边界：凡未算出的，一律明说暂不可判，不以近似值、"
         "分数或预测填补",
         "presented",

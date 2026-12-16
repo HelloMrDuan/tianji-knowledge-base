@@ -19,6 +19,7 @@ import {
   TraceFacts,
 } from "./PresentationBlocks";
 import {
+  cleanPublicText,
   conditionalConclusions,
   currentPeriodText,
   linkageYearLayer,
@@ -26,6 +27,7 @@ import {
   notClaimedItems,
   PILLAR_PLAIN_LABELS,
   presentationSection,
+  relationKindLabel,
   sectionLines,
   type YearLayer,
 } from "./presentation";
@@ -823,7 +825,7 @@ function renderCareerPlainPresentation(props: {
   };
   const undecidedNatal = undecided("natal_ten_gods", [
     "全盘旺衰：除已审谓词命中外暂不可判（未命中不等于弱）。",
-    "格局：除 D-1 任氏寅月局部真格外，逐格成立与破格暂不可判。",
+    "格局：除任氏寅月局部真格外，逐格成立与破格暂不可判。",
     "格局用神：14 格全部待证据审查，暂不可判。",
     "从格、化气成立：无已审规则，只有候选，暂不可判。",
   ]);
@@ -905,11 +907,11 @@ function renderCareerPlainPresentation(props: {
                 {selectedEntry.hiddenStems ? (
                   <p>该运地支藏干：{selectedEntry.hiddenStems.map((h) => `${h.stem}·${h.ten_god}`).join("、")}。只列藏干位置，不作效力判断。</p>
                 ) : (
-                  <p>该运地支藏干随正式接线（career_presentation）附带；此处只列已返回的干支与区间。</p>
+                  <p>该运地支藏干随事业财运呈现附带；此处只列已返回的干支与区间。</p>
                 )}
                 {selectedEntry.relationsTotal != null ? (
                   <p>与原局的结构关系：共 {selectedEntry.relationsTotal} 条{selectedEntry.relationsCounts
-                    ? `（${Object.entries(selectedEntry.relationsCounts).map(([kind, count]) => `${kind} ${count}`).join("、")}）`
+                    ? `（${Object.entries(selectedEntry.relationsCounts).map(([kind, count]) => `${relationKindLabel(kind)} ${count}`).join("、")}）`
                     : ""}；只记已审关系事实，不推效力。</p>
                 ) : (
                   <p>与原局的结构关系随正式接线附带；此处不另算。</p>
@@ -1291,7 +1293,7 @@ export function CareerWealthStructurePage() {
           <span>业</span>
           <div>
             <h2>没有预制“财运指数”</h2>
-            <p>真实 Scenario Engine 返回后才展示你的结构分布。</p>
+            <p>真实计算返回后才展示你的结构分布。</p>
           </div>
         </section>
       )}
@@ -1361,7 +1363,7 @@ export function CareerWealthStructurePage() {
           <ConsumerResultSummary scenario="career" response={result} />
           <header className="career-result-head">
             <div>
-              <span className="eyebrow">真实 Scenario Engine · production_limited</span>
+              <span className="eyebrow">真实计算 · 限定呈现</span>
               <h2>
                 日主 {natal.day_master?.stem || "—"}
                 <span> · </span>
@@ -1636,7 +1638,7 @@ export function CareerWealthStructurePage() {
                         <span>交运时间暂不可判。</span>
                       )}
                     </p>
-                    <p className="bazi-dayun-notice">本块只呈现首运方向与交运区间；完整 8 运时间线见上方“白话解读”与下方“大运时间线”（Q3=A，2026-11-28）。不折算起运岁数或单点日期。</p>
+                    <p className="bazi-dayun-notice">本块只呈现首运方向与交运区间；完整 8 运时间线见上方“白话解读”与下方“大运时间线”。不折算起运岁数或单点日期。</p>
                     {view.notices.map((notice: any) => (
                       <p key={notice.code} className="bazi-dayun-notice">{notice.text}</p>
                     ))}
@@ -1734,8 +1736,8 @@ export function CareerWealthStructurePage() {
             <ProfessionalSection id="career-limits" title="当前不能下的结论" summary="本页不作的判断，只列在这里。">
             <section className="live-section career-limits">
               <div className="result-section-heading"><div><h2>当前不能下的结论</h2></div></div>
-              {result.limitations.map((item, index) => <p key={index}>{item}</p>)}
-              {result.warnings.map((item, index) => <div className="live-warning" key={index}>{item}</div>)}
+              {result.limitations.map((item, index) => <p key={index}>{cleanPublicText(item)}</p>)}
+              {result.warnings.map((item, index) => <div className="live-warning" key={index}>{cleanPublicText(item)}</div>)}
             </section>
             </ProfessionalSection>
           </div>

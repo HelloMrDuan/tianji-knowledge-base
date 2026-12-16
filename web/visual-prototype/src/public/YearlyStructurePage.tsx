@@ -611,7 +611,7 @@ export function YearlyStructurePage() {
           <ConsumerResultSummary scenario="yearly" response={result} />
           <header className="yearly-result-head">
             <div>
-              <TechnicalOnly><span className="eyebrow">真实 Scenario Engine · production_limited</span></TechnicalOnly>
+              <TechnicalOnly><span className="eyebrow">真实计算 · 限定呈现</span></TechnicalOnly>
               <h2>
                 日主 {natal.day_master?.stem || "—"}
                 <span> × </span>

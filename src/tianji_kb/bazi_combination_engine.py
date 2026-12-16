@@ -292,9 +292,8 @@ PUNISHMENT_STATUS = {
     "table_available": False,
     "gap": "S-06/D-04",
     "branch_pairs_examined_for_punishment": 0,
-    "reason": ("刑不在已审地支关系表中（canonical foundations_v1.json 的 "
-               "earthly_branch_relations 无刑表）；刑表登记由 Lane 1 先行"
-               "（S-06），本引擎不自行补刑表、不评估刑。"),
+    "reason": ("刑不在已审地支关系表中（已审地支关系表无刑表）；"
+               "刑表登记已先行，本引擎不自行补刑表、不评估刑。"),
 }
 
 # 地支本气五行转录表：子水、丑土、寅木、卯木、辰土、巳火、午火、
@@ -381,12 +380,11 @@ _STEM_POLARITY = {stem: ("阳" if i % 2 == 0 else "阴")
 
 LIMITATIONS = (
     "本引擎只报告跨层干支结构事实，不推断任何效力：无已审跨层"
-    "效力规则（TJ-017.2 原局＋大运＋流年跨规则调用阻塞，TJ-023.3"
-    "流年用神阻塞），效力层一律 abstain。",
+    "效力规则（原局＋大运＋流年跨规则调用阻塞，流年用神阻塞），"
+    "效力层一律弃判。",
     "合化是否成立未裁定：五合、六合、三合只报配对事实，化气成立需另行 "
     "审定的合化规则（《渊海》合化事实审定亦只记 unresolved）。",
-    "刑未评估：已审地支关系表（canonical foundations_v1.json 的 "
-    "earthly_branch_relations）不含刑表，本引擎不自行补刑表、不评估刑。",
+    "刑未评估：已审地支关系表不含刑表，本引擎不自行补刑表、不评估刑。",
     "大运与流年的期位映射未裁定：大运起运岁数、交运时刻未在本引擎计算； "
     "除非调用方显式指定当期运及其依据，否则流年落在哪一运记为未确定， "
     "大运×流年关系按逐运列举，不指定当期。",
@@ -394,14 +392,14 @@ LIMITATIONS = (
     "精确的流年边界以 bazi-annual-lichun-boundary-v1 为准，本引擎不代行。",
     "扶抑零行可建（bazi-fuyi-slice-adjudication-v1，buildable_count=0）； "
     "B2（2026-11-25 裁决）重开扶抑三模型仍无可执行模型，本契约不预判其结论。",
-    "喜用四体系并列呈现、统一裁决恒拒判（TJ-013.2 裁决 A）；流年喜用完整 "
+    "喜用四体系并列呈现、统一裁决恒拒判（已裁定口径）；流年喜用完整 "
     "推演待对应规则获批，契约只含数据与调用结构。",
     "本引擎不注册 Phase1/Phase2 rule，不进 RuleMatch 与 Evidence； "
     "恒 research_only=True、public_enabled=False、ai_enabled=False。",
-    "条件结论（status conditional）只陈述存在性事实或现代工程模型的 "
-    "处理口径，绝非跨层效力断言：流年/大运干与格神、扶抑现代候选干、"
-    "调候序列同字只记同字事实；Q3-A 只记冲/害/六合在原局现代模型内"
-    "只记录、score_adjustment 恒为 0，跨层冲/害/合的效力仍未裁定。",
+    "条件结论只陈述存在性事实或现代工程模型的处理口径，绝非跨层"
+    "效力断言：流年/大运干与格神、扶抑现代候选干、调候序列同字只记"
+    "同字事实；现代模型只记冲/害/六合在原局现代模型内只记录、不作"
+    "分数调整，跨层冲/害/合的效力仍未裁定。",
     "旺衰不确定性全程传导：土/丁日主得地未校准（Q5）、四库月得令记零"
     "（Q6）、balanced 只是现代模型中间带（Q9）、从格候选恒不等于成立"
     "（Q4）、古典与现代分歧不强制统一；组合层不把任何一项洗成确定结论。",
@@ -417,12 +415,12 @@ LIMITATIONS = (
     "之组；跨三层之组只记同时含大运支与流年支者，见 "
     "dayun_x_flow_x_natal scope。",
     "第三批条件结论（病药三角色、格局候选格神）只陈述存在性事实："
-    "药神类在场不等于病已去（medicine_effect_status 恒未裁定），"
+    "药神类在场不等于病已去（病药效力恒未裁定），"
     "病神类在场不等于害已成，格局候选格神同十神不等于格已成立；"
-    "条件结论不是跨层效力断言，overall_effect 恒为 None。",
-    "冲/害/六合作为跨层结构条件结论已批（C2，2026-11-25）：Q3-A "
-    "口径只作结构条件结论，不直接推导实际效力；跨层效力本身仍未"
-    "裁定（TJ-017.2），效力层不输出吉凶断言。",
+    "条件结论不是跨层效力断言，综合效力暂不可判。",
+    "冲/害/六合作为跨层结构条件结论已批：现代模型口径只作结构"
+    "条件结论，不直接推导实际效力；跨层效力本身仍未裁定，效力层"
+    "不输出吉凶断言。",
     "扶抑现代规则（fuyi-modern-rules-v1）已批为研究模型（C3/X1，"
     "2026-11-25）：依赖它的条件结论（E2）为已批研究模型结论，仍"
     "只记同字存在性事实，不作古典扶抑断言；喜用路模型对象的状态"
@@ -436,9 +434,9 @@ LIMITATIONS = (
     "2026-11-25）：只记同时含大运支与流年支之组；证据去重——跨"
     "层组与两对 scope 的组无重叠（成员必含大运支与流年支），不将"
     "重复结构关系计为多份独立作用；组关系本身不产生条件结论。",
-    "弃判传导已批（C6，2026-11-25）：现代旺衰弃判时，依赖该结果"
-    "的现代扶抑及效力分支弃判——本引擎的 Q3-A 模型口径结论只在现"
-    "代层实际评分时发出（components 非空），现代弃判时不发；独立"
+    "弃判传导已批：现代旺衰弃判时，依赖该结果的现代扶抑及效力"
+    "分支弃判——本引擎的现代模型口径结论只在现代层实际评分时"
+    "发出，现代弃判时不发；独立"
     "的调候、病药、格局结论不受影响。",
 )
 
@@ -629,8 +627,8 @@ def _abstain(reason, rule_ids):
 
 
 _ABSTAIN_EFFECT_REASON = (
-    "无已审跨层效力规则：TJ-017.2（原局＋大运＋流年跨规则调用）与 "
-    "TJ-023.3（流年用神）均阻塞；结构事实本身不推效力，故拒判。"
+    "无已审跨层效力规则：原局＋大运＋流年跨规则调用与流年用神"
+    "均阻塞；结构事实本身不推效力，故拒判。"
 )
 
 
@@ -901,7 +899,7 @@ def evaluate_cross_layer_effect(rule_id, context=None):
                 "status": "abstain",
                 "rule_id": rule_id,
                 "gap": entry["gap"],
-                "reason": ("无已审跨层效力规则（TJ-017.2）：%s；结构事实"
+                "reason": ("无已审跨层效力规则：%s；结构事实"
                            "本身不推效力，故拒判。" % entry["question"]),
                 "rule_ids": [],
             }
@@ -910,8 +908,8 @@ def evaluate_cross_layer_effect(rule_id, context=None):
         "status": "abstain",
         "rule_id": rule_id,
         "gap": "TJ-017.2-unregistered_rule",
-        "reason": ("该效力问题未登记为已审规则（TJ-017.2）：无证据的"
-                   "效力一律 abstain，不凭空立项，故拒判。"),
+        "reason": ("该效力问题未登记为已审规则：无证据的效力一律"
+                   "弃判，不凭空立项，故拒判。"),
         "rule_ids": [],
     }
 
@@ -1870,7 +1868,7 @@ def _conditional_conclusions(relation, *, day_master, fuyi_candidate_stems,
                     "subject": "不等于所论已定或病药去留有断",
                     "disease": "病在场不等于害已成，去病效力恒未裁定",
                     "medicine": ("药在场不等于病已去"
-                                 "（medicine_effect_status 恒未裁定）"
+                                 "（病药效力恒未裁定）"
                                  "，不据此断大运/流年病药去留"),
                 }[role]
                 conclusions.append({
@@ -1897,9 +1895,9 @@ def _conditional_conclusions(relation, *, day_master, fuyi_candidate_stems,
             "verdict": "model_treatment_recorded_only",
             "side": None, "stem": None,
             "ten_god": None,
-            "reason": ("Q3-A 工程模型口径：此类关系（%s）在原局现代模型"
-                       "内只记录作用条件与局限，score_adjustment 恒为 0；"
-                       "跨层冲/害/合的实际效力仍未裁定（TJ-017.2），本条"
+            "reason": ("现代模型口径：此类关系（%s）在原局现代模型"
+                       "内只记录作用条件与局限，不作调整；"
+                       "跨层冲/害/合的实际效力仍未裁定，本条"
                        "只陈述模型处理口径，不作跨层效力断言。"
                        % {"branch_clash": "冲", "branch_harm": "害",
                           "branch_six_harmony": "六合"}[kind]),
@@ -2119,8 +2117,8 @@ def _xiyong_contract(*, strength, tiaohou, bingyao, pattern, natal,
                 "evidence_ids": list(record["evidence_ids"]),
                 "useful_god": None,
                 "useful_god_status": "no_reviewed_yongshen_rule",
-                "reason": ("该格已成立（任氏寅月真格），但密封树中全部格的 "
-                           "useful_god 恒未审：本契约不输出格局用神，只列"
+                "reason": ("该格已成立（任氏寅月真格），但全部格的格局"
+                           "用神恒未审：本契约不输出格局用神，只列"
                            "成立证据。"),
             })
         for record in pattern_v2["candidates"]:
@@ -2134,8 +2132,8 @@ def _xiyong_contract(*, strength, tiaohou, bingyao, pattern, natal,
                 "evidence_ids": list(record["evidence_ids"]),
                 "useful_god": None,
                 "useful_god_status": "no_reviewed_yongshen_rule",
-                "reason": ("该格有 validated 候选规则，但密封树中全部格的 "
-                           "useful_god 恒未审：本契约不输出格局用神，只列"
+                "reason": ("该格有已验证候选规则，但全部格的格局用神"
+                           "恒未审：本契约不输出格局用神，只列"
                            "条件事实证据。"),
             })
         broken_records = []
@@ -2318,7 +2316,7 @@ def _xiyong_contract(*, strength, tiaohou, bingyao, pattern, natal,
         "annual_xiyong": annual_xiyong,
         "unified_verdict": None,
         "unified_verdict_status": "abstain_by_adjudication_TJ-013.2-A",
-        "unified_verdict_note": ("TJ-013.2 裁决 A：四体系并列呈现、统一裁决拒判；"
+        "unified_verdict_note": ("已裁定口径：四体系并列呈现、统一裁决拒判；"
                                  "本契约永不输出统一喜用神。"),
     }
 
@@ -2581,7 +2579,7 @@ def combine(natal_pillars, day_master, dayun_periods, target_year, *,
                 "abstain_by_adjudication_TJ-013.2-A"),
             "unified_verdict_note": xiyong_out.get(
                 "unified_verdict_note",
-                "TJ-013.2 裁决 A：四体系并列呈现、统一裁决拒判；"
+                "已裁定口径：四体系并列呈现、统一裁决拒判；"
                 "本契约永不输出统一喜用神。"),
         }
         # 引擎路径的流年格局用神对照须与本地旧契约同形：喜用引擎的
@@ -2800,8 +2798,7 @@ def combine(natal_pillars, day_master, dayun_periods, target_year, *,
             },
             "not_evaluated": [
                 {"kind": "branch_punishment",
-                 "reason": ("刑不在已审地支关系表中（canonical "
-                            "foundations_v1.json 的 earthly_branch_relations "
+                 "reason": ("刑不在已审地支关系表中（已审地支关系表"
                             "无刑表），本引擎不评估刑。")},
                 {"kind": "branch_group_dayun_x_flow",
                  "reason": ("大运×流年每运仅两支，三合/方位会需三支，组关"
@@ -2839,17 +2836,16 @@ def combine(natal_pillars, day_master, dayun_periods, target_year, *,
                 "note": (
                     _ABSTAIN_EFFECT_REASON
                     if conditional_count == 0 else
-                    "效力层：无依据者仍 abstain（TJ-017.2/TJ-023.3 阻塞）；"
-                    "条件结论只记存在性事实，overall_effect 恒为 None。"),
+                    "效力层：无依据者仍弃判（跨层效力与流年喜用推演"
+                    "阻塞）；条件结论只记存在性事实，综合效力暂不可判。"),
             },
             "note": (
                 _ABSTAIN_EFFECT_REASON
                 if conditional_count == 0 else
-                "效力层：无依据者仍 abstain（TJ-017.2/TJ-023.3 阻塞）；"
-                "有依据者只给条件结论（格神/扶抑候选干/调候序列/病药"
-                "角色的存在性事实，或 Q3-A 模型口径），"
-                "conditional_conclusions 逐条附依据；条件结论不是跨层"
-                "效力断言，overall_effect 恒为 None。"),
+                "效力层：无依据者仍弃判（跨层效力与流年喜用推演"
+                "阻塞）；有依据者只给条件结论（格神/扶抑候选干/调候"
+                "序列/病药角色的存在性事实，或现代模型口径），逐条"
+                "附依据；条件结论不是跨层效力断言，综合效力暂不可判。"),
         },
         "strength": strength_block,
         "pattern": pattern_block,

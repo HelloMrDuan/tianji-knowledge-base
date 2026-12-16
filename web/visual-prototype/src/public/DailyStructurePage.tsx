@@ -385,7 +385,7 @@ export function DailyStructurePage() {
           <ConsumerResultSummary scenario="daily" response={result} />
           <header className="daily-result-head">
             <div>
-              <TechnicalOnly><span className="eyebrow">真实 Scenario Engine · daily_structure_only</span></TechnicalOnly>
+              <TechnicalOnly><span className="eyebrow">真实计算 · 今日结构</span></TechnicalOnly>
               <h2>{target.date || targetDate} · {target.ganzhi || "—"}</h2>
               <p>
                 日主 <strong>{natal.day_master?.stem || "—"}</strong>

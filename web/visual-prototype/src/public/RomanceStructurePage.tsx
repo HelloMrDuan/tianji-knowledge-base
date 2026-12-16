@@ -253,7 +253,7 @@ export function RomanceStructurePage() {
           <span>缘</span>
           <div>
             <h2>这里没有预制“情感文案”</h2>
-            <p>真实 Scenario Engine 返回后，才展示你的结构结果。</p>
+            <p>真实计算返回后，才展示你的结构结果。</p>
           </div>
         </section>
       )}

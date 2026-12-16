@@ -1261,7 +1261,7 @@ class AnnualTests(unittest.TestCase):
               'X1 已批准现代扶抑规则本身为研究模型（2026-11-25）；流年扶抑推演规则本身仍未立'),
              ('annual_pattern_yongshen_derivation',
               'X6 已批准逐格规则开发方向（2026-11-25）；具体逐格规则仍待证据审查'),
-             ('unified_annual_verdict', 'TJ-013.2 裁决 A（四体系并列呈现、统一裁决恒拒判）')])
+             ('unified_annual_verdict', '已裁定口径（四体系并列呈现、统一裁决恒拒判）')])
         self.assertTrue(all(d['missing_underlying_rule']
                             for d in annual['pending_detail']))
         # 清单本身不变（组合引擎 pin 住 implemented / pending 两清单）。

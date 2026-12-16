@@ -17,7 +17,7 @@ import { joinSentences, formatPillars, dayMasterLine, oneUndecidedLine } from ".
 import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
 import { readSavedBirthProfile, saveBirthProfile, clearBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
-import { currentPeriodText, flowBoundaryRowForYear, linkageYearLayer } from "./presentation";
+import { cleanPublicText, currentPeriodText, flowBoundaryRowForYear, linkageYearLayer, relationKindLabel } from "./presentation";
 import "./life-overview.css";
 
 const relationNames: Record<string, string> = {
@@ -616,7 +616,7 @@ const lifeThemeStatusLabels: Record<string, string> = {
 // status tokens (e.g. "candidate 3 格、conflict 2 格、not_judgeable 9 格").
 // Render them in plain Chinese; meaning and counts are unchanged.
 function cleanLifeThemeLine(line: string): string {
-  return line
+  return cleanPublicText(line)
     .replace(/\bnot_judgeable\b/g, "不可判")
     .replace(/\bcandidate\b/g, "候选")
     .replace(/\bconflict\b/g, "冲突");
@@ -712,14 +712,14 @@ function LifePresentationPanel({ presentation }: { presentation: any }) {
               {selected.start_interval && (
                 <p>交运区间：{selected.start_interval.earliest} 至 {selected.start_interval.latest}（不含上限）</p>
               )}
-              {selected.start_interval_status && <p>{selected.start_interval_status}</p>}
+              {selected.start_interval_status && /[\u4e00-\u9fff]/.test(selected.start_interval_status) && <p>{cleanPublicText(selected.start_interval_status)}</p>}
               {hiddenStemsText(selected.hidden_stems) && <p>藏干：{hiddenStemsText(selected.hidden_stems)}</p>}
               {selected.hidden_stems_status === "not_available" && <p>藏干未提供：本运地支无已审藏干复用。</p>}
               {selected.natal_relations && typeof selected.natal_relations.total === "number" && (
                 <p>
                   与原局关系：{selected.natal_relations.total} 条
                   {selected.natal_relations.counts_by_kind
-                    ? `（${Object.entries(selected.natal_relations.counts_by_kind).map(([kind, count]) => `${kind}${count}`).join("、")}）`
+                    ? `（${Object.entries(selected.natal_relations.counts_by_kind).map(([kind, count]) => `${relationKindLabel(kind)}${count}`).join("、")}）`
                     : ""}
                 </p>
               )}
@@ -1102,7 +1102,7 @@ export function LifeOverviewPage() {
           <span>览</span>
           <div>
             <h2>先建立你的总览</h2>
-            <p>结果来自真实 Scenario Engine，不使用预制命盘或随机评分。</p>
+            <p>结果来自真实计算，不使用预制命盘或随机评分。</p>
           </div>
         </section>
       )}
@@ -1548,7 +1548,7 @@ export function LifeOverviewPage() {
                         <span>交运时间暂不可判。</span>
                       )}
                     </p>
-                    <p className="bazi-dayun-notice">本块只呈现首运方向与交运区间；完整 8 运时间线见本屏上方完整时间线与第 1 屏总览呈现（Q3=A，2026-11-28）。不折算起运岁数或单点日期。</p>
+                    <p className="bazi-dayun-notice">本块只呈现首运方向与交运区间；完整 8 运时间线见本屏上方完整时间线与第 1 屏总览呈现。不折算起运岁数或单点日期。</p>
                     {view.notices.map((notice: any) => (
                       <p key={notice.code} className="bazi-dayun-notice">{notice.text}</p>
                     ))}

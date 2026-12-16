@@ -120,6 +120,12 @@ jobs:
       # file-reading tests skip there (established convention);
       # behavioural coverage is the Playwright stub-contract spec.
       - run: python -m unittest discover -s tests -p 'test_tj03124_quality_presentation.py' -v
+      # TJ-031.43 (E0452) public presentation token cleanup: mapping
+      # units, projection last-step mapping (calculation fields and
+      # enum values unchanged), and source presentation constants.
+      # Needs lunar-python + jsonschema (installed above) for the
+      # presentation builder imports; no sealed data.
+      - run: PYTHONPATH=src python -m unittest discover -s tests -p 'test_tj03143_public_text.py' -v
       # TJ-013.1 tiaohou (调候) public contracts: rule table vs Golden
       # transcription, pure lookup, engine research gate, forged-trace
       # rejection, public-projection strip. No sealed data needed.
