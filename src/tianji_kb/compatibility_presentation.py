@@ -366,10 +366,10 @@ def _relations_facts(compatibility_result, natal_relations=None,
             "status": "not_evaluated",
             "reason": (
                 "刑表已登记为研究级事实（来源：《三命通会》卷二"
-                "《论三刑》，审定 E0267）；刑的效力未裁定，本页"
+                "《论三刑》）；刑的效力未裁定，本页"
                 "不作任何刑相关结论。"
                 if punishment_state == "registered_research_only"
-                else "刑表不存在（PUNISHMENT_TABLE 为 None）；"
+                else "刑表未登记（PUNISHMENT_TABLE 为 None）；"
                      "不自造刑表，不作任何刑相关结论。"),
         },
     }

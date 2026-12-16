@@ -765,7 +765,7 @@ export function CompatibilityStructurePage() {
               </article>
             </div>
             <p className="compat-note">
-              地支刑：未评估。刑表不存在，不自造刑表，不作任何刑相关结论。
+              地支刑：未评估。刑表已登记为研究级事实（来源：《三命通会》卷二《论三刑》），效力未裁定，不作任何刑相关结论。
             </p>
           </section>
 
