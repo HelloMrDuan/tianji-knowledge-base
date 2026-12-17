@@ -6,6 +6,7 @@ import { executeLifeScenario, executeBaziProfileScenario, type ScenarioExecuteRe
 import { AiInterpretationSection } from "./AiInterpretationSection";
 import {
   ConclusionCard,
+  CrossLayerNarrativeSection,
   HowToRead,
   TimelineOverview,
   TraceFacts,
@@ -742,6 +743,13 @@ function LifePresentationPanel({ presentation }: { presentation: any }) {
           )}
         </>
       )}
+      {/* TJ-031.41 (E0450): backend cross-layer narrative at the
+          overview level, mass layer verbatim; absent narrative
+          renders nothing. */}
+      <CrossLayerNarrativeSection
+        narrative={presentation.cross_layer_narrative ?? null}
+        title="综合叙述（事实层）"
+      />
       <details className="slice-evidence-entry">
         <summary>查看本总览的范围与限制</summary>
         {presentation.boundary && <p>{presentation.boundary}</p>}

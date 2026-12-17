@@ -7,6 +7,7 @@ import { AiInterpretationSection } from "./AiInterpretationSection";
 import {
   BoundaryNote,
   ConclusionCard,
+  CrossPersonNarrativeSection,
   HowToRead,
   PresentationSectionList,
   TimelineOverview,
@@ -858,6 +859,10 @@ export function CompatibilityStructurePage() {
             heading="双方结构关系 · 服务端呈现"
             factsInProOnly
           />
+          {/* TJ-031.41 (E0450): backend cross-person narrative, mass
+              layer verbatim; the professional sections below do not
+              repeat it. Absent narrative renders nothing. */}
+          <CrossPersonNarrativeSection presentation={compatPres} />
           <ProfessionalSection
             id="compat-presentations"
             title="双方格局与喜用"

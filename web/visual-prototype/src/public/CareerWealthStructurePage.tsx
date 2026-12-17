@@ -9,6 +9,7 @@ import { executeCareerScenario, executeBaziProfileScenario, type ScenarioExecute
 import { AiInterpretationSection } from "./AiInterpretationSection";
 import {
   BoundaryNote,
+  CareerNarrativeSection,
   ClassicsModule,
   ConclusionCard,
   DayunEvidence,
@@ -1492,6 +1493,11 @@ export function CareerWealthStructurePage() {
             annualReading,
             yearLayer,
           })}
+
+          {/* TJ-031.41 (E0450): backend cross-layer narrative, mass
+              layer verbatim; professional sections below do not
+              repeat it. Absent narrative renders nothing. */}
+          <CareerNarrativeSection presentation={(payload as any).career_presentation ?? null} />
 
           {/* TJ-031.24 (E0434): the year-layer facts (R8/R11) from the
               backend, rendered as their own section. Only the facts

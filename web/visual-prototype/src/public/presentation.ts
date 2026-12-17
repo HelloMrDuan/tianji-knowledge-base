@@ -646,3 +646,66 @@ export function yearBoundaryText(targetYear: unknown): string | null {
     ? targetYear.year_boundary
     : null;
 }
+
+// ------------------------------------------------ narrative (TJ-031.41)
+
+/**
+ * TJ-031.41 (E0450): backend narrative sections, rendered verbatim.
+ *
+ * Career carries the narrative as the `cross_layer_narrative` section
+ * of `career_presentation` (section `content`); life carries the same
+ * object at `life_presentation.cross_layer_narrative`; compatibility
+ * carries `cross_person_narrative` as a section whose `facts` dict
+ * holds four backend-written sentences. The 2026-12-15 final
+ * acceptance measured all three present in the API and absent from
+ * every page. These helpers only transcribe: sentence text is copied
+ * character for character, template ids and evidence labels (internal
+ * bookkeeping) are not surfaced, and a missing or malformed narrative
+ * yields an empty list so the page renders no placeholder.
+ */
+export type NarrativeParagraph = { heading: string; sentences: string[] };
+
+export function crossLayerNarrativeParagraphs(narrative: unknown): NarrativeParagraph[] {
+  if (!isRecord(narrative) || !Array.isArray(narrative.paragraphs)) return [];
+  const paragraphs: NarrativeParagraph[] = [];
+  for (const paragraph of narrative.paragraphs) {
+    if (!isRecord(paragraph) || typeof paragraph.heading !== "string" || !paragraph.heading.trim()) continue;
+    if (!Array.isArray(paragraph.sentences)) continue;
+    const sentences = paragraph.sentences
+      .map((sentence: unknown) => (isRecord(sentence) && typeof sentence.text === "string" ? sentence.text : null))
+      .filter((text: string | null): text is string => text !== null && text.trim().length > 0);
+    if (sentences.length > 0) paragraphs.push({ heading: paragraph.heading, sentences });
+  }
+  return paragraphs;
+}
+
+/** Narrative object of a career-style presentation (section content). */
+export function careerNarrative(presentation: unknown): unknown {
+  const section = presentationSection(presentation, "cross_layer_narrative");
+  return section ? section.content : null;
+}
+
+/** Section title the backend gave the narrative, or the fallback. */
+export function narrativeSectionTitle(presentation: unknown, id: string, fallback: string): string {
+  const section = presentationSection(presentation, id);
+  return section && typeof section.title === "string" && section.title.trim() ? section.title : fallback;
+}
+
+const CROSS_PERSON_FACT_ORDER = ["side_by_side", "presentations", "cross_person", "undecided"] as const;
+
+/**
+ * The four backend sentences of the compatibility
+ * `cross_person_narrative` section, in the backend's own order
+ * (side-by-side charts, lifted presentations, cross-person facts,
+ * undecided items). Unknown keys are ignored, never re-shaped.
+ */
+export function crossPersonNarrativeLines(presentation: unknown): string[] {
+  const section = presentationSection(presentation, "cross_person_narrative");
+  if (!section || !isRecord(section.facts)) return [];
+  const lines: string[] = [];
+  for (const key of CROSS_PERSON_FACT_ORDER) {
+    const value = section.facts[key];
+    if (typeof value === "string" && value.trim()) lines.push(value);
+  }
+  return lines;
+}

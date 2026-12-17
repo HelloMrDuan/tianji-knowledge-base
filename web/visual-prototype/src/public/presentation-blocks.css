@@ -264,3 +264,28 @@
     gap: 2px;
   }
 }
+
+/* TJ-031.41 (E0450): backend narrative section, mass layer. */
+.qb-narrative {
+  background: var(--panel);
+  color: var(--panel-ink);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 20px 22px;
+  margin: 0 0 18px;
+}
+.qb-narrative h2 {
+  margin: 4px 0 10px;
+  font-size: 22px;
+  line-height: 1.4;
+}
+.qb-narrative h3 {
+  margin: 16px 0 6px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.qb-narrative p {
+  margin: 4px 0;
+  line-height: 1.8;
+  font-size: 16px;
+}
