@@ -571,7 +571,7 @@ const COMPAT_STUB: any = {
         },
         {
           id: "relations", title: "双方结构关系", basis: "夹具依据：关系已审。", caliber: "reviewed",
-          undecided_conditions: ["刑未评估：刑表不存在。"],
+          undecided_conditions: ["地支刑未评估：刑表已登记为研究级事实，刑的效力未裁定，本页不作任何刑相关结论。"],
           facts: {
             mutual_ten_gods: { person_a_to_b: [{ ten_god: "正财" }], person_b_to_a: [{ ten_god: "偏印" }] },
             day_master_five_combination: { status: "not_matched", reason: "夹具：日主未合化。" },
@@ -597,7 +597,7 @@ const COMPAT_STUB: any = {
               summary: "夹具矩阵摘要：共 1 条交叉命中。",
               tier_policy: "夹具分层口径：只呈现已审命中。",
             },
-            punishment: { status: "not_evaluated", reason: "刑表不存在（PUNISHMENT_TABLE 为 None）；不自造刑表，不作任何刑相关结论。" },
+            punishment: { status: "not_evaluated", reason: "刑表已登记为研究级事实（来源：《三命通会》卷二《论三刑》）；刑的效力未裁定，本页不作任何刑相关结论。" },
           },
         },
         {

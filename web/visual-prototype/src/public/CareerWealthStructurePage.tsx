@@ -836,7 +836,7 @@ function renderCareerPlainPresentation(props: {
   const undecidedLinkage = undecided("natal_luck_linkage", [
     "跨层效力（原局＋大运＋流年跨规则调用）：无已审规则，暂不可判。",
     "流年喜用推演：暂不可判。",
-    "地支刑：刑表不存在，不评估。",
+    "地支刑：刑表已登记为研究级事实（来源：《三命通会》卷二《论三刑》），效力未裁定，不评估、不作刑相关结论。",
   ]);
   return (
     <section className="career-layer career-plain" aria-label="白话解读">
