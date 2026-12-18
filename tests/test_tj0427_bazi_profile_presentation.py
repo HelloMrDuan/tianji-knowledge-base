@@ -987,8 +987,11 @@ class LiveF2Tests(unittest.TestCase):
                                       "得助（藏干生扶）", "克泄耗"])
             self.assertIn("不是百分位", reference["score_note"])
         pattern = _section(result, "pattern")
-        self.assertIn("D-1 不在统一入口内重推",
+        # TJ-031.43: D-1 is an internal caliber code; the public
+        # undecided line names the Yin-month true pattern instead.
+        self.assertIn("寅月真格不在统一入口内重推",
                       "\n".join(pattern["undecided"]))
+        self.assertNotIn("D-1", "\n".join(pattern["undecided"]))
         fuyi = _section(result, "fuyi_research")
         if fuyi["research_reference"] is not None:
             self.assertIn("候选不是确定用神",

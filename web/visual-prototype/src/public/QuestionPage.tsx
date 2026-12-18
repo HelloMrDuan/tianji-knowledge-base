@@ -14,6 +14,7 @@ import {
   TechnicalOnly,
 } from "./DualLayer";
 import { joinSentences } from "./plainSummary";
+import { stringifyFacts } from "./presentation";
 import "./question.css";
 
 const labels = ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"];
@@ -420,7 +421,7 @@ export function QuestionPage() {
                 {result.rule_matches.map((rule, index) => (
                   <article className="live-rule" key={index}>
                     <strong>{rule.rule_id || `规则 ${index + 1}`}</strong>
-                    <p>{Object.entries(rule).filter(([key]) => key !== "rule_id").map(([key, value]) => `${key}: ${String(value)}`).join(" · ") || "本规则已命中。"}</p>
+                    <p>{stringifyFacts(Object.fromEntries(Object.entries(rule).filter(([key]) => key !== "rule_id"))) || "本规则已命中。"}</p>
                   </article>
                 ))}
               </TechnicalOnly>

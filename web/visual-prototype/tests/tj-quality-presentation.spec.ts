@@ -388,7 +388,9 @@ test.describe("career presentation layer (TJ-031.24)", () => {
     await switchToPro(page);
     await expect(page.locator(".career-result")).toContainText("条件结论正文-01");
     await expect(page.locator(".career-result")).toContainText("条件结论正文-12");
-    await expect(page.locator(".career-result")).toContainText("条件结论正文-12：跨层效力未裁定（TJ-017.2）");
+    await expect(page.locator(".career-result")).toContainText("条件结论正文-12：跨层效力未裁定");
+    // TJ-031.43: internal task numbers never render, even in pro mode.
+    await expect(page.locator(".career-result")).not.toContainText("TJ-017.2");
     // Trace facts render in pro.
     await expect(page.locator(".career-result")).toContainText("财星明见");
     await expect(page.locator(".career-result")).toContainText("首运干支");

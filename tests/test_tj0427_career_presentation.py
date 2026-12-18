@@ -563,7 +563,11 @@ class SyntheticPresentationTests(unittest.TestCase):
         self.assertEqual(
             section["content"]["conditional_count"],
             combination["effects"]["conditional_count"])
-        self.assertIn("TJ-017.2", "；".join(
+        # TJ-031.43: the undecided line names the gap in plain
+        # Chinese; the internal task number must not render.
+        self.assertNotIn("TJ-017.2", "；".join(
+            section["undecided_conditions"]))
+        self.assertIn("跨层效力", "；".join(
             section["undecided_conditions"]))
 
     def test_linkage_without_combination_is_not_assembled(self):

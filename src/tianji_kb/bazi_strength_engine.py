@@ -437,8 +437,8 @@ MODERN_LIMITATIONS = (
     '因子冲未决为 indeterminate），此为已知分歧，见裁定说明。',
     '巳月现代评分以试点司令干计得令；试点未验证时现代层弃判，不以外推补足。',
     # Q3 选 A：冲/害/六合只记录作用条件与模型局限，不扣分、不全面弃判。
-    'Q3-A：地支冲、害、六合在 interaction_effects 中逐条记录作用条件与'
-    '局限，score_adjustment 恒为 0；天干五合与地支三合仍因化气未决而弃判，'
+    '现代模型：地支冲、害、六合在作用条件记录中逐条记录作用条件与'
+    '局限，不作调整；天干五合与地支三合仍因化气未决而弃判，'
     '那是化气候选无依据的弃判，不是冲/害/合的扣分。',
     # Q4：从财候选屏已扩展，但候选恒不等于成立。
     'Q4：从格候选屏含从财方向（显干全为克/泄/财方向时触发）；候选识别与'
@@ -446,7 +446,7 @@ MODERN_LIMITATIONS = (
     '命中结构不直接判从格。',
     # Q5/Q6：分类不确定性以 classification_status 显式标注。
     'Q5：土日主与丁日主得地未校准，只出研究性暂定分数，'
-    'definite_classification 为 None，不输出确定旺衰分类。',
+    '确定分类为空，不输出确定旺衰分类。',
     'Q6：四库月得令分记 0 是缺失条件的暂定处理（本气未审），不代表已证明'
     '月令无作用；该盘 classification_status 为 uncertain，分类不确定性显式标注。',
 )
@@ -1216,7 +1216,7 @@ def interaction_conditions(pillars, day_master):
                ['化气是否成立未裁定', '化神是否得令得地未裁定',
                 '合而不化与合化两种可能均未排除'],
                'abstain_transformation_unresolved',
-               'Q3-A：天干五合只记录化气未决的条件；现代层因此整体弃判，'
+               '现代模型：天干五合只记录化气未决的条件；现代层因此整体弃判，'
                '不以合化后的五行计分，也不扣分。')
     for item in relations['branch_six_harmonies']:
         record('branch_six_harmony', '地支六合', item['pillars'],
@@ -1225,21 +1225,21 @@ def interaction_conditions(pillars, day_master):
                     item['traditional_result_element']},
                ['合化是否成立未裁定', '合是否增力/破根未裁定'],
                'recorded_only_no_score_adjustment',
-               'Q3-A：六合只记录作用条件与局限；现代模型不合化计分、不扣分、'
+               '现代模型：六合只记录作用条件与局限；现代模型不合化计分、不扣分、'
                '不全面弃判。')
     for item in relations['branch_six_harms']:
         record('branch_six_harm', '地支六害', item['pillars'],
                {'branches': list(item['branches'])},
                ['害是否破根未裁定', '害是否减力未裁定', '害的应事效力未裁定'],
                'recorded_only_no_score_adjustment',
-               'Q3-A：六害只记录作用条件与局限；现代模型不扣分、不全面弃判。')
+               '现代模型：六害只记录作用条件与局限；现代模型不扣分、不全面弃判。')
     for item in relations['branch_six_clashes']:
         record('branch_six_clash', '地支六冲', item['pillars'],
                {'branches': list(item['branches'])},
                ['冲是否破根未裁定', '冲动与冲散两种可能均未排除',
                 '月令受冲的效力未裁定'],
                'recorded_only_no_score_adjustment',
-               'Q3-A：六冲只记录作用条件与局限；现代模型不扣分、不全面弃判。')
+               '现代模型：六冲只记录作用条件与局限；现代模型不扣分、不全面弃判。')
     for item in relations['branch_triple_harmonies']:
         record('branch_triple_harmony', '地支三合', item['pillars'],
                {'branches': list(item['branches']),
@@ -1247,7 +1247,7 @@ def interaction_conditions(pillars, day_master):
                     item['traditional_result_element']},
                ['化气是否成立未裁定', '三合化神是否得令得地未裁定'],
                'abstain_transformation_unresolved',
-               'Q3-A：地支三合只记录化气未决的条件；现代层因此整体弃判，'
+               '现代模型：地支三合只记录化气未决的条件；现代层因此整体弃判，'
                '不以合化后的五行计分，也不扣分。')
     return {
         'model_kind': 'modern_engineering',
@@ -1255,8 +1255,8 @@ def interaction_conditions(pillars, day_master):
         'records': records,
         'has_interactions': bool(records),
         'score_adjustment_total': 0,
-        'note': ('Q3 选 A：冲/害/六合逐条记录作用条件与模型局限，'
-                 'score_adjustment 恒为 0，不追加未经裁定的扣分规则；'
+        'note': ('现代模型：冲/害/六合逐条记录作用条件与模型局限，'
+                 '不作调整，不追加未经裁定的扣分规则；'
                  '仅天干五合与地支三合因化气未决触发整体弃判。'),
     }
 
@@ -1643,7 +1643,7 @@ def _modern_layer(pillars, summary, day_master, classical, siling_si_pilot,
            weights['kexiehao']['floor']),
         '克泄耗 %d 干，计入 %d 干（触下限时余干不计）'
         % (opposing, kexiehao_counted),
-        'Q3-A：冲/害/六合不参与本分项计分，见 interaction_effects']
+        '现代模型：冲/害/六合不参与本分项计分，见作用条件记录']
 
     total = de_ling + de_di + de_shi + shengfu_hidden + kexiehao
     verdict = _band_for_score(total, thresholds)
@@ -1773,8 +1773,8 @@ def _divergence_block(classical, modern, summary):
     elif modern.get('classification_status') in (
             'provisional_incomplete', 'uncertain'):
         reasons.append('现代层分数为研究性暂定分（classification_status=%s，'
-                       'uncertainty_flags=%s）：definite_classification 为 '
-                       'None，不输出确定旺衰分类；与古典层 %s 的对照只作参考。'
+                       'uncertainty_flags=%s）：确定分类为空，'
+                       '不输出确定旺衰分类；与古典层 %s 的对照只作参考。'
                        % (modern['classification_status'],
                           ','.join(modern.get('uncertainty_flags') or []),
                           classical_verdict))

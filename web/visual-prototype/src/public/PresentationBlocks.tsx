@@ -13,6 +13,8 @@ import { TechnicalOnly } from "./DualLayer";
 import {
   boundaryItems,
   careerNarrative,
+  cleanPublicText,
+  relationKindLabel,
   conclusionItems,
   crossLayerNarrativeParagraphs,
   crossPersonNarrativeLines,
@@ -258,7 +260,7 @@ export function DayunEvidence({ presentation }: { presentation: unknown }) {
       {info.methodOptions.length > 0 && (
         <p>
           口径选项（取自后端呈现）：
-          {info.methodOptions.map((option) => `${option.method}：${option.label}`).join("、")}。
+          {info.methodOptions.map((option) => cleanPublicText(option.label)).join("、")}。
         </p>
       )}
       {info.compositionChain.length > 0 && (
@@ -342,12 +344,12 @@ export function PresentationSectionList({
         return (
           <article key={section.id} aria-label={typeof section.title === "string" ? section.title : section.id}>
             <h3>{typeof section.title === "string" ? section.title : section.id}</h3>
-            {typeof section.summary === "string" && section.summary.trim() && <p>{section.summary}</p>}
+            {typeof section.summary === "string" && section.summary.trim() && <p>{cleanPublicText(section.summary)}</p>}
             {lines.map((line, index) => (
               <p key={index}>{line}</p>
             ))}
             {massNotes.map((note, index) => (
-              <p key={`mn-${index}`}>{note}</p>
+              <p key={`mn-${index}`}>{cleanPublicText(note)}</p>
             ))}
             {factsInProOnly || dictFacts ? (
               <TechnicalOnly>{factsBody}</TechnicalOnly>
@@ -355,10 +357,10 @@ export function PresentationSectionList({
               factsBody
             )}
             {typeof section.basis === "string" && section.basis.trim() && (
-              <p className="qb-basis">依据：{section.basis}</p>
+              <p className="qb-basis">依据：{cleanPublicText(section.basis)}</p>
             )}
             {Array.isArray(section.basis_rules) && section.basis_rules.length > 0 && (
-              <p className="qb-basis">依据规则：{section.basis_rules.join("、")}。</p>
+              <p className="qb-basis">依据规则：{section.basis_rules.map((rule: string) => relationKindLabel(rule)).join("、")}。</p>
             )}
             {undecided.length > 0 && (
               <ul className="qb-undecided">
@@ -368,13 +370,13 @@ export function PresentationSectionList({
               </ul>
             )}
             {isRecord(section.content) && typeof section.content.note === "string" && (
-              <p>{section.content.note}</p>
+              <p>{cleanPublicText(section.content.note)}</p>
             )}
           </article>
         );
       })}
       {typeof (presentation as AnyRecord).scope_statement === "string" && (
-        <p className="qb-basis">{(presentation as AnyRecord).scope_statement}</p>
+        <p className="qb-basis">{cleanPublicText((presentation as AnyRecord).scope_statement)}</p>
       )}
     </section>
   );

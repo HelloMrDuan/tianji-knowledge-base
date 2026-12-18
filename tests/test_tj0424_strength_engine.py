@@ -1075,7 +1075,9 @@ class InteractionConditionTests(unittest.TestCase):
             self.assertEqual(record['effect_on_strength'],
                              'recorded_only_no_score_adjustment')
             self.assertTrue(record['conditions'])
-            self.assertIn('Q3-A', record['limitation'])
+            # TJ-031.43: limitation is user-readable, no caliber code.
+            self.assertIn('现代模型', record['limitation'])
+            self.assertNotIn('Q3-A', record['limitation'])
         self.assertEqual(out['modern']['verdict'], 'strong')
         self.assertEqual(out['modern']['score'], 83)
         self.assertEqual(

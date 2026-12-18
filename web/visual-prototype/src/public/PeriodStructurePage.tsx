@@ -358,7 +358,7 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
           />
           <header className="period-result-head">
             <div>
-              <TechnicalOnly><span className="eyebrow">真实 Scenario Engine · {payload.release_scope}</span></TechnicalOnly>
+              <TechnicalOnly><span className="eyebrow">真实计算 · 结构呈现</span></TechnicalOnly>
               <h2>
                 {isWeekly
                   ? `${period.start_date || "—"} → ${period.end_date || "—"}`

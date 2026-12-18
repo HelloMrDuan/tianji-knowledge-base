@@ -223,8 +223,12 @@ class NarrativeContentTests(unittest.TestCase):
                       facts)
         abstains = _paragraph_texts(narrative, "未裁定事项")
         self.assertEqual(len(abstains), 4)
-        self.assertTrue(any("TJ-017.2" in text for text in abstains))
-        self.assertTrue(any("TJ-023.3" in text for text in abstains))
+        # TJ-031.43: gaps are named in plain Chinese; internal task
+        # numbers must not render in narrative text.
+        self.assertTrue(any("跨层效力未裁定" in text for text in abstains))
+        self.assertTrue(any("流年喜用推演未裁定" in text
+                            for text in abstains))
+        self.assertFalse(any("TJ-" in text for text in abstains))
         self.assertTrue(any("合化效力未裁定" in text
                             for text in abstains))
         self.assertTrue(any("地支刑未评估" in text for text in abstains))
@@ -233,9 +237,10 @@ class NarrativeContentTests(unittest.TestCase):
         narrative = _narrative(PROFILES["F1992"], TARGET_YEAR)
         abstains = _paragraph_texts(narrative, "未裁定事项")
         joined = "".join(abstains)
-        for marker in ("TJ-017.2", "TJ-023.3", "合化效力未裁定",
-                       "地支刑未评估"):
+        for marker in ("跨层效力未裁定", "流年喜用推演未裁定",
+                       "合化效力未裁定", "地支刑未评估"):
             self.assertIn(marker, joined)
+        self.assertNotIn("TJ-", joined)
 
 
 class NarrativeBoundaryTests(unittest.TestCase):

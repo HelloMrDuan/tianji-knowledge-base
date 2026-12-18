@@ -164,7 +164,7 @@ FUYI_CLASSICAL_LINE = (
     "扶抑古典方向：十行方向表逐行核对后可建行数为 0 行（已裁定关闭），"
     "本节不给出任何扶抑古典方向结论；古典方向表不再重提。")
 UNIFIED_VERDICT_LINE = (
-    "统一喜用结论：暂不可判（unified_verdict 恒为 None，已裁定恒拒判）。")
+    "统一喜用结论：暂不可判（已裁定恒拒判）。")
 
 _TOP_KEYS = frozenset((
     "variant", "page", "public_enabled", "ai_enabled",
@@ -184,7 +184,7 @@ SCOPE_STATEMENT = (
 LIMITATIONS = (
     "强度公开结论仅限已审的八个充分谓词家族；其余命盘形态暂不可判。",
     "格局公开结论仅限任氏寅月局部真格（8 格名白名单）；其余格局暂不可判。",
-    "调候与病药只含 phase-1 已注册依据；扶抑古典方向不可建，统一喜用结论恒拒判。",
+    "调候与病药只含已注册依据；扶抑古典方向不可建，统一喜用结论恒拒判。",
     "大运只呈现已注册的方向与交运区间，不折算起运岁数、不判断大运吉凶。",
     "真太阳时对照只是研究入口，不改变公开排盘口径。",
 )
@@ -591,7 +591,7 @@ def _section_pattern(pillars, day_master, month_branch, research, public):
                         for state, count in sorted(counts_by_state.items())))
     if presentation is None:
         lines = ["格局公开呈现未附带，本节暂不可判；未呈现不等于假格。"]
-        undecided.append("未传入 D-1 格局公开呈现，格局结论暂不可判。")
+        undecided.append("未传入格局公开呈现，格局结论暂不可判。")
         status = "not_provided"
     elif presentation["status"] == "presented" \
             and presentation.get("outcome") == "true_pattern":
@@ -618,11 +618,11 @@ def _section_pattern(pillars, day_master, month_branch, research, public):
         else:
             lines = ["本盘暂不可判，不作任何格局结论；"
                      "暂不可判不等于假格。"]
-        undecided.append("D-1 格局公开呈现为暂不可判。")
+        undecided.append("格局公开呈现为暂不可判。")
         status = "not_judgeable"
     else:  # abstained
         lines = ["本次不作格局呈现，不作任何格局结论。"]
-        undecided.append("D-1 格局公开呈现为不作呈现。")
+        undecided.append("格局公开呈现为不作呈现。")
         status = "not_judgeable"
     lines.extend(broken_lines)
     d1_note = None
@@ -630,17 +630,17 @@ def _section_pattern(pillars, day_master, month_branch, research, public):
         d1 = research.get("pattern_d1")
         if isinstance(d1, dict) \
                 and d1.get("status") == "not_attempted_here":
-            d1_note = ("D-1 不在统一入口内重推；公开格局结论只走"
-                       "场景门控的 pattern_presentation。")
+            d1_note = ("寅月真格不在统一入口内重推；公开格局结论只走"
+                       "场景门控的格局公开呈现。")
     if d1_note is not None:
         undecided.append(d1_note)
     return {
         "id": "pattern",
         "title": "格局辨别、成立与破格",
-        "caliber": "公开成立只认 D-1 白名单（8 格名）；"
+        "caliber": "公开成立只认白名单（8 格名）；"
                    "破格只认伤官见官一途",
         "status": status,
-        "basis": "公开结论来自同一请求的 D-1 格局公开呈现；"
+        "basis": "公开结论来自同一请求的格局公开呈现；"
                  "破格与逐格状态来自格局研究引擎输出，"
                  "只作候选、冲突或不可判的计数，不立新格。",
         "lines": lines,
@@ -667,7 +667,7 @@ def _section_xiyong(pillars, day_master, month_branch, research, public):
     # test_tj0131_fuyi_slice 钉死，不在此设运行时守卫。
     if presentation is None:
         lines = ["调候与病药公开呈现未附带，本节暂不可判。"]
-        undecided.append("未传入喜用 phase-1 公开呈现，调候与病药暂不可判。")
+        undecided.append("未传入喜用公开呈现，调候与病药暂不可判。")
         status = "not_provided"
     else:
         if presentation.get("unified_verdict") is not None:
@@ -689,12 +689,12 @@ def _section_xiyong(pillars, day_master, month_branch, research, public):
     return {
         "id": "xiyong",
         "title": "扶抑、调候、病药与格局用神",
-        "caliber": "公开只认 xiyong-public-presentation-v1（调候 119 条、"
-                   "病药 2 对）；扶抑现代层见 fuyi_research 节",
+        "caliber": "公开只认已注册喜用呈现（调候 119 条、"
+                   "病药 2 对）；扶抑现代层见研究节",
         "status": status,
-        "basis": "公开结论来自同一请求的喜用 phase-1 公开呈现；"
+        "basis": "公开结论来自同一请求的喜用公开呈现；"
                  "扶抑古典方向状态来自已裁定的扶抑切片审定记录；"
-                 "格局用神恒未审（useful_god 恒 None）。",
+                 "格局用神恒未审。",
         "lines": lines,
         "undecided": undecided,
         "public": presentation,
@@ -759,7 +759,7 @@ def _section_fuyi_research(pillars, day_master, month_branch, research,
             % ("已触发：" + "、".join(triggered) if triggered else "两对均未触发"))
     else:
         lines.append("调候与病药体系：公开呈现未附带，暂不可判。")
-        undecided.append("未传入喜用 phase-1 公开呈现，调候与病药暂不可判。")
+        undecided.append("未传入喜用公开呈现，调候与病药暂不可判。")
     lines.append(FUYI_CLASSICAL_LINE)
     modern = fuyi.get("modern") if isinstance(fuyi, dict) else None
     research_reference = None
@@ -869,11 +869,11 @@ def _section_fuyi_research(pillars, day_master, month_branch, research,
     return {
         "id": "fuyi_research",
         "title": "扶抑现代层研究（研究）",
-        "caliber": "研究只认 fuyi-modern-rules-v1；古典扶抑方向不可建；"
+        "caliber": "研究只认现代扶抑模型；古典扶抑方向不可建；"
                    "格局用神恒未审",
         "status": status,
         "basis": "扶抑现代层来自同一盘的喜用研究引擎输出；"
-                 "调候与病药来自同一请求的喜用 phase-1 公开呈现；"
+                 "调候与病药来自同一请求的喜用公开呈现；"
                  "候选干只认本盘显干，候选不是确定用神。",
         "lines": lines,
         "undecided": undecided,
