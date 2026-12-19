@@ -80,6 +80,10 @@ _PHRASES = (
     ("public_release", "公开发布状态"),
     ("research_only", "研究级"),
     ("determination 恒未裁定", "成立判定恒未裁定"),
+    ("determination 恒为 None", "成立判定恒未裁定"),
+    ("determination 恒 None", "成立判定恒未裁定"),
+    ("wealth_peer_officer", "财—比劫—官杀对"),
+    ("foodwound_seal_wealth", "食伤—印—财对"),
     ("喜用 phase-1 公开呈现", "喜用公开呈现"),
     ("调候与病药 phase-1", "调候与病药"),
     ("喜用 phase-1（调候+病药）", "喜用（调候+病药）"),
@@ -119,12 +123,26 @@ _CLEANUPS = (
 )
 
 
+# TJ-031.44/E0453: abstain_gaps are hard-coded English strings in the
+# combination engine; they reach the public response verbatim. Map the
+# exact strings to Chinese refusal wording at presentation layer only;
+# engine-internal strings and statuses stay untouched.
+_EXACT = {
+    "TJ-017.2: no reviewed cross-layer efficacy rule":
+        "跨层效力无已审规则，本节不作效力判断",
+    "TJ-023.3: annual yongshen derivation blocked":
+        "流年喜用推演未裁定，不作年度喜用判断",
+}
+
+
 def clean_public_text(text):
     """Map one presentation sentence to user-readable wording.
 
     Non-strings and strings without Chinese prose (enum values,
     identifiers) are returned unchanged.
     """
+    if isinstance(text, str) and text in _EXACT:
+        return _EXACT[text]
     if not isinstance(text, str) or not _CHINESE.search(text):
         return text
     out = text

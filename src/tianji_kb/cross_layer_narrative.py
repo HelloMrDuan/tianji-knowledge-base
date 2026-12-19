@@ -103,6 +103,13 @@ _CLAIM_SUBSTRINGS = (
 # 病药对角色的中文标签：subject 取引擎原话“所论之神”
 # （bazi_bingyao.py：所论之神/病为……）；disease / medicine
 # 取病神 / 药神。引擎的 role token 本身不进叙述文本。
+# TJ-031.44/E0453: pair_id is an internal enum; the narrative sentence
+# must carry the Chinese pair name, never the enum. Unknown ids fail
+# closed (clause skipped) rather than splicing an unmapped identifier.
+_PAIR_LABELS = {
+    "wealth_peer_officer": "财—比劫—官杀对",
+    "foodwound_seal_wealth": "食伤—印—财对",
+}
 _ROLE_LABELS = {"subject": "所论之神", "disease": "病神",
                 "medicine": "药神"}
 
@@ -418,10 +425,12 @@ def _annual_sentences(annual_xiyong, target_year):
             role = pair.get("flow_ten_god_role_in_pair")
             pair_id = pair.get("pair_id")
             ten_god = pair.get("flow_stem_ten_god")
-            if role in _ROLE_LABELS and pair_id and ten_god:
+            if role in _ROLE_LABELS and pair_id in _PAIR_LABELS \
+                    and ten_god:
                 bingyao_clauses.append(
-                    "流年干十神%s在病药对%s中属%s" % (
-                        ten_god, pair_id, _ROLE_LABELS[role]))
+                    "流年干十神%s在病药对（%s）中属%s" % (
+                        ten_god, _PAIR_LABELS[pair_id],
+                        _ROLE_LABELS[role]))
     if not clauses and not bingyao_clauses:
         return [_sentence(
             "annual_contrast_absent",

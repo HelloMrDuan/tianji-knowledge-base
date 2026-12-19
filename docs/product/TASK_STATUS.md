@@ -150,6 +150,7 @@
 | TJ-031.42 | M7 | 修复车道2「刑表不存在」文案对齐：事业/人生呈现、叙述节、合盘页与夹具统一为已登记口径（刑表已登记为研究级事实、来源《三命通会》卷二《论三刑》、效力未裁定、not_evaluated），不公开刑事实、overall_effect 恒 null | 进行中 | — | 2026-12-16 | 基线 main 0e2001c，事件 E0451，合并顺序第2（车道1 E0450 先合，合并前 rebase 按 live tip 重编号核对）；PR 待独立复审，密封验收与定向复验待推送后执行并补记；不自合并、不手动部署、零真实 AI。 |
 
 | TJ-031.43 | M7 | 公开呈现 token 清理：内部任务号/工程口径词/恒 None·恒 0 字段名不进大众层与专业详解，呈现层映射/过滤，只动呈现不动计算与裁定 | 进行中 | — | 2026-12-16 | 基线 main 0e2001c（#621 已合并部署，第三批收官）；2026-12-15 最终验收 PARTIAL 中缺陷 2（页面 TJ-017.2×18、production_limited×17、stem_five_combination×15、useful_god×10、evidence_ids×8、overall_effect×4、score_adjustment×3、unified_verdict×3、not_evaluated×2、compatibility_presentation×2、bazi.phase2.ten_gods/hidden_stems；API 呈现 lines 含 TJ-017.2/score_adjustment/Q3-A/unified_verdict，刑 reason 含 foundations_v1.json/Lane 1/S-06）；用户 2026-12-16 派发修复车道 3，合并顺序第 3（车道 1 TJ-031.41/E0450、车道 2 TJ-031.42/E0451 先合），本 PR 按 TJ-031.43/E0452 立项，台账跳号致 plain/--base 门禁当前红为预期状态，合并前 rebase 按 live tip 重编号复绿，绝不强推/waive；production_limited 仅隐藏词面、不改状态语义（用户已定默认口径）；与车道 2 重叠文件仅 token 映射/过滤，不动刑文案本身；专项/三门禁/公共 CI/机上密封验收与三组资料定向复验待推送后执行并补记；不自合并、不手动部署、零真实 AI |
+| TJ-031.44 | M7 | 散文残留 token 清理：叙述句 pair_id 英文枚举映射中文对名、abstain_gaps 英文串呈现层映射中文弃判说明、evidence_scope「determination 恒 None」词面清理，只动呈现不动计算与裁定 | 进行中 | — | 2026-12-19 | 基线 main/生产 dd66d47（#624 已合并部署）；#624 部署后复验三缺陷项目标项已清，散文残留三处（叙述句 wealth_peer_officer 用户可见、abstain_gaps 带 TJ-017.2/TJ-023.3、life evidence_scope determination 恒 None）；用户 2026-12-19 派发小批修复（一 PR，只动呈现文案）；专项/三门禁/公共 CI/机上密封验收与三组资料定向复验待推送后执行并补记；不自合并、不手动部署、零真实 AI |
 
 ## 进度计算与正确读法
 

@@ -693,8 +693,17 @@ class NotJudgeableEnvelopeSealedTests(unittest.TestCase):
                          strength)
         self.assertEqual(projected["result"]["pattern_presentation"],
                          pattern)
+        # TJ-031.44/E0453: public projection maps pair_id enums in
+        # prose to Chinese pair names; equality is against the
+        # presentation-cleaned profile, and no enum may remain.
+        from tianji_kb.public_text import clean_public_value
         self.assertEqual(projected["result"]["profile_presentation"],
-                         profile)
+                         clean_public_value(profile))
+        # Structural pair_id fields stay; prose lines carry no enum.
+        for line in projected["result"]["profile_presentation"][
+                "undecided"]:
+            self.assertNotIn("wealth_peer_officer", line)
+            self.assertNotIn("foodwound_seal_wealth", line)
         self.assertNotIn(
             "classification",
             projected["result"]["strength_presentation"])
