@@ -40,6 +40,8 @@ SRC_FILES = [
     "ai_metering.py",
     "ai_call_manager.py",
     "ai_providers.py",
+    "ai_simular.py",
+    "ai_key_pool.py",
     "dream_provider_config.py",
     "dream_model_adapter.py",
 ]
@@ -75,7 +77,12 @@ class VendorRegistryTests(_CleanEnv):
         names = [vendor.name for vendor in list_vendors()]
         self.assertEqual(
             names,
-            ["amd-token-factory", "internai-duanyan", "zhipu-glm"],
+            [
+                "amd-token-factory",
+                "internai-duanyan",
+                "zhipu-glm",
+                "simular",
+            ],
         )
 
     def test_amd_pinned_model_and_rates(self):

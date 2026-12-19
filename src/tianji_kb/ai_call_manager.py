@@ -25,6 +25,20 @@ It sits on the existing infrastructure -- it does not rebuild it:
   its stricter ``approver``-only rule.
 - Metering: ``ai_metering`` (counts / tokens / latency / error /
   estimated cost only -- never prompts or responses).
+- Simular (TJ-031.38): ``ai_simular.SimularProvider`` over the
+  process-wide credential pool (``ai_key_pool``). The Simular
+  authorization budget is in USD (``budget_usd`` <= 0.50) and the
+  per-try reserve uses a provisional rate (see
+  ``SIMULAR_USD_PER_1K_TOKENS``). Simular turns are never
+  retried at this level -- POST /message is not idempotent, so a
+  retry would submit a duplicate task; the provider's poll loop
+  retries transient poll failures internally instead.
+  Multi-turn calls go through ``complete_text_session`` (one
+  attempt, bound session + credential slot). Simular is never
+  in the default failover order; it runs only when explicitly
+  selected. Terms of use are NOT verified for customer-facing
+  use, so the multi-key pool gates extra slots behind
+  ``TIANJI_AI_MULTIKEY_TOS_VERIFIED=1``.
 
 Gating contract (fail closed, no exceptions into the product path):
 
@@ -71,7 +85,7 @@ import queue
 import re
 import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterator
@@ -92,10 +106,27 @@ from .model_client import is_retryable, sanitize_context
 ENV_AUTHORIZATION_PATH = "TIANJI_AI_AUTHORIZATION_PATH"
 AUTHORIZATION_SCOPE = "ai product call"
 MAX_AUTHORIZATION_BUDGET_PTS = 0.01
+# Simular (TJ-031.38): the authorization budget for a Simular run
+# is in USD, capped at $0.50 per record (half of one free daily
+# grant, about $1.00). The per-try reserve uses a provisional rate
+# derived from the nine observed real API tests (worst observed
+# unit cost about $0.0013 per 1k tokens; the reserve rate is about
+# 7.6x that). The residual gap is the vendor's cent rounding of
+# costUsd (a rounded-zero call can hide up to half a cent), at
+# most $0.025 per record at the 5-attempt cap. PROVISIONAL:
+# Simular publishes no per-token rate, so the rate must be
+# re-verified against official pricing before any production use;
+# the reserve test pins it to the observed costs so a silent
+# under-reserve is caught.
+MAX_AUTHORIZATION_BUDGET_USD = 0.50
+SIMULAR_USD_PER_1K_TOKENS = 0.01
 MAX_PROMPT_CHARS = 12000
 DEFAULT_TIMEOUT_S = 20.0
 DEFAULT_MAX_TOKENS = 384
 STATUS_TIMEOUT_S = 10.0
+# Multi-turn session keys (complete_text_session): opaque caller
+# keys, plain ASCII, at most 128 chars. They are never logged.
+_SESSION_KEY_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 
 _AUTHORIZATION_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
 
@@ -132,7 +163,13 @@ class AuthorizationError(ValueError):
 
 @dataclass
 class AiCallResult:
-    """One unified AI call outcome. ``error`` set means failure."""
+    """One unified AI call outcome. ``error`` set means failure.
+
+    ``extra`` carries vendor-reported accounting for metering
+    only (Simular: actual model, cache tokens, vendor costUsd,
+    credential fingerprint, vendor session id, model calls).
+    It never holds prompt or response text.
+    """
 
     text: str
     model: str
@@ -142,6 +179,7 @@ class AiCallResult:
     latency_ms: int
     error: str | None
     degraded: bool
+    extra: dict = field(default_factory=dict)
 
 
 def _failure(error, *, provider="", model="", latency_ms=0):
@@ -199,7 +237,8 @@ def validate_authorization_record(record, *, platform, model):
     ``"user"``, plain id, issue time not in the future, expiry
     within 24h of issue and still in the future, and a budget cap
     (AMD: ``budget_pts`` positive and <= 0.01; DuanYan:
-    ``cap_mo_points`` exactly the integer 1). Raises
+    ``cap_mo_points`` exactly the integer 1; Simular:
+    ``budget_usd`` positive and <= 0.50). Raises
     :class:`AuthorizationError` on the first failed rule.
     """
     if not isinstance(record, dict):
@@ -250,6 +289,25 @@ def validate_authorization_record(record, *, platform, model):
             raise AuthorizationError(
                 "invalid_authorization",
                 "authorization cap_mo_points must be exactly the integer 1",
+            )
+    elif platform == "simular":
+        # Simular budgets are in USD (the vendor reports costUsd
+        # per task; there is no pts rate). The cap is per record
+        # (24h validity, single use): $0.50, half of one free
+        # daily grant. A record carrying budget_pts instead of
+        # budget_usd is invalid for this platform.
+        budget = record.get("budget_usd")
+        if (
+            not isinstance(budget, (int, float))
+            or isinstance(budget, bool)
+            or not math.isfinite(budget)
+            or budget <= 0
+            or budget > MAX_AUTHORIZATION_BUDGET_USD
+        ):
+            raise AuthorizationError(
+                "invalid_authorization",
+                "authorization budget_usd must be a positive number "
+                "no larger than 0.50",
             )
     else:
         budget = record.get("budget_pts")
@@ -378,17 +436,23 @@ class _AuthorizationUsage:
     """Per-record hard-constraint ledger entry (in-process only).
 
     ``attempts_used`` counts every provider try including retries.
-    ``pts_spent`` is the estimated cost of completed tries (actual
-    cost on success with complete valid vendor usage, worst-case
-    reserve otherwise -- failure, or unreported/invalid usage --
-    when the cost is unknowable, never zero). ``pts_reserved`` is
-    the worst-case cost of tries currently in flight. The semaphore
-    holds ``max_concurrent`` permits: one permit per in-flight try.
+    ``pts_spent`` / ``pts_reserved`` hold the spent / reserved
+    amounts in the record's budget unit (``unit``: ``"pts"`` for
+    AMD, ``"usd"`` for Simular; the field names stay ``pts_*``
+    because existing tests read them). The amounts are the
+    estimated cost of completed tries (actual cost on success
+    with complete valid vendor usage, worst-case reserve
+    otherwise -- failure, or unreported/invalid usage -- when
+    the cost is unknowable, never zero). ``pts_reserved`` is
+    the worst-case cost of tries currently in flight. The
+    semaphore holds ``max_concurrent`` permits: one permit per
+    in-flight try.
     """
 
     max_attempts: int
     max_concurrent: int
-    budget_pts: float | None
+    budget_units: float | None
+    unit: str = "pts"
     attempts_used: int = 0
     pts_spent: float = 0.0
     pts_reserved: float = 0.0
@@ -475,8 +539,12 @@ def _worst_case_cost_pts(vendor, *, prompt_text, system_text,
     per-message framing) plus the full output cap. A vendor
     without published rates (DuanYan: unpriced, no usage API)
     returns None: its cost cannot be bounded, so no call to it
-    can pass the pre-request budget check.
+    can pass the pre-request budget check. Simular also returns
+    None here: its budget is in USD, not pts -- see
+    :func:`_worst_case_cost_units` for the per-vendor dispatch.
     """
+    if vendor.name == "simular":
+        return None
     in_rate = vendor.input_pts_per_million
     out_rate = vendor.output_pts_per_million
     if in_rate is None or out_rate is None:
@@ -485,6 +553,34 @@ def _worst_case_cost_pts(vendor, *, prompt_text, system_text,
     return (
         prompt_tokens * in_rate / 1_000_000
         + max_tokens * out_rate / 1_000_000
+    )
+
+
+def _worst_case_cost_units(vendor, *, prompt_text, system_text,
+                           max_tokens):
+    """(worst-case cost, unit) for one try, or (None, unit).
+
+    AMD: pts from the published rates (None when the vendor has
+    no rates -- DuanYan -- so its calls stay blocked). Simular:
+    USD at the provisional rate (``SIMULAR_USD_PER_1K_TOKENS``,
+    about 7.6x the worst unit cost observed across the nine real
+    API tests; flagged provisional pending official pricing). The
+    prompt-token bound is the same conservative UTF-8 byte-length
+    bound used for every vendor.
+    """
+    prompt_tokens = _prompt_token_upper_bound(prompt_text, system_text)
+    total_tokens = prompt_tokens + max_tokens
+    if vendor.name == "simular":
+        return (
+            total_tokens * SIMULAR_USD_PER_1K_TOKENS / 1000,
+            "usd",
+        )
+    return (
+        _worst_case_cost_pts(
+            vendor, prompt_text=prompt_text, system_text=system_text,
+            max_tokens=max_tokens,
+        ),
+        "pts",
     )
 
 
@@ -506,7 +602,7 @@ def _acquire_attempt(record, vendor, *, prompt_text, system_text,
         record, platform=vendor.platform, model=_effective_model(vendor)
     )
     auth_id = record["authorization_id"]
-    reserve = _worst_case_cost_pts(
+    reserve, unit = _worst_case_cost_units(
         vendor, prompt_text=prompt_text, system_text=system_text,
         max_tokens=max_tokens,
     )
@@ -516,6 +612,11 @@ def _acquire_attempt(record, vendor, *, prompt_text, system_text,
             "authorization budget cannot be verified for this vendor: "
             "no published rate",
         )
+    budget = (
+        record.get("budget_usd")
+        if vendor.name == "simular"
+        else record.get("budget_pts")
+    )
     with _AUTH_LEDGER_LOCK:
         entry = _AUTH_LEDGER.get(auth_id)
         if entry is None:
@@ -524,7 +625,8 @@ def _acquire_attempt(record, vendor, *, prompt_text, system_text,
                 max_concurrent=record.get(
                     "max_concurrent", DEFAULT_MAX_CONCURRENT
                 ),
-                budget_pts=record.get("budget_pts"),
+                budget_units=budget,
+                unit=unit,
                 semaphore=threading.Semaphore(
                     record.get("max_concurrent", DEFAULT_MAX_CONCURRENT)
                 ),
@@ -536,9 +638,9 @@ def _acquire_attempt(record, vendor, *, prompt_text, system_text,
                 "authorization attempt budget is exhausted",
             )
         if (
-            entry.budget_pts is None
+            entry.budget_units is None
             or entry.pts_spent + entry.pts_reserved + reserve
-            > entry.budget_pts
+            > entry.budget_units
         ):
             raise AuthorizationError(
                 "authorization_budget_exhausted",
@@ -559,7 +661,10 @@ def _build_provider(name, *, timeout_s, max_tokens):
 
     None means this vendor cannot be used right now (disabled,
     unconfigured, no key): the caller moves to the next vendor.
-    Paid vendors are refused here -- none is enabled.
+    Paid vendors are refused here -- none is enabled. Simular
+    builds the async-agent provider over the process-wide key
+    pool (single-key mode when the pool is empty, so a lone
+    shared-key configuration still works).
     """
     from .ai_providers import OpenAICompatibleProvider
 
@@ -574,6 +679,14 @@ def _build_provider(name, *, timeout_s, max_tokens):
         )
     except ExplanationFailure:
         return None
+    if vendor.driver == "simular":
+        from .ai_key_pool import get_pool
+        from .ai_simular import SimularProvider
+
+        pool = get_pool("simular")
+        if not pool.slots:
+            pool = None
+        return vendor, SimularProvider(settings, pool=pool)
     return vendor, OpenAICompatibleProvider(settings, max_attempts=1)
 
 
@@ -783,9 +896,16 @@ def complete_text(prompt: str, *, system: str | None = None,
                     code if isinstance(code, str) else "provider_failed"
                 )
                 guard.settle(success=False)
+                # Simular turns are never retried at this level: a
+                # retry would submit a duplicate task (and
+                # double-charge it) because POST /message is not
+                # idempotent. The provider's poll loop already
+                # retries transient poll failures internally, inside
+                # the polling budget, keeping the cursor.
                 if (
                     is_retryable(last_error)
                     and tries < MAX_TRIES_PER_VENDOR
+                    and vendor.name != "simular"
                 ):
                     time.sleep(0.1 * (2 ** (tries - 1)))
                     continue
@@ -796,18 +916,27 @@ def complete_text(prompt: str, *, system: str | None = None,
             # Settle at the actual cost only on complete valid
             # usage; missing/incomplete/invalid usage settles at
             # the reserve, never at zero (see _valid_usage_tokens
-            # and _AttemptGuard.settle).
+            # and _AttemptGuard.settle). For Simular the actual
+            # cost is the vendor-reported per-task costUsd when
+            # present and positive; a reported 0 (display rounding)
+            # settles at the reserve, never at zero.
             valid_usage = _valid_usage_tokens(reply.get("usage"))
-            guard.settle(
-                success=True,
-                actual_pts=(
-                    estimate_cost(
+            detail = getattr(provider, "last_detail", None)
+            if not isinstance(detail, dict):
+                detail = {}
+            actual_pts = None
+            if valid_usage is not None:
+                if vendor.name == "simular":
+                    reported = detail.get("cost_usd")
+                    if isinstance(reported, (int, float)) \
+                            and not isinstance(reported, bool) \
+                            and reported > 0:
+                        actual_pts = float(reported)
+                else:
+                    actual_pts = estimate_cost(
                         vendor.name, valid_usage[0], valid_usage[1]
                     )
-                    if valid_usage is not None
-                    else None
-                ),
-            )
+            guard.settle(success=True, actual_pts=actual_pts)
             result = AiCallResult(
                 text=reply.get("text") or "",
                 model=reply.get("model")
@@ -820,6 +949,7 @@ def complete_text(prompt: str, *, system: str | None = None,
                 ),
                 error=None,
                 degraded=vendor.name != primary_name,
+                extra=detail,
             )
             record_call(result)
             return result
@@ -975,19 +1105,30 @@ def complete_text_stream(prompt: str, *, system: str | None = None,
         never at zero (see _valid_usage_tokens). Runs inline when
         the worker has ended, or from the settler thread after the
         worker ends; _AttemptGuard.settle is idempotent, so it can
-        never double-book.
+        never double-book. For Simular the actual cost is the
+        vendor-reported per-task costUsd when present and positive
+        (a reported 0 settles at the reserve, never at zero).
         """
         prompt_tokens, completion_tokens = _usage_tokens(usage)
         valid_usage = _valid_usage_tokens(usage)
-        guard.settle(
-            success=(error is None),
-            actual_pts=(
-                estimate_cost(
+        detail = getattr(provider, "last_detail", None)
+        if not isinstance(detail, dict):
+            detail = {}
+        actual_pts = None
+        if valid_usage is not None:
+            if vendor.name == "simular":
+                reported = detail.get("cost_usd")
+                if isinstance(reported, (int, float)) \
+                        and not isinstance(reported, bool) \
+                        and reported > 0:
+                    actual_pts = float(reported)
+            else:
+                actual_pts = estimate_cost(
                     vendor.name, valid_usage[0], valid_usage[1]
                 )
-                if valid_usage is not None
-                else None
-            ),
+        guard.settle(
+            success=(error is None),
+            actual_pts=actual_pts,
         )
         result = AiCallResult(
             text="",
@@ -1000,6 +1141,7 @@ def complete_text_stream(prompt: str, *, system: str | None = None,
             ),
             error=error,
             degraded=error is not None,
+            extra=detail,
         )
         record_call(result)
 
@@ -1053,6 +1195,176 @@ def complete_text_stream(prompt: str, *, system: str | None = None,
             _settle_and_record()
 
 
+def complete_text_session(session_key: str, prompt: str, *,
+                          system: str | None = None,
+                          max_tokens: int = 384,
+                          timeout_s: float = 20.0) -> AiCallResult:
+    """One multi-turn completion inside a bound Simular session.
+
+    ``session_key`` is the caller's opaque conversation key (the
+    API layer derives it from the caller's anonymous id + scene;
+    it is never logged in full). The first call for a key rotates
+    a fresh vendor session and binds the key to it (and to one
+    credential slot); follow-ups reuse that binding, so context
+    stays in one conversation and never migrates across slots or
+    users. A session accepts one in-flight turn at a time: a
+    second turn on a busy session fails with ``session_busy``.
+
+    Gates are the same as :func:`complete_text` (authorization
+    record, attempt / cumulative USD budget with a worst-case
+    reserve, concurrency cap, prompt sanitisation), and the call
+    is metered once. Differences, all deliberate: only Simular
+    supports sessions (any other primary vendor returns
+    ``sessions_unsupported`` with no call made), and a session
+    turn is attempted exactly once -- a retry would submit a
+    duplicate task on the same session, so transient failures
+    end the turn instead of retrying it. Never raises into the
+    product path: every failure returns an ``AiCallResult`` with
+    ``error`` set and empty text.
+    """
+    started = time.perf_counter()
+
+    def _finish(result):
+        record_call(result)
+        return result
+
+    if not isinstance(session_key, str) or not session_key.strip() \
+            or len(session_key) > 128 \
+            or not _SESSION_KEY_RE.fullmatch(session_key):
+        return _finish(_failure("invalid_request"))
+    if not isinstance(prompt, str) or not prompt.strip():
+        return _finish(_failure("invalid_request"))
+    if not isinstance(max_tokens, int) or isinstance(max_tokens, bool) \
+            or not 1 <= max_tokens <= 16384:
+        return _finish(_failure("invalid_request"))
+    try:
+        timeout = float(timeout_s)
+    except (TypeError, ValueError):
+        return _finish(_failure("invalid_request"))
+    if not math.isfinite(timeout) or not 0 < timeout <= 120:
+        return _finish(_failure("invalid_request"))
+    if len(prompt) > MAX_PROMPT_CHARS:
+        return _finish(_failure("invalid_request"))
+    if not is_ai_enabled():
+        return _finish(
+            _failure(
+                "ai_disabled",
+                latency_ms=(time.perf_counter() - started) * 1000,
+            )
+        )
+    vendor = get_vendor(primary_vendor_name())
+    if vendor is None or vendor.name != "simular":
+        return _finish(
+            _failure(
+                "sessions_unsupported",
+                latency_ms=(time.perf_counter() - started) * 1000,
+            )
+        )
+    built = _build_provider(
+        "simular", timeout_s=timeout, max_tokens=max_tokens
+    )
+    if built is None:
+        return _finish(
+            _failure(
+                "not_configured",
+                latency_ms=(time.perf_counter() - started) * 1000,
+            )
+        )
+    _, provider = built
+    record, auth_path, _ = _authorization_state()
+    try:
+        _claim_authorization(record, auth_path)
+    except AuthorizationError as error:
+        return _finish(
+            _failure(
+                error.code,
+                latency_ms=(time.perf_counter() - started) * 1000,
+            )
+        )
+    try:
+        validate_authorization_record(
+            record, platform=vendor.platform,
+            model=_effective_model(vendor),
+        )
+    except AuthorizationError:
+        return _finish(
+            _failure(
+                "invalid_authorization",
+                latency_ms=(time.perf_counter() - started) * 1000,
+            )
+        )
+    try:
+        safe_prompt, safe_system = _sanitize_prompt(
+            prompt, system, api_key=provider.settings.get("key")
+        )
+    except Exception:  # noqa: BLE001 - sanitizer failure is fail-closed
+        return _finish(
+            _failure(
+                "context_rejected",
+                latency_ms=(time.perf_counter() - started) * 1000,
+            )
+        )
+    messages = _messages(safe_prompt, safe_system)
+    try:
+        guard = _acquire_attempt(
+            record, vendor,
+            prompt_text=safe_prompt,
+            system_text=safe_system,
+            max_tokens=max_tokens,
+        )
+    except AuthorizationError as error:
+        return _finish(
+            _failure(
+                error.code,
+                latency_ms=(time.perf_counter() - started) * 1000,
+            )
+        )
+    attempt_started = time.perf_counter()
+    try:
+        reply = _run_sync(
+            provider.chat(
+                messages, max_tokens=max_tokens, temperature=0,
+                session_key=session_key,
+            )
+        )
+    except Exception as error:  # noqa: BLE001 - per-try failure
+        code = getattr(error, "code", None)
+        guard.settle(success=False)
+        return _finish(
+            _failure(
+                code if isinstance(code, str) else "provider_failed",
+                latency_ms=(time.perf_counter() - started) * 1000,
+            )
+        )
+    prompt_tokens, completion_tokens = _usage_tokens(reply.get("usage"))
+    valid_usage = _valid_usage_tokens(reply.get("usage"))
+    detail = getattr(provider, "last_detail", None)
+    if not isinstance(detail, dict):
+        detail = {}
+    actual_pts = None
+    if valid_usage is not None:
+        reported = detail.get("cost_usd")
+        if isinstance(reported, (int, float)) \
+                and not isinstance(reported, bool) and reported > 0:
+            actual_pts = float(reported)
+    guard.settle(success=True, actual_pts=actual_pts)
+    result = AiCallResult(
+        text=reply.get("text") or "",
+        model=reply.get("model")
+        or provider.settings.get("model") or "",
+        provider=vendor.name,
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
+        latency_ms=int(
+            (time.perf_counter() - attempt_started) * 1000
+        ),
+        error=None,
+        degraded=False,
+        extra=detail,
+    )
+    return _finish(result)
+
+
 def _probe_vendor(vendor, key):
     """One live status probe of a vendor (sync, non-generative).
 
@@ -1060,7 +1372,20 @@ def _probe_vendor(vendor, key):
     a 10s timeout, no redirects. Returns ``(access_ok, models,
     quota)``; never raises -- transport failures report
     ``access_ok=False`` with empty models and unknown quota.
+    Simular vendors probe through their own shapes (``/models`` +
+    ``/account``) via ``ai_simular.probe_simular_status``.
     """
+    if getattr(vendor, "probe_kind", "openai") == "simular":
+        from .ai_simular import probe_simular_status
+
+        return probe_simular_status(
+            {
+                "endpoint": vendor.base_url,
+                "key": key,
+                "model": vendor.pinned_model or "auto",
+                "timeout": STATUS_TIMEOUT_S,
+            }
+        )
     base = (vendor.base_url or "").rstrip("/")
     if not base or not key:
         return False, [], "unknown"
@@ -1169,9 +1494,15 @@ def record_call(result: AiCallResult) -> None:
 
     Never stores prompts or responses. Unknown provider/model
     degrades to ``"unknown"``; the quota kind comes from the
-    vendor registry when the provider is known.
+    vendor registry when the provider is known. ``result.extra``
+    (Simular only) carries the vendor-reported per-task
+    accounting -- cache tokens, costUsd, actual underlying model,
+    desensitised credential fingerprint, vendor session id,
+    model call count -- into the metered row; for other vendors
+    it is empty and the defaults apply.
     """
     vendor = get_vendor(result.provider) if result.provider else None
+    extra = result.extra if isinstance(result.extra, dict) else {}
     record_metered_call(
         provider=result.provider or "unknown",
         model=result.model or "unknown",
@@ -1181,6 +1512,13 @@ def record_call(result: AiCallResult) -> None:
         error=result.error,
         quota_kind=vendor.quota_kind if vendor else "unknown",
         store=get_meter_store(),
+        cache_read_tokens=extra.get("cache_read_tokens", 0),
+        cache_write_tokens=extra.get("cache_write_tokens", 0),
+        cost_usd=extra.get("cost_usd"),
+        actual_model=extra.get("actual_model"),
+        key_fingerprint=extra.get("slot_fingerprint"),
+        session_id=extra.get("session_id"),
+        model_calls=extra.get("model_calls", 0),
     )
 
 
