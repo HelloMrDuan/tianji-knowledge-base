@@ -72,7 +72,12 @@ interpret_scene (ai_interpretation)
 - **文本前缀**：每次提交的消息以 `Only respond with text. Do not use computer tools. `
   开头；`autonomous` 永不发送；`/approve` 永不调用。
 - **单次调用全新会话**：`complete_text` 每次经 `POST /new-session` 轮换，
-  旧任务的上下文不进入新调用。
+  旧任务的上下文不进入新调用。`machineId` 为必填（2026-12-19 真实 API
+  验证：不带返回 400 `invalid_body`；不轮换会继承既往上下文，实测
+  input 107773 tokens）。解析口径（TJ-031.46）：配置
+  `TIANJI_AI_SIMULAR_MACHINE_ID` 优先；否则经 `GET /machines` 解析，
+  账户恰一台电脑才用（按凭据槽缓存），零/多台 fail-closed 报
+  `machine_id_unresolved`，无 machineId 时 `new_session` 拒绝发请求。
 - **提交恰好一次**：`POST /message` 超时时错误带 `submit_unknown=True`，
   调用方永不重提（重提会产生重复任务并重复计费）。
 - **轮询内重试**：`wait_turn` 在轮询预算内用 cursor 重试瞬时失败（500、网络抖动），
@@ -118,6 +123,7 @@ interpret_scene (ai_interpretation)
 |---|---|
 | `TIANJI_AI_KEY_SIMULAR` | 单 Key（必需；或共享 `TIANJI_AI_API_KEY`） |
 | `TIANJI_AI_KEYS_SIMULAR` | 多 Key 时为环境变量名列表（逗号分隔），如 `TIANJI_AI_KEY_SIMULAR_A,TIANJI_AI_KEY_SIMULAR_B` |
+| `TIANJI_AI_SIMULAR_MACHINE_ID` | 稳定计算机标识（`/new-session` 必填）；不设则经 `GET /machines` 解析，恰一台才用、零/多台失败关闭 |
 | `TIANJI_AI_KEY_SIMULAR_MAX_CONCURRENCY` | 每槽并发上限（默认 1；供应商每台电脑一次只跑一个任务） |
 | `TIANJI_AI_MULTIKEY_TOS_VERIFIED` | `1` 时打开多槽（须先核实服务条款，见第 6 节）；默认关闭 |
 | `TIANJI_AI_FAILOVER_ORDER` | 显式加入 `simular` 才会被 `complete_text` 选用 |
@@ -169,8 +175,9 @@ cache_read_tokens、cache_write_tokens、model_calls）与 JSONL 行。
 - 喜用拒判、未裁定规则、提示词注入的保护目前在提示词指令 + 回复校验层，
   没有把回复与确定性依据逐项比对的生产校验器（AI-07 / AI-08 / AI-12 为 PARTIAL）。
 - 结构化输出（output_schema）未接线，Provider 返回纯文本（AI-13 为 PARTIAL）。
-- 官方文档为 API 0.4.0，1.0.0 之前可能变化；`/new-session` 响应形状、
-  `/account` 响应形状未对照真实 API 验证过（探针解析是防御性的，未知报 unknown）。
+- 官方文档为 API 0.4.0，1.0.0 之前可能变化；`/new-session` 须带 machineId 与响应 `{sessionId}`、`/account` 形状已于
+  2026-12-19 真实专项测试核实（见 SIMULAR_REAL_API_TEST_REPORT.md）；`/machines`
+  响应形状按官方文档防御解析，未真实调用验证（探针解析是防御性的，未知报 unknown）。
 - 真实 API 能力尚未验证：会话隔离的真实表现、每日额度刷新机制、多轮上下文、
   并发限制、长上下文与长代码的真实成本。见验收报告的真实 API 专项测试申请。
 

@@ -109,6 +109,10 @@ class _FakeApi:
 
     def handler(self, request):
         path = request.url.path
+        if path.endswith("/machines"):
+            return httpx.Response(
+                200, json={"machines": [{"machineId": "m-1"}]},
+            )
         if path.endswith("/new-session"):
             session_id = f"sess-{len(self.new_sessions) + 1}"
             self.new_sessions.append(session_id)

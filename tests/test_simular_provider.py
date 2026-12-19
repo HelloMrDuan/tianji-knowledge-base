@@ -84,7 +84,7 @@ class _FakeApi:
     """Records every request; answers the documented shapes."""
 
     def __init__(self, *, events_payload=None, poll_failures=0,
-                 message_error=None, sessions_payload=None):
+                 message_error=None, sessions_payload=None, machines=None):
         self.events_payload = (
             events_payload if events_payload is not None
             else _events_payload()
@@ -92,6 +92,9 @@ class _FakeApi:
         self.poll_failures = poll_failures
         self.message_error = message_error
         self.sessions_payload = sessions_payload
+        self.machines = machines
+        self.new_session_bodies = []
+        self.machines_calls = 0
         self.new_sessions = []
         self.message_bodies = []
         self.polls = 0
@@ -99,7 +102,16 @@ class _FakeApi:
 
     def handler(self, request):
         path = request.url.path
+        if path.endswith("/machines"):
+            self.machines_calls += 1
+            rows = self.machines
+            if rows is None:
+                rows = [{"machineId": "m-1"}]
+            return httpx.Response(200, json={"machines": rows})
         if path.endswith("/new-session"):
+            self.new_session_bodies.append(
+                json.loads(request.content.decode("utf-8"))
+            )
             session_id = f"sess-{len(self.new_sessions) + 1}"
             self.new_sessions.append(session_id)
             if self.sessions_payload is not None:
@@ -272,7 +284,9 @@ class SimularClientTests(unittest.TestCase):
         client = SimularClient(
             _settings(), transport=httpx.MockTransport(api.handler),
         )
-        self.assertEqual(_run(client.new_session()), "nested-9")
+        self.assertEqual(
+            _run(client.new_session(machine_id="m-1")), "nested-9",
+        )
 
     def test_wait_turn_times_out_without_finish(self):
         api = _FakeApi(events_payload={
@@ -525,6 +539,133 @@ class ProbeSimularStatusTests(unittest.TestCase):
         self.assertFalse(access_ok)
         self.assertEqual(models, [])
         self.assertEqual(quota, "unknown")
+
+
+class MachineIdResolutionTest(unittest.TestCase):
+    """TJ-031.46: /new-session requires machineId (real API
+    verified 2026-12-19); resolution fails closed."""
+
+    def _client(self, api, **overrides):
+        return SimularClient(
+            _settings(**overrides),
+            transport=httpx.MockTransport(api.handler),
+        )
+
+    def test_new_session_without_machine_id_refuses_to_send(self):
+        api = _FakeApi()
+        with self.assertRaises(SimularError) as caught:
+            _run(self._client(api).new_session())
+        self.assertEqual(
+            caught.exception.code, "machine_id_unresolved",
+        )
+        self.assertEqual(api.new_sessions, [])
+        self.assertEqual(api.new_session_bodies, [])
+
+    def test_new_session_carries_machine_id(self):
+        api = _FakeApi()
+        _run(self._client(api).new_session(machine_id="m-9"))
+        self.assertEqual(
+            api.new_session_bodies,
+            [{"channel": "api", "machineId": "m-9"}],
+        )
+
+    def test_configured_machine_id_skips_machines_lookup(self):
+        api = _FakeApi()
+        resolved = _run(
+            self._client(api).resolve_machine_id(" m-cfg ")
+        )
+        self.assertEqual(resolved, "m-cfg")
+        self.assertEqual(api.machines_calls, 0)
+
+    def test_single_machine_resolves_via_machines(self):
+        api = _FakeApi(machines=[{"machineId": "only-1"}])
+        self.assertEqual(
+            _run(self._client(api).resolve_machine_id()), "only-1",
+        )
+        self.assertEqual(api.machines_calls, 1)
+
+    def test_zero_machines_fail_closed(self):
+        api = _FakeApi(machines=[])
+        with self.assertRaises(SimularError) as caught:
+            _run(self._client(api).resolve_machine_id())
+        self.assertEqual(
+            caught.exception.code, "machine_id_unresolved",
+        )
+
+    def test_multiple_machines_fail_closed(self):
+        api = _FakeApi(machines=[
+            {"machineId": "m-1"}, {"machineId": "m-2"},
+        ])
+        with self.assertRaises(SimularError) as caught:
+            _run(self._client(api).resolve_machine_id())
+        self.assertEqual(
+            caught.exception.code, "machine_id_unresolved",
+        )
+
+    def test_provider_resolves_and_caches_per_slot(self):
+        api = _FakeApi(machines=[{"machineId": "only-1"}])
+        provider = SimularProvider(
+            _settings(),
+            transport=httpx.MockTransport(api.handler),
+            session_store=SimularSessionStore(),
+            poll_wait_s=0.01,
+            max_polling_duration_s=5.0,
+        )
+        for _ in range(2):
+            result = _run(provider.chat(
+                [{"role": "user", "content": "synthetic"}],
+                max_tokens=64,
+            ))
+            self.assertTrue(result["text"])
+        self.assertEqual(api.machines_calls, 1)
+        self.assertEqual(
+            [b["machineId"] for b in api.new_session_bodies],
+            ["only-1", "only-1"],
+        )
+        self.assertEqual(
+            [b["machineId"] for b in api.message_bodies],
+            ["only-1", "only-1"],
+        )
+
+    def test_provider_configured_machine_id_no_lookup(self):
+        api = _FakeApi()
+        provider = SimularProvider(
+            _settings(machine_id="m-cfg"),
+            transport=httpx.MockTransport(api.handler),
+            session_store=SimularSessionStore(),
+            poll_wait_s=0.01,
+            max_polling_duration_s=5.0,
+        )
+        _run(provider.chat(
+            [{"role": "user", "content": "synthetic"}],
+            max_tokens=64,
+        ))
+        self.assertEqual(api.machines_calls, 0)
+        self.assertEqual(
+            api.new_session_bodies[0]["machineId"], "m-cfg",
+        )
+
+    def test_provider_multiple_machines_fail_closed_no_submit(self):
+        api = _FakeApi(machines=[
+            {"machineId": "m-1"}, {"machineId": "m-2"},
+        ])
+        provider = SimularProvider(
+            _settings(),
+            transport=httpx.MockTransport(api.handler),
+            session_store=SimularSessionStore(),
+            poll_wait_s=0.01,
+            max_polling_duration_s=5.0,
+        )
+        with self.assertRaises(SimularError) as caught:
+            _run(provider.chat(
+                [{"role": "user", "content": "synthetic"}],
+                max_tokens=64,
+            ))
+        self.assertEqual(
+            caught.exception.code, "machine_id_unresolved",
+        )
+        self.assertEqual(api.message_bodies, [])
+        self.assertEqual(api.new_sessions, [])
 
 
 if __name__ == "__main__":

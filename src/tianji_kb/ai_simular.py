@@ -13,9 +13,16 @@ the official Sai API docs (platform.simular.ai/documentation, read
   ``{sessionId, status, events, text, cursor, usage,
   sessionUsage}``; status ``running`` / ``needs_approval`` /
   ``idle`` / ``error``.
-- ``POST /new-session`` ``{channel: "api"}`` rotates the
-  conversation on a computer; the next message starts with no
-  context. A long session carries its earlier tasks in Sai's
+- ``POST /new-session`` ``{channel: "api", machineId}`` rotates
+  the conversation on a computer; the next message starts with
+  no context. ``machineId`` is REQUIRED (real API verified
+  2026-12-19: omitting it returns 400 ``invalid_body``); it is a
+  stable computer identifier, resolved from configuration
+  (``TIANJI_AI_SIMULAR_MACHINE_ID``) or, failing that, from
+  ``GET /machines`` when the account has exactly one computer.
+  Zero or multiple computers fail closed: rotating the wrong
+  computer (or none, inheriting stale context) is never
+  acceptable. A long session carries its earlier tasks in Sai's
   context and re-reads them on every step, so this provider
   rotates to a fresh session for every single-shot call and binds
   a multi-turn conversation to one explicit session id.
@@ -127,6 +134,7 @@ CODE_APPROVAL_REQUIRED = "approval_required"
 CODE_SESSION_CONFLICT = "session_conflict"
 CODE_SESSION_BUSY = "session_busy"
 CODE_NO_HEALTHY_KEY = "no_healthy_key"
+CODE_MACHINE_ID_UNRESOLVED = "machine_id_unresolved"
 CODE_CANCELLED = "cancelled"
 
 
@@ -415,16 +423,59 @@ class SimularClient:
         """GET /models: the model catalog (raw)."""
         return await self._request("GET", "/models")
 
+    async def list_machines(self):
+        """GET /machines: the account's computer ids (strings)."""
+        payload = await self._request("GET", "/machines")
+        rows = payload.get("machines")
+        if not isinstance(rows, list):
+            raise SimularError(
+                "invalid_response",
+                "machines response carries no machine list",
+            )
+        ids = []
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            machine_id = row.get("machineId")
+            if isinstance(machine_id, str) and machine_id.strip() \
+                    and machine_id.strip() not in ids:
+                ids.append(machine_id.strip())
+        return ids
+
+    async def resolve_machine_id(self, configured=None):
+        """The machineId to rotate: configuration first, else the
+        account's single computer via ``GET /machines``.
+
+        Zero or multiple computers fail closed with
+        ``machine_id_unresolved`` -- guessing would rotate the
+        wrong conversation or inherit stale context.
+        """
+        if isinstance(configured, str) and configured.strip():
+            return configured.strip()
+        ids = await self.list_machines()
+        if len(ids) == 1:
+            return ids[0]
+        raise SimularError(
+            CODE_MACHINE_ID_UNRESOLVED,
+            f"Simular account has {len(ids)} computers; set "
+            "TIANJI_AI_SIMULAR_MACHINE_ID explicitly",
+        )
+
     async def new_session(self, machine_id=None):
         """POST /new-session: rotate to a fresh conversation.
 
-        Returns the new session id. Response shape assumption
-        (unverified against the live API): ``{"sessionId": ...}``
-        or ``{"session": {"id" | "sessionId": ...}}``.
+        ``machineId`` is required by the real API (verified
+        2026-12-19); without one this refuses to send the
+        request at all. Returns the new session id
+        (``{"sessionId": ...}``, verified live).
         """
-        body = {"channel": "api"}
-        if machine_id:
-            body["machineId"] = machine_id
+        if not isinstance(machine_id, str) or not machine_id.strip():
+            raise SimularError(
+                CODE_MACHINE_ID_UNRESOLVED,
+                "new-session requires a machineId; resolve one "
+                "from configuration or GET /machines first",
+            )
+        body = {"channel": "api", "machineId": machine_id.strip()}
         payload = await self._request("POST", "/new-session", json_body=body)
         session_id = payload.get("sessionId")
         if not isinstance(session_id, str) or not session_id:
@@ -823,6 +874,7 @@ class SimularProvider:
         self.poll_wait_s = poll_wait_s
         self.max_polling_duration_s = max_polling_duration_s
         self.last_detail = {}
+        self._machine_id_cache = {}
 
     def _client(self):
         return SimularClient(
@@ -831,7 +883,20 @@ class SimularProvider:
 
     def _machine_id(self):
         machine = self.settings.get("machine_id") or ""
-        return machine if isinstance(machine, str) else ""
+        return machine.strip() if isinstance(machine, str) else ""
+
+    async def _resolve_machine_id(self, client, slot_fingerprint):
+        """Configured machineId, else the account's single
+        computer (cached per credential slot). Fail closed."""
+        configured = self._machine_id()
+        if configured:
+            return configured
+        cached = self._machine_id_cache.get(slot_fingerprint)
+        if cached:
+            return cached
+        resolved = await client.resolve_machine_id()
+        self._machine_id_cache[slot_fingerprint] = resolved
+        return resolved
 
     async def _resolve_slot(self):
         """(slot, key, fingerprint) for this call."""
@@ -869,6 +934,9 @@ class SimularProvider:
         bound_key = None
         vendor_session_id = None
         submit_unknown = False
+        machine_id = await self._resolve_machine_id(
+            client, slot_fingerprint,
+        )
         if session_key is not None:
             record = self._store.lookup(session_key)
             if record is not None:
@@ -886,7 +954,7 @@ class SimularProvider:
                 vendor_session_id = record.vendor_session_id
             else:
                 vendor_session_id = await client.new_session(
-                    machine_id=self._machine_id() or None,
+                    machine_id=machine_id,
                 )
                 self._store.bind(
                     session_key, vendor_session_id, slot_fingerprint,
@@ -899,14 +967,14 @@ class SimularProvider:
                 bound_key = session_key
         else:
             vendor_session_id = await client.new_session(
-                machine_id=self._machine_id() or None,
+                machine_id=machine_id,
             )
         try:
             try:
                 submitted = await client.submit_message(
                     prompt, model=self.settings.get("model") or "auto",
                     session_id=vendor_session_id,
-                    machine_id=self._machine_id() or None,
+                    machine_id=machine_id,
                 )
             except SimularError as error:
                 submit_unknown = bool(
