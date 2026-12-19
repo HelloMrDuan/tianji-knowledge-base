@@ -802,7 +802,12 @@ class VendorStatusTests(_CleanEnv):
         status = manager.get_vendor_status()
         self.assertEqual(
             [entry["name"] for entry in status],
-            ["amd-token-factory", "internai-duanyan", "zhipu-glm"],
+            [
+                "amd-token-factory",
+                "internai-duanyan",
+                "zhipu-glm",
+                "simular",
+            ],
         )
         for entry in status:
             self.assertFalse(entry["access_ok"])

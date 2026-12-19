@@ -140,13 +140,19 @@ def provider_from_environment():
 
 
 def provider_from_vendor(name,*,transport=None,max_attempts=MAX_ATTEMPTS):
-    """Build an OpenAI-compatible provider for a registered vendor.
+    """Build a provider for a registered vendor.
 
     Settings come from ``ai_vendor_config.load_vendor_settings``
-    (server-side environment only, key never logged). All
-    registered vendors are OpenAI-compatible; the chat path is the
-    one ``ai_call_manager`` uses for plain and streamed calls.
+    (server-side environment only, key never logged). Most vendors
+    are OpenAI-compatible and use ``OpenAICompatibleProvider``; a
+    vendor whose registry ``driver`` is ``"simular"`` builds the
+    async-agent ``SimularProvider`` instead (same ``chat`` /
+    ``chat_stream`` contract). The chat path is the one
+    ``ai_call_manager`` uses for plain and streamed calls.
     """
     from .ai_vendor_config import load_vendor_settings
     settings=load_vendor_settings(name)
+    if settings.get("driver")=="simular":
+        from .ai_simular import SimularProvider
+        return SimularProvider(settings,transport=transport)
     return OpenAICompatibleProvider(settings,transport=transport,max_attempts=max_attempts)

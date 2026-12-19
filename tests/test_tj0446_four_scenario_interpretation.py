@@ -590,10 +590,22 @@ class MeteringTest(unittest.TestCase):
             self.assertEqual(rows[0]["provider"], "amd-token-factory")
             self.assertEqual(rows[1]["error"], "timeout")
             # Meter rows carry counts only -- never prompt or reply text.
+            # TJ-031.45 adds Simular metering fields (cache tokens, USD
+            # cost, actual model, key fingerprint, session id, model
+            # calls); the exact key set stays pinned.
             self.assertEqual(set(rows[0]), {
                 "timestamp", "provider", "model", "prompt_tokens",
                 "completion_tokens", "latency_ms", "error", "cost",
-                "cost_unit", "quota_kind"})
+                "cost_unit", "quota_kind", "cache_read_tokens",
+                "cache_write_tokens", "cost_usd", "actual_model",
+                "key_fingerprint", "session_id", "model_calls"})
+            self.assertEqual(rows[0]["cache_read_tokens"], 0)
+            self.assertEqual(rows[0]["cache_write_tokens"], 0)
+            self.assertIsNone(rows[0]["cost_usd"])
+            self.assertIsNone(rows[0]["actual_model"])
+            self.assertIsNone(rows[0]["key_fingerprint"])
+            self.assertIsNone(rows[0]["session_id"])
+            self.assertEqual(rows[0]["model_calls"], 0)
             summary = store.summary()
             self.assertEqual(summary["calls"], 2)
             self.assertEqual(summary["errors"], 1)

@@ -31,6 +31,18 @@ connector helpers; no generative probe call was made):
   until a key is placed through the secure credential flow. (GLM
   models remain reachable without it: ``GLM-5.3-Flash`` is listed
   on AMD and ``glm-5.3`` on DuanYan.)
+- simular: registered 2026-12-10 (TJ-031.38, offline phase).
+  Async agent API (``POST /message`` + ``GET /events``), not
+  OpenAI-compatible; free plan, model ``auto`` only, 1 live key,
+  1 pooled cloud computer. Registered but NOT in the default
+  failover order -- select it explicitly via
+  ``TIANJI_AI_FAILOVER_ORDER``. Terms of Use (2026-11-16) allow
+  internal business or personal productivity use only;
+  customer-facing use needs an enterprise agreement, and
+  rotating credentials to circumvent rate limits is prohibited,
+  so multi-key pooling stays simulated until that question is
+  resolved. No real Simular call has been made from this codebase
+  (offline phase: mock transport only).
 
 Free vs paid quota is separated in the registry: ``quota_kind`` is
 ``free_daily_pts`` (AMD trial allowance), ``free_monthly_mo``
@@ -86,7 +98,7 @@ class VendorConfig:
     base_url: str | None
     models: tuple
     pinned_model: str | None
-    quota_kind: str  # "free_daily_pts" | "free_monthly_mo" | "paid"
+    quota_kind: str  # "free_daily_pts" | "free_monthly_mo" | "paid" | "free_daily_credits"
     key_env: str
     failover_priority: int
     enabled: bool
@@ -95,6 +107,14 @@ class VendorConfig:
     daily_cap_pts: float | None = None
     usage_path: str | None = None
     notes: str = ""
+    # Transport driver ("openai-compatible" or "simular") and the
+    # status-probe shape ("openai" or "simular"). Simular is the
+    # first non-OpenAI vendor; its driver speaks the async agent
+    # API (POST /message + GET /events) instead of chat
+    # completions, and its probe reads /models + /account in the
+    # vendor's own shapes.
+    driver: str = "openai-compatible"
+    probe_kind: str = "openai"
 
 
 def _registry():
@@ -180,6 +200,47 @@ def _registry():
                 "secure credential flow."
             ),
         ),
+        "simular": VendorConfig(
+            name="simular",
+            platform="simular",
+            base_url="https://api.simular.ai/v1/agents",
+            # Free plan: the model is always "auto"; the plan
+            # allowlist gates anything else, and the actual
+            # inference model is reported per call in usage.byModel
+            # (observed: openrouter-deepseek/deepseek-v4.1-flash).
+            models=("auto",),
+            pinned_model="auto",
+            # Free daily credit grant, refreshes at UTC midnight.
+            # costUsd is vendor-reported per task (a live guide,
+            # not the billing figure); there is no published
+            # per-token rate, so the manager reserves against a
+            # provisional rate derived from the nine observed real
+            # tests (see ai_call_manager.SIMULAR_USD_PER_1K_TOKENS).
+            quota_kind="free_daily_credits",
+            key_env="TIANJI_AI_KEY_SIMULAR",
+            failover_priority=4,
+            enabled=True,
+            usage_path="/account",
+            driver="simular",
+            probe_kind="simular",
+            notes=(
+                "Simular Sai async agent API (not OpenAI-compatible). "
+                "Free plan: 1 live key, 1 pooled Windows cloud "
+                "computer, one task at a time, model auto only. "
+                "Registered but NOT in the default failover order: "
+                "select it explicitly via ``TIANJI_AI_FAILOVER_ORDER``. "
+                "Terms of Use (2026-11-16): internal business or "
+                "personal productivity use only; customer-facing "
+                "resale / managed-service provisioning for "
+                "third-party end users needs an enterprise "
+                "agreement; rotating credentials to circumvent "
+                "rate limits is prohibited. Multi-key pooling "
+                "stays simulated until that terms question is "
+                "resolved (see ai_key_pool). Text-only: the API "
+                "has no tool-disable switch; the provider fails "
+                "any turn with a non-text event."
+            ),
+        ),
     }
 
 
@@ -256,6 +317,7 @@ def describe_vendor(vendor):
         "key_present": key_present(vendor),
         "enabled": vendor.enabled,
         "failover_priority": vendor.failover_priority,
+        "driver": vendor.driver,
         "notes": vendor.notes,
     }
 
@@ -308,7 +370,7 @@ def load_vendor_settings(name, *, timeout_s=None, max_tokens=None):
     if not 1 <= max_tokens <= 16384:
         raise ExplanationFailure("provider_configuration_invalid")
     return {
-        "driver": "openai-compatible",
+        "driver": vendor.driver,
         "endpoint": vendor.base_url,
         "key": key,
         "model": model,

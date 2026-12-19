@@ -30,7 +30,16 @@ ENV_METER_PATH = "TIANJI_AI_METER_PATH"
 
 @dataclass(frozen=True)
 class MeterRecord:
-    """One metered AI call. No prompt or response text, ever."""
+    """One metered AI call. No prompt or response text, ever.
+
+    The Simular fields are optional and vendor-reported: cache
+    tokens, the vendor's own ``cost_usd`` for the task, the actual
+    underlying model (``usage.byModel``), the desensitised
+    credential fingerprint, the vendor session id, and the model
+    call count. ``cost_usd`` is the vendor's live guide, not the
+    billing figure, and a reported 0 with tokens consumed is
+    unknown cost, never free (see ``ai_simular``).
+    """
 
     provider: str
     model: str
@@ -42,14 +51,24 @@ class MeterRecord:
     cost_unit: str
     quota_kind: str
     timestamp: float = field(default_factory=time.time)
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    cost_usd: float | None = None
+    actual_model: str | None = None
+    key_fingerprint: str | None = None
+    session_id: str | None = None
+    model_calls: int = 0
 
 
 def estimate_cost(provider, prompt_tokens, completion_tokens):
     """Estimated cost in the vendor's own unit, or None.
 
     AMD Token Factory: 0.14 / 0.28 pts per 1M input / output tokens
-    (connector docs). Every other vendor: no published rate on
-    record, so the cost is unknown rather than invented.
+    (connector docs). Simular: no published per-token rate exists,
+    so the cost is unknown rather than invented -- the vendor's
+    own per-task ``cost_usd`` is recorded from usage instead (see
+    ``record_metered_call``). Every other vendor: no published
+    rate on record, so the cost is unknown rather than invented.
     """
     if provider == "amd-token-factory":
         return (
@@ -64,6 +83,8 @@ def cost_unit_for(provider):
         return "pts"
     if provider == "internai-duanyan":
         return "mo"
+    if provider == "simular":
+        return "usd"
     return "unknown"
 
 
@@ -94,6 +115,13 @@ class MeterStore:
             "cost": record.cost,
             "cost_unit": record.cost_unit,
             "quota_kind": record.quota_kind,
+            "cache_read_tokens": record.cache_read_tokens,
+            "cache_write_tokens": record.cache_write_tokens,
+            "cost_usd": record.cost_usd,
+            "actual_model": record.actual_model,
+            "key_fingerprint": record.key_fingerprint,
+            "session_id": record.session_id,
+            "model_calls": record.model_calls,
         }
         with self._lock:
             self._records.append(record)
@@ -137,6 +165,10 @@ class MeterStore:
                     "cost": 0.0,
                     "cost_unit": cost_unit_for(row.provider),
                     "quota_kind": row.quota_kind,
+                    "cache_read_tokens": 0,
+                    "cache_write_tokens": 0,
+                    "cost_usd": 0.0,
+                    "model_calls": 0,
                 },
             )
             entry["calls"] += 1
@@ -146,6 +178,11 @@ class MeterStore:
                 entry["errors"] += 1
             if row.cost is not None:
                 entry["cost"] += row.cost
+            entry["cache_read_tokens"] += row.cache_read_tokens
+            entry["cache_write_tokens"] += row.cache_write_tokens
+            if row.cost_usd is not None:
+                entry["cost_usd"] += row.cost_usd
+            entry["model_calls"] += row.model_calls
         return {
             "calls": total,
             "errors": sum(1 for row in rows if row.error),
@@ -153,6 +190,17 @@ class MeterStore:
             "completion_tokens": sum(
                 row.completion_tokens for row in rows
             ),
+            "cache_read_tokens": sum(
+                row.cache_read_tokens for row in rows
+            ),
+            "cache_write_tokens": sum(
+                row.cache_write_tokens for row in rows
+            ),
+            "cost_usd": sum(
+                row.cost_usd for row in rows
+                if row.cost_usd is not None
+            ),
+            "model_calls": sum(row.model_calls for row in rows),
             "by_provider": by_provider,
         }
 
@@ -168,8 +216,18 @@ def get_meter_store():
 def record_metered_call(
     *, provider, model, prompt_tokens, completion_tokens,
     latency_ms, error, quota_kind, store=None,
+    cache_read_tokens=0, cache_write_tokens=0, cost_usd=None,
+    actual_model=None, key_fingerprint=None, session_id=None,
+    model_calls=0,
 ):
-    """Build and store one metering row from a call's outcome."""
+    """Build and store one metering row from a call's outcome.
+
+    The Simular keyword arguments carry the vendor-reported
+    per-task accounting (cache tokens, ``cost_usd``, the actual
+    underlying model, the desensitised credential fingerprint,
+    the vendor session id, the model call count). They default
+    to unknown/zero for vendors that do not report them.
+    """
     record = MeterRecord(
         provider=provider,
         model=model,
@@ -182,5 +240,23 @@ def record_metered_call(
         ),
         cost_unit=cost_unit_for(provider),
         quota_kind=quota_kind,
+        cache_read_tokens=max(0, int(cache_read_tokens or 0)),
+        cache_write_tokens=max(0, int(cache_write_tokens or 0)),
+        cost_usd=(
+            float(cost_usd) if isinstance(cost_usd, (int, float))
+            and not isinstance(cost_usd, bool) and cost_usd >= 0
+            else None
+        ),
+        actual_model=(
+            actual_model if isinstance(actual_model, str) else None
+        ),
+        key_fingerprint=(
+            key_fingerprint if isinstance(key_fingerprint, str)
+            else None
+        ),
+        session_id=(
+            session_id if isinstance(session_id, str) else None
+        ),
+        model_calls=max(0, int(model_calls or 0)),
     )
     return (store or _DEFAULT_STORE).record(record)
