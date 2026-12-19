@@ -528,9 +528,16 @@ case_existing_archive_mismatch_refuses() {
   echo "tampered" >> "$ACCEPT_ROOT/tj-accept-repro35/diagnostics.txt"
   prune_acceptance_post
   [ -d "$ACCEPT_ROOT/tj-accept-repro35" ]
-  [ "$(sha256sum "$EVID/acceptance-archive/tj-accept-repro35/archive-manifest.json" | awk '{print $1}')" = "$manifest_before" ]
+  # TJ-031.47: mismatched archive is quarantined (renamed, manifest
+  # byte-identical), diff detail logged, live batch retained.
+  q=$(ls -d "$EVID/acceptance-archive/.quarantine/tj-accept-repro35"-* 2>/dev/null | head -1)
+  [ -n "$q" ]
+  [ "$(sha256sum "$q/archive-manifest.json" | awk '{print $1}')" = "$manifest_before" ]
+  [ -f "$q.json" ]
   [ -z "$(find "$EVID/acceptance-archive" -maxdepth 1 -type d -name '.tmp-*' 2>/dev/null)" ]
   grep -q 'does not match live sources' "$LOG"
+  grep -q 'changed=1' "$LOG"
+  grep -q 'RETENTION_QUARANTINED' "$LOG"
 }
 
 # An archive failure removes only the temp dir it created: a
@@ -915,6 +922,47 @@ assert DEFAULT_MUTEX_LOCK == '/data/workspace/platform-deploy/cicd/retention.loc
 "
 }
 
+# TJ-031.47 root-cause regression: evidence paths whose byte order and
+# locale order differ (phase1/ vs phase1_candidates/) must verify and
+# reuse, not mismatch forever.
+case_archive_sort_order_regression() {
+  seed_state "$(SHA40 c)"
+  make_batch 35 a "2026-12-01 10:00:00" SUCCESS
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  mkdir -p "$ACCEPT_ROOT/tj-accept-repro35/assembled/data/quarantine/phase1" \
+           "$ACCEPT_ROOT/tj-accept-repro35/assembled/data/quarantine/phase1_candidates"
+  echo x > "$ACCEPT_ROOT/tj-accept-repro35/assembled/data/quarantine/phase1/excerpts.txt"
+  echo y > "$ACCEPT_ROOT/tj-accept-repro35/assembled/data/quarantine/phase1_candidates/item.json"
+  acceptance_archive_batch "$ACCEPT_ROOT/tj-accept-repro35"
+  acceptance_archive_verify "$ACCEPT_ROOT/tj-accept-repro35" "$EVID/acceptance-archive/tj-accept-repro35"
+  prune_acceptance_post
+  [ ! -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  grep -q 'RETENTION_ARCHIVE_REUSED' "$LOG"
+}
+
+# TJ-031.47: after quarantine, the next cycle builds a fresh verified
+# archive and only then may delete the live batch; a second mismatch
+# with an existing quarantine refuses (no quarantine loop).
+case_quarantine_then_fresh_archive() {
+  seed_state "$(SHA40 c)"
+  make_batch 35 a "2026-12-01 10:00:00" SUCCESS
+  make_batch 36 b "2026-12-02 10:00:00" SUCCESS
+  make_batch 37 d "2026-12-03 10:00:00" SUCCESS
+  make_batch 38 e "2026-12-04 10:00:00" SUCCESS
+  acceptance_archive_batch "$ACCEPT_ROOT/tj-accept-repro35"
+  echo "added later" > "$ACCEPT_ROOT/tj-accept-repro35/extra-evidence.txt"
+  prune_acceptance_post
+  [ -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  grep -q 'added=1' "$LOG"
+  prune_acceptance_post
+  [ ! -d "$ACCEPT_ROOT/tj-accept-repro35" ]
+  verify_archive "$EVID/acceptance-archive/tj-accept-repro35"
+  [ -f "$EVID/acceptance-archive/tj-accept-repro35/extra-evidence.txt" ]
+}
+
+
 run_case "acceptance markers present" case_acceptance_markers
 run_case "post-deploy keeps newest 3 completed batches" case_post_keeps_newest_three
 run_case "archive integrity independently verified" case_archive_integrity
@@ -947,6 +995,8 @@ run_case "remote SHA unconfirmed (404) protects batch" case_remote_sha_unconfirm
 run_case "remote SHA check network failure protects batch" case_remote_sha_network_failure_protects
 run_case "remote SHA confirmed allows deletion, API queried" case_remote_sha_exists_queried
 run_case "python mutex: default lock path" case_python_mutex_default_lock
+run_case "archive sort order regression (phase1 vs phase1_candidates)" case_archive_sort_order_regression
+run_case "quarantine then fresh archive releases batch" case_quarantine_then_fresh_archive
 
 echo "----"
 echo "simulation cases: PASS=$PASS FAIL=$FAIL"

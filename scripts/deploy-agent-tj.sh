@@ -652,7 +652,7 @@ acceptance_remote_sha_exists() { # $1 = sha
 # never followed and never listed (their targets are not batch evidence).
 acceptance_evidence_files() { # $1 = batch dir
   local d=$1
-  find "$d" -type f ! -path "$d/code/*" -printf '%P\n' 2>/dev/null | sort
+  find "$d" -type f ! -path "$d/code/*" -printf '%P\n' 2>/dev/null | LC_ALL=C sort
 }
 
 # Prints the archive name of the $EVID result JSON matching this batch's
@@ -748,8 +748,84 @@ acceptance_archive_commit() { # $1=batch dir $2=tmp dir $3=archive dir
     return 0
   fi
   rm -rf -- "$tmp_dir" 2>/dev/null || true
-  log tianji retention "" "" "" "" RETENTION_ARCHIVE_FAILED "existing archive for $name does not match live sources; refusing deletion"
+  # TJ-031.47: log WHICH files differ (counts + samples), then quarantine
+  # the mismatched archive (rename only, never delete) so the next cycle
+  # can build a fresh verified archive from the live sources. The live
+  # batch is untouched this cycle; deletion still requires a verified
+  # archive in place. One quarantine per batch: if one already exists,
+  # refuse again (no quarantine loop, operator disposition required).
+  local diff_summary
+  diff_summary=$(acceptance_archive_diff_summary "$d" "$archive_dir" || true)
+  log tianji retention "" "" "" "" RETENTION_ARCHIVE_FAILED "existing archive for $name does not match live sources; refusing deletion; diff: ${diff_summary:-unknown}"
+  acceptance_archive_quarantine "$name" "$archive_dir" "$diff_summary" || true
   return 1
+}
+
+# One-line diff summary between an existing archive manifest and the
+# live evidence set: added/gone/changed counts with up to 3 samples
+# each. Read-only; prints "manifest-unreadable" when the manifest does
+# not parse. $1=batch dir $2=archive dir.
+acceptance_archive_diff_summary() {
+  python3 - "$1" "$2" "$EVID" <<'PYEOF'
+import json, os, sys, hashlib
+d, ad, evid = sys.argv[1], sys.argv[2], sys.argv[3]
+try:
+    m = json.load(open(os.path.join(ad, "archive-manifest.json")))
+    man = {f["name"]: f for f in m.get("files") or []}
+except Exception:
+    print("manifest-unreadable"); sys.exit(0)
+live = set()
+for root, dirs, files in os.walk(d):
+    if os.path.relpath(root, d).split(os.sep)[0] == "code":
+        dirs[:] = []; continue
+    for fn in files:
+        live.add(os.path.relpath(os.path.join(root, fn), d))
+rj = m.get("result_json") or ""
+man_set = set(man) - ({rj} if rj else set())
+added = sorted(live - man_set); gone = sorted(man_set - live)
+changed = []
+for rel in sorted(live & man_set):
+    p = os.path.join(d, rel)
+    if os.path.getsize(p) != man[rel]["size"] or \
+       hashlib.sha256(open(p, "rb").read()).hexdigest() != man[rel]["sha256"]:
+        changed.append(rel)
+def samp(xs): return ",".join(xs[:3]) if xs else "-"
+print(f"added={len(added)}[{samp(added)}] gone={len(gone)}[{samp(gone)}] "
+      f"changed={len(changed)}[{samp(changed)}] "
+      f"manifest_sha={(m.get('public_sha') or '')[:8]} outcome={m.get('outcome')}")
+PYEOF
+}
+
+# Quarantines a mismatched archive by atomic rename into
+# $ACCEPT_ARCHIVE_ROOT/.quarantine/<name>-<UTC ts> and writes a sibling
+# <name>-<ts>.json disposition record. Never deletes anything. Refuses
+# when a quarantine for this batch already exists or
+# RETENTION_QUARANTINE=0. $1=name $2=archive dir $3=diff summary.
+acceptance_archive_quarantine() {
+  local name=$1 archive_dir=$2 diff_summary=${3:-}
+  [ "${RETENTION_QUARANTINE:-1}" = "1" ] || return 1
+  local archive_root qroot ts qdir
+  archive_root=${ACCEPT_ARCHIVE_ROOT:-$EVID/acceptance-archive}
+  qroot=$archive_root/.quarantine
+  if ls -d "$qroot/$name"-* >/dev/null 2>&1; then
+    log tianji retention "" "" "" "" RETENTION_QUARANTINE_SKIP "quarantine already exists for $name; operator disposition required"
+    return 1
+  fi
+  mkdir -p "$qroot" 2>/dev/null || return 1
+  ts=$(date -u +%Y%m%dT%H%M%SZ)
+  qdir=$qroot/$name-$ts
+  [ ! -e "$qdir" ] || return 1
+  mv -- "$archive_dir" "$qdir" 2>/dev/null || return 1
+  python3 - "$qdir.json" "$name" "$archive_dir" "$qdir" "$diff_summary" <<'PYEOF' || true
+import json, sys, datetime
+json.dump({"batch": sys.argv[2], "from": sys.argv[3], "quarantine": sys.argv[4],
+           "diff": sys.argv[5],
+           "quarantined_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+           "disposition": "pending-operator-review; live batch retained until a fresh verified archive exists"},
+          open(sys.argv[1], "w"), ensure_ascii=False, indent=1)
+PYEOF
+  log tianji retention "" "" "" "" RETENTION_QUARANTINED "mismatched archive for $name quarantined to $qdir; live batch retained, fresh archive next cycle"
+  return 0
 }
 
 # Verifies an existing archive against the live batch sources: the
@@ -804,7 +880,7 @@ PYEOF
   acceptance_evidence_files "$d" > "$tmp_src" || { rm -f "$tmp_list" "$tmp_arch" "$tmp_src"; return 1; }
   result_json_name=$(acceptance_result_json_archive_name "$d" "$sha" || true)
   [ -n "$result_json_name" ] && printf '%s\n' "$result_json_name" >> "$tmp_src"
-  sort -o "$tmp_src" "$tmp_src" || { rm -f "$tmp_list" "$tmp_arch" "$tmp_src"; return 1; }
+  LC_ALL=C sort -o "$tmp_src" "$tmp_src" || { rm -f "$tmp_list" "$tmp_arch" "$tmp_src"; return 1; }
   python3 - "$manifest" > "$tmp_arch" <<'PYEOF' || { rm -f "$tmp_list" "$tmp_arch" "$tmp_src"; return 1; }
 import json,sys
 m=json.load(open(sys.argv[1]))
@@ -837,7 +913,7 @@ m=json.load(open(sys.argv[1]))
 for f in sorted(x["name"] for x in (m.get("files") or [])):
     print(f)
 PYEOF
-  find "$archive_dir" -type f ! -name 'archive-manifest.json' -printf '%P\n' 2>/dev/null | sort > "$tmp_arch" || { rm -f "$tmp_list" "$tmp_arch"; return 1; }
+  find "$archive_dir" -type f ! -name 'archive-manifest.json' -printf '%P\n' 2>/dev/null | LC_ALL=C sort > "$tmp_arch" || { rm -f "$tmp_list" "$tmp_arch"; return 1; }
   cmp -s "$tmp_list" "$tmp_arch" || { rm -f "$tmp_list" "$tmp_arch"; return 1; }
   rm -f "$tmp_list" "$tmp_arch"
   return 0
@@ -913,8 +989,8 @@ acceptance_archive_body() {
     v_count=$((v_count+1))
   done < "$tmp_list"
   [ "$v_count" = "$count" ] || exit 1
-  find "$archive_dir" -type f ! -name 'archive-manifest.json' -printf '%P\n' 2>/dev/null | sort > "$tmp_files" || exit 1
-  cut -d' ' -f3- "$tmp_list" | sort > "$tmp_files.src" || exit 1
+  find "$archive_dir" -type f ! -name 'archive-manifest.json' -printf '%P\n' 2>/dev/null | LC_ALL=C sort > "$tmp_files" || exit 1
+  cut -d' ' -f3- "$tmp_list" | LC_ALL=C sort > "$tmp_files.src" || exit 1
   cmp -s "$tmp_files" "$tmp_files.src" || exit 1
   # Write the archive manifest (verified values only), then a final
   # readability pass over the manifest and every archived file.
