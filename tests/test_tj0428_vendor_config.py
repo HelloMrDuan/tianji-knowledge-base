@@ -200,6 +200,21 @@ class VendorSettingsTests(_CleanEnv):
             )
         self.assertEqual(settings["max_tokens"], 384)
 
+    def test_simular_machine_id_env_wiring(self):
+        # TJ-031.46: /new-session requires machineId; the env
+        # value lands in settings, absent means resolve later.
+        env = {"TIANJI_AI_KEY_SIMULAR": "test-only-simular-key"}
+        with patch.dict(os.environ, env):
+            settings = load_vendor_settings("simular")
+        self.assertEqual(settings["machine_id"], "")
+        env["TIANJI_AI_SIMULAR_MACHINE_ID"] = " machine-7 "
+        with patch.dict(os.environ, env):
+            settings = load_vendor_settings("simular")
+        self.assertEqual(settings["machine_id"], "machine-7")
+        with patch.dict(os.environ, FAKE_KEY_ENV):
+            settings = load_vendor_settings("amd-token-factory")
+        self.assertNotIn("machine_id", settings)
+
     def test_describe_never_exposes_key_or_full_url(self):
         with patch.dict(os.environ, FAKE_KEY_ENV):
             vendor = get_vendor("amd-token-factory")

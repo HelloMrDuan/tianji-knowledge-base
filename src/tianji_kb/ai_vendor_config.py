@@ -74,6 +74,7 @@ ENV_SHARED_KEY = "TIANJI_AI_API_KEY"
 ENV_MODEL = "TIANJI_AI_MODEL"
 ENV_TIMEOUT = "TIANJI_AI_TIMEOUT_SECONDS"
 ENV_MAX_TOKENS = "TIANJI_AI_MAX_OUTPUT_TOKENS"
+ENV_SIMULAR_MACHINE_ID = "TIANJI_AI_SIMULAR_MACHINE_ID"
 
 # AMD Token Factory rates for DeepSeek-V4-Flash (connector docs):
 # 0.14 pts / 1M input tokens, 0.28 pts / 1M output tokens.
@@ -369,7 +370,7 @@ def load_vendor_settings(name, *, timeout_s=None, max_tokens=None):
             ) from error
     if not 1 <= max_tokens <= 16384:
         raise ExplanationFailure("provider_configuration_invalid")
-    return {
+    settings = {
         "driver": vendor.driver,
         "endpoint": vendor.base_url,
         "key": key,
@@ -379,3 +380,11 @@ def load_vendor_settings(name, *, timeout_s=None, max_tokens=None):
         "vendor": vendor.name,
         "quota_kind": vendor.quota_kind,
     }
+    if vendor.driver == "simular":
+        # Stable computer id for POST /new-session (required by
+        # the real API). Empty means: resolve via GET /machines
+        # at call time, exactly-one-computer only, fail closed.
+        settings["machine_id"] = os.environ.get(
+            ENV_SIMULAR_MACHINE_ID, "",
+        ).strip()
+    return settings
