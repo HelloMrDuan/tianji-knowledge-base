@@ -123,7 +123,8 @@ GIT_CHECKOUT_TESTS = ("test_public_asset_changes", "test_public_knowledge_bounda
 PUBLIC_ONLY_TESTS = ("test_deploy_config", "test_frontend_hygiene",
                      "test_offline_acceptance", "test_b016_scenario_gate_table",
                      "test_b018_dream_matrix", "test_tj0033_public_boundary",
-                     "test_tj0451_xing_copy_frontend")
+                     "test_tj0451_xing_copy_frontend",
+                     "test_tj03148_liuyao_fixture_frontend")
 
 TRUSTED_ORIGINS = {
     "https://github.com/HelloMrDuan/tianji-knowledge-base",
