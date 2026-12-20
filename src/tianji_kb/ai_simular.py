@@ -380,10 +380,29 @@ class SimularClient:
                 trust_env=True, transport=self.transport,
                 follow_redirects=False,
             ) as client:
-                response = await client.request(
-                    method, url, json=json_body, params=params,
-                    headers=self._headers(),
-                )
+                # TJ-031.51: cap the response body while streaming
+                # (MAX_RESPONSE_BYTES, same cap as model_client);
+                # an oversized body fails closed instead of being
+                # buffered whole by client.request.
+                async with client.stream(
+                        method, url, json=json_body, params=params,
+                        headers=self._headers()) as streamed:
+                    parts = []
+                    size = 0
+                    async for block in streamed.aiter_bytes():
+                        size += len(block)
+                        if size > MAX_RESPONSE_BYTES:
+                            raise SimularError(
+                                "invalid_response",
+                                "response exceeds allowed size",
+                            )
+                        parts.append(block)
+                    response = httpx.Response(
+                        streamed.status_code,
+                        content=b"".join(parts),
+                        headers=streamed.headers,
+                        request=streamed.request,
+                    )
         except (httpx.TimeoutException, asyncio.TimeoutError) as error:
             raise SimularError("timeout", "Simular call timed out") \
                 from error

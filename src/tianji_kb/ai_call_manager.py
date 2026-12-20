@@ -102,7 +102,7 @@ from .ai_vendor_config import (
     simular_enterprise_verified,
 )
 from .explanation import ExplanationFailure
-from .model_client import is_retryable, sanitize_context
+from .model_client import MAX_RESPONSE_BYTES, is_retryable, sanitize_context
 
 ENV_AUTHORIZATION_PATH = "TIANJI_AI_AUTHORIZATION_PATH"
 AUTHORIZATION_SCOPE = "ai product call"
@@ -1386,6 +1386,26 @@ def complete_text_session(session_key: str, prompt: str, *,
     return _finish(result)
 
 
+
+def _get_json_capped(client, url, headers):
+    """GET JSON with a hard response-body cap (TJ-031.51).
+
+    Streams the body and raises ValueError past MAX_RESPONSE_BYTES
+    (same cap as model_client) instead of buffering an unbounded
+    vendor response. Returns (status_code, payload-or-None).
+    """
+    with client.stream("GET", url, headers=headers) as response:
+        if response.status_code != 200:
+            return response.status_code, None
+        parts = []
+        size = 0
+        for block in response.iter_bytes():
+            size += len(block)
+            if size > MAX_RESPONSE_BYTES:
+                raise ValueError("response exceeds allowed size")
+            parts.append(block)
+    return 200, json.loads(b"".join(parts))
+
 def _probe_vendor(vendor, key):
     """One live status probe of a vendor (sync, non-generative).
 
@@ -1415,10 +1435,10 @@ def _probe_vendor(vendor, key):
         with httpx.Client(
             timeout=STATUS_TIMEOUT_S, trust_env=True, follow_redirects=False
         ) as client:
-            response = client.get(base + "/models", headers=headers)
-            if response.status_code != 200:
+            status_code, payload = _get_json_capped(
+                client, base + "/models", headers)
+            if status_code != 200:
                 return False, [], "unknown"
-            payload = response.json()
     except (httpx.HTTPError, ValueError):
         return False, [], "unknown"
     models = []
@@ -1433,15 +1453,13 @@ def _probe_vendor(vendor, key):
                 timeout=STATUS_TIMEOUT_S, trust_env=True,
                 follow_redirects=False,
             ) as client:
-                usage_response = client.get(
-                    base + vendor.usage_path, headers=headers
+                usage_status, usage_payload = _get_json_capped(
+                    client, base + vendor.usage_path, headers
                 )
-                if usage_response.status_code == 200:
+                if usage_status == 200:
                     from .dream_real_eval import extract_remaining_pts
 
-                    remaining = extract_remaining_pts(
-                        usage_response.json()
-                    )
+                    remaining = extract_remaining_pts(usage_payload)
                     if remaining is not None:
                         quota = f"{remaining} pts remaining"
         except (httpx.HTTPError, ValueError):
