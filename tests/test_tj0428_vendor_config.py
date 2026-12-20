@@ -148,11 +148,13 @@ class VendorSettingsTests(_CleanEnv):
         self.assertEqual(settings["timeout"], 20)
         self.assertEqual(settings["key"], "test-only-amd-key")
 
-    def test_shared_key_fallback(self):
+    def test_shared_key_no_longer_falls_back_across_vendors(self):
+        # TJ-031.49: the shared key must never be sent to a
+        # vendor; without its own slot the vendor is unconfigured.
         with patch.dict(os.environ, {"TIANJI_AI_API_KEY": "test-only-shared"}):
-            settings = load_vendor_settings("internai-duanyan")
-        self.assertEqual(settings["key"], "test-only-shared")
-        self.assertEqual(settings["model"], "deepseek-v4.1-flash-1017")
+            with self.assertRaises(ExplanationFailure) as caught:
+                load_vendor_settings("internai-duanyan")
+        self.assertEqual(caught.exception.code, "provider_not_configured")
 
     def test_model_override_only_when_on_verified_list(self):
         env = dict(FAKE_KEY_ENV, TIANJI_AI_MODEL="GLM-5.3-Flash")

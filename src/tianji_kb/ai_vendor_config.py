@@ -4,8 +4,10 @@ Server-side only. This module holds the vendor registry the unified
 call manager (`ai_call_manager`) and the provider factories
 (`ai_providers`) build from. It never holds a credential value: keys
 are read from the trusted process environment at call time
-(per-vendor ``TIANJI_AI_KEY_<VENDOR>``, falling back to the shared
-``TIANJI_AI_API_KEY``), and every descriptive function in this module
+(per-vendor ``TIANJI_AI_KEY_<VENDOR>`` only -- TJ-031.49 removed
+the shared ``TIANJI_AI_API_KEY`` cross-vendor fallback, so one
+vendor's credential is never sent to another), and every
+descriptive function in this module
 reports only whether a key is present, never the key itself and never
 a full endpoint URL.
 
@@ -75,6 +77,21 @@ ENV_MODEL = "TIANJI_AI_MODEL"
 ENV_TIMEOUT = "TIANJI_AI_TIMEOUT_SECONDS"
 ENV_MAX_TOKENS = "TIANJI_AI_MAX_OUTPUT_TOKENS"
 ENV_SIMULAR_MACHINE_ID = "TIANJI_AI_SIMULAR_MACHINE_ID"
+# TJ-031.49 enterprise-agreement gate: Simular's terms allow
+# internal/personal use only; customer-facing use needs an
+# enterprise agreement. Simular therefore never enters the
+# failover order (and its provider is never built for the
+# customer path) unless the operator explicitly confirms such
+# an agreement with this variable set to exactly "1". Default
+# unset = gate closed, fail-closed.
+ENV_SIMULAR_ENTERPRISE_VERIFIED = (
+    "TIANJI_AI_SIMULAR_ENTERPRISE_AGREEMENT_VERIFIED"
+)
+
+
+def simular_enterprise_verified():
+    """True only on explicit operator confirmation (exactly "1")."""
+    return os.environ.get(ENV_SIMULAR_ENTERPRISE_VERIFIED, "") == "1"
 
 # AMD Token Factory rates for DeepSeek-V4-Flash (connector docs):
 # 0.14 pts / 1M input tokens, 0.28 pts / 1M output tokens.
@@ -88,8 +105,8 @@ class VendorConfig:
 
     ``models`` is the model list observed on the live ``/models``
     read (2026-11-29); ``pinned_model`` is the model this codebase
-    actually calls. ``key_env`` names the per-vendor key variable;
-    the shared ``TIANJI_AI_API_KEY`` is the fallback. ``enabled``
+    actually calls. ``key_env`` names the per-vendor key variable,
+    the only credential source for that vendor. ``enabled``
     is False for vendors that must never be selected (no key, or
     paid without an explicit enablement).
     """
@@ -272,6 +289,7 @@ def failover_order():
     ordered = [
         name for name in names
         if name in registry and registry[name].enabled
+        and (name != "simular" or simular_enterprise_verified())
     ]
     if not ordered:
         ordered = [
@@ -291,11 +309,13 @@ def primary_vendor_name():
 
 
 def key_present(vendor):
-    """True when a key is available for ``vendor`` (never its value)."""
-    return bool(
-        os.environ.get(vendor.key_env, "")
-        or os.environ.get(ENV_SHARED_KEY, "")
-    )
+    """True when the vendor's own key is present (never its value).
+
+    TJ-031.49: the shared ``TIANJI_AI_API_KEY`` no longer counts
+    for any vendor -- a credential issued by one vendor must
+    never be presented to another.
+    """
+    return bool(os.environ.get(vendor.key_env, ""))
 
 
 def _endpoint_host(base_url):
@@ -326,8 +346,9 @@ def describe_vendor(vendor):
 def load_vendor_settings(name, *, timeout_s=None, max_tokens=None):
     """Build an ``ai_providers`` settings dict for one vendor.
 
-    The key comes from the trusted process environment only
-    (per-vendor variable, else the shared ``TIANJI_AI_API_KEY``).
+    The key comes from the trusted process environment only,
+    from the vendor's own per-vendor variable (TJ-031.49: no
+    shared-key fallback across vendors).
     The model is the vendor's pinned model, unless
     ``TIANJI_AI_MODEL`` names a model on this vendor's verified
     list. Raises :class:`ExplanationFailure` when the vendor is
@@ -341,9 +362,7 @@ def load_vendor_settings(name, *, timeout_s=None, max_tokens=None):
         raise ExplanationFailure("provider_configuration_invalid")
     if not vendor.enabled or not vendor.base_url:
         raise ExplanationFailure("provider_not_configured")
-    key = os.environ.get(vendor.key_env, "") or os.environ.get(
-        ENV_SHARED_KEY, ""
-    )
+    key = os.environ.get(vendor.key_env, "")
     if not key:
         raise ExplanationFailure("provider_not_configured")
     model = vendor.pinned_model
