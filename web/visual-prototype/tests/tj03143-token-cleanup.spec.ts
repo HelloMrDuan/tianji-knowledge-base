@@ -11,6 +11,9 @@ import { expect, test } from "@playwright/test";
 import {
   boundaryItems,
   cleanPublicText,
+  crossLayerNarrativeParagraphs,
+  crossPersonNarrativeLines,
+  narrativeSectionTitle,
   relationKindLabel,
   sectionLines,
   stringifyFacts,
@@ -86,4 +89,63 @@ test("section lines and boundary items are cleaned", () => {
   for (const item of boundary) {
     for (const token of TOKENS) expect(item).not.toContain(token);
   }
+});
+
+test("TJ-031.50 exact abstain strings and aligned phrases map", () => {
+  expect(cleanPublicText("TJ-017.2: no reviewed cross-layer efficacy rule"))
+    .toBe("跨层效力无已审规则，本节不作效力判断");
+  expect(cleanPublicText("TJ-023.3: annual yongshen derivation blocked"))
+    .toBe("流年喜用推演未裁定，不作年度喜用判断");
+  const cleaned = cleanPublicText(
+    "成立判定：determination 恒 None，wealth_peer_officer 与 foodwound_seal_wealth 并列，research_only、public_release、status conditional、career_presentation。",
+  );
+  for (const token of ["determination", "wealth_peer_officer",
+    "foodwound_seal_wealth", "research_only", "public_release",
+    "status conditional", "career_presentation"]) {
+    expect(cleaned).not.toContain(token);
+  }
+  expect(cleaned).toContain("成立判定恒未裁定");
+  expect(cleaned).toContain("财—比劫—官杀对");
+  expect(cleaned).toContain("事业财运呈现");
+});
+
+test("TJ-031.50 narrative heading/sentences/lines/title are cleaned", () => {
+  const paragraphs = crossLayerNarrativeParagraphs({
+    paragraphs: [{
+      heading: "跨层叙述 TJ-017.2",
+      sentences: [
+        { text: "四柱为庚午、壬午、辛亥、壬辰，日主辛。" },
+        { text: "综合效力：overall_effect 恒为 None。" },
+      ],
+    }],
+  });
+  expect(paragraphs).toHaveLength(1);
+  expect(paragraphs[0].heading).not.toContain("TJ-017.2");
+  expect(paragraphs[0].sentences[0]).toBe("四柱为庚午、壬午、辛亥、壬辰，日主辛。");
+  expect(paragraphs[0].sentences[1]).not.toContain("overall_effect");
+  expect(crossLayerNarrativeParagraphs(null)).toEqual([]);
+  expect(crossLayerNarrativeParagraphs({ paragraphs: [] })).toEqual([]);
+
+  const presentation = {
+    sections: [
+      {
+        id: "cross_layer_narrative",
+        title: "综合叙述（TJ-017.2）",
+        content: {},
+      },
+      {
+        id: "cross_person_narrative",
+        title: "双方事实对照叙述",
+        facts: {
+          side_by_side: "甲方日主辛，乙方日主乙。",
+          undecided: "统一结论：unified_verdict 恒为 None，已裁定恒拒判。",
+        },
+      },
+    ],
+  };
+  expect(narrativeSectionTitle(presentation, "cross_layer_narrative", "综合叙述（事实层）"))
+    .not.toContain("TJ-017.2");
+  const lines = crossPersonNarrativeLines(presentation);
+  expect(lines[0]).toBe("甲方日主辛，乙方日主乙。");
+  expect(lines[1]).not.toContain("unified_verdict");
 });

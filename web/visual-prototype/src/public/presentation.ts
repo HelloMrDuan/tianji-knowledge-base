@@ -50,10 +50,13 @@ const PUBLIC_TEXT_PHRASES: Array<[string, string]> = [
   ["overall_effect 恒为 None", "综合效力暂不可判"],
   ["overall_effect 恒 None", "综合效力暂不可判"],
   ["score_adjustment 恒为 0", "不作调整"],
+  ["score_adjustment 恒为0", "不作调整"],
   ["useful_god 恒为 None", "格局用神暂不可判"],
   ["useful_god 恒 None", "格局用神暂不可判"],
   ["useful_god 恒未审", "格局用神恒未审"],
+  ["useful_god 未审", "格局用神未审"],
   ["canonical foundations_v1.json 的 earthly_branch_relations", "已审地支关系表"],
+  ["foundations_v1.json 的 earthly_branch_relations", "已审地支关系表"],
   ["foundations_v1.json", "已审关系表"],
   ["earthly_branch_relations", "地支关系表"],
   ["bazi-combination-engine-v1（组合引擎条件结论层）", "组合引擎条件结论层"],
@@ -70,16 +73,19 @@ const PUBLIC_TEXT_PHRASES: Array<[string, string]> = [
   ["（TJ-023.3 阻塞）", "（流年喜用推演未裁定）"],
   ["TJ-023.3 阻塞", "流年喜用推演阻塞"],
   ["刑表登记由 Lane 1 先行（S-06）", "刑表登记已先行"],
+  ["除 D-1 任氏寅月", "除任氏寅月"],
+  ["在 interaction_effects 中", "在作用条件记录中"],
   ["TJ-017.2 真定义", "跨层效力"],
   ["TJ-013.2 裁决 A", "已裁定口径"],
   ["Q3-A 工程模型口径", "现代模型口径"],
   ["Q3-A 模型口径", "现代模型口径"],
   ["Q3-A 口径", "现代模型口径"],
   ["Q3-A", "现代模型"],
-  ["在 interaction_effects 中", "在作用条件记录中"],
+  ["interaction_effects 中", "作用条件记录中"],
   ["interaction_effects", "作用条件记录"],
   ["conditional_conclusions", "条件结论"],
   ["medicine_effect_status", "病药效力"],
+  ["status conditional", "条件结论"],
   ["compatibility_presentation", "合盘呈现"],
   ["career_presentation", "事业财运呈现"],
   ["production_limited", "限定呈现"],
@@ -87,16 +93,24 @@ const PUBLIC_TEXT_PHRASES: Array<[string, string]> = [
   ["stem_five_combination", "天干五合"],
   ["not_evaluated", "未评估"],
   ["evidence_ids", "依据编号"],
+  ["public_release", "公开发布状态"],
+  ["research_only", "研究级"],
+  ["determination 恒未裁定", "成立判定恒未裁定"],
+  ["determination 恒为 None", "成立判定恒未裁定"],
+  ["determination 恒 None", "成立判定恒未裁定"],
+  ["wealth_peer_officer", "财—比劫—官杀对"],
+  ["foodwound_seal_wealth", "食伤—印—财对"],
   ["喜用 phase-1 公开呈现", "喜用公开呈现"],
   ["调候与病药 phase-1", "调候与病药"],
+  ["喜用 phase-1（调候+病药）", "喜用（调候+病药）"],
   ["U1（旺衰）", "旺衰"],
   ["U1 最小公开旺衰", "最小公开旺衰"],
   ["除 D-1 外", "除寅月真格外"],
-  ["除 D-1 任氏寅月", "除任氏寅月"],
   ["D-1 任氏寅月", "任氏寅月"],
   ["D-1 格局公开呈现", "格局公开呈现"],
   ["D-1 白名单", "白名单"],
   ["B3-A 模式", "事实并列模式"],
+  ["B3-1 A 档（2026-12-05 裁定）", "已裁定口径"],
   ["D7（B15）未裁定", "展开范围未裁定"],
   ["B3 六爻映射未获批", "六爻映射未获批"],
   ["（PUNISHMENT_TABLE 为 None）", ""],
@@ -104,7 +118,16 @@ const PUBLIC_TEXT_PHRASES: Array<[string, string]> = [
   ["validated", "已验证"],
 ];
 
+/** Exact English abstain strings (mirrors backend _EXACT, TJ-031.44). */
+const PUBLIC_TEXT_EXACT: Record<string, string> = {
+  "TJ-017.2: no reviewed cross-layer efficacy rule": "跨层效力无已审规则，本节不作效力判断",
+  "TJ-023.3: annual yongshen derivation blocked": "流年喜用推演未裁定，不作年度喜用判断",
+};
+
 export function cleanPublicText(text: string): string {
+  if (Object.prototype.hasOwnProperty.call(PUBLIC_TEXT_EXACT, text)) {
+    return PUBLIC_TEXT_EXACT[text];
+  }
   if (!/[\u4e00-\u9fff]/.test(text)) return text;
   let out = text;
   for (const [oldText, newText] of PUBLIC_TEXT_PHRASES) {
@@ -120,13 +143,17 @@ export function cleanPublicText(text: string): string {
   out = out.replace(/恒为 None/g, "恒无结论").replace(/为 None/g, "为空");
   out = out
     .replace(/（\s*）/g, "")
+    .replace(/\(\s*\)/g, "")
     .replace(/（\s*[，、；]/g, "（")
     .replace(/[，、；]\s*）/g, "）")
     .replace(/，\s*，/g, "，")
     .replace(/、\s*、/g, "、")
+    .replace(/；\s*；/g, "；")
     .replace(/\s+([，。；：、）])/g, "$1")
+    .replace(/([（])\s+/g, "$1")
     .replace(/ {2,}/g, " ");
-  return out.trim() ? out : text;
+  const trimmed = out.trim();
+  return trimmed ? trimmed : out;
 }
 
 /** Relation-kind labels for counts the pages display. */
@@ -844,6 +871,11 @@ export function yearBoundaryText(targetYear: unknown): string | null {
 
 /**
  * TJ-031.41 (E0450): backend narrative sections, rendered verbatim.
+ * TJ-031.50 (E0459): heading / sentences / lines / title pass through
+ * cleanPublicText in these extractors -- the narrative surface was the
+ * only render path bypassing the presentation mapping. Normal Chinese
+ * sentences stay byte-identical; a sentence that cleans to empty is
+ * dropped, and an all-empty narrative renders nothing.
  *
  * Career carries the narrative as the `cross_layer_narrative` section
  * of `career_presentation` (section `content`); life carries the same
@@ -865,9 +897,10 @@ export function crossLayerNarrativeParagraphs(narrative: unknown): NarrativePara
     if (!isRecord(paragraph) || typeof paragraph.heading !== "string" || !paragraph.heading.trim()) continue;
     if (!Array.isArray(paragraph.sentences)) continue;
     const sentences = paragraph.sentences
-      .map((sentence: unknown) => (isRecord(sentence) && typeof sentence.text === "string" ? sentence.text : null))
+      .map((sentence: unknown) => (isRecord(sentence) && typeof sentence.text === "string" ? cleanPublicText(sentence.text) : null))
       .filter((text: string | null): text is string => text !== null && text.trim().length > 0);
-    if (sentences.length > 0) paragraphs.push({ heading: paragraph.heading, sentences });
+    const heading = cleanPublicText(paragraph.heading);
+    if (sentences.length > 0 && heading.trim()) paragraphs.push({ heading, sentences });
   }
   return paragraphs;
 }
@@ -881,7 +914,11 @@ export function careerNarrative(presentation: unknown): unknown {
 /** Section title the backend gave the narrative, or the fallback. */
 export function narrativeSectionTitle(presentation: unknown, id: string, fallback: string): string {
   const section = presentationSection(presentation, id);
-  return section && typeof section.title === "string" && section.title.trim() ? section.title : fallback;
+  if (section && typeof section.title === "string" && section.title.trim()) {
+    const title = cleanPublicText(section.title);
+    if (title.trim()) return title;
+  }
+  return fallback;
 }
 
 const CROSS_PERSON_FACT_ORDER = ["side_by_side", "presentations", "cross_person", "undecided"] as const;
@@ -898,7 +935,10 @@ export function crossPersonNarrativeLines(presentation: unknown): string[] {
   const lines: string[] = [];
   for (const key of CROSS_PERSON_FACT_ORDER) {
     const value = section.facts[key];
-    if (typeof value === "string" && value.trim()) lines.push(value);
+    if (typeof value === "string" && value.trim()) {
+      const line = cleanPublicText(value);
+      if (line.trim()) lines.push(line);
+    }
   }
   return lines;
 }

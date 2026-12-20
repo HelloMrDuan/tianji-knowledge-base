@@ -226,6 +226,7 @@
 | TJ-031.47 | retention 归档不一致可处置化（审计 P1①） | 基线 main 0c47530（#627 已部署）；根源 locale sort 与 Python sorted() 排序不一致致 repro48-54 恒 mismatch、repro47 复用新增证据真实不一致；排序统一 LC_ALL=C、差异明细日志、quarantine 隔离不删除、存量处置另行用户确认、线上脚本同步另行授权；模拟套件 34/34；三门禁/CI/密封待推送后补记；零真实 AI |
 | TJ-031.48 | 六爻示例页死夹具清理+标注锁定+台账回填 | 基线 main ca42abd（#628 已部署）；/liuyao/result 为已标注静态示例页（示例/DEMO/未真实排盘多处明示）不下线；删 fixtures.ts 无引用死夹具 recentSamples（含伪时间「今日 09:30」），专项断言标注在位，TASK_STATUS TJ-031.41–.47 回填已合并部署事实；零真实 AI |
 | TJ-031.49 | AI 安全批（审计 P1③④⑤⑦⑧） | 基线 main a67e866（#629 已合并）；/ai/status 默认本地状态零外呼（probe 显式 opt-in）、共享 key 跨供应商回退拆除、key pool 耗尽冷却到期自动恢复、Simular 流式队列超时与 300s 轮询预算对齐、Simular 企业协议代码门默认关 fail-closed；全部离线/mock，AI 关零真实调用，全绿停复审 |
+| TJ-031.50 | token 映射一致性（审计 P2） | 基线 main 57129ab（#630 已合并）；前后端短语映射表逐条对齐为同一序列 73 条（以后端已验证口径为准，career_presentation 并入后端同位）、_EXACT 两条英文 abstain 串前端同等处理、机械比对一致性锁定测试（public-only）、叙述 heading/sentences/lines/title 在提取函数内过 cleanPublicText；只动呈现文案+专项测试，叙述重复前缀小修不并入仍在；AI 关零真实调用，全绿停复审 |
 
 ## 十、PR 原设计对照单（每批直接复制）
 
