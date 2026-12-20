@@ -1,4 +1,5 @@
-"""Public presentation text mapping (TJ-031.43 / E0452).
+"""Public presentation text mapping (TJ-031.43 / E0452; TJ-031.50 / E0459
+front/back phrase-table alignment).
 
 Internal task numbers, engineering caliber words and constant
 None/0 field names must not reach public presentation text. The
@@ -72,6 +73,7 @@ _PHRASES = (
     ("medicine_effect_status", "病药效力"),
     ("status conditional", "条件结论"),
     ("compatibility_presentation", "合盘呈现"),
+    ("career_presentation", "事业财运呈现"),
     ("production_limited", "限定呈现"),
     ("stem_five_combinations", "天干五合"),
     ("stem_five_combination", "天干五合"),
