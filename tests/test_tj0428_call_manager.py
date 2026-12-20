@@ -817,15 +817,19 @@ class VendorStatusTests(_CleanEnv):
             self.assertEqual(entry["expiry"], "unknown")
             self.assertIn("notes", entry)
 
-    def test_status_uses_live_probe_when_key_present(self):
+    def test_status_probe_opt_in_uses_live_probe_when_key_present(self):
         def fake_probe(vendor, key):
             if vendor.name == "amd-token-factory":
                 return True, ["DeepSeek-V4-Flash"], "1 pts remaining"
             return False, [], "unknown"
 
-        with patch.dict(os.environ, {"TIANJI_AI_API_KEY": "test-only-key"}):
+        env = {
+            "TIANJI_AI_KEY_AMD": "test-only-amd",
+            "TIANJI_AI_KEY_DUANYAN": "test-only-duanyan",
+        }
+        with patch.dict(os.environ, env):
             with patch.object(manager, "_probe_vendor", side_effect=fake_probe):
-                status = manager.get_vendor_status()
+                status = manager.get_vendor_status(probe=True)
         amd = status[0]
         self.assertTrue(amd["access_ok"])
         self.assertEqual(amd["models"], ["DeepSeek-V4-Flash"])

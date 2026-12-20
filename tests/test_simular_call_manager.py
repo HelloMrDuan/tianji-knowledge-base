@@ -421,7 +421,7 @@ class SimularStatusTests(_CleanEnv):
             ai_simular, "probe_simular_status",
             return_value=(True, ["auto"], "plan free"),
         ) as probe:
-            status = manager.get_vendor_status()
+            status = manager.get_vendor_status(probe=True)
         entry = next(
             item for item in status if item["name"] == "simular"
         )

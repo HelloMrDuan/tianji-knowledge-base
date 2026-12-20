@@ -99,6 +99,7 @@ from .ai_vendor_config import (
     list_vendors,
     load_vendor_settings,
     primary_vendor_name,
+    simular_enterprise_verified,
 )
 from .explanation import ExplanationFailure
 from .model_client import is_retryable, sanitize_context
@@ -124,6 +125,15 @@ MAX_PROMPT_CHARS = 12000
 DEFAULT_TIMEOUT_S = 20.0
 DEFAULT_MAX_TOKENS = 384
 STATUS_TIMEOUT_S = 10.0
+# TJ-031.49 stream-timeout alignment: a Simular turn is polled
+# for up to ai_simular.DEFAULT_MAX_POLLING_DURATION_S (300s) and
+# its stream yields only after the turn completes, so the
+# manager's per-chunk queue wait must cover that whole budget
+# plus the single-request timeout -- the old timeout+10 (30s at
+# the default) abandoned legitimate Simular turns mid-flight.
+# OpenAI-compatible streams keep timeout+10. submit_unknown
+# turns are still never resubmitted.
+SIMULAR_STREAM_QUEUE_TIMEOUT_S = 330.0
 # Multi-turn session keys (complete_text_session): opaque caller
 # keys, plain ASCII, at most 128 chars. They are never logged.
 _SESSION_KEY_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
@@ -663,8 +673,11 @@ def _build_provider(name, *, timeout_s, max_tokens):
     unconfigured, no key): the caller moves to the next vendor.
     Paid vendors are refused here -- none is enabled. Simular
     builds the async-agent provider over the process-wide key
-    pool (single-key mode when the pool is empty, so a lone
-    shared-key configuration still works).
+    pool (single-key mode when the pool is empty).
+    TJ-031.49: Simular is refused here unless the enterprise
+    agreement gate is explicitly verified -- customer-facing
+    use without one breaches the vendor terms, so no customer
+    path (complete/stream/session) can build it by default.
     """
     from .ai_providers import OpenAICompatibleProvider
 
@@ -672,6 +685,8 @@ def _build_provider(name, *, timeout_s, max_tokens):
     if vendor is None or not vendor.enabled:
         return None
     if vendor.quota_kind == "paid":
+        return None
+    if vendor.driver == "simular" and not simular_enterprise_verified():
         return None
     try:
         settings = load_vendor_settings(
@@ -1169,7 +1184,13 @@ def complete_text_stream(prompt: str, *, system: str | None = None,
     try:
         while True:
             try:
-                kind, value = chunks.get(timeout=timeout + 10)
+                kind, value = chunks.get(
+                    timeout=(
+                        SIMULAR_STREAM_QUEUE_TIMEOUT_S
+                        if vendor.driver == "simular"
+                        else timeout + 10
+                    )
+                )
             except queue.Empty:
                 error = "timeout"
                 break
@@ -1428,23 +1449,26 @@ def _probe_vendor(vendor, key):
     return True, models, quota
 
 
-def get_vendor_status() -> list[dict]:
-    """Per-vendor live status (non-generative reads only).
+def get_vendor_status(*, probe: bool = False) -> list[dict]:
+    """Per-vendor status; local-only unless ``probe=True``.
 
-    Each entry: ``name``, ``access_ok``, ``models`` (live ``/models``
-    ids, empty when the probe failed), ``quota`` and ``balance``
-    (same value: remaining quota, or ``"unknown"``), ``expiry``
-    (``"unknown"`` -- no vendor endpoint returns one), ``notes``.
-    Vendors without a key are reported without any network call.
-    Never raises: a probe failure is an ``access_ok=False`` entry.
+    TJ-031.49: the public ``/ai/status`` endpoint is
+    unauthenticated, so by default this makes ZERO outbound
+    requests -- it reports only local configuration state
+    (``access_ok=False``, empty models, unknown quota, notes
+    saying the probe was not run). Live probing with a vendor
+    key happens only when an internal caller explicitly passes
+    ``probe=True``; no HTTP handler does. Each entry: ``name``,
+    ``access_ok``, ``models``, ``quota`` and ``balance`` (same
+    value), ``expiry`` (``"unknown"``), ``notes``. Never raises.
+    The key read is the vendor's own slot only (no shared-key
+    fallback).
     """
     import os
 
     status = []
     for vendor in list_vendors():
-        key = os.environ.get(vendor.key_env, "") or os.environ.get(
-            "TIANJI_AI_API_KEY", ""
-        )
+        key = os.environ.get(vendor.key_env, "")
         if not vendor.enabled:
             status.append(
                 {
@@ -1468,6 +1492,22 @@ def get_vendor_status() -> list[dict]:
                     "balance": "unknown",
                     "expiry": "unknown",
                     "notes": "no key configured: " + vendor.notes,
+                }
+            )
+            continue
+        if not probe:
+            status.append(
+                {
+                    "name": vendor.name,
+                    "access_ok": False,
+                    "models": [],
+                    "quota": "unknown",
+                    "balance": "unknown",
+                    "expiry": "unknown",
+                    "notes": (
+                        "key configured; live probe not run "
+                        "(status is local-only): " + vendor.notes
+                    ),
                 }
             )
             continue

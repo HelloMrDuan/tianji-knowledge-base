@@ -200,7 +200,18 @@ class ApiKeyPool:
                 if slot.health in ("isolated", "disabled_pending_tos"):
                     continue
                 if slot.balance_exhausted:
-                    continue
+                    # TJ-031.49 recovery: exhaustion parks a slot
+                    # only until its cooldown (next UTC midnight
+                    # grant refresh). Once that passes the slot
+                    # returns to the pool automatically instead
+                    # of staying exhausted forever; before then
+                    # it stays parked (fail-closed).
+                    if now < slot.cooldown_until:
+                        continue
+                    slot.balance_exhausted = False
+                    slot.cooldown_until = 0.0
+                    if slot.health == "exhausted":
+                        slot.health = "unknown"
                 if now < slot.cooldown_until:
                     continue
                 if slot.in_flight >= slot.max_concurrency:
