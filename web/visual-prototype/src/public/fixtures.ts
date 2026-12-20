@@ -109,19 +109,3 @@ export const matchedEvidence = [
     level: "C",
   },
 ];
-export const recentSamples = [
-  {
-    name: "乾为天 · 天风姤",
-    type: "六爻",
-    when: "今日 09:30",
-    subtitle: "初爻动 · 乾宫",
-    href: "/liuyao/result",
-  },
-  {
-    name: "六爻入门示例",
-    type: "六爻",
-    when: "公开示例",
-    subtitle: "从盘面到典籍依据",
-    href: "/liuyao/result",
-  },
-];
