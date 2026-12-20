@@ -17,6 +17,12 @@ services:
   tianji-web:
     image: ${TIANJI_PUBLIC_WEB_IMAGE:?Set the preview web image tag}
     restart: unless-stopped
+    # TJ-031.51: cap container logs (audit P2: no rotation).
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     read_only: true
     cap_drop: ["ALL"]
     security_opt: ["no-new-privileges:true"]

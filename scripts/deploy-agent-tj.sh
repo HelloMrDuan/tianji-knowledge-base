@@ -1214,6 +1214,22 @@ services:
       - TIANJI_ADMIN_DB_PATH=/var/lib/tianji/tianji_admin.db
     volumes:
       - /data/workspace/platform-deploy/data/tianji-admin:/var/lib/tianji:rw
+    # TJ-031.51: cap container logs (audit P2: no rotation). The
+    # stable compose lives in the private repo, so rotation rides
+    # this generated override, which every stable up already uses;
+    # it takes effect at the next deploy/rollback up, no manual
+    # container surgery.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  tianji-web:
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 EOF
   [ -s "$API_DB_OVERRIDE" ]
 }

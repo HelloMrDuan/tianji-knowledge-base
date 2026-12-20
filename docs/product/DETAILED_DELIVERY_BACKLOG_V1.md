@@ -227,6 +227,7 @@
 | TJ-031.48 | 六爻示例页死夹具清理+标注锁定+台账回填 | 基线 main ca42abd（#628 已部署）；/liuyao/result 为已标注静态示例页（示例/DEMO/未真实排盘多处明示）不下线；删 fixtures.ts 无引用死夹具 recentSamples（含伪时间「今日 09:30」），专项断言标注在位，TASK_STATUS TJ-031.41–.47 回填已合并部署事实；零真实 AI |
 | TJ-031.49 | AI 安全批（审计 P1③④⑤⑦⑧） | 基线 main a67e866（#629 已合并）；/ai/status 默认本地状态零外呼（probe 显式 opt-in）、共享 key 跨供应商回退拆除、key pool 耗尽冷却到期自动恢复、Simular 流式队列超时与 300s 轮询预算对齐、Simular 企业协议代码门默认关 fail-closed；全部离线/mock，AI 关零真实调用，全绿停复审 |
 | TJ-031.50 | token 映射一致性（审计 P2） | 基线 main 57129ab（#630 已合并）；前后端短语映射表逐条对齐为同一序列 73 条（以后端已验证口径为准，career_presentation 并入后端同位）、_EXACT 两条英文 abstain 串前端同等处理、机械比对一致性锁定测试（public-only）、叙述 heading/sentences/lines/title 在提取函数内过 cleanPublicText；只动呈现文案+专项测试，叙述重复前缀小修不并入仍在；AI 关零真实调用，全绿停复审 |
+| TJ-031.51 | 生产硬化小批（审计 P2 四项） | 基线 main ec3013e（#631 已部署）；叙述重复前缀去重、安全响应头（API 层）、Docker 日志轮转（preview compose+稳定 override）、响应体上限（Simular/探针补齐，主模型路径已有）；离线验证、AI 关、零真实调用；验证待推送后执行并补记 E0460；不自合并、不手动部署 |
 
 ## 十、PR 原设计对照单（每批直接复制）
 

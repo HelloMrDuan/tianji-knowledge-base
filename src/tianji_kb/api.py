@@ -381,6 +381,23 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
     origins=[origin.strip() for origin in os.environ.get('TIANJI_CORS_ORIGINS','').split(',') if origin.strip()]
     if origins:app.add_middleware(CORSMiddleware,allow_origins=origins,allow_methods=['GET','POST'],allow_headers=['Content-Type','Authorization'])
 
+    # TJ-031.51: baseline security response headers on every API
+    # response (audit P2: none were set). App layer is the minimal
+    # layer this repo controls -- the web tier's nginx lives in the
+    # private deploy compose. No CSP/HSTS here: CSP needs the web
+    # tier's asset policy and HSTS belongs to the TLS terminator;
+    # setting either blind at this layer could break pages.
+    _SECURITY_HEADERS={'X-Content-Type-Options':'nosniff',
+        'X-Frame-Options':'SAMEORIGIN',
+        'Referrer-Policy':'strict-origin-when-cross-origin',
+        'Permissions-Policy':'camera=(), microphone=(), geolocation=()'}
+    @app.middleware('http')
+    async def security_headers(request,call_next):
+        response=await call_next(request)
+        for name,value in _SECURITY_HEADERS.items():
+            response.headers.setdefault(name,value)
+        return response
+
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request,error):
         # Never echo submitted values (including accidental keys/secrets) in error bodies.

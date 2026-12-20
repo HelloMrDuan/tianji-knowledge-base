@@ -366,10 +366,22 @@ def _contrast_paragraph(combination, annual_xiyong, target_year):
                 evidence = ["关系行" + str(relation_id)]
                 evidence.extend(
                     relation_rule_ids.get(relation_id, []))
+                label = _VERDICT_LABELS[verdict]
+                # TJ-031.51: the model-treatment reason already opens
+                # with its own "现代模型口径：" prefix; splicing the
+                # label in front duplicated it ("现代模型处理口径：
+                # 现代模型口径：..."). Drop the redundant label only
+                # when the reason carries that prefix; every other
+                # sentence is byte-identical to before.
+                if verdict == "model_treatment_recorded_only" and \
+                        reason.startswith("现代模型口径："):
+                    text = reason
+                elif reason.startswith(label + "："):
+                    text = reason
+                else:
+                    text = "%s：%s" % (label, reason)
                 sentences.append(_sentence(
-                    "conditional_existence",
-                    "%s：%s" % (_VERDICT_LABELS[verdict], reason),
-                    evidence))
+                    "conditional_existence", text, evidence))
                 carried += 1
     else:
         sentences.append(_sentence(
