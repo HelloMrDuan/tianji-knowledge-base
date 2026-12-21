@@ -58,6 +58,11 @@ class MeterRecord:
     key_fingerprint: str | None = None
     session_id: str | None = None
     model_calls: int = 0
+    # TJ-031.53 audit completeness: every row states its outcome
+    # explicitly and whether its cost is actually known. Unknown
+    # cost (cost None) is never summarised as free/zero.
+    outcome: str = "error"
+    cost_known: bool = False
 
 
 def estimate_cost(provider, prompt_tokens, completion_tokens):
@@ -85,6 +90,8 @@ def cost_unit_for(provider):
         return "mo"
     if provider == "simular":
         return "usd"
+    if provider in ("qiniu", "zhipu-glm"):
+        return "cny"
     return "unknown"
 
 
@@ -122,6 +129,8 @@ class MeterStore:
             "key_fingerprint": record.key_fingerprint,
             "session_id": record.session_id,
             "model_calls": record.model_calls,
+            "outcome": record.outcome,
+            "cost_known": record.cost_known,
         }
         with self._lock:
             self._records.append(record)
@@ -169,6 +178,7 @@ class MeterStore:
                     "cache_write_tokens": 0,
                     "cost_usd": 0.0,
                     "model_calls": 0,
+                    "unknown_cost_calls": 0,
                 },
             )
             entry["calls"] += 1
@@ -178,6 +188,8 @@ class MeterStore:
                 entry["errors"] += 1
             if row.cost is not None:
                 entry["cost"] += row.cost
+            if not row.cost_known:
+                entry["unknown_cost_calls"] += 1
             entry["cache_read_tokens"] += row.cache_read_tokens
             entry["cache_write_tokens"] += row.cache_write_tokens
             if row.cost_usd is not None:
@@ -201,6 +213,9 @@ class MeterStore:
                 if row.cost_usd is not None
             ),
             "model_calls": sum(row.model_calls for row in rows),
+            "unknown_cost_calls": sum(
+                1 for row in rows if not row.cost_known
+            ),
             "by_provider": by_provider,
         }
 
@@ -228,6 +243,9 @@ def record_metered_call(
     the vendor session id, the model call count). They default
     to unknown/zero for vendors that do not report them.
     """
+    estimated = estimate_cost(
+        provider, prompt_tokens or 0, completion_tokens or 0
+    )
     record = MeterRecord(
         provider=provider,
         model=model,
@@ -235,9 +253,7 @@ def record_metered_call(
         completion_tokens=max(0, int(completion_tokens or 0)),
         latency_ms=max(0, int(latency_ms or 0)),
         error=error,
-        cost=estimate_cost(
-            provider, prompt_tokens or 0, completion_tokens or 0
-        ),
+        cost=estimated,
         cost_unit=cost_unit_for(provider),
         quota_kind=quota_kind,
         cache_read_tokens=max(0, int(cache_read_tokens or 0)),
@@ -258,5 +274,17 @@ def record_metered_call(
             session_id if isinstance(session_id, str) else None
         ),
         model_calls=max(0, int(model_calls or 0)),
+        outcome="error" if error else "success",
+        # Known only when a rate-based estimate exists or the
+        # vendor reported a positive costUsd. A reported 0 with
+        # tokens consumed is rounded/unknown, never free.
+        cost_known=(
+            estimated is not None
+            or (
+                isinstance(cost_usd, (int, float))
+                and not isinstance(cost_usd, bool)
+                and cost_usd > 0
+            )
+        ),
     )
     return (store or _DEFAULT_STORE).record(record)

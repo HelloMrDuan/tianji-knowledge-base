@@ -988,6 +988,7 @@ class SimularProvider:
             vendor_session_id = await client.new_session(
                 machine_id=machine_id,
             )
+        submitted_session = None
         try:
             try:
                 submitted = await client.submit_message(
@@ -995,6 +996,7 @@ class SimularProvider:
                     session_id=vendor_session_id,
                     machine_id=machine_id,
                 )
+                submitted_session = submitted["session_id"]
             except SimularError as error:
                 submit_unknown = bool(
                     getattr(error, "submit_unknown", False)
@@ -1009,6 +1011,19 @@ class SimularProvider:
             result.turn_id = submitted.get("turn_id")
             result.submit_unknown = submit_unknown
             return result, vendor_session_id
+        except asyncio.CancelledError:
+            # TJ-031.53: cancellation actually stops the vendor
+            # turn -- abort_turn finally has a caller. The abort
+            # is shielded so it completes even though this task
+            # is being cancelled, and it targets the submitted
+            # session (or the rotated session when cancellation
+            # landed during submit, whose outcome is unknown and
+            # must never be resubmitted). Best effort: abort_turn
+            # itself never raises.
+            target = submitted_session or vendor_session_id
+            if target:
+                await asyncio.shield(client.abort_turn(target))
+            raise
         finally:
             if bound_key is not None:
                 self._store.end_turn(bound_key)
@@ -1066,6 +1081,9 @@ class SimularProvider:
                 client, prompt, session_key=session_key,
                 slot=slot, slot_fingerprint=fingerprint,
             )
+        except asyncio.CancelledError:
+            error_code = "cancelled"
+            raise
         except SimularError as error:
             error_code = error.code
             raise
@@ -1120,6 +1138,9 @@ class SimularProvider:
                 slot=slot, slot_fingerprint=fingerprint,
                 on_text=_collect,
             )
+        except asyncio.CancelledError:
+            error_code = "cancelled"
+            raise
         except SimularError as error:
             error_code = error.code
             raise

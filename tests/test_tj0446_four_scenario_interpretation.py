@@ -592,13 +592,15 @@ class MeteringTest(unittest.TestCase):
             # Meter rows carry counts only -- never prompt or reply text.
             # TJ-031.45 adds Simular metering fields (cache tokens, USD
             # cost, actual model, key fingerprint, session id, model
-            # calls); the exact key set stays pinned.
+            # calls); TJ-031.53 adds outcome + cost_known audit
+            # fields; the exact key set stays pinned.
             self.assertEqual(set(rows[0]), {
                 "timestamp", "provider", "model", "prompt_tokens",
                 "completion_tokens", "latency_ms", "error", "cost",
                 "cost_unit", "quota_kind", "cache_read_tokens",
                 "cache_write_tokens", "cost_usd", "actual_model",
-                "key_fingerprint", "session_id", "model_calls"})
+                "key_fingerprint", "session_id", "model_calls",
+                "outcome", "cost_known"})
             self.assertEqual(rows[0]["cache_read_tokens"], 0)
             self.assertEqual(rows[0]["cache_write_tokens"], 0)
             self.assertIsNone(rows[0]["cost_usd"])
