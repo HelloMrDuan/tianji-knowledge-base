@@ -83,6 +83,10 @@ ENV_MODEL = "TIANJI_AI_MODEL"
 ENV_TIMEOUT = "TIANJI_AI_TIMEOUT_SECONDS"
 ENV_MAX_TOKENS = "TIANJI_AI_MAX_OUTPUT_TOKENS"
 ENV_SIMULAR_MACHINE_ID = "TIANJI_AI_SIMULAR_MACHINE_ID"
+# TJ-031.54: optional on-disk cache for a resolved machineId so
+# a restart reuses it instead of re-listing /machines. Unset =
+# process-memory cache only. Corrupt/expired entries re-resolve.
+ENV_SIMULAR_MACHINE_ID_CACHE = "TIANJI_AI_SIMULAR_MACHINE_ID_CACHE_FILE"
 # TJ-031.49 enterprise-agreement gate: Simular's terms allow
 # internal/personal use only; customer-facing use needs an
 # enterprise agreement. Simular therefore never enters the
@@ -431,5 +435,8 @@ def load_vendor_settings(name, *, timeout_s=None, max_tokens=None):
         # at call time, exactly-one-computer only, fail closed.
         settings["machine_id"] = os.environ.get(
             ENV_SIMULAR_MACHINE_ID, "",
+        ).strip()
+        settings["machine_id_cache_file"] = os.environ.get(
+            ENV_SIMULAR_MACHINE_ID_CACHE, "",
         ).strip()
     return settings

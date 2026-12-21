@@ -79,7 +79,9 @@ import asyncio
 import hashlib
 import json
 import logging
+import os
 import threading
+from collections import OrderedDict
 import time
 from dataclasses import dataclass, field
 
@@ -107,6 +109,17 @@ TEXT_ONLY_PREFIX = "Only respond with text. Do not use computer tools. "
 DEFAULT_POLL_WAIT_S = 30
 DEFAULT_MAX_POLLING_DURATION_S = 300
 DEFAULT_REQUEST_TIMEOUT_S = 20.0
+# TJ-031.54 persistence / eviction bounds. A resolved machineId
+# is cached on disk (when a cache file is configured) so a
+# restart does not re-list /machines; entries older than the
+# TTL, or a corrupt cache file, fall back to re-resolution
+# (fail closed: zero/multiple computers still refuse).
+MACHINE_ID_CACHE_TTL_S = 7 * 24 * 3600
+# Session bindings are bounded: idle bindings expire after the
+# TTL and the least-recently-used idle binding is evicted past
+# the cap. Active turns are never evicted.
+SESSION_STORE_MAX_RECORDS = 512
+SESSION_STORE_TTL_S = 24 * 3600
 
 # Text vocabulary: the only event types a pure-text turn may emit.
 # Reasoning deltas are narration ("what Sai is about to do"), not
@@ -699,6 +712,89 @@ def _session_key_hash(local_key):
     return hashlib.sha256(local_key.encode("utf-8")).hexdigest()[:12]
 
 
+class MachineIdCache:
+    """On-disk cache of resolved machineIds, keyed by credential
+    slot fingerprint (never by key). JSON file, atomic replace,
+    owner-only permissions. Any read/parse/shape problem yields
+    an empty cache so resolution falls back to GET /machines;
+    a failed write never fails the call."""
+
+    def __init__(self, path, *, ttl_s=MACHINE_ID_CACHE_TTL_S,
+                 clock=None):
+        self._path = path or ""
+        self._ttl_s = ttl_s
+        self._clock = clock or time.time
+        self._lock = threading.Lock()
+
+    def _load(self):
+        try:
+            with open(self._path, encoding="utf-8") as handle:
+                data = json.load(handle)
+        except (OSError, ValueError):
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def get(self, slot_fingerprint):
+        if not self._path:
+            return None
+        with self._lock:
+            entry = self._load().get(slot_fingerprint)
+        if not isinstance(entry, dict):
+            return None
+        machine_id = entry.get("machine_id")
+        resolved_at = entry.get("resolved_at")
+        if not isinstance(machine_id, str) or not machine_id.strip():
+            return None
+        if not isinstance(resolved_at, (int, float)):
+            return None
+        if self._clock() - resolved_at > self._ttl_s:
+            return None
+        return machine_id.strip()
+
+    def put(self, slot_fingerprint, machine_id):
+        if not self._path:
+            return
+        with self._lock:
+            data = self._load()
+            data[slot_fingerprint] = {
+                "machine_id": machine_id,
+                "resolved_at": self._clock(),
+            }
+            tmp = f"{self._path}.tmp-{os.getpid()}"
+            try:
+                parent = os.path.dirname(os.path.abspath(self._path))
+                os.makedirs(parent, exist_ok=True)
+                with open(tmp, "w", encoding="utf-8") as handle:
+                    json.dump(data, handle)
+                os.chmod(tmp, 0o600)
+                os.replace(tmp, self._path)
+            except OSError:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+
+    def invalidate(self, slot_fingerprint):
+        if not self._path:
+            return
+        with self._lock:
+            data = self._load()
+            if slot_fingerprint not in data:
+                return
+            del data[slot_fingerprint]
+            tmp = f"{self._path}.tmp-{os.getpid()}"
+            try:
+                with open(tmp, "w", encoding="utf-8") as handle:
+                    json.dump(data, handle)
+                os.chmod(tmp, 0o600)
+                os.replace(tmp, self._path)
+            except OSError:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+
+
 @dataclass
 class SimularSessionRecord:
     """One bound multi-turn conversation.
@@ -725,11 +821,39 @@ class SimularSessionStore:
     sessions. Thread-safe; the vendor is single-task-per-computer,
     so a session accepts at most one in-flight turn."""
 
-    def __init__(self, *, clock=None):
-        self._records = {}
+    def __init__(self, *, clock=None,
+                 max_records=SESSION_STORE_MAX_RECORDS,
+                 ttl_s=SESSION_STORE_TTL_S):
+        self._records = OrderedDict()
         self._by_vendor_session = {}
         self._lock = threading.Lock()
         self._clock = clock or time.monotonic
+        self._max_records = max(1, int(max_records))
+        self._ttl_s = ttl_s
+
+    def _drop_locked(self, local_key):
+        record = self._records.pop(local_key, None)
+        if record is not None:
+            self._by_vendor_session.pop(record.vendor_session_id, None)
+        return record
+
+    def _purge_locked(self, now):
+        """Expire idle bindings past the TTL, then evict LRU
+        idle bindings past the cap. Active turns never evict;
+        eviction only forgets the binding (the next use rotates
+        a fresh vendor session), so users never cross-talk."""
+        for key in list(self._records):
+            record = self._records[key]
+            if not record.active_turn \
+                    and now - record.last_used_at > self._ttl_s:
+                self._drop_locked(key)
+        while len(self._records) > self._max_records:
+            victim = next(
+                (k for k, r in self._records.items()
+                 if not r.active_turn), None)
+            if victim is None:
+                break
+            self._drop_locked(victim)
 
     def bind(self, local_key, vendor_session_id, slot_fingerprint):
         """Bind a local key to a vendor session.
@@ -740,6 +864,7 @@ class SimularSessionStore:
         """
         key_hash = _session_key_hash(local_key)
         with self._lock:
+            self._purge_locked(self._clock())
             existing = self._records.get(local_key)
             if existing is not None:
                 if existing.vendor_session_id != vendor_session_id:
@@ -764,12 +889,20 @@ class SimularSessionStore:
                 created_at=now,
                 last_used_at=now,
             )
+            if len(self._records) >= self._max_records and all(
+                    r.active_turn for r in self._records.values()):
+                raise SimularError(
+                    CODE_SESSION_BUSY,
+                    "session store is full of active turns",
+                )
             self._records[local_key] = record
             self._by_vendor_session[vendor_session_id] = local_key
+            self._purge_locked(now)
             return record
 
     def lookup(self, local_key):
         with self._lock:
+            self._purge_locked(self._clock())
             return self._records.get(local_key)
 
     def begin_turn(self, local_key):
@@ -783,6 +916,7 @@ class SimularSessionStore:
             record.active_turn = True
             record.turns += 1
             record.last_used_at = self._clock()
+            self._records.move_to_end(local_key)
             return True
 
     def end_turn(self, local_key):
@@ -795,11 +929,7 @@ class SimularSessionStore:
         """Forget a binding (the vendor session itself is left
         alone; the next use rotates to a fresh one)."""
         with self._lock:
-            record = self._records.pop(local_key, None)
-            if record is not None:
-                self._by_vendor_session.pop(
-                    record.vendor_session_id, None,
-                )
+            self._drop_locked(local_key)
 
     def describe(self):
         """Log-safe store summary: hashes only, never keys."""
@@ -894,6 +1024,10 @@ class SimularProvider:
         self.max_polling_duration_s = max_polling_duration_s
         self.last_detail = {}
         self._machine_id_cache = {}
+        cache_file = settings.get("machine_id_cache_file") or ""
+        self._machine_id_disk = MachineIdCache(
+            cache_file.strip() if isinstance(cache_file, str) else "",
+        )
 
     def _client(self):
         return SimularClient(
@@ -913,9 +1047,25 @@ class SimularProvider:
         cached = self._machine_id_cache.get(slot_fingerprint)
         if cached:
             return cached
+        persisted = self._machine_id_disk.get(slot_fingerprint)
+        if persisted:
+            self._machine_id_cache[slot_fingerprint] = persisted
+            return persisted
         resolved = await client.resolve_machine_id()
         self._machine_id_cache[slot_fingerprint] = resolved
+        self._machine_id_disk.put(slot_fingerprint, resolved)
         return resolved
+
+    async def _new_session(self, client, machine_id, slot_fingerprint):
+        """Rotate; on failure drop any cached machineId so the
+        next call re-resolves (never retried here)."""
+        try:
+            return await client.new_session(machine_id=machine_id)
+        except Exception:
+            if not self._machine_id():
+                self._machine_id_cache.pop(slot_fingerprint, None)
+                self._machine_id_disk.invalidate(slot_fingerprint)
+            raise
 
     async def _resolve_slot(self):
         """(slot, key, fingerprint) for this call."""
@@ -972,8 +1122,8 @@ class SimularProvider:
                 bound_key = session_key
                 vendor_session_id = record.vendor_session_id
             else:
-                vendor_session_id = await client.new_session(
-                    machine_id=machine_id,
+                vendor_session_id = await self._new_session(
+                    client, machine_id, slot_fingerprint,
                 )
                 self._store.bind(
                     session_key, vendor_session_id, slot_fingerprint,
@@ -985,8 +1135,8 @@ class SimularProvider:
                     )
                 bound_key = session_key
         else:
-            vendor_session_id = await client.new_session(
-                machine_id=machine_id,
+            vendor_session_id = await self._new_session(
+                client, machine_id, slot_fingerprint,
             )
         submitted_session = None
         try:

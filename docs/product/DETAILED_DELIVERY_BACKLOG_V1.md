@@ -230,6 +230,7 @@
 | TJ-031.51 | 生产硬化小批（审计 P2 四项） | 基线 main ec3013e（#631 已部署）；叙述重复前缀去重、安全响应头（API 层）、Docker 日志轮转（preview compose+稳定 override）、响应体上限（Simular/探针补齐，主模型路径已有）；离线验证、AI 关、零真实调用；验证待推送后执行并补记 E0460；不自合并、不手动部署 |
 | TJ-031.52 | 告警最小闭环（审计 P1 零告警） | 基线 main 4822d6a（#632 已部署）；四类事件源只读判定、webhook 环境变量默认关零外呼、同类 6 小时去重、发送失败不阻塞、mock 全覆盖；不接真实告警账号，常驻脚本同步另行授权；离线验证、AI 关、零真实调用；验证待推送后执行并补记 E0461；不自合并、不手动部署 |
 | TJ-031.53 | AI 就绪 P2 小批（审计 P2 四项） | 基线 main 9f9ca67（#633 已部署同步）；注册表：七牛补登记保持禁用（价目未 pin 明示）、智谱 notes 更新为 2026-12-03 暂停、AMD 条款禁生产不再默认首选（端砚首位、AMD 显式回退）、端砚死 pin 引用清理，不改启用状态不填密钥；计量：outcome/cost_known 审计字段、失败行供应商/模型归属、未知费用汇总计数永不算免费；D4：interpret 判定拒绝（model_calls=0）退款不扣配额、真调用扣一次、限流数值不变；Simular：取消经 shield abort_turn 真中断、submit_unknown 不重提；离线/mock 验证、AI 关零真实调用；验证待推送后补记 E0462；不自合并、不手动部署 |
+| TJ-031.54 | Simular 会话持久化小批（审计 P2） | 基线 main 9915dea（#634 已部署，密封 5353/44/0，AI 关）；Simular 会话持久化小批：machineId 解析成功后落盘缓存（TIANJI_AI_SIMULAR_MACHINE_ID_CACHE_FILE 配置、原子替换 0600、7 天 TTL、损坏/过期回退 GET /machines 解析、配置优先不变、零/多台 fail-closed 不变、new-session 失败清缓存不重试）+会话绑定上限 512/TTL 24h LRU 淘汰（活跃 turn 不淘汰、满员活跃拒新绑 session_busy、两用户隔离与企业协议双门不变、submit_unknown 不重提），离线 mock only；验证待推送后补记 E0463；不自合并、不手动部署、零真实调用 |
 
 ## 十、PR 原设计对照单（每批直接复制）
 
