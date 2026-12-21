@@ -1559,6 +1559,21 @@ main() {
     [ -n "$pbr" ] || continue
     deploy_preview "$slug" "$pbr"
   done
+  # TJ-031.52 alerting (minimal loop): read-only event detection at the
+  # end of each cycle. Webhook comes from TIANJI_ALERT_WEBHOOK_URL in
+  # the agent environment and is unset by default (zero outbound).
+  # Best effort only: failure here never blocks deploy/retention.
+  # NOTE: the resident copy of this script is not auto-refreshed;
+  # syncing it online needs separate operator authorization.
+  if [ -f "$PUB/scripts/alert_check.py" ]; then
+    TIANJI_ALERT_LOG_PATH="$LOG" \
+    TIANJI_ALERT_QUARANTINE_DIR="$ACCEPT_ARCHIVE_ROOT/.quarantine" \
+    TIANJI_ALERT_STATE_DIR="$STATE" \
+    TIANJI_ALERT_DEDUP_STATE="$STATE/alert-dedup.json" \
+    TIANJI_ALERT_HEALTH_URL="http://127.0.0.1:8080/health" \
+    TIANJI_ALERT_AI_STATUS_URL="http://127.0.0.1:8080/api/v1/ai/status" \
+      python3 "$PUB/scripts/alert_check.py" >>"$EVID/alert-check.log" 2>&1 || true
+  fi
 }
 
 # Run main only when executed, not when sourced (the simulation harness
