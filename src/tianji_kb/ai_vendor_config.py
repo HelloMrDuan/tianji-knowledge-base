@@ -28,11 +28,15 @@ connector helpers; no generative probe call was made):
   ``deepseek-v4.1-flash-1017`` IS listed and is the candidate
   replacement; its price is unverified and there is no usage API,
   so balance still needs the user's console check.
-- zhipu-glm: blocked on key -- no Zhipu standard API key on record.
-  Recorded as a disabled vendor; it is never selected for failover
-  until a key is placed through the secure credential flow. (GLM
-  models remain reachable without it: ``GLM-5.3-Flash`` is listed
-  on AMD and ``glm-5.3`` on DuanYan.)
+- zhipu-glm: credential verified 2026-12-03 (13 models listed;
+  ``glm-4.7-flash`` was NOT in the live list), but the user paused
+  Zhipu use on 2026-12-03. Recorded disabled; never selected until
+  the user resumes it. (TJ-031.53 registry-drift cleanup.)
+- qiniu: registered 2026-12-21 (TJ-031.53). Credential verified
+  and ``deepseek/deepseek-v4-flash`` listed 2026-12-04, but the
+  price is NOT pinned and the free-pack applicability is
+  unverified, so the vendor stays DISABLED until the user checks
+  the console price/balance and explicitly enables it.
 - simular: registered 2026-12-10 (TJ-031.38, offline phase).
   Async agent API (``POST /message`` + ``GET /events``), not
   OpenAI-compatible; free plan, model ``auto`` only, 1 live key,
@@ -64,11 +68,13 @@ from urllib.parse import urlsplit
 
 from .explanation import ExplanationFailure
 
-# Failover order when the operator does not override it. AMD first:
-# its credential, model list, JSON output and live quota were all
-# verified on 2026-11-29. DuanYan second: credential verified but
-# its candidate model is unpriced and its balance is console-only.
-DEFAULT_FAILOVER_ORDER = ("amd-token-factory", "internai-duanyan")
+# Failover order when the operator does not override it.
+# DuanYan first (TJ-031.53): AMD's terms prohibit production
+# load, so the trial vendor must never be the default primary;
+# it stays selectable only as the explicit fallback. DuanYan's
+# balance/price still need the user's console check before AI
+# opens -- ai_enabled stays False regardless.
+DEFAULT_FAILOVER_ORDER = ("internai-duanyan", "amd-token-factory")
 
 ENV_FAILOVER_ORDER = "TIANJI_AI_FAILOVER_ORDER"
 ENV_VENDOR = "TIANJI_AI_VENDOR"
@@ -157,7 +163,7 @@ def _registry():
             pinned_model="DeepSeek-V4-Flash",
             quota_kind="free_daily_pts",
             key_env="TIANJI_AI_KEY_AMD",
-            failover_priority=1,
+            failover_priority=2,
             enabled=True,
             input_pts_per_million=AMD_INPUT_PTS_PER_MILLION,
             output_pts_per_million=AMD_OUTPUT_PTS_PER_MILLION,
@@ -191,15 +197,14 @@ def _registry():
             pinned_model="deepseek-v4.1-flash-1017",
             quota_kind="free_monthly_mo",
             key_env="TIANJI_AI_KEY_DUANYAN",
-            failover_priority=2,
+            failover_priority=1,
             enabled=True,
             usage_path=None,
             notes=(
-                "Pinned deepseek-v4-flash-0731 delisted (absent from "
-                "the live /models list 2026-11-29); candidate "
-                "deepseek-v4.1-flash-1017 is listed but unpriced and "
-                "unverified. No usage API: balance needs the user's "
-                "console check."
+                "Pinned deepseek-v4.1-flash-1017 (listed 2026-12-05; "
+                "the earlier deepseek-v4-flash-0731 pin is delisted "
+                "and no longer referenced). No usage API: balance "
+                "and price need the user's console check."
             ),
         ),
         "zhipu-glm": VendorConfig(
@@ -213,9 +218,10 @@ def _registry():
             failover_priority=3,
             enabled=False,
             notes=(
-                "Blocked on key: no Zhipu standard API key on record. "
-                "Never selected until a key is placed through the "
-                "secure credential flow."
+                "Paused by the user 2026-12-03: credential verified "
+                "that day (13 models listed, glm-4.7-flash NOT among "
+                "them) and a probe hit 429. Disabled until the user "
+                "explicitly resumes Zhipu; never selected meanwhile."
             ),
         ),
         "simular": VendorConfig(
@@ -257,6 +263,26 @@ def _registry():
                 "resolved (see ai_key_pool). Text-only: the API "
                 "has no tool-disable switch; the provider fails "
                 "any turn with a non-text event."
+            ),
+        ),
+        "qiniu": VendorConfig(
+            name="qiniu",
+            platform="qiniu",
+            base_url="https://api.qnaigc.com/v1",
+            models=("deepseek/deepseek-v4-flash",),
+            pinned_model="deepseek/deepseek-v4-flash",
+            quota_kind="paid",
+            key_env="TIANJI_AI_KEY_QINIU",
+            failover_priority=5,
+            enabled=False,
+            usage_path=None,
+            notes=(
+                "DISABLED (TJ-031.53): credential verified and the "
+                "pinned model listed 2026-12-04, but the price is "
+                "NOT pinned and free-pack applicability/balance "
+                "are unverified. Never selected until the user "
+                "checks the console price and remaining balance "
+                "and explicitly enables it."
             ),
         ),
     }

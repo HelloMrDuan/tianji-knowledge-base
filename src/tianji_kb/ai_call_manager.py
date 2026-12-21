@@ -868,6 +868,7 @@ def complete_text(prompt: str, *, system: str | None = None,
         )
     messages = _messages(safe_prompt, safe_system)
     last_error = "provider_failed"
+    last_vendor = None
     for vendor, provider in providers:
         # Hard authorization gate for THIS vendor (failover guard):
         # the record authorizes exactly one platform+model, so a
@@ -880,6 +881,7 @@ def complete_text(prompt: str, *, system: str | None = None,
             )
         except AuthorizationError:
             continue
+        last_vendor = vendor
         tries = 0
         while tries < MAX_TRIES_PER_VENDOR:
             tries += 1
@@ -971,6 +973,12 @@ def complete_text(prompt: str, *, system: str | None = None,
     return _finish(
         _failure(
             last_error,
+            # TJ-031.53: a terminal failure row must name the last
+            # vendor/model actually attempted, never "unknown".
+            provider=last_vendor.name if last_vendor else "",
+            model=(
+                _effective_model(last_vendor) if last_vendor else ""
+            ),
             latency_ms=(time.perf_counter() - started) * 1000,
         )
     )
@@ -1354,6 +1362,8 @@ def complete_text_session(session_key: str, prompt: str, *,
         return _finish(
             _failure(
                 code if isinstance(code, str) else "provider_failed",
+                provider=vendor.name,
+                model=_effective_model(vendor),
                 latency_ms=(time.perf_counter() - started) * 1000,
             )
         )

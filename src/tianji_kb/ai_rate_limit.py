@@ -771,6 +771,81 @@ class RateLimitStore:
                     finally:
                         os.close(fd)
 
+    def refund(self, *, user_token, scene, now=None):
+        """Give back one reservation (TJ-031.53).
+
+        The API layer reserves before the interpretation
+        judgement runs; when that judgement refuses without any
+        model call (``model_calls == 0``) the reservation is
+        refunded so a refused request consumes no quota. All
+        three counters are decremented atomically under the same
+        fixed lock order as :meth:`check_and_reserve`, floored at
+        zero (a refund can never mint quota). Returns the
+        remaining-quota dict after the refund.
+        """
+        user_key = anonymous_user_key(user_token)
+        _validate_scene(scene)
+        instant = now or datetime.now(timezone.utc)
+        if instant.tzinfo is None:
+            instant = instant.replace(tzinfo=timezone.utc)
+        date_str = instant.date().isoformat()
+        total_fd = global_fd = user_fd = None
+        try:
+            total_fd = self._open_exclusive(self._total_path())
+            total_used = max(
+                0, self._read_total_locked(total_fd) - 1
+            )
+            global_fd = self._open_exclusive(
+                self._global_path(date_str)
+            )
+            global_used = max(
+                0,
+                self._read_global_locked(
+                    global_fd, date_str=date_str
+                ) - 1,
+            )
+            user_fd = self._open_exclusive(
+                self._counter_path(user_key, date_str)
+            )
+            daily_used, scenes = self._read_locked(
+                user_fd, date_str=date_str, user_key=user_key
+            )
+            daily_used = max(0, daily_used - 1)
+            scenes = dict(scenes)
+            scenes[scene] = max(0, scenes.get(scene, 0) - 1)
+            self._write_total_locked(total_fd, used=total_used)
+            self._write_global_locked(
+                global_fd, date_str=date_str, used=global_used
+            )
+            self._write_locked(
+                user_fd,
+                date_str=date_str,
+                user_key=user_key,
+                daily_used=daily_used,
+                scenes=scenes,
+            )
+            return {
+                "daily_remaining": (
+                    self._config.daily_limit - daily_used
+                ),
+                "scene_remaining": (
+                    self._config.per_scene_daily_limit
+                    - scenes[scene]
+                ),
+                "global_remaining": (
+                    self._config.global_daily_limit - global_used
+                ),
+                "total_remaining": self._config.total_max - total_used,
+                "date": date_str,
+            }
+        finally:
+            for fd in (user_fd, global_fd, total_fd):
+                if fd is not None:
+                    try:
+                        fcntl.flock(fd, fcntl.LOCK_UN)
+                    finally:
+                        os.close(fd)
+
     def remaining(self, *, user_token, scene, now=None):
         """Read the remaining quota without consuming anything.
 

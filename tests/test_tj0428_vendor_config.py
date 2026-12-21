@@ -78,10 +78,11 @@ class VendorRegistryTests(_CleanEnv):
         self.assertEqual(
             names,
             [
-                "amd-token-factory",
                 "internai-duanyan",
+                "amd-token-factory",
                 "zhipu-glm",
                 "simular",
+                "qiniu",
             ],
         )
 
@@ -108,7 +109,7 @@ class VendorRegistryTests(_CleanEnv):
 
     def test_default_failover_order_excludes_disabled_vendor(self):
         self.assertEqual(
-            failover_order(), ["amd-token-factory", "internai-duanyan"]
+            failover_order(), ["internai-duanyan", "amd-token-factory"]
         )
 
     def test_failover_order_env_override_drops_unknown_and_disabled(self):
@@ -124,16 +125,16 @@ class VendorRegistryTests(_CleanEnv):
         ):
             self.assertEqual(
                 failover_order(),
-                ["amd-token-factory", "internai-duanyan"],
+                ["internai-duanyan", "amd-token-factory"],
             )
 
     def test_primary_vendor_defaults_to_failover_head(self):
-        self.assertEqual(primary_vendor_name(), "amd-token-factory")
+        self.assertEqual(primary_vendor_name(), "internai-duanyan")
         with patch.dict(os.environ, {"TIANJI_AI_VENDOR": "internai-duanyan"}):
             self.assertEqual(primary_vendor_name(), "internai-duanyan")
         with patch.dict(os.environ, {"TIANJI_AI_VENDOR": "zhipu-glm"}):
             # Disabled vendor never becomes primary.
-            self.assertEqual(primary_vendor_name(), "amd-token-factory")
+            self.assertEqual(primary_vendor_name(), "internai-duanyan")
 
 
 class VendorSettingsTests(_CleanEnv):

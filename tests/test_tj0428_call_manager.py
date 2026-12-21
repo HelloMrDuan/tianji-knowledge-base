@@ -245,7 +245,13 @@ class IsAiEnabledTests(_CleanEnv):
         path = self._write_record(_record())
         with patch.dict(
             os.environ,
-            {"TIANJI_AI_AUTHORIZATION_PATH": str(path)},
+            {
+                "TIANJI_AI_AUTHORIZATION_PATH": str(path),
+                # TJ-031.53: AMD (trial, production prohibited)
+                # is no longer the default primary; an AMD record
+                # enables AI only when AMD is explicitly selected.
+                "TIANJI_AI_VENDOR": "amd-token-factory",
+            },
         ):
             self.assertTrue(is_ai_enabled())
 
@@ -282,7 +288,10 @@ class IsAiEnabledTests(_CleanEnv):
         path.write_text(json.dumps(record), encoding="utf-8")
         with patch.dict(
             os.environ,
-            {"TIANJI_AI_AUTHORIZATION_PATH": str(path)},
+            {
+                "TIANJI_AI_AUTHORIZATION_PATH": str(path),
+                "TIANJI_AI_VENDOR": "amd-token-factory",
+            },
         ):
             self.assertTrue(is_ai_enabled())
             manager._claim_authorization(record, str(path))
@@ -803,10 +812,11 @@ class VendorStatusTests(_CleanEnv):
         self.assertEqual(
             [entry["name"] for entry in status],
             [
-                "amd-token-factory",
                 "internai-duanyan",
+                "amd-token-factory",
                 "zhipu-glm",
                 "simular",
+                "qiniu",
             ],
         )
         for entry in status:
@@ -830,12 +840,13 @@ class VendorStatusTests(_CleanEnv):
         with patch.dict(os.environ, env):
             with patch.object(manager, "_probe_vendor", side_effect=fake_probe):
                 status = manager.get_vendor_status(probe=True)
-        amd = status[0]
+        amd = status[1]
+        self.assertEqual(amd["name"], "amd-token-factory")
         self.assertTrue(amd["access_ok"])
         self.assertEqual(amd["models"], ["DeepSeek-V4-Flash"])
         self.assertEqual(amd["quota"], "1 pts remaining")
         self.assertEqual(amd["balance"], "1 pts remaining")
-        self.assertFalse(status[1]["access_ok"])
+        self.assertFalse(status[0]["access_ok"])
 
 
 class RecordCallTests(_CleanEnv):

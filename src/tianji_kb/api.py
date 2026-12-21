@@ -844,18 +844,21 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
             evidence = raw.get('evidence') or {}
         enabled = is_ai_enabled()
         call_fn = resolve_call_fn() if enabled else None
+        rate_store = None
         if enabled:
             # D4 (E0449): per-user daily rate limit, enforced before
             # any model call and only when a call would actually be
             # made (AI off means no reservation, no store touch).
             # The limiter is a layer on top of the manager: it does
             # not touch the authorization budget ledger. A denied
-            # request never reaches the model; a reserved request is
-            # charged even if the model call later fails, matching
-            # the manager's attempt accounting.
+            # request never reaches the model; a reserved request
+            # whose judgement refuses with zero model calls is
+            # refunded below (TJ-031.53), while one that actually
+            # called the model stays charged even if it failed.
             from .ai_rate_limit import RateLimitStore
+            rate_store = RateLimitStore.from_environment()
             _enforce_ai_rate_limit(
-                RateLimitStore.from_environment(),
+                rate_store,
                 token=anon_token, scene=scene)
 
         def _run():
@@ -863,7 +866,27 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
             return _asyncio.run(interpret_scene(
                 scene, deterministic, call_fn=call_fn, ai_enabled=enabled,
                 evidence=evidence, dream_text=dream_text))
-        result = await run_in_threadpool(_run)
+        try:
+            result = await run_in_threadpool(_run)
+        except Exception:
+            # TJ-031.53: a judgement that raised before any model
+            # call must not consume the D4 reservation.
+            if rate_store is not None:
+                try:
+                    rate_store.refund(user_token=anon_token, scene=scene)
+                except Exception:
+                    pass
+            raise
+        if rate_store is not None and not result.get('model_calls'):
+            # TJ-031.53 (D4 judge-before-charge): the reservation
+            # is refunded when the interpretation judgement
+            # refused without calling the model; a request that
+            # actually called the model (model_calls >= 1, even
+            # degraded) stays charged exactly once.
+            try:
+                rate_store.refund(user_token=anon_token, scene=scene)
+            except Exception:
+                pass
         response = AiInterpretResponse.model_validate(result)
         return JSONResponse(content=response.model_dump(),
                             headers={'Cache-Control': 'no-store'})
