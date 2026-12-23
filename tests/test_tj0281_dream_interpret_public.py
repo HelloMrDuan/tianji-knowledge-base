@@ -90,7 +90,7 @@ def _retrieval_fixture(dream_text, candidates, unreviewed_topics=None):
         "chart_generated": False,
         "public_enabled": False,
         "ai_enabled": False,
-        "limitations": ["仅审核 12 个具体传统梦场景；有限句式识别不是完整自然语言理解。"],
+        "limitations": ["仅审核 18 个具体传统梦场景；有限句式识别不是完整自然语言理解。"],
     }
 
 
@@ -153,7 +153,7 @@ class PatchedInterpretTests(unittest.TestCase):
         self.assertIn("出处相同，含义各自独立", relation["note"])
         self.assertEqual(data["unreviewed_topics"], [])
         self.assertTrue(data["boundaries"])
-        self.assertIn("仅审核 12 个具体传统梦场景", data["boundaries"][0])
+        self.assertIn("仅审核 18 个具体传统梦场景", data["boundaries"][0])
         self.assertEqual(data["ai_interpretation"]["status"], "not_enabled")
         self.assertFalse(data["ai_interpretation"]["enabled"])
         self.assertIn("AI 解读尚未启用", data["ai_interpretation"]["message"])
