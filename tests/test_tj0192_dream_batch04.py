@@ -54,7 +54,13 @@ class Batch04RegistrationTests(unittest.TestCase):
                        if c['id'] == 'dream.concept.traditional_variant_v1')
         ids = concept['attributes']['reviewed_term_ids']
         self.assertEqual(len(ids), 18)
-        self.assertEqual(ids[-2:], ['dream.term.death', 'dream.term.revival'])
+        # TJ-031.57 batch 2a admitted six more narrow scenes (12 -> 18);
+        # death/revival remain reviewed, the set now ends with the last
+        # two batch-05 admissions.
+        self.assertIn('dream.term.death', ids)
+        self.assertIn('dream.term.revival', ids)
+        self.assertEqual(ids[-2:], ['dream.term.fire_door',
+                                    'dream.term.snake_water'])
 
     def test_five_candidates_keep_unreviewed_status(self):
         data = json.loads(CANDIDATES.read_text(encoding='utf-8'))
