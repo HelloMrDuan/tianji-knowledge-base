@@ -198,7 +198,7 @@ def build_fixture_retrieval(suite, scene_id, extra_scene_ids=()):
         "chart_generated": False,
         "public_enabled": False,
         "ai_enabled": False,
-        "limitations": ["仅审核 12 个具体传统梦场景；有限句式识别不是完整自然语言理解。"],
+        "limitations": ["仅审核 18 个具体传统梦场景；有限句式识别不是完整自然语言理解。"],
     }
 
 

@@ -59,6 +59,19 @@ _SCENE_PARAPHRASES = {
  'dream.term.revival': (r'(?:死人|死者|死去的人|去世的人)(?:复活|活了过来|活过来)(?:了)?',
                         r'(?:去世|过世|已故)(?:的)?(?:爷爷|奶奶|外公|外婆|亲人|老人)(?:复活|活了过来|活过来)(?:了)?',
                         r'(?:死人|死者|我|自己)死而复生',),
+ # TJ-031.57 (dream coverage batch 2a): six narrow scenes admitted verbatim
+ # after RAW exhaustive audit (DREAM_KNOWLEDGE_BATCH_05); paraphrases stay
+ # bounded to each admitted scene, bare entities never match.
+ 'dream.term.tooth_fall': (r'(?:我|自己)(?:的)?(?:牙齿|牙)(?:自己)?(?:掉|脱落)(?:了)?',
+                           r'(?:我|自己)(?:掉|脱落)(?:了)?(?:一颗|几颗|一排)?(?:牙齿|牙)',
+                           r'(?:牙齿|牙)(?:自己)?(?:掉|脱落)(?:了)?',),
+ 'dream.term.tiger_house': (r'(?:一只|一头)?(?:老虎|虎)(?:跑|走|闯)?(?:进|入)(?:了)?(?:我家|家中|宅中|屋里|房子里|家里)',),
+ 'dream.term.coffin_house': (r'(?:一口|一具)?棺材(?:被)?(?:抬|搬|送)(?:进|入)(?:了)?(?:我家|家中|宅中|家里|屋里)',),
+ 'dream.term.rain_road': (r'(?:我|自己)?(?:在)?(?:路上|路途中|行路时|赶路时)(?:遇到|碰上|逢)(?:了)?(?:一场)?雨',),
+ 'dream.term.fire_door': (r'天火烧(?:了)?(?:我家|家中|家里)?(?:的)?门',
+                          r'(?:我家|家中|家里)?(?:的)?门被天火烧(?:了)?',),
+ 'dream.term.snake_water': (r'(?:一条|那条)?蛇(?:在|于)(?:水里|水中|河里|湖里|池塘里)(?:游来游去|游泳|游动|游)',
+                            r'(?:一条|那条)?蛇(?:游|行)(?:在|于)?(?:水里|水中|水内)',),
 }
 _SCENE_PARAPHRASES = {key: tuple(re.compile(p) for p in patterns)
                       for key, patterns in _SCENE_PARAPHRASES.items()}

@@ -48,17 +48,17 @@ class Batch04RegistrationTests(unittest.TestCase):
     def test_reviewed_set_stays_at_twelve(self):
         model = validate_knowledge(ROOT)
         bundle = next(b for b in model['bundles'] if b['domain'] == 'dream')
-        self.assertEqual(len(bundle['terms']), 12)
-        self.assertEqual(len(bundle['rules']), 12)
+        self.assertEqual(len(bundle['terms']), 18)
+        self.assertEqual(len(bundle['rules']), 18)
         concept = next(c for c in bundle['concepts']
                        if c['id'] == 'dream.concept.traditional_variant_v1')
         ids = concept['attributes']['reviewed_term_ids']
-        self.assertEqual(len(ids), 12)
+        self.assertEqual(len(ids), 18)
         self.assertEqual(ids[-2:], ['dream.term.death', 'dream.term.revival'])
 
     def test_five_candidates_keep_unreviewed_status(self):
         data = json.loads(CANDIDATES.read_text(encoding='utf-8'))
-        self.assertEqual(data['summary']['confirmed_interpretations'], 12)
+        self.assertEqual(data['summary']['confirmed_interpretations'], 18)
         by_id = {c['id']: c for c in data['candidates']}
         for cid, scope, _narrative, _label in THEMES:
             with self.subTest(candidate=cid):

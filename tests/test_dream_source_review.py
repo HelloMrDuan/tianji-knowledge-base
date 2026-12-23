@@ -18,7 +18,7 @@ class DreamSourceReviewTests(unittest.TestCase):
         dream = report['dream']
         self.assertEqual(dream['status'], 'NOT_BUILT')
         self.assertEqual(dream['knowledge_stage'], 'PARTIAL')
-        self.assertEqual(report['_audit']['reviewed_dream_retrieval']['reviewed_scene_count'], 12)
+        self.assertEqual(report['_audit']['reviewed_dream_retrieval']['reviewed_scene_count'], 18)
         self.assertTrue(report['_audit']['reviewed_dream_retrieval']['helper_available'])
         self.assertEqual(dream['ready_claims'], [])
         self.assertFalse(dream['public_enabled'])
@@ -66,7 +66,7 @@ class DreamSourceReviewTests(unittest.TestCase):
             else:
                 self.assertIsNone(item['interpretation'])
                 self.assertEqual(item['confidence'], 'unconfirmed')
-        self.assertEqual(audit['summary']['confirmed_interpretations'], 12)
+        self.assertEqual(audit['summary']['confirmed_interpretations'], 18)
 
     def test_existing_validator_rejects_candidate_metadata_as_classical_evidence(self):
         # Pretend to promote the D metadata and cite a metadata string as a
