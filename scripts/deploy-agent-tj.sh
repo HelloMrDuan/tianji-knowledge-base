@@ -1570,6 +1570,7 @@ main() {
     TIANJI_ALERT_QUARANTINE_DIR="$ACCEPT_ARCHIVE_ROOT/.quarantine" \
     TIANJI_ALERT_STATE_DIR="$STATE" \
     TIANJI_ALERT_DEDUP_STATE="$STATE/alert-dedup.json" \
+    TIANJI_ALERT_BASELINE_STATE="$STATE/alert-baseline.json" \
     TIANJI_ALERT_HEALTH_URL="http://127.0.0.1:8080/health" \
     TIANJI_ALERT_AI_STATUS_URL="http://127.0.0.1:8080/api/v1/ai/status" \
       python3 "$PUB/scripts/alert_check.py" >>"$EVID/alert-check.log" 2>&1 || true

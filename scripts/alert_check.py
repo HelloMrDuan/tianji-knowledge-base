@@ -8,6 +8,16 @@ event type, timestamp and threshold/observed values -- never birth
 data, secrets or user content. Same-type events are deduplicated for
 6 hours via a small JSON state file. Delivery failure is logged and
 never blocks the caller (exit code stays 0); at most one retry.
+
+TJ-031.56: historical baseline. Cumulative counters (retention log
+hits, quarantine entries, accept-failed markers) plus the low-space /
+health state at ack time are recorded in a human-readable JSON
+baseline file (--ack-baseline, TIANJI_ALERT_BASELINE_STATE). Normal
+runs only trigger on increments beyond the baseline, so historical
+events no longer repeat every round. When a baseline path is
+configured but the file is missing or corrupt, the run is fail-closed:
+it logs one baseline-missing record and sends nothing. Nothing is
+ever deleted; payload fields are unchanged.
 """
 import argparse
 import datetime
@@ -112,6 +122,81 @@ def collect_events(cfg, fetch=_fetch_json):
             for name, detail in checks if detail is not None]
 
 
+def counts_from_events(events):
+    """Four-class counters for the baseline file (absent event = zero)."""
+    counts = {"retention_log_hits": 0, "quarantine_entries": 0,
+              "accept_failed_markers": 0, "low_space": 0,
+              "health_problems": []}
+    for event in events:
+        detail = event.get("detail") or {}
+        if event["event"] == "retention_failed":
+            counts["retention_log_hits"] = detail.get("log_hits", 0)
+            counts["quarantine_entries"] = detail.get(
+                "quarantine_entries", 0)
+        elif event["event"] == "accept_failed":
+            counts["accept_failed_markers"] = detail.get("markers", 0)
+        elif event["event"] == "low_space":
+            counts["low_space"] = 1
+        elif event["event"] == "health":
+            counts["health_problems"] = list(detail.get("problems", []))
+    return counts
+
+
+def load_baseline(path):
+    """Baseline dict, or None when missing/corrupt (fail-closed)."""
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or not isinstance(
+            data.get("counts"), dict):
+        return None
+    return data
+
+
+def write_baseline(path, events, now=None):
+    """Record current counters as the acked baseline (atomic replace)."""
+    baseline = {"version": 1,
+                "acked_at": (now or _now()).isoformat(),
+                "counts": counts_from_events(events)}
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(baseline, fh, indent=2, ensure_ascii=False)
+        fh.write("\n")
+    os.replace(tmp, path)
+    return baseline
+
+
+def apply_baseline(events, baseline):
+    """Keep only events that increment beyond the acked baseline."""
+    base = baseline["counts"]
+    kept = []
+    for event in events:
+        detail = event.get("detail") or {}
+        name = event["event"]
+        if name == "retention_failed":
+            if (detail.get("log_hits", 0) > base.get(
+                    "retention_log_hits", 0)
+                    or detail.get("quarantine_entries", 0) > base.get(
+                        "quarantine_entries", 0)):
+                kept.append(event)
+        elif name == "accept_failed":
+            if detail.get("markers", 0) > base.get(
+                    "accept_failed_markers", 0):
+                kept.append(event)
+        elif name == "low_space":
+            if not base.get("low_space", 0):
+                kept.append(event)
+        elif name == "health":
+            known = set(base.get("health_problems", []))
+            if set(detail.get("problems", [])) - known:
+                kept.append(event)
+        else:
+            kept.append(event)
+    return kept
+
+
 def _load_state(path):
     try:
         with open(path, "r", encoding="utf-8") as fh:
@@ -196,6 +281,11 @@ def main(argv=None):
         "TIANJI_ALERT_AI_STATUS_URL", ""))
     parser.add_argument("--dedup-state", default=os.environ.get(
         "TIANJI_ALERT_DEDUP_STATE", ""))
+    parser.add_argument("--baseline-state", default=os.environ.get(
+        "TIANJI_ALERT_BASELINE_STATE", ""))
+    parser.add_argument("--ack-baseline", action="store_true",
+                        help="record current counters as the baseline "
+                             "and exit without sending")
     args = parser.parse_args(argv)
     cfg = {"log_path": args.log_path or None,
            "quarantine_dir": args.quarantine_dir or None,
@@ -206,6 +296,36 @@ def main(argv=None):
            "ai_status_url": args.ai_status_url or None,
            "expected_ai_enabled": False}
     events = collect_events(cfg)
+    if args.ack_baseline:
+        if not args.baseline_state:
+            print(json.dumps({"event": "alert_baseline_ack_failed",
+                              "ts": _now().isoformat(),
+                              "detail": {"reason": "no_baseline_path"}},
+                             ensure_ascii=False))
+            return 0
+        try:
+            baseline = write_baseline(args.baseline_state, events)
+        except OSError as exc:
+            print(json.dumps({"event": "alert_baseline_ack_failed",
+                              "ts": _now().isoformat(),
+                              "detail": {"reason": type(exc).__name__}},
+                             ensure_ascii=False))
+            return 0
+        print(json.dumps({"event": "alert_baseline_acked",
+                          "ts": baseline["acked_at"],
+                          "detail": {"counts": baseline["counts"]}},
+                         ensure_ascii=False))
+        return 0
+    if args.baseline_state:
+        baseline = load_baseline(args.baseline_state)
+        if baseline is None:
+            # Fail-closed: log only, never send historical noise.
+            print(json.dumps({"event": "alert_baseline_missing",
+                              "ts": _now().isoformat(),
+                              "detail": {"action": "ack_required"}},
+                             ensure_ascii=False))
+            return 0
+        events = apply_baseline(events, baseline)
     for event in events:
         print(json.dumps(event, ensure_ascii=False))
     dispatch(events, os.environ.get("TIANJI_ALERT_WEBHOOK_URL", ""),
