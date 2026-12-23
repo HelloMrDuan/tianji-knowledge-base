@@ -129,7 +129,8 @@ PUBLIC_ONLY_TESTS = ("test_deploy_config", "test_frontend_hygiene",
                      "test_tj03151_prod_hardening",
                      "test_tj03152_alerting",
                      "test_tj03153_ai_readiness_p2",
-                     "test_tj03154_simular_persistence")
+                     "test_tj03154_simular_persistence",
+                     "test_tj03155_dream_matching")
 
 TRUSTED_ORIGINS = {
     "https://github.com/HelloMrDuan/tianji-knowledge-base",
