@@ -1,0 +1,20 @@
+# Trusted real reviewed-rule alias acceptance
+
+Use only the existing trusted application/browser-guarded acceptance runner with its isolated static build, pinned offline protected backend, same `application_socket_guard.py` and socket counter, unchanged independent lock and provider-call counter. No production endpoint, provider call, new AI authorization, or OS-isolation claim. This script starts no service and never prints source IDs, private evidence, raw responses or exception messages.
+
+```sh
+python3 scripts/trusted_daily/romance_reviewed_rule_real.py --check-public-contract
+# Within the existing application's socket guard/counter:
+python3 scripts/trusted_daily/romance_reviewed_rule_real.py http://127.0.0.1:<controlled-web-port>
+```
+
+The first command is **only synthetic validator plumbing**, not real API or sealed evidence: five positive cases (roleful and roleless romance, both life role modes, legal empty reviewed list), fifteen negative rejections, six non-loopback address rejections. The second command uses fixed inputs, explicit IPv4 loopback, only GET `/api/v1/ai/status` before and after and POST `/api/v1/scenarios/public`; no redirects or external traffic. HTTP response bodies are bounded and never output. All thirteen POSTs must return real HTTP200.
+
+Cases drawn from the public Golden:
+- Three roleless romance requests using 2000-01-07T12:00:00+08:00: 2026 子午 clash, 2027 子未 harm, 2028 子申 no relation; all preserve four annual rows and the no-role pairing absence.
+- Eight romance cases (A/H/B/C/D/E/F/G in `tests/test_romance_spouse_star_pairing.py`): two male, six female, with 2/4/1/2/2/1/0/1 checked candidates and 1/2/1/1/1/1/0/0 pairings, respectively. Exact reviewed Golden row descriptors, actual chart/position/year facts, same stem/branch identities (null rule, real evidence), harmony/harm/clash rule membership, zero candidates and no pair hits are distinct valid states.
+- Two life requests: roleless 2000 fixture 2026 and male CASE_A fixture 2026. Life's romance section is roleless in both, has no spouse-star pairing; direct romance's annual/palace facts agree across requests after removing response-local identifiers (citation counts retained). Inside each life response, preceding yearly annual rule list, hits, counts, and evidence are exactly the same as the nested romance registry/facts. No role means no life dayun; CASE_A with role preserves the existing public Golden first-period legacy Sanming contract (remaining seven unresolved). Life's unified personal prediction, strength and xiyong verdict boundaries remain unchanged.
+
+Verify each target reviewed-rule list is canonical response-local R aliases, including correct ordered mapping for all three annual relationship types; palace list includes its own reviewed source then those same aliases; star list has its own lens plus actual non-identity hit aliases in first encounter order. All target block/row and public composition evidence resolves to admitted E entries; corresponding real annual/palace/star hits agree in fact and rule/evidence binding. A no-hit year retains its reviewed declarations; a none annual row does not invent rule or evidence. All exposed reviewed_rule_ids anywhere in the response are checked as local aliases. Other specifically adjudicated public registry fields (e.g. consumed_rule_ids) are deliberately outside this projection change.
+
+Expected actual totals: 13 POST/13 HTTP200, 11 romance and 2 life, 52 annual rows, 34 target reviewed lists, 8 star blocks and 7 pairings (3 identities), 1 zero-candidate and 1 checked-no-pair case, 5 roleless nested/direct romance observations, 2 life yearly registry agreements. Actual remaining hit/reference counts and check total are measured, not hard-coded. AI GETs must be 200 and disabled. Complete output is one fixed-counter JSON receipt or fixed failure_check ID with exit 0/1; any missing field or changed expected fact fails closed. Preserve this receipt, original daily 29, guard/provider/lock and listener teardown evidence independently, as well as exact clone/build identity. No fixture pass substitutes for real HTTP.
