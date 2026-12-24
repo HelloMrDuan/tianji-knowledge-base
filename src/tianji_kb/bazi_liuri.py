@@ -16,7 +16,7 @@ report uncertain / refuse; this module never invents one.
 """
 
 import importlib
-from datetime import datetime
+from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
 from .bazi_annual_reference import _li_chun_of
@@ -28,6 +28,7 @@ from .bazi_core import reviewed_branch_pair_relations, stem_five_combination
 from .bazi_xiyong_engine import ten_god_for as ten_god
 from .foundations import CYCLE
 from .calendar import calendar, hour_pillar
+from .calendar_tz import calendar_for_zone
 from .foundations import BRANCHES, STEMS
 
 VARIANT = "bazi-liuri-linkage-v1"
@@ -275,7 +276,8 @@ def resolve_flow_month(observation):
     dimension to ``unresolved`` with a named reason instead of
     failing the whole daily request.
     """
-    if not isinstance(observation, datetime) or observation.tzinfo is None:
+    if (not isinstance(observation, datetime) or observation.tzinfo is None
+            or observation.utcoffset() is None):
         _fail("observation must be a timezone-aware datetime")
     func = _load_flow_month_interval()
     if func is None:
@@ -284,10 +286,14 @@ def resolve_flow_month(observation):
             "note": ("流月区间函数（B1 flow_month_interval）尚未合并，"
                      "流日×流月对照待 rebase 后接线，本维当前未列。"),
         }
-    cal = calendar(observation)
+    china = observation.astimezone(ZoneInfo("Asia/Shanghai"))
+    # Keep the original instant for half-open interval containment;
+    # the pinned provider attribution itself is at whole-second precision.
+    cal = calendar_for_zone(china.replace(microsecond=0).isoformat(),
+                            "Asia/Shanghai")
     month_ganzhi = cal["month_ganzhi"]
     month_branch = month_ganzhi[1]
-    china = observation.astimezone(ZoneInfo("Asia/Shanghai"))
+    observation_utc = observation.astimezone(timezone.utc)
     last_error = None
     for year in (china.year, china.year - 1):
         try:
@@ -303,6 +309,10 @@ def resolve_flow_month(observation):
                 interval["start_inclusive"])
             end = datetime.fromisoformat(interval["end_exclusive"])
             ganzhi = interval["ganzhi"]
+            if start.utcoffset() is None or end.utcoffset() is None:
+                raise ValueError("interval endpoints must be timezone-aware")
+            start_utc = start.astimezone(timezone.utc)
+            end_utc = end.astimezone(timezone.utc)
         except (KeyError, TypeError, ValueError) as exc:
             last_error = "flow_month_interval shape drifted: %s" % exc
             continue
@@ -310,7 +320,7 @@ def resolve_flow_month(observation):
             last_error = ("flow month interval ganzhi disagrees with "
                           "the calendar month ganzhi at the instant")
             continue
-        if start <= observation < end:
+        if start_utc <= observation_utc < end_utc:
             return {
                 "status": "resolved",
                 "month_ganzhi": ganzhi,
