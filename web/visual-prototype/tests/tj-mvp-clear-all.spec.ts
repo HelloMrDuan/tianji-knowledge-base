@@ -209,3 +209,27 @@ test("[local-only] TJ-029.2 clear-all resets the theme toggle label without re-w
     .poll(() => page.evaluate(() => document.documentElement.getAttribute("data-theme")))
     .toBe("night");
 });
+
+// TJ-029.2: a newer user-selected display preference should be covered by
+// the existing all-local-data reset contract, without changing AI quota identity.
+test("[local-only] TJ-029.2 clear-all includes saved reading mode", async ({ page }) => {
+  // This is the explicitly labeled demo, not a real divination result.
+  await page.goto("/liuyao/result");
+  await page.getByRole("tab", { name: "专业详解", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "专业详解", exact: true })).toHaveAttribute("aria-selected", "true");
+  expect(await page.evaluate(() => localStorage.getItem("tianji.dual-layer-mode"))).toBe("pro");
+  await page.evaluate(() => localStorage.setItem("unrelated.preference", "retain"));
+  await page.goto("/bazi-profile");
+  await page.getByRole("button", { name: "清除全部本机资料", exact: true }).click();
+  await page.locator(".bazi-clear-all-confirm").getByRole("button", { name: "取消", exact: true }).click();
+  expect(await page.evaluate(() => localStorage.getItem("tianji.dual-layer-mode"))).toBe("pro");
+  await page.getByRole("button", { name: "清除全部本机资料", exact: true }).click();
+  await expect(page.locator(".bazi-clear-all-confirm")).toContainText("解读模式偏好");
+  await page.locator(".bazi-clear-all-confirm").getByRole("button", { name: "确认清除", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("解读模式偏好");
+  await page.reload();
+  expect(await page.evaluate(() => localStorage.getItem("tianji.dual-layer-mode"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("unrelated.preference"))).toBe("retain");
+  await page.goto("/liuyao/result");
+  await expect(page.getByRole("tab", { name: "大众解读", exact: true })).toHaveAttribute("aria-selected", "true");
+});
