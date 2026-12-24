@@ -209,3 +209,64 @@ test("[local-only] TJ-029.2 clear-all resets the theme toggle label without re-w
     .poll(() => page.evaluate(() => document.documentElement.getAttribute("data-theme")))
     .toBe("night");
 });
+
+// TJ-029.2: display preference added after the original five-key audit.
+// Use the explicitly labeled demo only to exercise display mode, not calculation.
+async function chooseProfessionalMode(page: Page) {
+  await page.goto("/liuyao/result");
+  const pro = page.getByRole("tab", { name: "专业详解", exact: true });
+  await pro.click();
+  await expect(pro).toHaveAttribute("aria-selected", "true");
+  expect(await page.evaluate(() => localStorage.getItem("tianji.dual-layer-mode"))).toBe("pro");
+}
+
+async function clickClearAll(page: Page) {
+  await page.getByRole("button", { name: "清除全部本机资料", exact: true }).click();
+  await page.locator(".bazi-clear-all-confirm").getByRole("button", { name: "确认清除", exact: true }).click();
+}
+
+test("[local-only] TJ-029.2 clear-all includes saved reading mode", async ({ page }) => {
+  await chooseProfessionalMode(page);
+  await page.evaluate(() => localStorage.setItem("unrelated.preference", "retain"));
+  await page.goto("/bazi-profile");
+  const clear = page.getByRole("button", { name: "清除全部本机资料", exact: true });
+  await clear.click();
+  await page.locator(".bazi-clear-all-confirm").getByRole("button", { name: "取消", exact: true }).click();
+  expect(await page.evaluate(() => localStorage.getItem("tianji.dual-layer-mode"))).toBe("pro");
+  await clear.click();
+  await expect(page.locator(".bazi-clear-all-confirm")).toContainText("解读模式偏好");
+  await page.locator(".bazi-clear-all-confirm").getByRole("button", { name: "确认清除", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("解读模式偏好");
+  await page.reload();
+  expect(await page.evaluate(() => localStorage.getItem("tianji.dual-layer-mode"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("unrelated.preference"))).toBe("retain");
+  await page.goto("/liuyao/result");
+  await expect(page.getByRole("tab", { name: "大众解读", exact: true })).toHaveAttribute("aria-selected", "true");
+});
+
+test("[local-only] TJ-029.2 clear-all synchronizes opened and new tabs", async ({ page, context }) => {
+  await page.goto("/bazi-profile");
+  await seedBirthProfile(page);
+  await page.reload();
+  await expect(baziYearSelect(page)).toHaveValue("2000");
+  const demo = await context.newPage();
+  await chooseProfessionalMode(demo);
+  const otherProfile = await context.newPage();
+  await otherProfile.goto("/bazi-profile");
+  await expect(baziYearSelect(otherProfile)).toHaveValue("2000");
+  await clickClearAll(page);
+  await expect(baziYearSelect(page)).toHaveValue("");
+  await expect(baziYearSelect(otherProfile)).toHaveValue("", { timeout: 10000 });
+  await expect(demo.getByRole("tab", { name: "大众解读", exact: true })).toHaveAttribute("aria-selected", "true", { timeout: 10000 });
+  expect(await demo.evaluate(() => localStorage.getItem("tianji.dual-layer-mode"))).toBeNull();
+  expect(await otherProfile.evaluate(() => localStorage.getItem("tianji.profile.birth.v1"))).toBeNull();
+  const fresh = await context.newPage();
+  await fresh.goto("/bazi-profile");
+  await expect(baziYearSelect(fresh)).toHaveValue("");
+  await fresh.goto("/liuyao/result");
+  await expect(fresh.getByRole("tab", { name: "大众解读", exact: true })).toHaveAttribute("aria-selected", "true");
+  expect(await fresh.evaluate(() => localStorage.getItem("tianji.dual-layer-mode"))).toBeNull();
+  await otherProfile.close();
+  await demo.close();
+  await fresh.close();
+});
