@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
@@ -329,10 +329,26 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
   const [values, setValues] = useState(() => initialValues(page));
   const [lines, setLines] = useState(["", "", "", "", "", ""]);
   const [summary, setSummary] = useState<[string, string][] | null>(null);
-  const [result, setResult] = useState<ExecuteResponse | null>(null);
+  // Keep the result and the exact submitted detail URL together. A later edit
+  // cannot turn an older response into the result for different inputs.
+  const [completed, setCompleted] = useState<{
+    data: ExecuteResponse;
+    href: string;
+  } | null>(null);
+  const result = completed?.data ?? null;
+  const resultHref = completed?.href ?? "";
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [linesOpen, setLinesOpen] = useState(false);
+  const requestVersion = useRef(0);
+  // PublicApp keys this page by domain; unmount invalidates pending callbacks.
+  useEffect(() => () => { requestVersion.current += 1; }, []);
+  function invalidateResult() {
+    requestVersion.current += 1;
+    setCompleted(null);
+    setError("");
+    setLoading(false);
+  }
   const connected =
     page.id === "yijing" ||
     page.id === "liuren" ||
@@ -342,8 +358,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
   function update(id: string, value: string) {
     setValues((prev) => ({ ...prev, [id]: value }));
     setSummary(null);
-    setResult(null);
-    setError("");
+    invalidateResult();
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -367,8 +382,11 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
     // 同样接通。校验失败不发请求；计算失败只显示错误，绝不展示旧结果
     // 或把拒绝包装成已计算（闰月、绝对元运等门禁拒绝均走此失败态）。
     setSummary(null);
-    setResult(null);
-    setError("");
+    invalidateResult();
+    const version = requestVersion.current;
+    // Construct the detail URL from the same normalized input as the request,
+    // including the converted solar date for lunar-calendar Ziwei input.
+    let href: string;
     let request: Promise<ExecuteResponse>;
     if (page.id === "yijing") {
       const bits = YIJING_HEXAGRAM_BITS[values.hexagram];
@@ -376,18 +394,17 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
         setError("请选择一个六十四卦。");
         return;
       }
-      request = executeYijing({
-        bits,
-        changing_lines: YIJING_LINE_TO_CHANGING[values.line] ?? [],
-      });
+      const changing_lines = YIJING_LINE_TO_CHANGING[values.line] ?? [];
+      href = `/yijing/result?bits=${bits}&changing_lines=${changing_lines.join(",")}`;
+      request = executeYijing({ bits, changing_lines });
     } else if (page.id === "liuren") {
       if (!values.date || !values.time) {
         setError("请填写占时日期与时间。");
         return;
       }
-      request = executeLiuren({
-        value: `${values.date}T${values.time}:00+08:00`,
-      });
+      const value = `${values.date}T${values.time}:00+08:00`;
+      href = `/liuren/result?value=${encodeURIComponent(value)}`;
+      request = executeLiuren({ value });
     } else if (page.id === "ziwei") {
       if (!values.date || !values.time) {
         setError("请填写出生日期与时间。");
@@ -398,18 +415,18 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
         setError(resolved.error);
         return;
       }
-      request = executeZiwei({
-        value: `${resolved.date}T${values.time}:00+08:00`,
-        year_boundary: "lunar-new-year",
-      });
+      const value = `${resolved.date}T${values.time}:00+08:00`;
+      const year_boundary = "lunar-new-year";
+      href = `/ziwei/result?value=${encodeURIComponent(value)}&year_boundary=${year_boundary}`;
+      request = executeZiwei({ value, year_boundary });
     } else if (page.id === "qimen") {
       if (!values.date || !values.time) {
         setError("请填写占时日期与时间。");
         return;
       }
-      request = executeQimen({
-        value: `${values.date}T${values.time}:00+08:00`,
-      });
+      const value = `${values.date}T${values.time}:00+08:00`;
+      href = `/qimen/result?value=${encodeURIComponent(value)}`;
+      request = executeQimen({ value });
     } else {
       // fengshui: bearing in degrees.
       const degrees = Number(values.bearing);
@@ -417,57 +434,37 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
         setError("请填写 0 至 359.99 之间的测量角度。");
         return;
       }
+      href = `/fengshui/result?degrees=${encodeURIComponent(degrees)}`;
       request = executeFengshui({ degrees });
     }
     setLoading(true);
     try {
-      setResult(await request);
+      const data = await request;
+      if (version === requestVersion.current) setCompleted({ data, href });
     } catch (err) {
-      setResult(null);
+      if (version !== requestVersion.current) return;
+      setCompleted(null);
       setError(
         err instanceof ApiError
           ? err.message
           : "计算请求失败，请稍后重试。",
       );
     } finally {
-      setLoading(false);
+      if (version === requestVersion.current) setLoading(false);
     }
   }
   function sample() {
     setValues({ ...page.sample });
     setLines(["9", "7", "7", "7", "7", "7"]);
     setSummary(null);
-    setResult(null);
-    setError("");
+    invalidateResult();
   }
   function reset() {
     setValues(initialValues(page));
     setLines(["", "", "", "", "", ""]);
     setSummary(null);
-    setResult(null);
-    setError("");
+    invalidateResult();
   }
-  // 紫微结果页链接必须与本次提交完全相同的公历日期：农历输入先换算。
-  // 结果只在提交成功后展示，且任一字段变更都会清空结果，所以这里
-  // 换算的输入与提交时一致；换算失败时回退原始输入（该状态下无结果
-  // 区块会渲染，链接不会被用到）。
-  const ziweiResolved =
-    page.id === "ziwei" ? resolveZiweiSolarDate(values) : null;
-  const ziweiHrefDate =
-    ziweiResolved && "date" in ziweiResolved ? ziweiResolved.date : values.date;
-  // 结果页链接：带上与本次计算完全相同的输入参数，结果页据此重新真实计算。
-  const resultHref =
-    page.id === "yijing"
-      ? `/yijing/result?bits=${YIJING_HEXAGRAM_BITS[values.hexagram] || ""}&changing_lines=${(YIJING_LINE_TO_CHANGING[values.line] ?? []).join(",")}`
-      : page.id === "liuren" && values.date && values.time
-        ? `/liuren/result?value=${encodeURIComponent(`${values.date}T${values.time}:00+08:00`)}`
-        : page.id === "ziwei" && values.date && values.time
-          ? `/ziwei/result?value=${encodeURIComponent(`${ziweiHrefDate}T${values.time}:00+08:00`)}&year_boundary=lunar-new-year`
-          : page.id === "qimen" && values.date && values.time
-            ? `/qimen/result?value=${encodeURIComponent(`${values.date}T${values.time}:00+08:00`)}`
-            : page.id === "fengshui" && values.bearing
-              ? `/fengshui/result?degrees=${encodeURIComponent(values.bearing)}`
-              : `/${page.id}/result`;
   return (
     <div className={"domain-home domain-" + page.id}>
       <div className="breadcrumb">
