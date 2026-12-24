@@ -13,6 +13,11 @@ const subscribe = (listener: () => void) => {
 export function usePath() {
   return useSyncExternalStore(subscribe, () => location.pathname);
 }
+// A search change can be a same-document history navigation even when the
+// pathname did not change. Subscribe independently for query-driven pages.
+export function useSearch() {
+  return useSyncExternalStore(subscribe, () => location.search);
+}
 export function navigate(path: string) {
   history.pushState(null, "", path);
   window.dispatchEvent(new Event(event));

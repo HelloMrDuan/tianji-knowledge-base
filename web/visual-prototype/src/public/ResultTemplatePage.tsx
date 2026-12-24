@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Icon } from "../shared/Icon";
-import { Link } from "../shared/router";
+import { Link, useSearch } from "../shared/router";
 import {
   Diagram,
   TOOL_CORE_EXPLAIN,
@@ -44,6 +44,13 @@ const resultSections: Record<string, [string, string[]]> = {
   fengshui: ["方位定位", ["测量角度", "坐向关系", "二十四山", "扇区边界"]],
 };
 export function ResultTemplatePage({ page }: { page: DomainPage }) {
+  const search = useSearch();
+  // A browser history jump may skip the entry form and land on a different
+  // query of this same result route. Reset all result/preview/error state and
+  // cancel the prior response via the existing effect cleanup.
+  return <ResultContent key={page.id + search} page={page} query={search} />;
+}
+function ResultContent({ page, query }: { page: DomainPage; query: string }) {
   const [state, setState] = useState("empty");
   const [title, fields] = resultSections[page.id];
   // B012: 周易 / 六壬结果页在带参数时进入真实模式：据 URL 参数向真实
@@ -56,7 +63,7 @@ export function ResultTemplatePage({ page }: { page: DomainPage }) {
     page.id === "ziwei" ||
     page.id === "qimen" ||
     page.id === "fengshui";
-  const search = connected ? new URLSearchParams(window.location.search) : null;
+  const search = connected ? new URLSearchParams(query) : null;
   let yijingInput: { bits: string; changing_lines: number[] } | null = null;
   let liurenInput: { value: string } | null = null;
   let ziweiInput: { value: string; year_boundary: "lunar-new-year" } | null =
