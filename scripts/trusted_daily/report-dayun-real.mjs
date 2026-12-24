@@ -61,6 +61,33 @@ async function waitBool(fn,id,timeout=20000){
 async function paint(p){await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r)))));}
 async function screenshot(p,id){await p.screenshot({path:join(out,id+'.png'),fullPage:false,animations:'disabled',timeout:15000});summary.screenshots++;}
 const textField=v=>typeof v==='string'&&v.trim()!=='';
+// bazi_dayun_public.py _is_valid_method / is_public_dayun_presentation:
+// the public method uses "converted", never the UI-fixture sentinel "resolved".
+function fullSanmingContract(presentation,role){
+  const view=presentation?.methods?.sanming;
+  return object(presentation)&&presentation.status==='presented'&&
+    (role==='male'||role==='female')&&object(presentation.role)&&
+    presentation.role.traditional_role===role&&
+    presentation.role.selection==='explicit_historical_category_not_inferred_identity'&&
+    object(view)&&view.method==='sanming'&&view.status==='converted'&&
+    Array.isArray(view.entries)&&view.entries.length===8;
+}
+async function checkPublicContract(){
+  const fixture=JSON.parse(await readFile(new URL('../../web/visual-prototype/tests/fixtures/tj0173-q1-scenario.json',import.meta.url),'utf8')).result.dayun_presentation;
+  const cases=[
+    [true,fixture,'male'],
+    [false,fixture,'female'],
+    [false,{...fixture,status:'unresolved'},'male'],
+    [false,{...fixture,role:{...fixture.role,selection:'inferred'}},'male'],
+    [false,{...fixture,methods:{...fixture.methods,sanming:{...fixture.methods.sanming,status:'resolved'}}},'male'],
+    [false,{...fixture,methods:{...fixture.methods,sanming:{...fixture.methods.sanming,status:'unresolved'}}},'male'],
+    [false,{...fixture,methods:{...fixture.methods,sanming:{...fixture.methods.sanming,entries:fixture.methods.sanming.entries.slice(0,7)}}},'male'],
+    [false,{...fixture,methods:{...fixture.methods,sanming:{...fixture.methods.sanming,method:'shenfeng'}}},'male'],
+  ];
+  const checks=cases.filter(([expected,presentation,role])=>fullSanmingContract(presentation,role)===expected).length;
+  console.log('DAYUN_PUBLIC_CONTRACT_SELF_TEST',JSON.stringify({checks,expected:cases.length,success:checks===cases.length}));
+  if(checks!==cases.length)process.exitCode=1;
+}
 function verifyEnvelope(body,scenario,tag){
   check(object(body)&&object(body.result)&&object(body.evidence)&&['warnings','limitations','rule_matches','trace'].every(k=>Array.isArray(body[k])),tag+'_envelope');
   eq(body.scenario_id,scenario,tag+'_scenario');eq(body.deterministic,true,tag+'_deterministic');
@@ -172,8 +199,8 @@ async function verifyCase(id){
     eq(await err().count(),0,id+'_old_error_not_rendered');await mainFacts(second,id+'_after_stale_main');
     r.stale_discarded=true;await lazy.scrollIntoViewIfNeeded();await screenshot(p,id+'_old_discarded');
     phase=id+'_fresh_lazy';const fresh=await browserResponse(3,()=>lazy.click());
-    const methods=fresh.body.result.dayun_presentation?.methods,view=methods?.sanming;
-    check(object(view)&&view.status==='resolved'&&Array.isArray(view.entries)&&view.entries.length===8,id+'_full_sanming_contract');
+    const presentation=fresh.body.result.dayun_presentation,view=presentation?.methods?.sanming;
+    check(fullSanmingContract(presentation,role),id+'_full_sanming_contract');
     // Default is 三命口径. Do not derive dates, alter judgment, or demand a
     // current-period outcome; compare only facts from the real API itself.
     await waitBool(async()=>await rows().count()===8,id+'_eight_visible_rows');
@@ -196,6 +223,10 @@ async function verifyCase(id){
     await p.waitForTimeout(300);eq(r.posts,4,id+'_exact_four_posts');eq(r.http.length,4,id+'_exact_four_upstream_responses');eq(r.browser_http.length,4,id+'_four_browser_responses');
     check(r.http.every(x=>x===200)&&r.browser_http.every(x=>x===200),id+'_all_real_200');eq(r.matched_rows,8,id+'_all_eight_verified');eq(r.main_checks,3,id+'_three_main_fact_checks');check(!errorId,id+'_no_route_error');r.success=true;
   }finally{releaseOld();await context.close();context=undefined;}
+}
+if(process.argv.length===3&&process.argv[2]==='--check-public-contract'){
+  try{await checkPublicContract();}catch{console.log('DAYUN_PUBLIC_CONTRACT_SELF_TEST',JSON.stringify({success:false}));process.exitCode=1;}
+  process.exit(process.exitCode||0);
 }
 try{
   check(typeof base==='string'&&/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(base)&&Number(new URL(base).port)<=65535,'explicit_loopback');

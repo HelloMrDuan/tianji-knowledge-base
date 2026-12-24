@@ -34,3 +34,9 @@ stdout 只打印白名单状态、固定断言 ID、计数、毫秒和源/静态
 ## 公开检查 / CI接线建议
 
 node --check 通过。非loopback HTTPS 负例退出1、failure_check=explicit_loopback，0 POST/截图、未创建输出目录。未启动真实API、未执行浏览器真实后端验收。真实脚本未加入公开CI；公开新 spec 已在独立分支的 .github/workflows/tj03122-dual-layer-playwright.yml 第35行现有列表末尾追加 tests/report-dayun-request-binding.spec.ts（保留原全部6项和 workers/阈值/配置）。正式分支公开CI及原机复验尚待执行。
+
+## 第一次原机专项失败与脚本合同纠正
+
+原机候选 c6e1b72d79e9234bbb086aba8f985f5215a41603 的既有 29/29 复验通过，但本专项 exit 1，failure_phase=career_fresh_lazy / failure_check=career_full_sanming_contract。事业真实 HTTP 200 四次，旧响应释放耗时 2541ms、stale_discarded=true；完整专项目标未通过，不把四次200当作通过。该检查原误要求 sanming.status=resolved。公开正式 validator src/tianji_kb/bazi_dayun_public.py:615–628、712–721、751–755 明确只接受方法 converted/unresolved，而 top presented 时 sanming 必须 converted；公开 tj0173-q1-scenario.json 同样是 presented/converted/8。此轮只纠正验收脚本为 top presented + sanming method= sanming + converted + 8 entries，并核对角色与正式 explicit_historical_category_not_inferred_identity 选择；不接受 unresolved 作为完整时间线成功。逐行 DOM 事实、每域 4 次真实请求、27s 守卫、AI/外联/错误/版本等原断言不变，前端业务、规则、算法及公开 CI 不变。
+
+公开无真实后端自检：在仓库根目录执行 `node --check scripts/trusted_daily/report-dayun-real.mjs` 和 `node scripts/trusted_daily/report-dayun-real.mjs --check-public-contract`，实际 8/8（正式 fixture 正例，错 role、错 selection、unresolved top、resolved 与 unresolved 方法状态、7行、错 method 均拒绝）。非 loopback 拒绝依旧退出1、0请求/0截图、未创输出目录。修正版脚本 SHA-256 29a8261b27e1a8c3801776935b086842644841c7e2d3514819047d50997f8bf7；真实事业与人生专项均须在新精确HEAD重新执行，仍未宣称通过。原始私有收据留原机。
