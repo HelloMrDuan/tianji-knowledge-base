@@ -1,6 +1,9 @@
 """Regression tests for the strict one-task-and-log GitHub gate."""
 from __future__ import annotations
 
+import contextlib
+import io
+import json
 import re
 import unittest
 from unittest.mock import patch
@@ -24,6 +27,50 @@ class TaskTrackerTests(unittest.TestCase):
         self.assertIn("TJ-004.3", rows)
         self.assertIn(rows["TJ-004.3"][3], {"待做", "进行中", "已提交PR", "CI待验", "阻塞", "已合并"})
         self.assertIn(rows["TJ-001.4"][3], task.VALID)
+
+    def test_read_only_json_tracks_validated_ledger(self):
+        rows, events = task.validate(self.wbs, self.status, self.history)
+        stdout = io.StringIO()
+        with patch("sys.argv", ["check_task_tracking.py", "--json"]), contextlib.redirect_stdout(stdout):
+            self.assertEqual(task.main(), 0)
+        payload = json.loads(stdout.getvalue())
+        self.assertEqual(payload["schema_version"], 1)
+        self.assertEqual(payload["source"], "validated_task_ledger")
+        self.assertEqual(payload["total"], len(rows))
+        self.assertEqual(payload["completed"], sum(row[3] in task.DONE for row in rows.values()))
+        self.assertEqual(sum(payload["counts_by_status"].values()), len(rows))
+        self.assertEqual(payload["event_count"], len(events))
+        self.assertEqual(payload["latest_event"], events[-1][0])
+        self.assertIsNone(payload["pr_change"])
+        latest = {event[2]: event[0] for event in events}
+        for actual in payload["tasks"]:
+            task_id = actual["id"]
+            row = rows[task_id]
+            self.assertEqual(actual, {
+                "id": task_id, "phase": row[1], "status": row[3],
+                "updated": row[5], "latest_event": latest.get(task_id),
+            })
+        self.assertEqual([item["id"] for item in payload["tasks"]], sorted(rows))
+
+    def test_json_rejects_invalid_ledger_without_emitting_state(self):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with patch("sys.argv", ["check_task_tracking.py", "--json"]), \
+             patch.object(task, "validate", side_effect=task.Invalid("invalid ledger")), \
+             contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            self.assertEqual(task.main(), 1)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("FAIL task tracking: invalid ledger", stderr.getvalue())
+
+    def test_json_retains_pr_delta_gate(self):
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with patch("sys.argv", ["check_task_tracking.py", "--json", "--base", "fake"]), \
+             patch.object(task, "show", return_value="old"), \
+             patch.object(task, "validate_pr_delta", side_effect=task.Invalid("bad PR delta")) as gate, \
+             contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            self.assertEqual(task.main(), 1)
+        gate.assert_called_once_with("fake", "old", "old", self.status, self.history)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("bad PR delta", stderr.getvalue())
 
     def test_duplicate_task_is_rejected(self):
         row = next(x for x in self.status.splitlines() if x.startswith("| TJ-004.3 |"))

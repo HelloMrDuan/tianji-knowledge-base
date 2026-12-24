@@ -29,6 +29,7 @@ import re
 
 from .bazi_bingyao import RULES as _BINGYAO_RULES
 from .bazi_bingyao import VARIANT as BINGYAO_VARIANT
+from .bazi_tiaohou import ENTRIES as _REVIEWED_TIAOHOU_ENTRIES, entry_for
 from .bazi_tiaohou import VARIANT as TIAOHOU_VARIANT
 from .bazi_xiyong_readable import (
     BINGYAO_HEADER,
@@ -315,15 +316,45 @@ def _tiaohou_block(statement, view, step, records):
     _require(isinstance(entry, dict), "tiaohou entry missing")
     quote = entry.get("quote")
     _require(isinstance(quote, str) and quote, "tiaohou entry quote missing")
+    # A reviewed shared source sentence may be registered in two distinct
+    # month sections (丁×子 / 丁×丑). Quote text alone is not a unique
+    # provenance key. Bind to the executed entry's reviewed section and
+    # locator, while accepting ONLY the explicitly reviewed other section
+    # at the identical source locator. Evidence still comes exclusively
+    # from this execution and its registered Phase1 references.
+    reviewed = entry_for(statement["day_master"], statement["month_branch"])
+    section_id = entry.get("source_section_id")
+    _require(reviewed is not None and isinstance(section_id, str)
+             and section_id == reviewed.get("source_section_id")
+             and quote == reviewed.get("quote")
+             and entry.get("quote_locator") == reviewed.get("quote_locator")
+             and entry.get("section") == reviewed.get("section"),
+             "tiaohou entry source identity drifted from reviewed locator")
     candidates = [record for record in records
                   if record.get("source_id") == TIAOHOU_SOURCE_ID
                   and record.get("original_text") == quote]
-    _require(len(candidates) == 1,
-             "tiaohou entry quote does not resolve to exactly one record")
-    record = candidates[0]
-    section_id = record.get("section_id")
-    _require(isinstance(section_id, str) and section_id,
-             "tiaohou entry record carries no section")
+    approved_sections = {
+        item["source_section_id"] for item in _REVIEWED_TIAOHOU_ENTRIES
+        if item["quote"] == quote
+        and item["quote_locator"] == reviewed["quote_locator"]
+    }
+    record = _find_record(records, source_id=TIAOHOU_SOURCE_ID,
+                          section_id=section_id, quote=quote)
+    owner = _derive_phase1_owner(view, TIAOHOU_STEP_ID, section_id, quote)
+    seen_sections = set()
+    for candidate in candidates:
+        candidate_section = candidate.get("section_id")
+        _require(isinstance(candidate_section, str)
+                 and candidate_section in approved_sections
+                 and candidate_section not in seen_sections
+                 and candidate.get("rule_id") == TIAOHOU_STEP_ID
+                 and candidate.get("chapter_id") == record.get("chapter_id")
+                 and candidate.get("chapter_title") == record.get("chapter_title"),
+                 "tiaohou quote has duplicate or unreviewed evidence binding")
+        _require(_derive_phase1_owner(
+                     view, TIAOHOU_STEP_ID, candidate_section, quote) == owner,
+                 "shared tiaohou quote is not registered under the same rule")
+        seen_sections.add(candidate_section)
     _require(record.get("rule_id") == TIAOHOU_STEP_ID,
              "tiaohou entry record is not bound by the tiaohou step")
     locator = entry.get("quote_locator")
@@ -345,7 +376,6 @@ def _tiaohou_block(statement, view, step, records):
              and record.get("chapter_title", "").startswith(
                  statement["day_master"]),
              "tiaohou entry record chapter drifted from the day master")
-    owner = _derive_phase1_owner(view, TIAOHOU_STEP_ID, section_id, quote)
     _check_rule_chapter_homogeneity(
         view, TIAOHOU_STEP_ID, owner, records, chapter_id)
     block["state"] = "presented"
