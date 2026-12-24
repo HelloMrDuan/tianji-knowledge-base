@@ -170,6 +170,7 @@
 | TJ-031.62 | M7 | 接管基线与零上下文工程入口：固定基线审计、十个竞品对标、接管入口及单台账派生；公开独立接手验证，未宣称生产通过。 | CI待验 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/641（草稿，最终精确 Head 待验）；验收候选 https://github.com/HelloMrDuan/tianji-knowledge-base/commit/a8ab516d32b905773e83ed72b7644505664e5427 | 2026-12-24 | 等待最终候选精确验收、PR 审查；完整跨 AI 私有环境交接仍需验证。 |
 | TJ-031.63 | M7 | 30 组命盘真实场景与浏览器验收：精确候选 270/270 真实接口、9 个正确拒绝；16/16 真 Chrome 页面用例、75 个日历行对照；真实 AI 0。 | CI待验 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/641（草稿，最终精确 Head 待验）；验收候选 https://github.com/HelloMrDuan/tianji-knowledge-base/commit/a8ab516d32b905773e83ed72b7644505664e5427 | 2026-12-24 | 在最终评审 Head 复核精确测试和门禁；继续专业入口、跨端视觉和报告质量，不将覆盖率称为预测准确率。 |
 | TJ-031.64 | M7 | 调候共享审定证据章节绑定修复：原 5 个接口异常真实回归；47/47 公开专项、原可信机精确候选全量 5400 项、44 跳过、0 失败 0 错误；运行时构建通过。 | CI待验 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/641（草稿，最终精确 Head 待验）；验收候选 https://github.com/HelloMrDuan/tianji-knowledge-base/commit/a8ab516d32b905773e83ed72b7644505664e5427 | 2026-12-24 | 按最终草稿 PR Head 重新核验门禁和密封测试；未经用户授权不合并、不部署。 |
+| TJ-031.65 | M7 | 专业排盘最新请求与详情绑定：易经、六壬、紫微、奇门、风水；真实受控竞态回归、真实后端首页到详情同参同可见事实及输入拒绝。 | CI待验 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/642（草稿）；候选 https://github.com/HelloMrDuan/tianji-knowledge-base/commit/14f8b16784b48793f0687d5e3aac101fe40c5e38 | 2026-12-24 | 公开 40/40、原可信机真实13/13、退出0、10张非空截图、AI0、端口无残留；最终含台账 Head 门禁及复核待验。依赖 #641，未合并、未部署。 |
 
 ## 进度计算与正确读法
 
