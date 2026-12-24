@@ -28,7 +28,7 @@ test("TJ-008: user-first ink home prioritizes fortune, romance, career and time 
   const layer2 = page.locator(".spotlight-section .spotlight-cards .paper-card");
   await expect(layer2).toHaveCount(3);
   await expect(page.locator('.spotlight-section .spotlight-cards a[href="/bazi-profile"]')).toHaveCount(1);
-  await expect(page.locator('.spotlight-section .spotlight-cards a[href="/dream-culture"]')).toHaveCount(1);
+  await expect(page.locator('.spotlight-section .spotlight-cards a[href="/dream-interpret"]')).toHaveCount(1);
   await expect(page.locator('.spotlight-section .spotlight-cards a[href="/compatibility-structure"]')).toHaveCount(1);
   // 第三层：本周/本月/一事占问/人生总览
   const layer3 = page.locator(".tier3-section .tier3-list a");
@@ -42,7 +42,7 @@ test("TJ-008: user-first ink home prioritizes fortune, romance, career and time 
   await expect(page.locator(".scenario-grid")).toHaveCount(0);
   await expect(page.locator(".scenario-featured")).toHaveCount(0);
   // 11/11 场景全部可达
-  const hrefs = ["/daily-structure","/romance-structure","/career-wealth-structure","/yearly-structure","/bazi-profile","/dream-culture","/compatibility-structure","/weekly-structure","/monthly-structure","/ask","/life-overview"];
+  const hrefs = ["/daily-structure","/romance-structure","/career-wealth-structure","/yearly-structure","/bazi-profile","/dream-interpret","/compatibility-structure","/weekly-structure","/monthly-structure","/ask","/life-overview"];
   for (const h of hrefs) await expect(page.locator(`main a[href="${h}"]`).first()).toBeAttached();
   await expect(page.locator('.scenario-hero a.button.primary[href="/daily-structure"]')).toBeVisible();
   await expect(page.locator('.scenario-hero a[href="/bazi-profile"]')).toBeVisible();
@@ -132,7 +132,7 @@ const SCENARIOS = [
   { name: "事业财运", href: "/career-wealth-structure", title: /事业财运/ },
   { name: "流年运势", href: "/yearly-structure", title: /流年/ },
   { name: "八字命理", href: "/bazi-profile", title: /八字/ },
-  { name: "解梦", href: "/dream-culture", title: /梦/ },
+  { name: "解梦", href: "/dream-interpret", title: /梦/ },
   { name: "缘分合盘", href: "/compatibility-structure", title: /合盘/ },
   { name: "本周运势", href: "/weekly-structure", title: /本周/ },
   { name: "本月运势", href: "/monthly-structure", title: /本月/ },
@@ -153,6 +153,13 @@ for (const s of SCENARIOS) {
     const main = page.locator("main");
     await main.locator("h1, h2").first().waitFor({ timeout: 10000 });
     await expect(main).toContainText(s.title);
+    // The consumer entry moved to the reviewed dream-interpret page;
+    // a visible AI-off status is required, not merely a reachable URL.
+    if (s.href === "/dream-interpret") {
+      await expect(main.getByRole("heading", { name: "解读你的梦境" })).toBeVisible();
+      await expect(main.getByText("AI 解读：未启用")).toBeVisible();
+      await expect(main.getByLabel("梦境叙述")).toBeVisible();
+    }
     const bodyText = await main.innerText();
     expect(bodyText.trim().length).toBeGreaterThan(20);
     expect(errors).toEqual([]);

@@ -4,6 +4,7 @@
 Usage:
   python scripts/check_task_tracking.py
   python scripts/check_task_tracking.py --base <git-base-sha>
+  python scripts/check_task_tracking.py --json
 
 Batch mode:
   A batch (e.g. [B001]) groups 2-6 related atomic tasks in ONE PR. Every
@@ -18,6 +19,7 @@ truth still requires the reviewer to verify the referenced URLs.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -246,9 +248,43 @@ def validate_pr_delta(
     return check_delta(prior, old_events, now, events)
 
 
+def status_projection(
+    tasks: dict[str, list[str]], events: list[list[str]]
+) -> dict:
+    """Read-only, public-safe projection of the validated ledger.
+
+    Describe recorded task state, not independently verified deployment state.
+    Omit proof free text, history details, private knowledge and configuration.
+    """
+    latest = {event[2]: event[0] for event in events}
+    counts = {state: 0 for state in sorted(VALID)}
+    for row in tasks.values():
+        counts[row[3]] += 1
+    return {
+        "schema_version": 1,
+        "source": "validated_task_ledger",
+        "total": len(tasks),
+        "completed": sum(counts[state] for state in DONE),
+        "counts_by_status": counts,
+        "event_count": len(events),
+        "latest_event": events[-1][0],
+        "tasks": [
+            {
+                "id": task_id,
+                "phase": row[1],
+                "status": row[3],
+                "updated": row[5],
+                "latest_event": latest.get(task_id),
+            }
+            for task_id, row in sorted(tasks.items())
+        ],
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", help="Git commit to compare against for PR gate")
+    parser.add_argument("--json", action="store_true", help="Print the validated ledger state as JSON")
     args = parser.parse_args()
     try:
         status = read(STATUS)
@@ -259,9 +295,14 @@ def main() -> int:
             selected = validate_pr_delta(
                 args.base, show(args.base, STATUS), show(args.base, HISTORY), status, history
             )
-        completed = sum(1 for x in tasks.values() if x[3] in DONE)
-        print(f"PASS task tracking: {len(tasks)} atomic tasks, {completed} completed, "
-              f"{len(events)} events; PR change={selected or 'not requested'}")
+        if args.json:
+            projection = status_projection(tasks, events)
+            projection["pr_change"] = selected
+            print(json.dumps(projection, ensure_ascii=False, sort_keys=True))
+        else:
+            completed = sum(1 for x in tasks.values() if x[3] in DONE)
+            print(f"PASS task tracking: {len(tasks)} atomic tasks, {completed} completed, "
+                  f"{len(events)} events; PR change={selected or 'not requested'}")
     except (Invalid, OSError) as error:
         print(f"FAIL task tracking: {error}", file=sys.stderr)
         return 1
