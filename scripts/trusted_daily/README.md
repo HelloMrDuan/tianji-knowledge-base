@@ -35,3 +35,7 @@ work_root 必须是事先存在、脱离 Git/快照/缓存的受控父目录，�
 - 严格 OS namespace 版原样保留，已知原机非特权 mount /proc 被拒绝，不适用当前环境。不提权、不绕过；旧19通过不属于严格版。
 - 本应用+浏览器守卫候选仅公开静态和21项单元/CLI测试通过：真实合成锁占用、实际占用 loopback socket（非业务服务）时均 fail closed，未启动工具；非官方 repo、非 loopback、配置模式/缺失、pin/缓存/脚本 hash、AI false 严格布尔、禁止 provider、mock 底层网络函数证明 guard 先拒绝、回执闭集及外联/请求数异常拒绝。
 - 加固 v2 的29检查为候选预期，待原机真实独立验收。本轮未使用原机、未运行实际受保护后端或业务外联。任何复验都不自动合并、部署、修改原环境/台账或调用真实AI；须与全量 offline-controlled、生产状态各自分开。
+
+## 固定候选真实回执（2026-12-24）
+
+原可信机用独立短非 Git 临时根复验，`TMPDIR=<受控短临时根> <ACCEPT_PYTHON> -m unittest test_trusted_retest test_trusted_application_retest -q` 40/40，配置 `--check-config` 退出0（配置成功不等于业务成功）。固定候选 `7a27d52440524910c20b0ffd6c89a75cd0e71ea0` 的单条命令实际成功，29/29 检查、两次真实业务 HTTP200、独立 pin 匹配、AI 前后200/false、未知时刻0计算请求、provider/应用级 socket 守卫/外联/额外写/WS/页面错误/监听均0，exit0；回执显式 `os_namespace_proof=false`。其他临时目录过长或位于 Git 根内时，安全前置拒绝系保留证据，不应放宽门禁。正式 PR Head 的独立执行复验待完成。管理员只需提供已授权的本机受控 config 文件位置，不向接手者暴露 PIN 值、实际路径列表或凭据；接手者按上述命令使用配置、输出固定白名单结果。
