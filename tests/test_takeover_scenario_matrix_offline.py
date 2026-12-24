@@ -18,6 +18,38 @@ class ForbiddenProvider:
         raise AssertionError("provider invocation prohibited in matrix")
 
 class TrustedScenarioMatrixTests(unittest.TestCase):
+    def test_shared_tiaohou_quote_regression_real_api(self):
+        # Fixture 13 previously returned 422 from the presentation builder;
+        # compatibility hit the same chart as A (13) and B (6). Keep all
+        # original inputs unchanged and assert the public boundary itself.
+        provider = ForbiddenProvider()
+        with patch.dict("os.environ", {"TIANJI_AI_AUTHORIZATION_PATH": ""}), \
+             TestClient(create_app(provider=provider,
+                                   admin_role_tokens={}, admin_read_token=""),
+                        raise_server_exceptions=False) as client, \
+             patch("socket.socket.connect", side_effect=AssertionError("network forbidden")) as connect:
+            self.assertEqual(client.get("/health").status_code, 200)
+            self.assertIs(client.get("/api/v1/ai/status").json().get("ai_enabled"), False)
+            cases = [("bazi-profile", 12), ("career", 12), ("life", 12),
+                     ("compatibility", 12), ("compatibility", 5)]
+            for scene, i in cases:
+                with self.subTest(scene=scene, fixture=i + 1):
+                    response = client.post("/api/v1/scenarios/public", json={
+                        "scenario_id": scene, "input": scenario_input(scene, i)})
+                    self.assertEqual(response.status_code, 200)
+                    data = response.json()
+                    self.assertEqual(data["scenario_id"], scene)
+                    self.assertIs(data["deterministic"], True)
+                    metric = Metric()
+                    metric.observe(scene, response.status_code, data)
+                    self.assertEqual(metric.summary()["missing_structural_facts"], 0)
+                    if scene != "compatibility":
+                        presentation = data["result"]["xiyong_presentation"]
+                        self.assertIsNone(presentation["unified_verdict"])
+                        self.assertIs(presentation["ai_enabled"], False)
+            self.assertEqual(provider.calls, 0)
+            connect.assert_not_called()
+
     def test_30_births_across_all_natal_scenarios(self):
         # TestClient context starts its internal event-loop sockets before blocking
         # outbound connects. All requests below are ASGI transport, never HTTP.

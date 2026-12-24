@@ -437,6 +437,85 @@ class MultiLineQuoteTests(unittest.TestCase):
             public_xiyong_presentation(tiaohou, bingyao, execution=view)
 
 
+class SharedRegisteredSectionQuoteTests(unittest.TestCase):
+    """A real reviewed shared sentence must be bound to its own section.
+
+    The evidence view here is synthetic, not a private runtime fixture.
+    The two section identities and identical locator are drawn from the
+    existing reviewed table. The sealed 30-case matrix separately tests
+    the real HTTP execution for both positions in the compatibility pair.
+    """
+    def _case(self):
+        current = entry_for("丁", "子")
+        other = entry_for("丁", "丑")
+        self.assertEqual(current["quote"], other["quote"])
+        self.assertEqual(current["quote_locator"], other["quote_locator"])
+        self.assertNotEqual(current["source_section_id"], other["source_section_id"])
+        case = MultiLineQuoteTests()._xin_yin_case()
+        case["facts"]["day_master"] = "丁"
+        case["facts"]["month_branch"] = "子"
+        case["facts"]["tiaohou"] = {
+            "visible_stems": ["癸", "甲", "丁", "丙"],
+            "hidden_stems": [["壬", "甲"], ["癸"], ["辛"], ["丁", "己"]],
+        }
+        case["view"]["entry"] = {
+            "section_id": current["source_section_id"],
+            "chapter_id": "bazi.chapter.synthetic-ding",
+            "chapter_title": "丁火分月条目",
+        }
+        case["expected"]["tiaohou_phase1_rule_id"] = "bazi.rule.synthetic-ding"
+        tiaohou, bingyao = _statements(case)
+        view = _synthetic_view(case, tiaohou, bingyao)
+        dup_id = TIAOHOU_STEP_ID + "#shared"
+        view["evidence"][dup_id] = _record(
+            "bazi.source.qiongtong", other["source_section_id"],
+            case["view"]["entry"]["chapter_id"],
+            case["view"]["entry"]["chapter_title"],
+            tiaohou["entry"]["quote"], TIAOHOU_STEP_ID)
+        for collection in (view["trace"], view["rule_matches"]):
+            step = next(step for step in collection if step["rule_id"] == TIAOHOU_STEP_ID)
+            step["evidence_ids"].append(dup_id)
+        owner = case["expected"]["tiaohou_phase1_rule_id"]
+        view["phase1_rule_refs"][TIAOHOU_STEP_ID][owner].append(
+            (other["source_section_id"], tiaohou["entry"]["quote"]))
+        return tiaohou, bingyao, view, current, other, dup_id
+
+    def test_shared_reviewed_quote_resolves_own_section(self):
+        tiaohou, bingyao, view, current, _, _ = self._case()
+        result = public_xiyong_presentation(tiaohou, bingyao, execution=view)
+        self.assertEqual(result["blocks"]["tiaohou"]["evidence"]["section_id"],
+                         current["source_section_id"])
+        self.assertIsNone(result["unified_verdict"])
+        self.assertFalse(result["ai_enabled"])
+
+    def test_cannot_rebind_to_other_reviewed_section(self):
+        tiaohou, bingyao, view, _, other, _ = self._case()
+        tiaohou["entry"]["source_section_id"] = other["source_section_id"]
+        with self.assertRaises(ValueError):
+            public_xiyong_presentation(tiaohou, bingyao, execution=view)
+
+    def test_duplicate_within_selected_section_still_rejected(self):
+        tiaohou, bingyao, view, current, _, dup_id = self._case()
+        view["evidence"][dup_id]["section_id"] = current["source_section_id"]
+        with self.assertRaises(ValueError):
+            public_xiyong_presentation(tiaohou, bingyao, execution=view)
+
+    def test_shared_candidate_with_forged_chapter_still_rejected(self):
+        tiaohou, bingyao, view, _, _, dup_id = self._case()
+        view["evidence"][dup_id]["chapter_id"] = "bazi.chapter.forged"
+        with self.assertRaises(ValueError):
+            public_xiyong_presentation(tiaohou, bingyao, execution=view)
+
+    def test_other_registered_but_unreviewed_section_still_rejected(self):
+        tiaohou, bingyao, view, _, other, dup_id = self._case()
+        view["evidence"][dup_id]["section_id"] = "bazi.section.synthetic-unreviewed"
+        refs = view["phase1_rule_refs"][TIAOHOU_STEP_ID]
+        pairs = next(iter(refs.values()))
+        pairs[-1] = ("bazi.section.synthetic-unreviewed", tiaohou["entry"]["quote"])
+        with self.assertRaises(ValueError):
+            public_xiyong_presentation(tiaohou, bingyao, execution=view)
+
+
 class TamperTests(unittest.TestCase):
     """§6.2: four tamper classes against the G1 synthetic view."""
 
