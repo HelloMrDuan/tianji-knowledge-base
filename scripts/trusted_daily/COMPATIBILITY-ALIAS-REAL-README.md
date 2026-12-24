@@ -1,0 +1,17 @@
+# Trusted real compatibility evidence alias acceptance
+
+This independent public-only test uses the existing trusted application/browser-guarded acceptance runner. Run it with the actual protected backend and the isolated static frontend already started by that runner. Do not start a second service, enable AI, change the checked configuration or use a production endpoint. The runner's existing application socket guard, browser guard, pin checks, listener/lock cleanup and provider-call counter remain mandatory. This script alone is not OS-level network-isolation proof.
+
+```sh
+python3 scripts/trusted_daily/compatibility_alias_real.py --check-public-contract
+# In the controlled runner, under the same application socket guard/counter:
+python3 scripts/trusted_daily/compatibility_alias_real.py http://127.0.0.1:<controlled-web-port>
+```
+
+The first command is **synthetic validator plumbing only**: two positive orderings, ten deliberately malformed negative examples, six rejected non-loopback URL forms. It does not call a service and is not acceptance evidence. The second command performs actual HTTP GET AI status, two POSTs to `/api/v1/scenarios/public`, then AI status again. No other URL/method is permitted; no redirects, environment-proxy lookup, external business request or real AI call is performed.
+
+Fixed public fixture: A = 2024-02-11T16:27:07+08:00; B = 1995-06-15T08:30:00+08:00; both Asia/Shanghai. The two requests send A/B then B/A, no traditional role and no target year. This is the real-pair fixture from `tests/test_tj0427_compatibility_presentation.py`. Both POSTs must return 200 and the actual deterministic production-limited scenario. The three explicit cross-branch relations must exist: A-month/B-year 寅亥 六合, A-day/B-year 巳亥 六冲, A-hour/B-year 申亥 六害, with reverse positions/branches for B/A. Other real reviewed hits are not fabricated or assumed absent: each must follow its actual pillar values, tier and reviewed relation kind; the reversed structural multiset must agree.
+
+Three copies of the hit list (top-level matrix, cross-pillar evidence matrix row facts, and scoped relations section) must be deeply identical, with summary/tier policy unchanged. Each hit's public rule alias must match its applicable rule in the actual cross-pillar row's ordered derived-from rule list (five combinations, six harmonies, harms, clashes). The response's declared matrix-rule and unique composition-rule IDs must be a contiguous response-local registry with no ghost aliases; the composition reference is derived from registry size, not hard-coded. Every typed R/E reference resolves to its admitted rule/evidence target. The composite and cross-matrix citations must actually exist in the public evidence map. No original ID, source reference, private evidence text, raw payload or exception body is printed. Roleless dayun remains unavailable, traditional spouse-star lens null, unified verdict null, and punishment not evaluated.
+
+Real receipt is a single JSON line of fixed counts/booleans/statuses, or a fixed failure_check ID, with process exit 0 for complete success or 1 for failure. The expected real request totals are 2 POSTs/2 HTTP200, both orders, 6 named facts across orders, and AI statuses 200/200 and disabled. Hit totals and reference counts are observed, not fabricated. Any missing contractual data fails closed. Preserve the receipt together with the runner's original 29 checks, guard/provider counters, exact source and build and teardown evidence. A fixture pass does not replace real HTTP acceptance.
