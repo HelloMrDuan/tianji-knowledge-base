@@ -326,5 +326,165 @@ class FlowMonthNatalLinkageSealedTests(unittest.TestCase):
         self.assertEqual(out["month"]["interval"]["flow_year_ganzhi"], "丙午")
 
 
+
+class HistoricalDstFlowMonthTests(unittest.TestCase):
+    """B1/B2 provider-instant contract; fixed public historical fixtures.
+
+    #647 independently checked lunar-python 1.4.8 against sxtwl 2.0.7
+    (立夏 diff 0.267395s, 小暑 diff 0.303528s; existing 60s precision
+    window unchanged). These tests check downstream B1/B2 absolute
+    interval agreement, not new astronomical or命理 rules.
+    """
+
+    def test_term_edges_and_three_equivalent_observation_zones(self):
+        from datetime import timezone
+        from zoneinfo import ZoneInfo
+        from tianji_kb.bazi_liuri import resolve_flow_month
+        from tianji_kb.calendar_tz import calendar_for_zone
+        from tianji_kb.scenario_engine import _daily_observation_instant
+
+        for boundary, before, after in (
+            ("1990-05-05T18:35:26+00:00", "庚辰", "辛巳"),
+            ("1990-07-07T09:00:28+00:00", "壬午", "癸未"),
+        ):
+            instant = datetime.fromisoformat(boundary)
+            for delta in (-3660, -1800, -1, 0, 1, 1800, 3660):
+                point = instant + timedelta(seconds=delta)
+                expected = before if delta < 0 else after
+                china_date = point.astimezone(ZoneInfo("Asia/Shanghai")).date()
+                for zone in ("Asia/Shanghai", "Europe/London", "Asia/Tokyo"):
+                    with self.subTest(boundary=boundary, delta=delta, zone=zone):
+                        local = point.astimezone(ZoneInfo(zone))
+                        observation = _daily_observation_instant(
+                            china_date.isoformat(), china_date, local.isoformat())
+                        out = resolve_flow_month(observation)
+                        self.assertEqual(out["status"], "resolved")
+                        self.assertEqual(out["month_ganzhi"], expected)
+                        start = datetime.fromisoformat(out["start_inclusive"])
+                        end = datetime.fromisoformat(out["end_exclusive"])
+                        self.assertLessEqual(start.astimezone(timezone.utc), point)
+                        self.assertLess(point, end.astimezone(timezone.utc))
+                        boundary_value = end if delta < 0 else start
+                        self.assertEqual(boundary_value.astimezone(timezone.utc),
+                                         instant)
+                        self.assertEqual(boundary_value.utcoffset(),
+                                         timedelta(hours=9))
+                        cal = calendar_for_zone(local.isoformat(), zone)
+                        self.assertEqual(cal["month_ganzhi"], expected)
+
+    def test_civil_display_and_elapsed_seconds_across_dst_transition(self):
+        from datetime import timezone
+
+        # The 辰 interval crosses the actual Shanghai spring DST jump.
+        # The provider wall table is UTC+08 for both terms, while display
+        # must show +08 before and +09 after the transition.
+        chen = flow_month_interval(1990, "辰")
+        start = datetime.fromisoformat(chen["start_inclusive"])
+        end = datetime.fromisoformat(chen["end_exclusive"])
+        self.assertEqual(start.utcoffset(), timedelta(hours=8))
+        self.assertEqual(end.utcoffset(), timedelta(hours=9))
+        self.assertEqual(start.astimezone(timezone.utc).isoformat(),
+                         "1990-04-05T01:12:56+00:00")
+        self.assertEqual(end.astimezone(timezone.utc).isoformat(),
+                         "1990-05-05T18:35:26+00:00")
+        checked = {row["name"]: row for row in chen["checks"]}
+        self.assertEqual(checked["interval_length"]["seconds"],
+                         (end.astimezone(timezone.utc) -
+                          start.astimezone(timezone.utc)).total_seconds())
+        self.assertTrue(all(row["passed"] for row in chen["checks"]))
+        self.assertEqual(chen["ganzhi"], "庚辰")
+        self.assertTrue(chen["research_only"])
+        self.assertFalse(chen["public_enabled"])
+        self.assertFalse(chen["ai_enabled"])
+
+    def test_gregorian_month_overlap_preserves_exact_jie_split(self):
+        from datetime import timezone
+        from zoneinfo import ZoneInfo
+        from tianji_kb.bazi_liuyue import flow_months_overlapping
+
+        china = ZoneInfo("Asia/Shanghai")
+        for month, expected, boundary in (
+            (5, ["庚辰", "辛巳"], "1990-05-05T18:35:26+00:00"),
+            (7, ["壬午", "癸未"], "1990-07-07T09:00:28+00:00"),
+        ):
+            with self.subTest(month=month):
+                instant = datetime.fromisoformat(boundary)
+                intervals = flow_months_overlapping(
+                    datetime(1990, month, 1, tzinfo=china),
+                    datetime(1990, month + 1, 1, tzinfo=china))
+                self.assertEqual([i["ganzhi"] for i in intervals], expected)
+                self.assertEqual(intervals[0]["end_exclusive"],
+                                 intervals[1]["start_inclusive"])
+                self.assertEqual(datetime.fromisoformat(
+                    intervals[0]["end_exclusive"]).astimezone(timezone.utc),
+                    instant)
+                # The same overlap helper accepts a sub-month half-open
+                # window; the exact jie must not pull in the next interval.
+                self.assertEqual([i["ganzhi"] for i in flow_months_overlapping(
+                    instant - timedelta(minutes=30), instant)], expected[:1])
+                self.assertEqual([i["ganzhi"] for i in flow_months_overlapping(
+                    instant, instant + timedelta(minutes=30))], expected[1:])
+
+    def test_fractional_observation_retains_half_open_provider_second(self):
+        from tianji_kb.bazi_liuri import resolve_flow_month
+        from tianji_kb.bazi_liuyue import flow_months_overlapping
+
+        normal = flow_month_interval(2026, "巳")
+        start = datetime.fromisoformat(normal["start_inclusive"])
+        end = datetime.fromisoformat(normal["end_exclusive"])
+        midpoint = start + (end - start) / 2
+        self.assertEqual(midpoint.microsecond, 500000)
+        checked = {row["name"]: row for row in normal["checks"]}
+        self.assertTrue(checked["sampling_midpoint"]["passed"])
+        self.assertEqual(checked["sampling_midpoint"]["month_ganzhi"], "癸巳")
+
+        edge = datetime.fromisoformat("1990-05-05T18:35:26+00:00")
+        before = edge - timedelta(microseconds=500000)
+        after = edge + timedelta(microseconds=500000)
+        self.assertEqual(resolve_flow_month(before)["month_ganzhi"], "庚辰")
+        self.assertEqual(resolve_flow_month(after)["month_ganzhi"], "辛巳")
+        self.assertEqual([i["ganzhi"] for i in flow_months_overlapping(before, edge)],
+                         ["庚辰"])
+        self.assertEqual([i["ganzhi"] for i in flow_months_overlapping(edge, after)],
+                         ["辛巳"])
+
+    def test_b2_unavailable_malformed_or_inconsistent_interval_still_unresolved(self):
+        from unittest.mock import patch
+        from tianji_kb.bazi_liuri import resolve_flow_month
+
+        point = datetime.fromisoformat("1990-05-05T18:05:26+00:00")
+        hook = "tianji_kb.bazi_liuri._load_flow_month_interval"
+        with patch(hook, return_value=None):
+            self.assertEqual(resolve_flow_month(point)["status"],
+                             "pending_b1_rebase")
+        for fixture, reason in (
+            ([], "non-mapping"),
+            ({}, "shape drifted"),
+            ({"ganzhi":"庚辰","start_inclusive":"1990-04-05T09:12:56",
+              "end_exclusive":"1990-05-06T03:35:26"}, "timezone-aware"),
+            ({"ganzhi":"辛巳","start_inclusive":"1990-04-05T09:12:56+08:00",
+              "end_exclusive":"1990-05-06T03:35:26+09:00"}, "disagrees"),
+            ({"ganzhi":"庚辰","start_inclusive":"1990-04-05T09:12:56+08:00",
+              "end_exclusive":"1990-05-05T18:05:26+00:00"}, "no containing"),
+        ):
+            with self.subTest(reason=reason):
+                with patch(hook, return_value=lambda *_: fixture):
+                    out = resolve_flow_month(point)
+                self.assertEqual(out["status"], "unresolved")
+                self.assertIn(reason, out["reason"])
+                self.assertNotIn("month_ganzhi", out)
+        # A correctly named but naive hook interval must not leak a
+        # comparison TypeError on an otherwise ordinary valid observation.
+        normal = datetime.fromisoformat("2026-02-05T12:00:00+08:00")
+        with patch(hook, return_value=lambda *_: {
+            "ganzhi":"庚寅", "start_inclusive":"2026-02-04T04:02:08",
+            "end_exclusive":"2026-03-05T21:59:00",
+        }):
+            out = resolve_flow_month(normal)
+        self.assertEqual(out["status"], "unresolved")
+        self.assertIn("timezone-aware", out["reason"])
+        with self.assertRaises(ValueError):
+            resolve_flow_month(datetime(1990, 5, 5, 18, 5, 26))
+
 if __name__ == "__main__":
     unittest.main()
