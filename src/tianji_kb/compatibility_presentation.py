@@ -177,27 +177,25 @@ def _natal_relations_block(reviewed, key):
 
 
 def _opaque_rule_aliases(compatibility_result):
-    """Map raw phase2 rule ids to the public R aliases.
+    """Map declared matrix rule ids using public fact-projection registration.
 
-    Mirrors ``public_projection._Aliases``: walk the result's
-    relation_evidence_matrix in order and assign R01, R02, ... in
-    first-encounter order over derived_from_rule_ids. The projection
-    assigns the same aliases when it rewrites the matrix, so a hit
-    translated here matches the projected top-level
-    cross_relation_matrix hit exactly. A hit whose rule has no alias
-    in the matrix is a drift and fails closed at the call site.
+    The production compatibility envelope has scalar metadata before result;
+    the projection assigns the result's rule aliases in this same traversal.
+    A hit without a declaration in the evidence matrix still fails closed.
     """
-    aliases = {}
+    from .public_projection import rule_aliases_for_facts
+
     matrix = compatibility_result.get("relation_evidence_matrix")
     if not isinstance(matrix, list):
         _fail("compatibility result without relation evidence matrix")
+    declared = set()
     for item in matrix:
         if not isinstance(item, dict):
             continue
-        for rule_id in item.get("derived_from_rule_ids") or []:
-            if rule_id not in aliases:
-                aliases[rule_id] = "R%02d" % (len(aliases) + 1)
-    return aliases
+        declared.update(rule for rule in (item.get("derived_from_rule_ids") or [])
+                        if isinstance(rule, str))
+    aliases = rule_aliases_for_facts(compatibility_result)
+    return {rule: alias for rule, alias in aliases.items() if rule in declared}
 
 
 def _translated_matrix_hits(matrix, aliases):

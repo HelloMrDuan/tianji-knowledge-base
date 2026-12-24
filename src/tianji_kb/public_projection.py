@@ -74,6 +74,29 @@ def _public_facts(value, aliases):
     return copy.deepcopy(value)
 
 
+def rule_aliases_for_facts(facts):
+    """Return the same first-seen rule registry used by public fact projection.
+
+    The rule and evidence registries are independent; collecting rule aliases
+    does not expose an evidence record or need a private evidence map.
+    """
+    aliases = _Aliases({})
+    _public_facts(facts, aliases)
+    return dict(aliases.rules)
+
+
+def _compatibility_hits_match(presentation, projected_result):
+    """A lifted compatibility matrix is released only if its copy matches."""
+    try:
+        inner = presentation['sections'][1]['facts'][
+            'cross_pillar_relation_matrix']['hits']
+        outer = projected_result['cross_relation_matrix']['hits']
+        return (isinstance(inner, list) and isinstance(outer, list)
+                and inner == outer)
+    except (KeyError, IndexError, TypeError):
+        return False
+
+
 def project_evidence(evidence, aliases):
     output = {}
     for original_id, ref in evidence.items():
@@ -432,8 +455,16 @@ def project_execution(data):
                 scoped_ai_interpretation = \
                     _ai_module.to_public_ai_interpretation(_ai_candidate)
     aliases = _Aliases(data['evidence'])
+    fact_data = data
+    if data.get('scenario_id') == 'compatibility' and \
+            isinstance(data.get('result'), dict):
+        # The lifted presentation already contains response-local aliases.
+        # Do not treat those display ordinals as fresh raw rule identifiers.
+        fact_data = dict(data)
+        fact_data['result'] = {key: value for key, value in data['result'].items()
+                               if key != 'compatibility_presentation'}
     result = {key: _public_facts(value, aliases)
-              for key, value in data.items()
+              for key, value in fact_data.items()
               if key not in ('evidence', 'rule_matches', 'trace')}
     result['evidence'] = project_evidence(data['evidence'], aliases)
     result['rule_matches'] = [
@@ -616,7 +647,9 @@ def project_execution(data):
         result['result']['romance_presentation'] = \
             scoped_romance_presentation
     if scoped_compatibility_presentation is not None \
-            and isinstance(result.get('result'), dict):
+            and isinstance(result.get('result'), dict) \
+            and _compatibility_hits_match(scoped_compatibility_presentation,
+                                          result['result']):
         result['result']['compatibility_presentation'] = \
             scoped_compatibility_presentation
     if scoped_life_presentation is not None \
