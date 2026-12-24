@@ -12,7 +12,7 @@ a displayed quote.
 Scope, deliberately narrow (each exception is a reviewed shape, not
 an oversight):
 
-* The four identifier list fields -- ``evidence_ids``, ``rule_ids``,
+* The four general identifier list fields -- ``evidence_ids``, ``rule_ids``,
   ``source_ids``, ``source_sections`` -- may contain ONLY public
   aliases (``E\\d+`` / ``R\\d+``). Anything else there (a raw hash,
   a ``bazi.rule.*`` / ``bazi.phase2.*`` id, a ``bazi.source.*`` id)
@@ -25,6 +25,8 @@ an oversight):
   ``evidence`` map) when one is present: ``E999`` and any other
   alias with no entry in the map is a violation, not a dangling
   reference.
+* ``reviewed_rule_ids`` lists (romance and its life-overview copy) must
+  contain only public R aliases, never raw ids or E aliases.
 * A 24-hex / 64-hex token is a violation ANYWHERE in the envelope
   (a hash is a hash, whether it is the whole field value or
   embedded in free text).
@@ -95,9 +97,10 @@ RAW_HASH_TOKEN_RE = re.compile(
 
 _INTERNAL_ID_PREFIXES = ("renshi.", "bazi.source.", "bazi.section.")
 
-# Identifier-carrying list fields (the #560 four, generalized).
+# Identifier-carrying list fields (the #560 four, plus reviewed rule lists).
 _IDENTIFIER_LIST_FIELDS = frozenset(
-    {"evidence_ids", "rule_ids", "source_ids", "source_sections"})
+    {"evidence_ids", "rule_ids", "source_ids", "source_sections",
+     "reviewed_rule_ids"})
 
 # Response-local display ordinals only (public_projection._Aliases).
 _PUBLIC_ALIAS_RE = re.compile(r"^[ER]\d+$")
@@ -316,6 +319,11 @@ def _check_identifier(item, key, path, evidence_keys, has_evidence_map,
     which resolves nothing. A non-string entry, a wrong-prefix
     alias, and an unresolvable ``E`` alias are all violations.
     """
+    if key == 'reviewed_rule_ids':
+        if not isinstance(item, str) or not _R_ALIAS_RE.fullmatch(item):
+            violations.append(
+                "reviewed_rule_ids entry is not a public R alias at %s" % path)
+        return
     if not isinstance(item, str):
         violations.append(
             "identifier %r in %s is not a string at %s"
@@ -405,6 +413,10 @@ def _scan(value, path, in_xiyong, in_dayun, key, parent, evidence_keys,
                 violations.append(
                     "identifier list field %r is not a list at %s.%s"
                     % (child_key, path, child_key))
+                if child_key == 'reviewed_rule_ids':
+                    # The malformed registry value is itself untrusted;
+                    # keep the diagnostic fixed, not its raw contents.
+                    continue
             _scan(item, "%s.%s" % (path, child_key),
                   in_xiyong or child_key == "xiyong_presentation",
                   in_dayun or child_key == "dayun_presentation",

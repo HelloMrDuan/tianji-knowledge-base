@@ -31,7 +31,8 @@ _PRIVATE_KEYS = frozenset({
     'retrieved_chunks', 'raw_evidence', 'evidence', 'trace', 'rule_matches',
 })
 _RULE_KEYS = frozenset({'rule_id', 'derived_from_rule_id', 'source_rule_id', 'gate_rule_id'})
-_RULE_LIST_KEYS = frozenset({'rule_ids', 'derived_from_rule_ids', 'execution_rule_ids', 'source_rule_ids'})
+_RULE_LIST_KEYS = frozenset({'rule_ids', 'derived_from_rule_ids', 'execution_rule_ids', 'source_rule_ids',
+                              'reviewed_rule_ids'})
 _EVIDENCE_LIST_KEYS = frozenset({'evidence_ids'})
 
 
@@ -63,6 +64,12 @@ def _public_facts(value, aliases):
                 continue
             if key in _RULE_KEYS:
                 output[key] = aliases.rule(item)
+            elif key == 'reviewed_rule_ids' and (not isinstance(item, list)
+                    or any(not isinstance(x, str) or not x.strip() for x in item)):
+                # This actual public API projection cannot rely on a
+                # separate envelope diagnostic. Withhold a malformed
+                # registry field, not an invented empty reviewed list.
+                continue
             elif key in _RULE_LIST_KEYS and isinstance(item, list):
                 output[key] = [aliases.rule(x) for x in item if isinstance(x, str)]
             elif key in _EVIDENCE_LIST_KEYS and isinstance(item, list):
