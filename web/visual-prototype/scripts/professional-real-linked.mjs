@@ -15,9 +15,9 @@ const cases=[
  {id:'liuren',invalid:{value:'invalid'},edit:async p=>p.locator('#field-time').fill('12:30'),facts:c=>[c.method,c.transmissions?.[0]]},
  {id:'ziwei',invalid:{value:'invalid',year_boundary:'lunar-new-year'},edit:async p=>{await p.locator('#field-calendar').selectOption('农历');await p.locator('#field-date').fill('1996-04-02');await p.locator('#field-time').fill('12:30');},facts:c=>[c.life_palace,c.body_palace]},
  {id:'qimen',invalid:{value:'invalid'},edit:async p=>p.locator('#field-time').fill('12:30'),facts:c=>[c.dun,`第${c.bureau}局`]},
- {id:'fengshui',invalid:{degrees:360},edit:async p=>p.locator('#field-bearing').fill('90'),facts:c=>[String(c.degrees)+'°',c.mountain]},
+ {id:'fengshui',invalid:{degrees:'invalid'},edit:async p=>p.locator('#field-bearing').fill('90'),facts:c=>[String(c.degrees)+'°',c.mountain]},
 ];
-let passed=0,rejected=0,failed=0,external=0,uiReject=0;
+let passed=0,rejected=0,failed=0,external=0,uiReject=0,normalized=0,fengshuiUiReject=0;
 for(const item of cases){
  const context=await browser.newContext({locale:'zh-CN',timezoneId:'Asia/Shanghai',viewport:{width:1280,height:900},serviceWorkers:'block'});
  // Prevent external navigation and asset fetching, never synthesize local API data.
@@ -57,6 +57,26 @@ for(const item of cases){
    const denied=await bad.json();assert.ok(denied.detail,'missing refusal reason');
    assert.ok(!denied.chart,'invalid data returned chart');
    rejected++;console.log('REAL_REJECT_PASS',item.id,'HTTP422');
+   // The reviewed engine explicitly wraps compass degrees modulo 360.
+   // Check both canonical and equivalent input, while preserving the UI's strict interval.
+   if(item.id==='fengshui'){
+     const zero=await context.request.post(base+'/api/v1/public/execute',{data:{...a.req,input:{degrees:0}}});
+     const wrap=await context.request.post(base+'/api/v1/public/execute',{data:{...a.req,input:{degrees:360}}});
+     assert.equal(zero.status(),200);assert.equal(wrap.status(),200);
+     const z=(await zero.json()).chart,w=(await wrap.json()).chart;
+     assert.equal(z.degrees,0);assert.equal(w.degrees,0);
+     assert.deepEqual(item.facts(z),item.facts(w));
+     normalized++;console.log('REAL_NORMALIZATION_PASS','fengshui','360_equivalent_0');
+     await page.goto(base+'/fengshui',{waitUntil:'domcontentloaded'});
+     await page.getByRole('button',{name:'填入示例'}).click();
+     await page.locator('#field-bearing').fill('360');
+     const before=requests.length;await page.getByRole('button',{name:'确认资料'}).click();
+     await page.locator('.entry-error').waitFor({state:'visible'});
+     assert.ok((await page.locator('.entry-error').innerText()).includes('0 至 359.99'));
+     assert.equal(requests.length,before,'out-of-range form sent request');
+     assert.equal(await page.locator('.entry-result').count(),0);
+     fengshuiUiReject++;console.log('LOCAL_REJECT_PASS','fengshui','360_no_request');
+   }
    // For a concrete local unsupported choice, verify refusal before transport.
    if(item.id==='ziwei'){
      await page.goto(base+'/ziwei',{waitUntil:'domcontentloaded'});
@@ -74,5 +94,5 @@ for(const item of cases){
  finally{await context.close();}
 }
 await browser.close();
-console.log('PROFESSIONAL_REAL_SUMMARY',JSON.stringify({linked:passed,expected_linked:5,backend_rejections:rejected,expected_rejections:5,local_rejections:uiReject,expected_local_rejections:1,failed,external_blocked:external}));
-if(failed||passed!==5||rejected!==5||uiReject!==1)process.exitCode=1;
+console.log('PROFESSIONAL_REAL_SUMMARY',JSON.stringify({linked:passed,expected_linked:5,backend_rejections:rejected,expected_rejections:5,local_rejections:uiReject,expected_local_rejections:1,fengshui_normalization:normalized,fengshui_ui_rejections:fengshuiUiReject,failed,external_blocked:external}));
+if(failed||passed!==5||rejected!==5||uiReject!==1||normalized!==1||fengshuiUiReject!==1)process.exitCode=1;
