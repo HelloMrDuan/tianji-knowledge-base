@@ -69,13 +69,19 @@ for(const item of cases){
      normalized++;console.log('REAL_NORMALIZATION_PASS','fengshui','360_equivalent_0');
      await page.goto(base+'/fengshui',{waitUntil:'domcontentloaded'});
      await page.getByRole('button',{name:'填入示例'}).click();
-     await page.locator('#field-bearing').fill('360');
+     const bearing=page.locator('#field-bearing');
+     await bearing.fill('360');
+     // The real number input has max=359.99, so Chromium prevents submission
+     // before React's submit handler. Observe the actual invalid event and message.
+     await bearing.evaluate(el=>{el.addEventListener('invalid',()=>el.dataset.realInvalid='yes',{once:true});});
      const before=requests.length;await page.getByRole('button',{name:'确认资料'}).click();
-     await page.locator('.entry-error').waitFor({state:'visible'});
-     assert.ok((await page.locator('.entry-error').innerText()).includes('0 至 359.99'));
+     const validity=await bearing.evaluate(el=>({type:el.type,max:el.max,rangeOverflow:el.validity.rangeOverflow,valid:el.validity.valid,message:el.validationMessage,invalidEvent:el.dataset.realInvalid}));
+     assert.equal(validity.type,'number');assert.equal(validity.max,'359.99');
+     assert.equal(validity.rangeOverflow,true);assert.equal(validity.valid,false);
+     assert.equal(validity.invalidEvent,'yes');assert.ok(validity.message.trim(),'missing native validation message');
      assert.equal(requests.length,before,'out-of-range form sent request');
      assert.equal(await page.locator('.entry-result').count(),0);
-     fengshuiUiReject++;console.log('LOCAL_REJECT_PASS','fengshui','360_no_request');
+     fengshuiUiReject++;console.log('LOCAL_REJECT_PASS','fengshui','360_native_validation_no_request');
    }
    // For a concrete local unsupported choice, verify refusal before transport.
    if(item.id==='ziwei'){
