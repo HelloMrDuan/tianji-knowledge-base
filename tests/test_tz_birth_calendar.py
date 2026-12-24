@@ -368,8 +368,12 @@ class SingleInstantDstTests(unittest.TestCase):
     大运节距（adjacent_jie_distance → sanming 换算；大运组合入口
     直接消费该测量，见 bazi_dayun_compose.py）。四路读数在 UTC
     时间线上必须完全一致：节气戳带 +09:00，节距秒数等于
-    （小暑 UTC − 出生 UTC）。任一路把出生读成 +08:00（漏扣夏令
-    时）或把节气读成 +08:00（重复扣减），秒数就差正好 3600。
+    （小暑 UTC − 出生 UTC）。把出生民用时间误读为 +08:00，
+    或把固定 +08:00 的 provider 节气墙读数直接贴 +09:00，
+    均会使真实瞬时偏移 3600 秒。旧测试将后者误当作时区转换：
+    lunar-python 1.4.8 小暑墙读数 17:00:28+08:00，实际
+    09:00:28Z、上海夏令民用 18:00:28+09:00；独立
+    sxtwl 2.0.7 getJieQiByYear(1990)/JD2DD 给 09:00:28.303528Z。
     """
 
     def test_dst_birth_single_instant(self):
@@ -405,18 +409,27 @@ class SingleInstantDstTests(unittest.TestCase):
             birth, "forward", expected_month_ganzhi="壬午")
         self.assertEqual(measured["birth_local_datetime"], birth)
         self.assertEqual(measured["next_jie"],
-                         {"name": "小暑", "at": "1990-07-07T17:00:28+09:00"})
+                         {"name": "小暑", "at": "1990-07-07T18:00:28+09:00"})
         next_utc = datetime.fromisoformat(
             measured["next_jie"]["at"]).astimezone(timezone.utc)
         self.assertEqual(
             int((next_utc - birth_utc).total_seconds()),
             measured["elapsed_seconds"])
-        self.assertEqual(measured["elapsed_seconds"], 1931428)
+        self.assertEqual(measured["elapsed_seconds"], 1935028)
+        self.assertEqual(next_utc, datetime(1990, 7, 7, 9, 0, 28, tzinfo=timezone.utc))
+        # The actual calendar and distance consumer must name the same
+        # term at the same instant, not merely agree about the UTC offset.
+        at_term = calendar_for_zone(measured["next_jie"]["at"], "Asia/Shanghai")
+        self.assertEqual(at_term["solar_term"], "小暑")
+        self.assertEqual(datetime.fromisoformat(at_term["solar_term_started_at"]).astimezone(
+            timezone.utc), next_utc)
+        before = (next_utc - timedelta(seconds=1)).astimezone(ZoneInfo("Asia/Shanghai"))
+        self.assertEqual(calendar_for_zone(before.isoformat(), "Asia/Shanghai")["solar_term"], "夏至")
         converted = sanming_convert_measurement(
             measured, birth_time_precision="second", periods=1)
         self.assertEqual(converted["status"], "converted")
         self.assertEqual(converted["counted_jie"],
-                         {"name": "小暑", "at": "1990-07-07T17:00:28+09:00"})
+                         {"name": "小暑", "at": "1990-07-07T18:00:28+09:00"})
         self.assertEqual(converted["birth_instant"], birth)
         self.assertEqual(converted["duration_interval_days"],
                          {"min_days": 2680, "max_days": 2690,

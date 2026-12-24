@@ -30,9 +30,9 @@ birthplace wall-time frame (local civil day and clock). The solar-term
 attribution fields (solar_term, year_ganzhi, month_ganzhi) and
 solar_term_started_at are INSTANT-frame: lunar-python's jieqi table is a
 China-baseline (UTC+08:00) wall-time table, so term attribution is read
-from a Lunar object built from the instant's Asia/Shanghai wall time --
-comparing the birthplace clock against China term clocks instead would
-shift every attribution boundary by (8h - birthplace offset).
+from a Lunar object built from the instant's fixed UTC+08:00 clock --
+comparing the birthplace clock (or historical Shanghai DST) against the
+fixed China term clocks shifts attribution boundaries by the offset error.
 solar_term_started_at renders the term's absolute instant (provider wall
 reading minus 8h) in the birthplace zone, so every zone labels the same
 term with the same instant; splicing the birthplace offset onto the China
@@ -50,6 +50,9 @@ from .calendar import PROVIDER, hour_pillar
 from .foundations import BRANCHES
 
 DEFAULT_ZONE = "Asia/Shanghai"
+# The provider's jieqi wall table is fixed UTC+08:00, not historical
+# Shanghai civil time (which includes past DST). Civil dates stay local.
+_PROVIDER_TERM_ZONE = timezone(timedelta(hours=8))
 
 # Precision window (TJ-031.7): independent solar-term sources diverge
 # by up to ~14 seconds (2024 Lichun: lunar-python 08:27:07Z, sxtwl
@@ -137,11 +140,10 @@ def calendar_for_zone(value, zone=None, day_boundary="midnight"):
     # Instant frame (TJ-031.6): year/month attribution is decided by where
     # the instant falls relative to the jieqi instants. The provider's
     # jieqi table is a China-baseline wall-time table, so attribution is
-    # read from a Lunar object fed the instant's Asia/Shanghai wall time --
-    # exactly the fields the frozen calendar() feeds. For zone ==
-    # Asia/Shanghai this object is field-identical to the local one, so
-    # Shanghai output is unchanged.
-    china = instant.astimezone(ZoneInfo("Asia/Shanghai"))
+    # read from a Lunar object fed the instant's fixed UTC+08:00 clock.
+    # Unlike historical Asia/Shanghai civil time this never applies DST;
+    # a +09:00 civil clock would flip a jie boundary one hour early.
+    china = instant.astimezone(_PROVIDER_TERM_ZONE)
     china_lunar = Solar.fromYmdHms(
         china.year, china.month, china.day, china.hour, china.minute, china.second
     ).getLunar()
@@ -155,7 +157,7 @@ def calendar_for_zone(value, zone=None, day_boundary="midnight"):
     # the same UTC instant, equal to the provider term instant the
     # pillars were attributed with.
     jieqi_instant = jieqi_naive.replace(
-        tzinfo=timezone(timedelta(hours=8))
+        tzinfo=_PROVIDER_TERM_ZONE
     ).astimezone(ZoneInfo(zone))
     # Nearest-term distance for the precision note: the attribution
     # above used the provider's term instants, so the distance is
@@ -164,7 +166,7 @@ def calendar_for_zone(value, zone=None, day_boundary="midnight"):
     # divergence as one just after it).
     next_wall = china_lunar.getNextJieQi(False).getSolar().toYmdHms()
     next_naive = datetime.strptime(next_wall, "%Y-%m-%d %H:%M:%S")
-    next_instant = next_naive.replace(tzinfo=timezone(timedelta(hours=8)))
+    next_instant = next_naive.replace(tzinfo=_PROVIDER_TERM_ZONE)
     term_distance = min(
         abs((instant - jieqi_instant).total_seconds()),
         abs((next_instant - instant).total_seconds()),
