@@ -1030,6 +1030,9 @@ export function CareerWealthStructurePage() {
     setDayun(null);
     setFullDayun(null);
     setFullDayunError(false);
+    // A new report invalidates the pending lazy request and its finally,
+    // so it must also release that request's loading state here.
+    setFullDayunLoading(false);
     setSubmittedBirth(null);
     try {
       if (!isValidTargetYear(year)) throw new Error("请选择 1901 至 2098 年的公历年份");
