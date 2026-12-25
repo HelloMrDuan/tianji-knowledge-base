@@ -33,3 +33,6 @@ jobs:
       - name: Run real-browser privacy and cross-tab isolation tests (stubbed API, NOT real calculations)
         working-directory: web/visual-prototype
         run: CI=true npm test -- tests/tj0063-privacy.spec.ts
+      - name: Run local-only clear-all and reading-mode reset tests
+        working-directory: web/visual-prototype
+        run: CI=true npm test -- tests/tj-mvp-clear-all.spec.ts --workers=1 --retries=0

@@ -801,7 +801,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
           {confirmClearAll && (
             <div className="bazi-clear-all-confirm" role="group" aria-label="确认清除全部本机资料">
               <p>{clearAllPreview.length > 0 ? `将清除本机保存的：${clearAllPreview.join("、")}。` : "本机未保存任何天机资料。"}</p>
-              <p>此操作只影响本浏览器，不影响其他设备；清除后主题、收藏与音乐偏好恢复默认。</p>
+              <p>此操作只影响本浏览器，不影响其他设备；清除后主题、收藏、音乐与解读模式偏好恢复默认。</p>
               <div className="bazi-profile-actions">
                 <button type="button" className="sample-fill" onClick={doClearAll}>确认清除</button>
                 <button type="button" className="sample-fill" onClick={() => setConfirmClearAll(false)}>取消</button>
