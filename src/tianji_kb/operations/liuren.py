@@ -248,7 +248,8 @@ def complete_transmissions(method, initial, day, sky, lessons, stem_lodging=None
     Special branches (transcribed from chart `select`):
     - 伏吟: middle/final follow the 刑 (PUNISH) chain with fallbacks.
     - 返吟: horse branch -> [horse, third, first]; with control
-      candidates (details carries selection_method) -> sky succession.
+      candidates -> sky succession. The optional details do not choose
+      the branch; the actual four lessons do.
     - 八专/别责: [initial, first, first].
     - 昴星: [initial, third, first] (yang day) / [initial, first, third].
     - 贼克/比用/涉害/遥克: sky succession.
@@ -267,7 +268,7 @@ def complete_transmissions(method, initial, day, sky, lessons, stem_lodging=None
         if final == middle or final == initial:
             final = _advance(middle, 6)
         return [initial, middle, final]
-    if method == '返吟' and 'selection_method' not in details:
+    if method == '返吟' and not _control_candidates(lessons)[0]:
         return [initial, third, first]
     if method in ('八专', '别责'):
         return [initial, first, first]
