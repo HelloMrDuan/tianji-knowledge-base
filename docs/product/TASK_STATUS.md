@@ -172,6 +172,7 @@
 | TJ-031.64 | M7 | 调候共享审定证据章节绑定修复：原 5 个接口异常真实回归；47/47 公开专项、原可信机精确候选全量 5400 项、44 跳过、0 失败 0 错误；运行时构建通过。 | CI待验 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/641（草稿，最终精确 Head 待验）；验收候选 https://github.com/HelloMrDuan/tianji-knowledge-base/commit/a8ab516d32b905773e83ed72b7644505664e5427 | 2026-12-24 | 按最终草稿 PR Head 重新核验门禁和密封测试；未经用户授权不合并、不部署。 |
 | TJ-031.65 | M7 | 专业排盘最新请求与详情绑定：易经、六壬、紫微、奇门、风水；真实受控竞态回归、真实后端首页到详情同参同可见事实及输入拒绝。 | CI待验 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/642（草稿）；候选 https://github.com/HelloMrDuan/tianji-knowledge-base/commit/14f8b16784b48793f0687d5e3aac101fe40c5e38 | 2026-12-24 | 公开 40/40、原可信机真实13/13、退出0、10张非空截图、AI0、端口无残留；最终含台账 Head 门禁及复核待验。依赖 #641，未合并、未部署。 |
 | TJ-031.66 | M7 | 本机档案与解读偏好清除：跨标签、取消、确认、刷新、新开页面；关联 TJ-029.2。 | CI待验 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/643（草稿）；候选 https://github.com/HelloMrDuan/tianji-knowledge-base/commit/ad798abbcdb399c46487fded181dae3d6a2b97c1 | 2026-12-24 | 公开浏览器 7/7 清除及 9/9 既有受控隐私；原可信机静态构建真实后端 79 项断言通过，4 次 HTTP200，8 张截图，AI/外联/WebSocket/页面错误/监听残留均零，退出 0。最终精确 Head 门禁待验；不关闭 TJ-029.2。未合并、未部署。 |
+| TJ-031.67 | M7 | 专业结果页浏览器历史请求绑定：同路径 query 变化时重新计算并隔离旧盘面；易经、六壬、紫微、奇门、风水。 | CI待验 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/644（草稿）；候选 https://github.com/HelloMrDuan/tianji-knowledge-base/commit/92d977906c98add901c581030fc3eca6b2d661bc | 2026-12-24 | 公开 Chromium 新10+既有43=53/53受控响应；原可信机真实五域30/30 HTTP200、533项唯一断言、30非空截图，AI/外联/WebSocket/错误/监听均零、退出0；最终精确Head门禁待验。未合并、未部署。 |
 
 ## 进度计算与正确读法
 
