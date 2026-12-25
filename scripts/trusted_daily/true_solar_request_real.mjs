@@ -11,7 +11,7 @@ const base=process.env.SOLAR_BASE_URL, out=process.env.SOLAR_OUTPUT_DIR;
 const source=process.env.SOLAR_SOURCE_DIR, expected=process.env.SOLAR_EXPECTED_SHA;
 const web=resolve(process.env.PLAYWRIGHT_MODULE_DIR||process.cwd());
 const E='/api/v1/scenarios/public', D='/api/v1/public/execute', S='/api/v1/ai/status';
-const result={success:false,checks:[],sha:null,posts:0,upstream:0,http:[],browser_http:[],external:0,unexpected:0,ai:0,ws:0,redirect:0,page_errors:0,matched_rows:0,screenshots:0};
+const result={success:false,checks:[],sha:null,posts:0,upstream:0,http:[],browser_http:[],external:0,unexpected:0,ai:0,ws:0,redirect:0,page_errors:0,matched_rows:0,screenshots:0,direct_negative_status:null,direct_negative_count:0};
 let active='setup',browser,ctx,initialized=false;
 process.umask(0o077);
 function check(id,v){active=id;if(v!==true)throw new Error('verification');result.checks.push(id);}
@@ -29,7 +29,7 @@ const value='2000-01-07T12:00:00+08:00',zone='Asia/Shanghai',strength_variant='d
 const domain={domain:'bazi',variant:'ziping-structural-v1',input:{value,zone,strength_variant},explain:false,mode:'production'};
 const profile={scenario_id:'bazi-profile',input:{value,zone,strength_variant,target_year:2026}};
 const solar=(longitude_deg,tz_name)=>({scenario_id:'true-solar',input:{value,longitude_deg,tz_name}});
-const plan=[[D,domain,200],[E,profile,200],[E,solar(116.4,zone),200],[E,solar(121.5,'Asia/Taipei'),200],[D,domain,200],[E,profile,200],[E,solar(121.5,'Asia/Tokyo'),422]];
+const plan=[[D,domain,200],[E,profile,200],[E,solar(116.4,zone),200],[E,solar(121.5,'Asia/Taipei'),200],[D,domain,200],[E,profile,200],[E,solar(121.5,'Asia/Tokyo'),200]];
 const records=[];let release;const hold=new Promise(r=>{release=r;});
 try{
  check('loopback',typeof base==='string'&&/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(base)&&Number(new URL(base).port)<=65535);
@@ -70,8 +70,14 @@ try{
  active='edited_solar_inputs';await longitude.fill('121.5');await tz.selectOption('Asia/Taipei');check('fresh_button_released',await sun.isEnabled()&&await comparison.count()===0);await sun.click();await ready(3);const newer=await solarFacts(3);check('newer_before_old',!records[2].delivered);await snap('newer_before_old');
  result.old_elapsed_ms=Date.now()-records[2].started;check('old_within_deadline',result.old_elapsed_ms<27000);release();await ready(2);await paint();check('late_ignored',await comparison.isVisible()&&(await comparison.innerText()).includes('出生地经度 '+newer.conversion.longitude_deg+'°')&&!(await comparison.innerText()).includes('出生地经度 116.4°'));check('standard_unchanged',norm(await heading.innerText())===standard);await snap('late_discarded');
  active='repeat_main_submit';await main.click();await ready(4);await ready(5);check('same_chart',await mainFacts(4)===standard);check('new_chart_clears_solar',await comparison.count()===0&&await sun.isEnabled());
- active='invalid_zone_submit';await tz.selectOption('Asia/Tokyo');await sun.click();await ready(6);await wait('invalid_zone_honest_error',async()=>await section.locator('.question-error').isVisible()&&await comparison.count()===0);check('invalid_zone_keeps_chart',norm(await heading.innerText())===standard);
- await ai('after');check('exact_post_count',result.posts===7&&result.upstream===7&&records.length===7);check('http_statuses',equal(records.map(x=>x.status),plan.map(x=>x[2])));check('browser_statuses',equal(result.browser_http.sort((a,b)=>a[0]-b[0]).map(x=>x[1]),plan.map(x=>x[2])));check('zero_guards',['external','unexpected','ai','ws','redirect','page_errors'].every(k=>result[k]===0));check('local_screenshots',result.screenshots===2);result.success=true;
+ // A zone name alone resolves the civil offset at the same absolute birth
+ // instant; a +08:00 input is not a contradictory explicit tz_offset.
+ active='tokyo_zone_submit';await tz.selectOption('Asia/Tokyo');await sun.click();await ready(6);const tokyo=await solarFacts(6);check('tokyo_tzdb_resolved',tokyo.tz_validation?.status==='resolved_from_tzdb'&&tokyo.conversion.tz_offset_hours===9&&(await comparison.innerText()).includes('时区偏移 UTC+9'));check('tokyo_keeps_chart',norm(await heading.innerText())===standard);
+ active='invalid_longitude_ui';await longitude.fill('200');check('edited_invalid_clears_comparison',await comparison.count()===0);await sun.click();await wait('invalid_longitude_honest_error',async()=>await section.locator('.question-error').isVisible()&&await comparison.count()===0);check('invalid_longitude_keeps_chart',norm(await heading.innerText())===standard);check('invalid_ui_no_post',result.posts===7);
+ // Separate fixed, synthetic public contract probe; it tests an invalid
+ // longitude which the UI correctly refuses to submit. No redirect/AI.
+ active='direct_invalid_longitude';result.direct_negative_count++;const rejected=await ctx.request.post(base+E,{data:solar(200,zone),maxRedirects:0,timeout:20000,failOnStatusCode:false});result.direct_negative_status=rejected.status();check('direct_invalid_longitude_422',rejected.status()===422&&(await rejected.json()).detail?.code==='invalid_scenario_input');
+ await ai('after');check('exact_post_count',result.posts===7&&result.upstream===7&&records.length===7&&result.direct_negative_count===1);check('http_statuses',equal(records.map(x=>x.status),plan.map(x=>x[2])));check('browser_statuses',equal(result.browser_http.sort((a,b)=>a[0]-b[0]).map(x=>x[1]),plan.map(x=>x[2])));check('zero_guards',['external','unexpected','ai','ws','redirect','page_errors'].every(k=>result[k]===0));check('local_screenshots',result.screenshots===2);result.success=true;
 }catch(e){result.failure=active;result.failure_type=e?.name==='TimeoutError'?'timeout':'check_or_runtime';}
 finally{release();try{await ctx?.close();}catch{}try{await browser?.close();}catch{}}
 if(initialized)await writeFile(join(out,'summary.json'),JSON.stringify(result,null,2)+'\n',{mode:0o600,flag:'wx'});
