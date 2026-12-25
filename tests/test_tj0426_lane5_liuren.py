@@ -78,6 +78,45 @@ class CompiledSelectorLocalTests(unittest.TestCase):
         self.assertEqual(result['transmissions'], ['子', '午', '子'])
         self.assertEqual(result['selection']['selection_method'], '比用')
 
+
+
+    def test_complete_transmissions_fanyin_details_are_optional(self):
+        from tianji_kb.operations.liuren import complete_transmissions
+
+        # Actual mutually consistent four lessons from cyclic shift 6.
+        # 甲寄寅 is pinned in the public phase1 fixed-rotation example.
+        # For 辛丑, the existing public phase2 special-rule Golden
+        # (雨水/辛丑/巳 -> 亥未辰) fixes the same horse/third/first
+        # result: the first lesson 辰 is over 戌 in this rotation.
+        # These cases need no sealed depth table.
+        sky = sky_plate('亥', '巳')
+        for day, lodging, expected in (
+            ('甲寅', '寅', ['寅', '申', '寅']),
+            ('甲辰', '寅', ['寅', '申', '寅']),
+            ('甲申', '寅', ['寅', '申', '寅']),
+            ('甲戌', '寅', ['寅', '申', '寅']),
+            ('辛丑', '戌', ['亥', '未', '辰']),
+        ):
+            first, third = sky[lodging], sky[day[1]]
+            lessons = _lessons([
+                (first, day[0]), (sky[first], first),
+                (third, day[1]), (sky[third], third),
+            ])
+            method, initial, details = select_initial_transmission(day, sky, lessons)
+            self.assertEqual(method, '返吟')
+            if day[0] == '甲':
+                self.assertEqual(details['control_candidates'], ['寅'])
+                self.assertEqual(details['selection_method'], '贼克')
+            else:
+                self.assertEqual(details['control_candidates'], [])
+            self.assertEqual(compile_transmissions(day, sky, lessons)['transmissions'],
+                             expected)
+            for supplied in (details, None, {}):
+                with self.subTest(day=day, details=supplied):
+                    self.assertEqual(complete_transmissions(
+                        method, initial, day, sky, lessons, details=supplied),
+                        expected)
+
     def test_lodging_is_never_defaulted_or_borrowed(self):
         # 涉害深浅须寄宫表：无表即拒算，缺干即具名；不得静默默认，
         # 更不得借用八字禄表（己寄午）冒充六壬寄宫。
