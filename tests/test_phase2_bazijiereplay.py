@@ -152,9 +152,16 @@ class _FakeTerm:
 
 
 class _FakeLunar:
-    def __init__(self, prev, nxt):
+    def __init__(self, prev, nxt, real_lunar):
         self._prev = prev
         self._next = nxt
+        self._real_lunar = real_lunar
+
+    def getMonthInGanZhiExact(self):
+        # Preserve the real pinned provider's month pillar at every queried
+        # instant; tamper only the adjacent Jie records. A constant fake
+        # month would defeat the independent boundary consistency check.
+        return self._real_lunar.getMonthInGanZhiExact()
 
     def getPrevJie(self, exact):
         return self._prev
@@ -167,14 +174,13 @@ def _fake_solar_class(prev_name, next_name,
                       prev_t="2024-05-05 10:00:00", next_t="2024-06-05 10:00:00"):
     prev = _FakeTerm(prev_name, prev_t) if prev_name is not None else None
     nxt = _FakeTerm(next_name, next_t) if next_name is not None else None
-    fake_lunar = _FakeLunar(prev, nxt)
-
     class _FakeSolar:
         @staticmethod
         def fromYmdHms(*args):
+            real_lunar = Solar.fromYmdHms(*args).getLunar()
             class _WithLunar:
                 def getLunar(self):
-                    return fake_lunar
+                    return _FakeLunar(prev, nxt, real_lunar)
 
             return _WithLunar()
 

@@ -251,14 +251,13 @@ def _strip_evidence(value):
 
 
 class SpouseStarPairingApiTests(unittest.TestCase):
-    def test_g9_real_api_matches_engine_with_and_without_role(self):
-        # The public projection aliases evidence ids platform-wide
-        # (the standing API contract, identical for the spouse-palace
-        # block), so parity is asserted verbatim on every field except
-        # evidence_ids, whose counts must match and whose values must
-        # resolve inside the API envelope's own evidence map.
-        client = TestClient(create_app())
-        birth, year, role = CASE_A
+    def _assert_real_pairing(self, client, case):
+        # E0489: the public API aliases reviewed_rule_ids as well as
+        # individual rule_id and evidence_ids. Compare every other
+        # field exactly; verify each alias against the response-local
+        # registration order, not just its format or count.
+        from tianji_kb.public_projection import rule_aliases_for_facts
+        birth, year, role = case
         with_role = client.post("/api/v1/scenarios/public", json={
             "scenario_id": "romance",
             "input": {"birth_value": birth, "target_year": year,
@@ -269,15 +268,50 @@ class SpouseStarPairingApiTests(unittest.TestCase):
         engine_env = run(birth, year, role)
         api_block = api_env["result"]["spouse_star_year_pairing"]
         engine_block = engine_env["result"]["spouse_star_year_pairing"]
-        self.assertEqual(_strip_evidence(api_block), _strip_evidence(engine_block))
-        self.assertEqual(len(api_block["evidence_ids"]),
-                         len(engine_block["evidence_ids"]))
+        facts = {k: v for k, v in engine_env.items()
+                 if k not in ("evidence", "rule_matches", "trace")}
+        aliases = rule_aliases_for_facts(facts)
+        expected = _strip_evidence(engine_block)
+        expected["reviewed_rule_ids"] = [
+            aliases[key] for key in engine_block["reviewed_rule_ids"]]
+        for row, raw in zip(expected["pairings"], engine_block["pairings"]):
+            row["rule_id"] = aliases[raw["rule_id"]] if raw["rule_id"] else None
+        self.assertEqual(_strip_evidence(api_block), expected)
+        # Evidence aliases are independently determined from the raw
+        # envelope's insertion order, including the binding of each row.
+        evidence_alias = {key: f"E{index:02d}" for index, key in
+                          enumerate(engine_env["evidence"], 1)}
+        self.assertEqual(api_block["evidence_ids"],
+                         [evidence_alias[key] for key in engine_block["evidence_ids"]])
         self.assertTrue(set(api_block["evidence_ids"]) <= set(api_env["evidence"]))
+        self.assertEqual(len(api_block["pairings"]), len(engine_block["pairings"]))
+        self.assertEqual(len(set(api_block["reviewed_rule_ids"])),
+                         len(set(engine_block["reviewed_rule_ids"])))
+        for rid in api_block["reviewed_rule_ids"]:
+            self.assertRegex(rid, r"^R[0-9]{2,}$")
         for api_row, engine_row in zip(api_block["pairings"],
                                        engine_block["pairings"]):
-            self.assertEqual(len(api_row["evidence_ids"]),
-                             len(engine_row["evidence_ids"]))
+            self.assertEqual(api_row["evidence_ids"],
+                             [evidence_alias[key] for key in engine_row["evidence_ids"]])
+            self.assertTrue(set(api_row["evidence_ids"]) <= set(api_env["evidence"]))
+            if engine_row["rule_id"] is None:
+                self.assertIsNone(api_row["rule_id"])
+            else:
+                self.assertIn(api_row["rule_id"], api_block["reviewed_rule_ids"])
+                annual_raw = engine_env["result"]["annual_branch_relations"]
+                annual_api = api_env["result"]["annual_branch_relations"]
+                self.assertIn(engine_row["rule_id"], annual_raw["reviewed_rule_ids"])
+                self.assertEqual(api_row["rule_id"], annual_api["reviewed_rule_ids"][
+                    annual_raw["reviewed_rule_ids"].index(engine_row["rule_id"])])
         self.assertEqual(api_env["status"], engine_env["status"])
+
+    def test_g9_real_api_matches_engine_with_and_without_role(self):
+        client = TestClient(create_app())
+        self._assert_real_pairing(client, CASE_A)
+        # Second real fixture contains a non-null relation rule as well as
+        # identity; it verifies cross-block alias equality, not only format.
+        self._assert_real_pairing(client, CASE_H)
+        birth, year, _ = CASE_A
         without_role = client.post("/api/v1/scenarios/public", json={
             "scenario_id": "romance",
             "input": {"birth_value": birth, "target_year": year},
