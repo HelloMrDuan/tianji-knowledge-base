@@ -244,6 +244,213 @@ def _assert_no_banned_tokens(testcase, presentation):
             "banned scoring token in presentation: " + token)
 
 
+def _public_alias_envelope(reverse=False, order=(0, 1, 2), *,
+                           empty=False, missing_declared=False):
+    """Synthetic envelope in the actual scenario's insertion order.
+
+    Use only the two existing public test birthdays' actual calendar pillars
+    and the reviewed pair tables from TJ0222 adjudication section 9. This
+    independent enumeration is a test oracle, never a production rule or a
+    substitute for sealed chart/evidence execution.
+    """
+    from tianji_kb.engine import prepare_inputs
+
+    result = _synthetic_compatibility_result()
+    names = ("year", "month", "day", "hour")
+    births = (B_BIRTH, F2_BIRTH) if reverse else (F2_BIRTH, B_BIRTH)
+    charts = []
+    for person, birth in zip(("person_a", "person_b"), births):
+        chart, _ = prepare_inputs("bazi", {"value": birth})
+        charts.append(chart)
+        result[person]["pillars"] = _synthetic_pillars(
+            [chart[name + "_ganzhi"] for name in names])
+        result[person]["spouse_palace"]["day_branch"] = chart["day_ganzhi"][1]
+    if reverse:
+        a, b = result["person_a"]["day_master"], result["person_b"]["day_master"]
+        result["person_a"]["day_master"], result["person_b"]["day_master"] = b, a
+        mutual = result["day_master_relations"]
+        result["day_master_relations"] = {
+            "a_sees_b": mutual["b_sees_a"], "b_sees_a": mutual["a_sees_b"]}
+    result["reviewed_cross_relations"]["spouse_palace_relation"] = {
+        "person_a_day_branch": charts[0]["day_ganzhi"][1],
+        "person_b_day_branch": charts[1]["day_ganzhi"][1], "relations": []}
+
+    rule_names = {"stem_five_combination": "stem_five_combinations",
+                  "six_harmony": "branch_six_harmonies",
+                  "harm": "branch_six_harms", "clash": "branch_six_clashes"}
+    declared = list(rule_names.values())
+    pairs = {
+        "six_harmony": {"子丑": "土", "寅亥": "木", "卯戌": "火",
+                        "辰酉": "金", "巳申": "水", "午未": "土"},
+        "harm": {pair: None for pair in ("子未", "丑午", "寅巳", "卯辰", "申亥", "酉戌")},
+        "clash": {pair: None for pair in ("子午", "丑未", "寅申", "卯酉", "辰戌", "巳亥")},
+    }
+    stems = ("甲己", "乙庚", "丙辛", "丁壬", "戊癸")
+    hits = []
+    for a in names:
+        for b in names:
+            ga, gb = charts[0][a + "_ganzhi"], charts[1][b + "_ganzhi"]
+            # These two birthdays have no cross stem five-combination.
+            assert all(set((ga[0], gb[0])) != set(pair) for pair in stems)
+            tier = ("core" if a == b == "day" else
+                    "day_context" if "day" in (a, b) else "supplemental")
+            for kind, lookup in pairs.items():
+                for pair, element in lookup.items():
+                    if set((ga[1], gb[1])) == set(pair):
+                        hit = {"tier": tier, "relation_type": kind,
+                               "rule_id": "bazi.phase2." + rule_names[kind],
+                               "person_a_pillar": a, "person_b_pillar": b,
+                               "branches": [ga[1], gb[1]]}
+                        if kind == "six_harmony":
+                            hit["traditional_result_element"] = element
+                        hits.append(hit)
+    # Full 16-pair reviewed relation set, not an arbitrary fabricated order.
+    assert [hit["relation_type"] for hit in hits] == ["six_harmony", "clash", "harm"]
+    cross = result["cross_relation_matrix"]
+    cross["hits"] = [] if empty else [hits[i] for i in order]
+    cross["summary"] = {key: sum(hit.get("tier") == key or hit["relation_type"] == key
+                                  for hit in cross["hits"])
+                        for key in ("core", "day_context", "supplemental", *rule_names)}
+    # Preserve the actual scenario's first-encounter row/key order: facts
+    # (including raw hit rule ids) PRECEDE the declared rule-id list.
+    rows = [
+        ("cross-day-master-ten-gods", ["ten_gods"], result["day_master_relations"]),
+        ("day-master-five-combination", [declared[0]],
+         result["reviewed_cross_relations"]["day_master_five_combination"]),
+        ("spouse-palace-pair-relations", ["spouse_palace_day_branch"],
+         result["reviewed_cross_relations"]["spouse_palace_relation"]),
+        ("xianchi-a-to-b", ["xianchi_lookup"], result["xianchi_cross_matches"]["a_targets_vs_b"]),
+        ("xianchi-b-to-a", ["xianchi_lookup"], result["xianchi_cross_matches"]["b_targets_vs_a"]),
+        ("person-a-natal-triple-harmonies", ["branch_triple_harmonies"], []),
+        ("person-b-natal-triple-harmonies", ["branch_triple_harmonies"], []),
+        ("cross-pillar-relation-matrix",
+         [name for name in declared if not missing_declared or name != declared[3]], cross),
+    ]
+    all_rules = list(dict.fromkeys(rule for _, rules, _ in rows for rule in rules))
+    evidence_ids = {rule: "synthetic-evidence-%d" % (i + 1) for i, rule in enumerate(all_rules)}
+    evidence = {eid: {"classic_title": "Synthetic fixture %d" % (i + 1),
+                      "original_text": "Test-only placeholder, not a source quotation",
+                      "evidence_level": "C"}
+                for i, eid in enumerate(evidence_ids.values())}
+    result["relation_evidence_matrix"] = [
+        {"id": key, "label": key, "scope": "cross", "status": "observed",
+         "facts": copy.deepcopy(facts), "derived_from_rule_ids": ["bazi.phase2." + name for name in rules],
+         "evidence_ids": [evidence_ids[name] for name in rules], "interpretation_allowed": False}
+        for key, rules, facts in rows]
+    return ({"scenario_id": "compatibility", "status": "production_limited",
+             "public_release": False, "deterministic": True, "result": result,
+             "rule_matches": [{"rule_id": "bazi.scenario.compatibility_structure",
+                               "matched": True, "evidence_ids": list(evidence),
+                               "kind": "scenario_composition"}],
+             "trace": [], "evidence": evidence, "warnings": [], "limitations": []},
+            list(rule_names))
+
+
+def _attach_public_alias_presentation(envelope):
+    raw = copy.deepcopy(envelope)
+    raw["result"]["compatibility_presentation"] = build_compatibility_presentation(
+        raw["result"], person_a=_synthetic_bundle(), person_b=_synthetic_bundle())
+    return raw
+
+
+class CompatibilityPublicAliasBindingTests(unittest.TestCase):
+    def test_full_projection_binding_both_birth_orders_and_hit_permutations(self):
+        from itertools import permutations
+        from tianji_kb.public_projection import project_execution
+
+        for reverse in (False, True):
+            for order in permutations(range(3)):
+                with self.subTest(reverse=reverse, order=order):
+                    raw, kinds = _public_alias_envelope(reverse, order)
+                    # Project the real result WITHOUT the embedded copy as an
+                    # independent registry oracle (not _opaque_rule_aliases).
+                    without = project_execution(raw)
+                    public = project_execution(_attach_public_alias_presentation(raw))
+                    result = public["result"]
+                    presentation = result["compatibility_presentation"]
+                    matrix = result["relation_evidence_matrix"][-1]
+                    outer = result["cross_relation_matrix"]["hits"]
+                    inner = presentation["sections"][1]["facts"]["cross_pillar_relation_matrix"]["hits"]
+                    self.assertEqual(outer, matrix["facts"]["hits"])
+                    self.assertEqual(outer, inner)
+                    aliases_by_kind = dict(zip(kinds, matrix["derived_from_rule_ids"]))
+                    self.assertEqual(len(set(aliases_by_kind.values())), 4)
+                    for hit in outer:
+                        self.assertEqual(hit["rule_id"], aliases_by_kind[hit["relation_type"]])
+                    # Eight real declared source rules; the ninth is the
+                    # scenario composition. No pre-aliased presentation token
+                    # is allowed to consume a ghost registration slot.
+                    self.assertEqual(public["rule_matches"][0]["rule_id"], "R09")
+                    for row in [*result["relation_evidence_matrix"], *public["rule_matches"]]:
+                        self.assertTrue(all(eid in public["evidence"] for eid in row["evidence_ids"]))
+                    self.assertFalse("bazi.phase2." in json.dumps(public, ensure_ascii=False),
+                                     "internal rule id escaped the public projection")
+                    self.assertIsNone(presentation["unified_verdict"])
+                    self.assertFalse(presentation["interpretation_allowed"])
+                    self.assertEqual(presentation["compatibility_inference"]["status"], "not_available")
+                    self.assertEqual(presentation["sections"][1]["facts"]["punishment"]["status"], "not_evaluated")
+                    self.assertEqual(presentation["sections"][2]["facts"]["person_a"]["strength"]["status"], "not_judgeable")
+                    self.assertIsNone(presentation["sections"][2]["facts"]["person_b"]["xiyong"]["unified_verdict"])
+                    self.assertEqual(presentation["sections"][3]["facts"]["person_a"]["status"], "not_available")
+                    self.assertEqual(presentation["sections"][3]["facts"]["person_b"]["status"], "not_available")
+                    # The entire remainder of this public response, including
+                    # evidence records, rule_matches, aliases, boundaries, and
+                    # both charts is byte-value identical without the copy.
+                    result.pop("compatibility_presentation")
+                    self.assertTrue(public == without, "embedded copy changed other public facts")
+
+    def test_preceding_rule_offset_strips_only_wrong_copy(self):
+        from tianji_kb.public_projection import project_execution
+        raw, _ = _public_alias_envelope()
+        prefix = {"leading": {"rule_id": "synthetic-prelude"}}
+        without = project_execution({**prefix, **raw})
+        with_copy = project_execution({**prefix, **_attach_public_alias_presentation(raw)})
+        self.assertFalse("compatibility_presentation" in with_copy["result"],
+                         "misbound lifted copy escaped public projection")
+        self.assertTrue(with_copy == without, "stripping the copy changed other public facts")
+        self.assertEqual(len(with_copy["result"]["cross_relation_matrix"]["hits"]), 3)
+
+    def test_false_or_malformed_lifted_matrix_is_wholly_stripped(self):
+        from tianji_kb.public_projection import project_execution
+        raw, _ = _public_alias_envelope()
+        without = project_execution(raw)
+        for bad in ("wrong_alias", "raw_id", "deleted_hits", "different_fact", "invalid_verdict"):
+            with self.subTest(bad=bad):
+                injected = _attach_public_alias_presentation(raw)
+                p = injected["result"]["compatibility_presentation"]
+                matrix = p["sections"][1]["facts"]["cross_pillar_relation_matrix"]
+                if bad == "wrong_alias":
+                    matrix["hits"][0]["rule_id"] = "R99"
+                elif bad == "raw_id":
+                    matrix["hits"][0]["rule_id"] = "synthetic-unprojected-rule"
+                elif bad == "deleted_hits":
+                    del matrix["hits"]
+                elif bad == "different_fact":
+                    matrix["hits"][0]["relation_type"] = "harm"
+                else:
+                    p["unified_verdict"] = "invalid"
+                projected = project_execution(injected)
+                self.assertFalse("compatibility_presentation" in projected["result"],
+                                 "invalid lifted copy escaped public projection")
+                self.assertTrue(projected == without, "stripping the copy changed other public facts")
+
+    def test_undeclared_hit_rule_remains_fail_closed(self):
+        raw, _ = _public_alias_envelope(missing_declared=True)
+        with self.assertRaisesRegex(ValueError, "no public alias"):
+            _attach_public_alias_presentation(raw)
+
+    def test_legal_empty_hits_and_no_role_keep_presentation(self):
+        from tianji_kb.public_projection import project_execution
+        raw, _ = _public_alias_envelope(empty=True)
+        without = project_execution(raw)
+        public = project_execution(_attach_public_alias_presentation(raw))
+        result = public["result"]
+        presentation = result.pop("compatibility_presentation")
+        self.assertEqual(presentation["sections"][1]["facts"]["cross_pillar_relation_matrix"]["hits"], [])
+        self.assertEqual(presentation["sections"][3]["facts"]["person_a"]["status"], "not_available")
+        self.assertEqual(public, without)
+
+
 class CompatibilityPresentationPlumbingTests(unittest.TestCase):
     """Pure-local builder tests on the synthetic fixture."""
 
