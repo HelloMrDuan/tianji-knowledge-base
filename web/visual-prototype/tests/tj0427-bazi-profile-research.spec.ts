@@ -488,3 +488,96 @@ test("P0-3 对照请求失败时进入错误态，不伪造结果", async ({ pag
   await expect(section).toContainText("对照未完成，公开排盘不受影响。");
   await expect(page.locator(".bazi-true-solar-result")).toHaveCount(0);
 });
+
+// Request-ownership regression: actual Chromium, deliberately controlled
+// public response timing. These fixtures are not backend calculation evidence.
+for (const changed of ["longitude", "timezone"] as const) {
+  test(`true-solar completed result invalidates when ${changed} changes`, async ({ page }) => {
+    await stubBaziApis(page, SCENARIO);
+    await submitBirth(page);
+    await switchToPro(page);
+    const longitude = page.getByLabel("出生地经度（东经为正，西经为负）");
+    const timezone = page.getByLabel("出生地时区");
+    await longitude.fill("116.4");
+    await page.getByRole("button", { name: "计算真太阳时对照" }).click();
+    await expect(page.locator(".bazi-true-solar-result")).toBeVisible();
+    const originalChart = await page.locator(".bazi-result-head h2").innerText();
+    if (changed === "longitude") await longitude.fill("121.5");
+    else await timezone.selectOption("Asia/Tokyo");
+    await expect(page.locator(".bazi-true-solar-result")).toHaveCount(0);
+    await expect(page.locator(".bazi-result-head h2")).toHaveText(originalChart);
+    await expect(page.getByRole("button", { name: "计算真太阳时对照" })).toBeEnabled();
+  });
+}
+
+for (const oldStatus of [200, 500]) {
+  test(`true-solar late ${oldStatus} cannot own edited inputs or newer result`, async ({ page }) => {
+    let releaseOld!: () => void;
+    let capturedOld!: () => void;
+    const oldReleased = new Promise<void>((resolve) => { releaseOld = resolve; });
+    const oldCaptured = new Promise<void>((resolve) => { capturedOld = resolve; });
+    const requests: Record<string, any>[] = [];
+    await page.route("**/api/v1/public/execute", async (route) => {
+      await route.fulfill({ status: 200, json: DOMAIN });
+    });
+    await page.route("**/api/v1/scenarios/public", async (route) => {
+      const body = route.request().postDataJSON();
+      if (body.scenario_id !== "true-solar") {
+        await route.fulfill({ status: 200, json: SCENARIO });
+        return;
+      }
+      requests.push(body.input);
+      if (requests.length === 1) {
+        capturedOld();
+        await oldReleased;
+        await route.fulfill({ status: oldStatus, json: oldStatus === 200 ? TRUE_SOLAR : {} });
+      } else {
+        // Distinct replay marker to identify which response rendered.
+        const latest = structuredClone(TRUE_SOLAR);
+        latest.conversion.longitude_deg = 121.5;
+        await route.fulfill({ status: 200, json: latest });
+      }
+    });
+    try {
+      await submitBirth(page);
+      await switchToPro(page);
+      const longitude = page.getByLabel("出生地经度（东经为正，西经为负）");
+      const timezone = page.getByLabel("出生地时区");
+      await longitude.fill("116.4");
+      await page.getByRole("button", { name: "计算真太阳时对照" }).click();
+      await oldCaptured;
+      await longitude.fill("121.5");
+      await timezone.selectOption("Asia/Tokyo");
+      const submit = page.getByRole("button", { name: "计算真太阳时对照" });
+      await expect(submit).toBeEnabled();
+      await submit.click();
+      const result = page.locator(".bazi-true-solar-result");
+      await expect(result).toContainText("出生地经度 121.5°");
+      expect(requests.map((r) => [r.longitude_deg, r.tz_name])).toEqual([[116.4, "Asia/Shanghai"], [121.5, "Asia/Tokyo"]]);
+      const delivered = page.waitForResponse((r) => new URL(r.url()).pathname === "/api/v1/scenarios/public" && r.request().postDataJSON()?.input?.longitude_deg === 116.4);
+      releaseOld();
+      await delivered;
+      // Wait for the browser to complete the real response/React update.
+      await page.waitForTimeout(100);
+      await expect(result).toContainText("出生地经度 121.5°");
+      await expect(page.locator(".bazi-detail-section[aria-label='真太阳时对照（研究）'] .question-error")).toHaveCount(0);
+      await expect(submit).toBeEnabled();
+    } finally {
+      releaseOld();
+    }
+  });
+}
+
+test("true-solar result clears when the same birth profile is generated again", async ({ page }) => {
+  await stubBaziApis(page, SCENARIO);
+  await submitBirth(page);
+  await switchToPro(page);
+  await page.getByLabel("出生地经度（东经为正，西经为负）").fill("116.4");
+  await page.getByRole("button", { name: "计算真太阳时对照" }).click();
+  await expect(page.locator(".bazi-true-solar-result")).toBeVisible();
+  const mainSubmit = page.getByRole("button", { name: "生成基础档案" });
+  await mainSubmit.click();
+  await expect(mainSubmit).toBeEnabled();
+  await expect(page.locator(".bazi-live-result")).toBeVisible();
+  await expect(page.locator(".bazi-true-solar-result")).toHaveCount(0);
+});

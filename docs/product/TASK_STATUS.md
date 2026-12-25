@@ -182,6 +182,7 @@
 | TJ-031.74 | M7 | 紫微安星年与节气参考年显示一致性；六爻结构专项补证，不改排盘及裁决。 | CI待验 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/651（草稿）；候选 https://github.com/HelloMrDuan/tianji-knowledge-base/commit/5da8c32db80ec9d75c612e839843e800c19fa25d | 2026-12-25 | 紫微原机129专项断言、12 HTTP200、2预期422；独立精确源码与日志、锁与端口重绑退出0；六爻869断言、8真实POST；两候选推送工作流成功；正式Head待验，未合并未部署。 |
 | TJ-031.75 | M7 | 大六壬研究型返吟可选详情一致性修复；不改变正式排盘、九宗门裁定、公开与AI边界。 | CI待验 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/652（草稿）；候选 https://github.com/HelloMrDuan/tianji-knowledge-base/commit/c91a4b05437436b525de37e5c6146ae7ed3167ef | 2026-12-25 | 旧公开8反例失败，修复后联合35通过3密封设计skip；候选原机密封12/12、720组合、11金标准、12地支种子，无跳过；完整应用29浏览器检查及2HTTP200，AI与provider/guard/外联/WS/错误/监听皆0，独立锁与端口重绑退出0。候选push两项成功；正式Head待验，未合并未部署。 |
 | TJ-031.76 | M7 | 累计全量回归历史测试契约整改；仅三测试文件，保持业务算法、接口、裁定和AI边界。 | CI待验 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/653（草稿）；候选 https://github.com/HelloMrDuan/tianji-knowledge-base/commit/f91c38ef3255dfe32e1d6621c063760da4040896 | 2026-12-25 | #652累计原机5424项2失败5错误44跳过，原始回执保留；候选原可信机专项57/57零跳过及全量370模块5424项5380通过44预期跳过0失败0错误，退出0 SUCCESS，耗时2056秒，独立精确源码/PIN/锁/端口证据通过；两候选push CI成功。正式Head待验，未合并未部署。 |
+| TJ-031.77 | M7 | 八字真太阳时对照请求归属：经度、时区、基础档案更新使旧结果与异步请求失效。 | 进行中 | 开发分支 dot/tianji-true-solar-request-binding-20261225，基线 76becfcf；浏览器回放新增 5 个反例，构建通过 | 2026-12-25 | 云端 Chromium 可执行文件缺失、官方下载 403；未执行浏览器断言。待 GitHub 公开 CI 与原可信机真实 API 及浏览器验证；不改命理规则，不启 AI，不部署。 |
 
 ## 进度计算与正确读法
 
