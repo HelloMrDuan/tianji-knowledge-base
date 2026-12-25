@@ -191,3 +191,243 @@ class ProjectionSmoke(unittest.TestCase):
             self.assertEqual(client.post('/api/v1/execute',json=body).status_code,401)
             self.assertEqual(client.post('/api/v1/scenarios/execute',
                 json={'scenario_id':'yearly','input':{}}).status_code,401)
+
+
+class ReviewedRuleProjectionTests(unittest.TestCase):
+    """Public projection-only fixtures; no sealed engine or source quotes.
+
+    The spouse-palace 覆核 cases are in test_romance_spouse_year_structure
+    (2026 clash, 2028 no approved pair). The identity / candidate cases
+    are in test_romance_spouse_star_pairing (CASE_H, C, F, G).
+    These fixtures carry only the relevant envelope blocks and synthetic
+    evidence records. They are not a second computation of the charts.
+    """
+
+    _PAIR_RULES = (
+        'bazi.phase2.branch_six_harmonies',
+        'bazi.phase2.branch_six_harms',
+        'bazi.phase2.branch_six_clashes',
+    )
+    _PALACE_RULE = 'bazi.phase2.spouse_palace_day_branch'
+    _LENS_RULE = 'bazi.phase2.spouse_star_lens'
+
+    def _fixture(self, day_hit=True, role=None, pairing_state='paired'):
+        import copy
+        harmony, harm, clash = self._PAIR_RULES
+        declarations = [harmony, harm, clash, self._PALACE_RULE, self._LENS_RULE]
+        # Opaque synthetic evidence keys; no sealed material.
+        by_rule = {rule: 'fixture-citation-%d' % (i + 1)
+                   for i, rule in enumerate(declarations)}
+        evidence = {eid: {
+            'classic_title': 'Synthetic test fixture',
+            'original_text': 'Fixture only; not a source quotation',
+            'evidence_level': 'C',
+        } for eid in by_rule.values()}
+        hit = {
+            'relation_type': 'clash', 'rule_id': clash,
+            'flow_branch': '午', 'natal_pillar': 'day',
+            'natal_branch': '子', 'branches': ['午', '子'],
+            'evidence_ids': [by_rule[clash]],
+        }
+        palace = {
+            'natal_day_branch': '子',
+            'target_year_branch': '午' if day_hit else '申',
+            'pairs_checked': 1, 'relations': [hit] if day_hit else [],
+            'evidence_ids': [by_rule[self._PALACE_RULE]] +
+                            ([by_rule[clash]] if day_hit else []),
+            'reviewed_rule_ids': [self._PALACE_RULE, *self._PAIR_RULES],
+            'interpretation_allowed': False,
+        }
+        annual = {
+            'flow_branch': palace['target_year_branch'],
+            'pairs_checked': 4, 'relations': copy.deepcopy(palace['relations']),
+            'evidence_ids': [by_rule[r] for r in self._PAIR_RULES],
+            'reviewed_rule_ids': list(self._PAIR_RULES),
+            'interpretation_allowed': False,
+        }
+        result = {
+            'spouse_palace_year_relations': palace,
+            'annual_branch_relations': annual,
+            'release_scope': 'xianchi_structure_only',
+        }
+        if role is not None:
+            # The selected pairing facts below are the approved CASE_H
+            # (male identity + hidden harmony) and CASE_C (female harm).
+            # No chart-completeness or calendar assertion is made here.
+            pairings = []
+            if pairing_state == 'paired':
+                selected_rule = harmony if role == 'male' else harm
+                if role == 'male':
+                    pairings.append({
+                        'position_kind': 'visible', 'pillar': 'hour',
+                        'relation': 'same_branch', 'rule_id': None,
+                        'evidence_ids': [by_rule[self._LENS_RULE]],
+                    })
+                pairings.append({
+                    'position_kind': 'hidden',
+                    'pillar': 'year' if role == 'male' else 'month',
+                    'relation': 'six_harmony' if role == 'male' else 'harm',
+                    'rule_id': selected_rule,
+                    'evidence_ids': [by_rule[selected_rule]],
+                })
+            rules = [self._LENS_RULE] + [
+                row['rule_id'] for row in pairings if row['rule_id'] is not None]
+            result['spouse_star_year_pairing'] = {
+                'traditional_role': role, 'pairing_state': pairing_state,
+                'pairs_checked': 0 if pairing_state == 'no_candidates' else 2,
+                'pairings': pairings, 'reviewed_rule_ids': rules,
+                'evidence_ids': [by_rule[rule] for rule in rules],
+                'interpretation_allowed': False,
+            }
+        env = {
+            'scenario_id': 'romance', 'status': 'production_limited',
+            'public_release': False, 'deterministic': True,
+            'result': result, 'trace': [], 'evidence': evidence,
+            'rule_matches': [
+                {'rule_id': 'bazi.scenario.' + key, 'matched': True,
+                 'kind': 'scenario_composition', 'evidence_ids': value['evidence_ids']}
+                for key, value in result.items() if isinstance(value, dict)
+            ],
+        }
+        return env, by_rule
+
+    def _assert_binding(self, raw, safe, by_rule, expected):
+        from tianji_kb.public_boundary import scan_public_envelope
+        # Independently specified first-registration map; not derived
+        # by invoking the projection's private alias helper.
+        ealias = {eid: 'E%02d' % (i + 1) for i, eid in enumerate(by_rule.values())}
+        self.assertEqual(set(safe['evidence']), set(ealias.values()))
+        self.assertEqual(scan_public_envelope(safe), [])
+        for section, before in raw['result'].items():
+            if not isinstance(before, dict):
+                continue
+            after = safe['result'][section]
+            self.assertEqual(after['reviewed_rule_ids'],
+                             [expected[key] for key in before['reviewed_rule_ids']])
+            self.assertEqual(after['evidence_ids'],
+                             [ealias[eid] for eid in before['evidence_ids']])
+            key = 'pairings' if section == 'spouse_star_year_pairing' else 'relations'
+            self.assertEqual(len(before[key]), len(after[key]))
+            for source, shown in zip(before[key], after[key]):
+                self.assertEqual(shown['rule_id'],
+                                 expected[source['rule_id']] if source['rule_id'] else None)
+                if shown['rule_id'] is not None:
+                    self.assertIn(shown['rule_id'], after['reviewed_rule_ids'])
+                self.assertEqual(shown['evidence_ids'],
+                                 [ealias[eid] for eid in source['evidence_ids']])
+                self.assertTrue(set(shown['evidence_ids']) <= set(safe['evidence']))
+                self.assertEqual({k:v for k,v in source.items()
+                                  if k not in ('rule_id','evidence_ids')},
+                                 {k:v for k,v in shown.items()
+                                  if k not in ('rule_id','evidence_ids')})
+            self.assertEqual({k:v for k,v in before.items()
+                              if k not in (key,'reviewed_rule_ids','evidence_ids')},
+                             {k:v for k,v in after.items()
+                              if k not in (key,'reviewed_rule_ids','evidence_ids')})
+            self.assertIs(after['interpretation_allowed'], False)
+        self.assertNotIn('bazi.phase2.', json.dumps(safe, ensure_ascii=False))
+        self.assertEqual(
+            [row['evidence_ids'] for row in safe['rule_matches']],
+            [[ealias[eid] for eid in row['evidence_ids']]
+             for row in raw['rule_matches']])
+
+    def test_romance_reviewed_rule_lists_bind_hit_and_no_hit(self):
+        from tianji_kb.public_projection import project_execution
+        harmony, harm, clash = self._PAIR_RULES
+        for hit, order in (
+            (True, (clash, self._PALACE_RULE, harmony, harm)),
+            (False, (self._PALACE_RULE, harmony, harm, clash)),
+        ):
+            with self.subTest(day_hit=hit):
+                raw, citations = self._fixture(day_hit=hit)
+                safe = project_execution(raw)
+                expected = {k:'R%02d' % (i+1) for i,k in enumerate(order)}
+                self._assert_binding(raw, safe, citations, expected)
+                self.assertNotIn('spouse_star_year_pairing', safe['result'])
+
+    def test_explicit_role_pairing_reviewed_rules_keep_identity_and_empty_cases(self):
+        import copy
+        from tianji_kb.public_projection import project_execution
+        harmony, harm, clash = self._PAIR_RULES
+        order = (clash, self._PALACE_RULE, harmony, harm, self._LENS_RULE)
+        expected = {k:'R%02d' % (i+1) for i,k in enumerate(order)}
+        for role, state in (('male','paired'), ('female','paired'),
+                            ('female','no_candidates'), ('female','no_pair_hits')):
+            with self.subTest(role=role, state=state):
+                raw, citations = self._fixture(role=role, pairing_state=state)
+                snapshot = copy.deepcopy(raw)
+                safe = project_execution(raw)
+                self._assert_binding(raw, safe, citations, expected)
+                self.assertEqual(raw, snapshot)
+                self.assertEqual(safe, project_execution(raw))
+
+    def test_life_roleless_romance_uses_same_registry_as_preceding_yearly(self):
+        import copy
+        from tianji_kb.public_projection import project_execution
+        harmony, harm, clash = self._PAIR_RULES
+        for hit in (True, False):
+            with self.subTest(day_hit=hit):
+                raw, citations = self._fixture(day_hit=hit)
+                life = copy.deepcopy(raw)
+                life['scenario_id'] = 'life'
+                life['result'] = {
+                    'yearly': {'annual_branch_interactions': {
+                        'rule_ids': list(self._PAIR_RULES),
+                        'hits': copy.deepcopy(raw['result']['annual_branch_relations']['relations']),
+                    }},
+                    # life calls _romance without a traditional role, even
+                    # when its own (career/dayun) role is supplied.
+                    'romance': raw['result'],
+                    'release_scope': 'deterministic_aggregate_only',
+                }
+                safe = project_execution(life)
+                self.assertEqual(safe['result']['yearly']['annual_branch_interactions']['rule_ids'],
+                                 ['R01','R02','R03'])
+                expected = {harmony:'R01', harm:'R02', clash:'R03',
+                            self._PALACE_RULE:'R04'}
+                nested = dict(safe, result=safe['result']['romance'])
+                self._assert_binding(raw, nested, citations, expected)
+                self.assertNotIn('spouse_star_year_pairing', nested['result'])
+                self.assertNotIn('bazi.phase2.', json.dumps(safe, ensure_ascii=False))
+
+    def test_malformed_reviewed_rule_field_is_withheld_without_fact_loss(self):
+        import copy
+        from tianji_kb.public_projection import project_execution
+        raw, _ = self._fixture()
+        for malformed in (self._PAIR_RULES[0], None,
+                          {'raw': self._PAIR_RULES[0]},
+                          [self._PAIR_RULES[0], {}],
+                          [self._PAIR_RULES[0], None],
+                          [self._PAIR_RULES[0], ''], ['  \t'], [1]):
+            with self.subTest(value=malformed):
+                source = copy.deepcopy(raw)
+                del source['result']['spouse_palace_year_relations']['reviewed_rule_ids']
+                expected = project_execution(source)
+                source['result']['spouse_palace_year_relations']['reviewed_rule_ids'] = malformed
+                self.assertEqual(project_execution(source), expected)
+        source = copy.deepcopy(raw)
+        source['result']['spouse_palace_year_relations']['reviewed_rule_ids'] = []
+        self.assertEqual(project_execution(source)['result']
+                         ['spouse_palace_year_relations']['reviewed_rule_ids'], [])
+
+    def test_reviewed_rule_list_diagnostics_are_strict_and_scoped(self):
+        from tianji_kb.public_boundary import scan_public_envelope
+        for rejected in ([self._PAIR_RULES[0]], ['E01'], ['R01\n'], ['  '],
+                         [None], [1], 'R01', {'id':'R01'}, None,
+                         ['fixture-sensitive-id'], 'fixture-sensitive-id'):
+            with self.subTest(value=rejected):
+                env = {'result': {'reviewed_rule_ids': rejected},
+                       'evidence': {'E01': {}}}
+                violations = scan_public_envelope(env)
+                self.assertTrue(violations)
+                self.assertNotIn('fixture-sensitive-id', str(violations))
+                self.assertNotIn(self._PAIR_RULES[0], str(violations))
+        # Keep the already approved strength/xiyong registry names as-is.
+        for accepted in ([], ['R01','R123']):
+            with self.subTest(value=accepted):
+                env = {'result': {'reviewed_rule_ids': accepted,
+                                  'phase2_step_id': self._PAIR_RULES[0],
+                                  'consumed_rule_ids': [self._PAIR_RULES[0]]},
+                       'evidence': {'E01': {}}}
+                self.assertEqual(scan_public_envelope(env), [])
+
