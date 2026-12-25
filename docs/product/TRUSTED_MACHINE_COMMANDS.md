@@ -198,3 +198,9 @@ python scripts/accept_offline.py `
 1. 私有仓库未删除，仍可作为数据源
 2. 公开代码零改动（迁移分支可删除）
 3. 恢复私有 Actions：移除 workflow 的 `paths` 限制或手动触发即可
+
+## 已建可信机的日常独立复验（候选入口）
+
+- [应用与浏览器受控验收入口](../../scripts/trusted_daily/README.md)：显式 `application-browser-guarded`，仅沿用已授权原可信机的应用和浏览器守卫，回执 `os_namespace_proof=false`；参数值在本机受控配置，不提交真实路径、PIN 或凭据。
+- [严格系统隔离备选说明](../../scripts/trusted_daily/STRICT_NAMESPACE.md)：原机非特权 namespace 兼容检查失败，保留为明确独立候选，禁止自动降级、提权或绕开限制。
+- 固定候选 `7a27d52440524910c20b0ffd6c89a75cd0e71ea0` 在原可信机短非 Git 临时根公开安全测试 40/40，通过单条命令执行代表性真实业务 29/29、2 次 HTTP200，应用及浏览器守卫计数零、退出0；正式 PR Head 与新的独立自助执行仍待复核。官方 `accept_offline.py --suite all`、已审算法/裁定及生产门禁不变。测试必须用非 Git 工作根；若临时目录本身位于 Git 根内，拒绝执行是预期保护，不应关闭该检查来通过测试。
