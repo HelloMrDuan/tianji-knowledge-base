@@ -612,6 +612,13 @@
 | E0471 | 2026-12-23 | TJ-031.44 | 已部署验收 | [B036] TJ-031.44 关账翻转：PR #625 已于 2026-12-19 经用户授权合并并部署生效，状态行此前滞后为进行中，本批据实翻为已部署验收；不改业务代码与已裁定口径，AI 关。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/625 | a1b8a83cf226b0be8e253b51c79278d8eeac7f4c | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/625/checks |
 | E0472 | 2026-12-23 | TJ-031.45 | 已部署验收 | [B036] TJ-031.45 关账翻转：PR #626 已于 2026-12-19 经用户授权合并并部署生效，状态行此前滞后为进行中，本批据实翻为已部署验收；不改业务代码与已裁定口径，AI 关。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/626 | 8e3384237ef9a36719855fd097a59d6f362c56c2 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/626/checks |
 
+| E0473 | 2026-12-24 | TJ-031.59 | 进行中 | [B037] TASK_STATUS 状态翻转关账批（二）派发登记：基线 main 9161bb9（#639 已合并）；亲核 .46–.57 状态行均滞后为进行中而实际已合并部署，批量门禁上限 6，本批翻 .46–.50，.51–.57 共 7 项待后续关账批；门禁不放宽不 waive，不改业务代码，AI 关零真实调用，不自合并。 | 本 PR（分支 tj-closeout-59，PR 待创建） | — | — |
+| E0474 | 2026-12-24 | TJ-031.46 | 已部署验收 | [B037] TJ-031.46 关账翻转：PR #627 已于 2026-12-19 经用户授权合并并部署生效，状态行此前滞后为进行中，本批据实翻为已部署验收；不改业务代码与已裁定口径，AI 关。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/627 | 0c47530f748cc24e1c7b9b101fc1652966ca2d03 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/627/checks |
+| E0475 | 2026-12-24 | TJ-031.47 | 已部署验收 | [B037] TJ-031.47 关账翻转：PR #628 已于 2026-12-20 经用户授权合并并部署生效，状态行此前滞后为进行中，本批据实翻为已部署验收；不改业务代码与已裁定口径，AI 关。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/628 | ca42abd4f02fa84bd0545fe6c94d6d894c606f0a | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/628/checks |
+| E0476 | 2026-12-24 | TJ-031.48 | 已部署验收 | [B037] TJ-031.48 关账翻转：PR #629 已于 2026-12-20 经用户授权合并并部署生效，状态行此前滞后为进行中，本批据实翻为已部署验收；不改业务代码与已裁定口径，AI 关。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/629 | a67e8661c30a8b7b4807bbc26a94389ef863fde0 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/629/checks |
+| E0477 | 2026-12-24 | TJ-031.49 | 已部署验收 | [B037] TJ-031.49 关账翻转：PR #630 已于 2026-12-20 经用户授权合并并部署生效，状态行此前滞后为进行中，本批据实翻为已部署验收；不改业务代码与已裁定口径，AI 关。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/630 | 57129abc0c46ad1f2ea31cb6900e0edc5866024b | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/630/checks |
+| E0478 | 2026-12-24 | TJ-031.50 | 已部署验收 | [B037] TJ-031.50 关账翻转：PR #631 已于 2026-12-20 经用户授权合并并部署生效，状态行此前滞后为进行中，本批据实翻为已部署验收；不改业务代码与已裁定口径，AI 关。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/631 | ec3013e867320161d118868ebebed2734e1fee8e | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/631/checks |
+
 ## 怎样追加下一条
 
 1. 先确认选中的 `TJ-xxx.y` 真正达到了它在 WBS 中的验收条件。没有就仍记进行中、阻塞或 CI 待验，不造完成。
