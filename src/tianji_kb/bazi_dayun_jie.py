@@ -8,7 +8,8 @@ from zoneinfo import ZoneInfo
 
 from lunar_python import Solar
 
-from .calendar import PROVIDER, calendar
+from .calendar import PROVIDER
+from .calendar_tz import _PROVIDER_TERM_ZONE
 from .calendar_provider_guard import provider_identity
 
 JIE_NAMES = frozenset(("立春", "惊蛰", "清明", "立夏", "芒种", "小暑",
@@ -21,8 +22,21 @@ def _term(term):
     if term is None or term.getName() not in JIE_NAMES:
         raise ValueError("Pinned calendar did not return one of the twelve Jie")
     solar = term.getSolar()
-    instant = datetime.strptime(solar.toYmdHms(), "%Y-%m-%d %H:%M:%S").replace(tzinfo=CHINA)
+    # Read the fixed+08 provider clock as an instant, then label it in
+    # Shanghai civil time (including historical DST).
+    instant = datetime.strptime(solar.toYmdHms(), "%Y-%m-%d %H:%M:%S").replace(
+        tzinfo=_PROVIDER_TERM_ZONE).astimezone(CHINA)
     return {"name": term.getName(), "at": instant.isoformat(), "instant": instant}
+
+
+def _provider_lunar(instant):
+    clock = instant.astimezone(_PROVIDER_TERM_ZONE)
+    return Solar.fromYmdHms(clock.year, clock.month, clock.day,
+                             clock.hour, clock.minute, clock.second).getLunar()
+
+
+def _provider_month(instant):
+    return _provider_lunar(instant).getMonthInGanZhiExact()
 
 
 def adjacent_jie_distance(value, direction, *, expected_month_ganzhi):
@@ -51,24 +65,27 @@ def adjacent_jie_distance(value, direction, *, expected_month_ganzhi):
     # pinned 1900..2099 runtime calendar validation envelope.
     if not 1901 <= local.year <= 2098:
         raise ValueError("Adjacent Jie research birth range is 1901..2098")
-    cal = calendar(local)
-    if cal["month_ganzhi"] != expected_month_ganzhi:
+    lunar = _provider_lunar(birth)
+    month = lunar.getMonthInGanZhiExact()
+    if month != expected_month_ganzhi:
         raise ValueError("Birth-derived month pillar disagrees with chart")
-    lunar = Solar.fromYmdHms(local.year, local.month, local.day,
-                             local.hour, local.minute, local.second).getLunar()
     prev_jie = _term(lunar.getPrevJie(False))
     next_jie = _term(lunar.getNextJie(False))
     prev_at, next_at = prev_jie.pop("instant"), next_jie.pop("instant")
-    if not prev_at <= local < next_at or next_at - prev_at > timedelta(days=40):
+    # Compare absolute instants rather than wall-clock arithmetic across
+    # a historical offset transition.
+    prev_utc, local_utc, next_utc = (x.astimezone(timezone.utc)
+                                    for x in (prev_at, local, next_at))
+    if not prev_utc <= local_utc < next_utc or next_utc - prev_utc > timedelta(days=40):
         raise ValueError("Pinned provider adjacent Jie chronology invalid")
     if prev_jie["name"] == next_jie["name"]:
         raise ValueError("Pinned provider returned duplicate Jie")
     # Independent calls to the *same* pinned provider's month-pillar API.
     # They cross-check internal consistency, not astronomical accuracy.
-    if (calendar(prev_at - timedelta(seconds=1))["month_ganzhi"] == cal["month_ganzhi"]
-            or calendar(prev_at)["month_ganzhi"] != cal["month_ganzhi"]
-            or calendar(next_at - timedelta(seconds=1))["month_ganzhi"] != cal["month_ganzhi"]
-            or calendar(next_at)["month_ganzhi"] == cal["month_ganzhi"]):
+    if (_provider_month(prev_utc - timedelta(seconds=1)) == month
+            or _provider_month(prev_utc) != month
+            or _provider_month(next_utc - timedelta(seconds=1)) != month
+            or _provider_month(next_utc) == month):
         raise ValueError("Pinned Jie does not match provider's month-pillar boundary")
     # UTC subtraction accounts for historical offset/DST transitions.
     offset = ((next_at.astimezone(timezone.utc) - local.astimezone(timezone.utc))
@@ -81,7 +98,7 @@ def adjacent_jie_distance(value, direction, *, expected_month_ganzhi):
     return {
         "variant": "bazi-dayun-adjacent-jie-research-v1",
         "birth_local_datetime": local.isoformat(),
-        "birth_month_ganzhi": cal["month_ganzhi"],
+        "birth_month_ganzhi": month,
         "previous_jie": prev_jie,
         "next_jie": next_jie,
         "selected_jie": selected,
