@@ -109,6 +109,12 @@ class ReviewTests(unittest.TestCase):
         # TJ-031.18 / E0426 新增独立研究级九宗门初传及完整三传编译入口，
         # 原有计算函数未修改，生产 liuren_chart.py 未修改，不增加公开裁决，
         # 不改变现有流派规则。
+        # TJ-031.75 / E0492 (#652): the reviewed research compiler now
+        # decides the fan-yin branch from actual four-lesson control
+        # candidates, not presence of optional details. The official
+        # chart selector and the original frozen algorithms are unchanged.
+        # Keep the historical manifest pin and record the exact new
+        # reviewed compiler hash, after the prior pin fbc1284487cb642f.
         # TJ-031.18 / E0426: ziwei.py adds registration-only entries for
         # Ziwei divergences and gaps (+62/-0, additions only): Ren-year
         # Sihua divergence, Kui-Yue song divergence, and changsheng /
@@ -129,7 +135,7 @@ class ReviewTests(unittest.TestCase):
             },
             'src/tianji_kb/operations/liuren.py': {
                 'historical': '39bbcfa818a456598dd0cd370899f199e6dcb2e35f58bd808c5d3bbd3fd287ef',
-                'current': 'fbc1284487cb642f2da5c7ef7bb16a851c44b3bf980a8d74c9350cce7403cb56',
+                'current': 'ea0e38b757cbfe5f5754d63faa0f68331ff9b22125eb1432edc421ff5a09a01a',
             },
             'src/tianji_kb/operations/liuren_chart.py': {
                 'historical': '4c380a3cd8f435632dc83165210d438e03b49bd98938f3c12f6012ac0a1c07a4',
