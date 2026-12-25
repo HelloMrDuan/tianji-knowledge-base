@@ -238,3 +238,53 @@ test.describe("TJ-031.8: fengshui form honesty (real UI)", () => {
     );
   });
 });
+
+// Actual public engine.prepare_inputs calendar facts for both year-boundary
+// orders and non-boundary controls. The chart is intentionally EMPTY synthetic
+// data; this spec tests presentation only, not a sealed Ziwei calculation.
+const ziweiYearCases = [
+  { date: "2024-02-05", actual: "癸卯", reference: "甲辰", month: "丙寅", day: "己亥", hour: "庚午", lunar: [2023,12,26] },
+  { date: "2023-01-23", actual: "癸卯", reference: "壬寅", month: "癸丑", day: "辛巳", hour: "甲午", lunar: [2023,1,2] },
+  { date: "2024-02-03", actual: "癸卯", reference: "癸卯", month: "乙丑", day: "丁酉", hour: "丙午", lunar: [2023,12,24] },
+  { date: "2024-02-10", actual: "甲辰", reference: "甲辰", month: "丙寅", day: "甲辰", hour: "庚午", lunar: [2024,1,1] },
+  { date: "2024-02-05", actual: null, reference: "甲辰", month: "丙寅", day: "己亥", hour: "庚午", lunar: [2023,12,26] },
+];
+for (const c of ziweiYearCases) {
+  test(`Ziwei calendar year facts: ${c.date} ${c.actual ?? "legacy missing"}`, async ({ page }) => {
+    const calendar = {
+      year_ganzhi: c.reference, month_ganzhi: c.month,
+      day_ganzhi: c.day, hour_ganzhi: c.hour,
+      lunar_year: c.lunar[0], lunar_month: c.lunar[1], lunar_day: c.lunar[2],
+      ziwei_year_boundary: "lunar-new-year",
+      ...(c.actual ? { ziwei_year_ganzhi: c.actual } : {}),
+    };
+    // Only the adapter's calendar values were actually calculated; no
+    // star positions, chart interpretations or evidence are synthesized.
+    await fulfillExecute(page, { ...ziweiFixture, chart: {}, calendar, warnings: [], limitations: [] });
+    const requests: unknown[] = [];
+    page.on("request", request => {
+      if (request.method() === "POST" && request.url().endsWith("/api/v1/public/execute"))
+        requests.push(request.postDataJSON());
+    });
+    await page.goto("/ziwei");
+    await page.getByRole("button", { name: "填入示例" }).click();
+    await page.locator("#field-date").fill(c.date);
+    await page.locator("#field-time").fill("12:00");
+    await page.getByRole("button", { name: "确认资料" }).click();
+    const home = page.locator(".entry-result"), core = home.locator(".dual-core");
+    const expected = `春节安星年 ${c.actual ?? "未提供"} · 立春参考年 ${c.reference}`;
+    // The same formatter supplies both places, including the remaining date.
+    const homeExpected = expected + ` · 月 ${c.month} · 日 ${c.day} · 时 ${c.hour}`;
+    await expect(core).toContainText(homeExpected);
+    await expect(core).toContainText("命宫 — · 身宫 —");
+    await home.getByRole("link", { name: "查看完整结果页" }).click();
+    await page.locator(".template-state .dual-core").waitFor();
+    await page.getByRole("tab", { name: "专业详解" }).click();
+    const detail = page.locator(".result-field-slots > div").filter({ has: page.getByRole("heading", { name: "排盘历法", exact: true }) });
+    await expect(detail).toBeVisible();
+    await expect(detail).toContainText(homeExpected);
+    expect(requests).toHaveLength(2);
+    expect(requests[1]).toEqual(requests[0]);
+    expect(requests[0]).toMatchObject({ domain: "ziwei", input: { value: `${c.date}T12:00:00+08:00`, year_boundary: "lunar-new-year" }, mode: "production", explain: false });
+  });
+}

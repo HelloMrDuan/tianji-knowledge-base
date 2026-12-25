@@ -24,6 +24,44 @@ def _phase2_occurrences(value, key=None):
             yield from _phase2_occurrences(item, key)
 
 
+class ZiweiCalendarProjectionTests(unittest.TestCase):
+    # Public-only focus: execute the actual time adapter, then exercise
+    # response_for and public projection with an explicitly empty synthetic
+    # chart. Never fake a sealed Ziwei chart or access private lookup tables.
+    def test_ziwei_actual_year_survives_projection_alongside_reference(self):
+        from tianji_kb.engine import prepare_inputs
+        from tianji_kb.api import response_for, ExecuteResponse
+        from tianji_kb.public_projection import project_execution
+        for value, actual, reference in (
+            ("2024-02-05T12:00:00+08:00", "癸卯", "甲辰"),
+            ("2023-01-23T12:00:00+08:00", "癸卯", "壬寅"),
+            ("2024-02-03T12:00:00+08:00", "癸卯", "癸卯"),
+            ("2024-02-10T12:00:00+08:00", "甲辰", "甲辰"),
+        ):
+            with self.subTest(value=value):
+                prepared, calendar = prepare_inputs("ziwei", {
+                    "value": value, "year_boundary": "lunar-new-year"})
+                raw = dict(domain="ziwei", variant="quanshu-lunar-iztro-mutagen-v1",
+                           mode="production", deterministic=True, result={},
+                           rule_matches=[], trace=[], evidence={}, scope="公开呈现实验",
+                           unresolved=[], input_calendar=calendar)
+                public = ExecuteResponse.model_validate(
+                    project_execution(response_for(raw).model_dump())).model_dump()
+                self.assertEqual(public["calendar"]["ziwei_year_ganzhi"], actual)
+                self.assertEqual(public["calendar"]["ziwei_year_ganzhi"], prepared["year_ganzhi"])
+                self.assertEqual(public["calendar"]["year_ganzhi"], reference)
+                self.assertEqual(public["calendar"]["ziwei_year_boundary"], "lunar-new-year")
+                self.assertEqual(public["chart"], {})
+                self.assertEqual(public["calendar"], calendar)
+                # Legacy response without this additive fact must not
+                # synthesize one at the projection boundary.
+                raw["input_calendar"] = {k: v for k, v in calendar.items()
+                                         if k != "ziwei_year_ganzhi"}
+                legacy = project_execution(response_for(raw).model_dump())
+                self.assertNotIn("ziwei_year_ganzhi", legacy["calendar"])
+                self.assertEqual(legacy["calendar"]["year_ganzhi"], reference)
+
+
 class ProjectionSmoke(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

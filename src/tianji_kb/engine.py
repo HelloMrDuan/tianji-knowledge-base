@@ -77,6 +77,9 @@ def prepare_inputs(domain,inputs):
         inputs.update(year_ganzhi=CYCLE[(cal['lunar_year']-4)%60],lunar_month=cal['lunar_month'],
                       lunar_day=cal['lunar_day'],hour_branch=cal['hour_ganzhi'][1])
         cal['ziwei_year_boundary']='lunar-new-year'
+        # Expose the exact already-prepared year used by the Ziwei chart.
+        # calendar.year_ganzhi stays the independent Li Chun reference.
+        cal['ziwei_year_ganzhi']=inputs['year_ganzhi']
     return inputs,cal
 
 def execute(domain,inputs,variant=None,*,allow_research=False):

@@ -347,6 +347,30 @@ class HistoricalProviderBaselineTests(unittest.TestCase):
                     self.assertEqual(ziwei["year_ganzhi"], expected_ziwei)
 
 
+class ZiweiYearBoundaryPresentationTests(unittest.TestCase):
+    def test_ziwei_calendar_preserves_actual_lunar_and_reference_solar_year(self):
+        for value, actual, reference in (
+            ("2024-02-05T12:00:00+08:00", "癸卯", "甲辰"),
+            ("2023-01-23T12:00:00+08:00", "癸卯", "壬寅"),
+            ("2024-02-03T12:00:00+08:00", "癸卯", "癸卯"),
+            ("2024-02-10T12:00:00+08:00", "甲辰", "甲辰"),
+        ):
+            with self.subTest(value=value):
+                params = {"value": value, "year_boundary": "lunar-new-year"}
+                prepared, cal = prepare_inputs("ziwei", params)
+                self.assertEqual(prepared["year_ganzhi"], actual)
+                self.assertEqual(cal["year_ganzhi"], reference)
+                self.assertEqual(cal["ziwei_year_ganzhi"], actual)
+                self.assertEqual(cal["ziwei_year_boundary"], "lunar-new-year")
+                # Preserve all original non-Ziwei calendar facts and leave
+                # the other domain calendar shape unchanged.
+                original = calendar_for_zone(value)
+                self.assertEqual({k: v for k, v in cal.items()
+                                  if k not in ("ziwei_year_ganzhi", "ziwei_year_boundary")},
+                                 original)
+                self.assertNotIn("ziwei_year_ganzhi", prepare_inputs("bazi", {"value": value})[1])
+
+
 class PrepareInputsPropagationTests(unittest.TestCase):
     def test_bazi_london_lichun_via_prepare_inputs(self):
         prepared, _ = prepare_inputs(
