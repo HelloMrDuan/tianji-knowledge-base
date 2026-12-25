@@ -279,20 +279,24 @@ export function lessonText(lesson: Record<string, unknown> | undefined): string 
   return `${lesson.upper} / ${lesson.lower}`;
 }
 /**
- * TJ-031.8：响应 calendar 整块的核对文本（四柱干支 + 农历日期），
- * 让用户能核对本次排盘实际采用的年干支与农历日期。农历月份经
- * formatLunarMonth 文字化（负数=闰月），不直接显示有符号数字。
+ * 紫微采用春节农历年界，公用历法的 year_ganzhi 是立春参考年。
+ * 使用后端已算安星年字段，不从农历年份或立春年推算旧响应的安星年；
+ * 农历月份仍由 formatLunarMonth 文字化。
  */
-export function ganzhiCalendarText(
+export function ziweiCalendarText(
   cal: Record<string, any> | null | undefined,
 ): string {
-  if (!cal) return "—";
-  const parts = [
-    `年 ${cal.year_ganzhi || "—"}`,
+  const actualYear = typeof cal?.ziwei_year_ganzhi === "string" && cal.ziwei_year_ganzhi.trim()
+    ? cal.ziwei_year_ganzhi : "未提供";
+  const referenceYear = typeof cal?.year_ganzhi === "string" && cal.year_ganzhi.trim()
+    ? cal.year_ganzhi : "未提供";
+  const parts = [`春节安星年 ${actualYear}`, `立春参考年 ${referenceYear}`];
+  if (!cal) return parts.join(" · ");
+  parts.push(
     `月 ${cal.month_ganzhi || "—"}`,
     `日 ${cal.day_ganzhi || "—"}`,
     `时 ${cal.hour_ganzhi || "—"}`,
-  ];
+  );
   if (
     typeof cal.lunar_year === "number" &&
     typeof cal.lunar_month === "number" &&
@@ -803,7 +807,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                   {result.chart.bureau
                     ? `${result.chart.bureau.element}${result.chart.bureau.number}局`
                     : "—"}
-                  ；排盘历法 {ganzhiCalendarText(result.calendar)}。
+                  ；排盘历法 {ziweiCalendarText(result.calendar)}。
                 </p>
                 <p>{TOOL_CORE_EXPLAIN.ziwei}</p>
                 <p>仅安星结构，不作吉凶推断。</p>
@@ -877,7 +881,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                 </div>
                 <div>
                   <dt>排盘历法</dt>
-                  <dd>{ganzhiCalendarText(result.calendar)}</dd>
+                  <dd>{ziweiCalendarText(result.calendar)}</dd>
                 </div>
               </dl>
               </ProfessionalSection>

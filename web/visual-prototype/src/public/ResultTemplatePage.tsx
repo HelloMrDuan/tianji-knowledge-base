@@ -4,7 +4,7 @@ import { Link, useSearch } from "../shared/router";
 import {
   Diagram,
   TOOL_CORE_EXPLAIN,
-  ganzhiCalendarText,
+  ziweiCalendarText,
   hexText,
   lessonText,
   ResultWarnings,
@@ -203,7 +203,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
           : "";
         return `主星 ${major}；辅星 ${aux}；辅星口径 ${chart.auxiliary_variant || "—"}`;
       }
-      if (field === "排盘历法") return ganzhiCalendarText(result.calendar);
+      if (field === "排盘历法") return ziweiCalendarText(result.calendar);
       if (field === "四化版本") {
         const four = chart.four_transformations
           ? Object.entries(chart.four_transformations)
