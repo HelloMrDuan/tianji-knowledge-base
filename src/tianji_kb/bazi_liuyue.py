@@ -34,20 +34,22 @@ in ``bazi_fire_morphology``: 甲/己年寅月丙、乙/庚年寅月戊、丙/辛
 月庚、丁/壬年寅月壬、戊/癸年寅月甲；子月干与寅月干同干）.
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from lunar_python import Solar
 
 from .bazi_core import reviewed_branch_pair_relations, stem_five_combination
 from .bazi_xiyong_engine import ten_god_for as ten_god
-from .calendar import PROVIDER, calendar
+from .calendar import PROVIDER
+from .calendar_tz import calendar_for_zone
 from .calendar_provider_guard import provider_identity
 from .foundations import BRANCHES, CYCLE, STEMS
 
 VARIANT = "bazi-liuyue-facts-v1"
 
 _CHINA = ZoneInfo("Asia/Shanghai")
+_PROVIDER_TERM_ZONE = timezone(timedelta(hours=8))
 _MIN_YEAR = 1900
 _MAX_YEAR = 2098  # a Chou month needs next year's Li Chun; provider ends 2099
 _SECONDS_PER_DAY = 24 * 60 * 60
@@ -138,7 +140,7 @@ def _provider_jie_instant(year, term_name):
 
     Mirrors ``bazi_annual_reference._li_chun_of`` /
     ``bazi_siling_pilot._provider_jie_instant``: the provider's wall
-    output is interpreted as Asia/Shanghai, checked against the
+    output is fixed UTC+08:00, checked against the
     provider-verified term window, and any anomaly fails closed; there
     is no fallback source. The table for ``year`` carries the Chinese
     name of every term of that year except 冬至 (whose Chinese-named
@@ -155,13 +157,26 @@ def _provider_jie_instant(year, term_name):
         if term is None or term.getYear() != year:
             continue
         instant = datetime.strptime(term.toYmdHms(), "%Y-%m-%d %H:%M:%S")
-        instant = instant.replace(tzinfo=_CHINA)
+        instant = instant.replace(tzinfo=_PROVIDER_TERM_ZONE)
         month, first_day, last_day = _TERM_WINDOWS[term_name]
         if instant.year != year or instant.month != month \
                 or not first_day <= instant.day <= last_day:
             _fail("%s outside its expected window" % term_name)
-        return instant
+        # Preserve the actual absolute instant while displaying the
+        # Shanghai civil offset (including historical DST).
+        return instant.astimezone(_CHINA)
     _fail("Pinned calendar has no %s term for %d" % (term_name, year))
+
+
+def _calendar_at_instant(observation):
+    # Read the same absolute instant's term attribution with a concrete
+    # civil offset, so a DST fold cannot be silently guessed by the audit.
+    # The provider boundaries are whole seconds; the frozen calendar
+    # has always read only year/month/day/hour/minute/second. Flooring
+    # this provider probe keeps that precision without affecting the
+    # actual (possibly fractional) instant used to test containment.
+    local = observation.astimezone(_CHINA).replace(microsecond=0)
+    return calendar_for_zone(local.isoformat(), "Asia/Shanghai")
 
 
 def _wuhudun_month_stem(flow_year, month_branch):
@@ -195,28 +210,30 @@ def flow_month_interval(year, month_branch):
     start_term, start_offset, end_term, end_offset = _MONTH_TERMS[month_branch]
     start = _provider_jie_instant(year + start_offset, start_term)
     end = _provider_jie_instant(year + end_offset, end_term)
-    if not start < end:
+    start_utc = start.astimezone(timezone.utc)
+    end_utc = end.astimezone(timezone.utc)
+    if not start_utc < end_utc:
         _fail("flow-month interval is not strictly increasing")
     ganzhi = _wuhudun_month_stem(year, month_branch) + month_branch
     expected_year_ganzhi = CYCLE[(year - 4) % 60]
     checks = []
     for name, probe in (
-        ("sampling_start", start + timedelta(seconds=1)),
-        ("sampling_midpoint", start + (end - start) / 2),
-        ("sampling_end", end - timedelta(seconds=1)),
+        ("sampling_start", start_utc + timedelta(seconds=1)),
+        ("sampling_midpoint", start_utc + (end_utc - start_utc) / 2),
+        ("sampling_end", end_utc - timedelta(seconds=1)),
     ):
-        got = calendar(probe)["month_ganzhi"]
+        got = _calendar_at_instant(probe)["month_ganzhi"]
         checks.append({"name": name, "passed": got == ganzhi,
                        "month_ganzhi": got})
         if got != ganzhi:
             _fail("Calendar month ganzhi disagrees with flow-month "
                   "ganzhi at %s" % name)
-    year_got = calendar(start + timedelta(seconds=1))["year_ganzhi"]
+    year_got = _calendar_at_instant(start_utc + timedelta(seconds=1))["year_ganzhi"]
     checks.append({"name": "flow_year_agreement", "passed": year_got == expected_year_ganzhi,
                    "year_ganzhi": year_got})
     if year_got != expected_year_ganzhi:
         _fail("Calendar year ganzhi disagrees with flow-year ganzhi")
-    length = (end - start).total_seconds()
+    length = (end_utc - start_utc).total_seconds()
     checks.append({"name": "interval_length",
                    "passed": _WINDOW_MIN_SECONDS <= length <= _WINDOW_MAX_SECONDS,
                    "seconds": length})
@@ -394,13 +411,16 @@ def flow_months_overlapping(window_start, window_end):
     """
     for label, bound in (("window_start", window_start),
                          ("window_end", window_end)):
-        if not isinstance(bound, datetime) or bound.tzinfo is None:
+        if not isinstance(bound, datetime) or bound.tzinfo is None \
+                or bound.utcoffset() is None:
             _fail("%s must be a timezone-aware datetime" % label)
-    if not window_start < window_end:
+    start_utc = window_start.astimezone(timezone.utc)
+    end_utc = window_end.astimezone(timezone.utc)
+    if not start_utc < end_utc:
         _fail("overlap window is not strictly increasing")
-    if window_end - window_start > timedelta(days=62):
+    if end_utc - start_utc > timedelta(days=62):
         _fail("overlap window exceeds two flow months")
-    month_ganzhi = calendar(window_start)["month_ganzhi"]
+    month_ganzhi = _calendar_at_instant(window_start)["month_ganzhi"]
     month_branch = month_ganzhi[1]
     china_start = window_start.astimezone(_CHINA)
     first = None
@@ -421,7 +441,7 @@ def flow_months_overlapping(window_start, window_end):
                 "flow month interval ganzhi disagrees with the "
                 "calendar month ganzhi at the window start")
             continue
-        if start <= window_start < end:
+        if start.astimezone(timezone.utc) <= start_utc < end.astimezone(timezone.utc):
             first = interval
             break
         last_error = ValueError(
@@ -430,7 +450,7 @@ def flow_months_overlapping(window_start, window_end):
         raise last_error or ValueError(
             "no containing flow-month interval at the window start")
     months = [first]
-    while datetime.fromisoformat(months[-1]["end_exclusive"]) < window_end:
+    while datetime.fromisoformat(months[-1]["end_exclusive"]).astimezone(timezone.utc) < end_utc:
         if len(months) >= 4:
             _fail("overlap window spans too many flow months")
         prev = months[-1]
