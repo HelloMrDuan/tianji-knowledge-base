@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ExecuteResponse } from "./api";
 import "./liuren-plate-explorer.css";
+import { LiurenSelectionEvidence } from "./LiurenSelectionEvidence";
 
 const BRANCHES=[..."子丑寅卯辰巳午未申酉戌亥"];
 const STEMS=[..."甲乙丙丁戊己庚辛壬癸"];
@@ -34,7 +35,7 @@ export function LiurenPlateExplorer({result}:{result:ExecuteResponse}){
   const title=row.classic_title||row.title||row.source_title,quote=row.original_text||row.quote;
   return row.evidence_level==="C"&&typeof title==="string"&&title.trim()&&typeof quote==="string"&&quote.trim()?[{title,quote}]:[];
  });
- return <section className="liuren-plate-explorer" aria-label="四课三传天地盘查阅">
+ return <><section className="liuren-plate-explorer" aria-label="四课三传天地盘查阅">
   <h3>天地盘与四课三传联查</h3>
   <p>点击四课的上神或本次三传，定位其在已返回天盘中的位置；也可逐支查看地盘与天盘。定位并非另推取传法，不补算寄宫或天将。</p>
   <div className="liuren-plate-lessons" aria-label="四课实算">
@@ -65,5 +66,5 @@ export function LiurenPlateExplorer({result}:{result:ExecuteResponse}){
   <details className="liuren-plate-source"><summary>本次可公开的已审典籍依据（{evidence.length}）</summary>
    {evidence.length?evidence.map((r,i)=><blockquote key={i}><strong>{r.title} · C</strong><p>{r.quote}</p></blockquote>):<p>本次响应未返回可核验的C级短引，不补写来源。</p>}
   </details>
- </section>;
+ </section><LiurenSelectionEvidence result={result}/></>;
 }
