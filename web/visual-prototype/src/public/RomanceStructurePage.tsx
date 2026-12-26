@@ -416,7 +416,7 @@ export function RomanceStructurePage() {
                   })}
                 </div>
               ) : (
-                <p>当前未命中本版已审核的六合、六冲、六害成对规则；不代表婚恋缺失或没有其他结构关系。</p>
+                <p>{Array.isArray(spousePalace.relations) ? "当前未命中本版已审核的六合、六冲、六害成对规则；不代表婚恋缺失或没有其他结构关系。" : "本次未返回可核对的日支配对行，不作为未命中。"}</p>
               )}
               <p className="romance-spouse-boundary">日支位置不等于完整婚姻判断；没有裁定合化、生克效力、配偶星、婚期或吉凶。</p>
             </section>

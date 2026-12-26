@@ -13,7 +13,7 @@ async function submit(page:Page,body:any,year=2026,role=""){
  await page.goto("/romance-structure");
  await page.getByRole("button",{name:"填入示例",exact:true}).click();
  await page.getByLabel("观察年份",{exact:true}).fill(String(year));
- if(role)await page.getByLabel("传统配偶星口径（可选）",{exact:true}).selectOption(role);
+ if(role)await page.locator(".romance-input-grid select").selectOption(role);
  await page.getByRole("button",{name:"查看桃花结构",exact:true}).click();
  await expect(page.locator(".romance-result")).toBeVisible();
  return ()=>posts;
@@ -45,12 +45,15 @@ test("R10 real public fixture: all own natal groups, four annual rows and dual x
    for(const width of [360,390,1280]){
     await page.setViewportSize({width,height:844});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    const expected=width===1280?4:1;
+    expect(await a.locator(".annual-grid").evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length)).toBe(expected);
+    expect(await n.locator(".nata-grid").evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length)).toBe(width===1280?3:1);
    }
   }
  }
  expect(calls()).toBe(1);
 });
-test("R10 distinguishes four checked none and selected role B9 without new time axis",async({page})=>{
+test("R10 distinguishes four checked none from a missing response",async({page})=>{
  const first=await submit(page,make("none"),2028),a=page.getByLabel("流年与原局四柱查阅",{exact:true});
  await expect(a).toContainText("共核对 4 对；命中 0 对");
  await expect(a.locator('[data-annual-relation="none"]')).toHaveCount(4);
@@ -63,6 +66,11 @@ test("B9 selected role assembled; preserve .97 candidate positions and do not fe
  await expect(page.locator(".romance-result")).not.toContainText("本场景不计算大运");
  await expect(page.getByLabel("逐位查看候选及配对",{exact:true}).locator("[data-position-key]")).toHaveCount(2);
  expect(calls()).toBe(1);
+});
+test("B9 selected role with no assembly does not pretend the sequence was computed",async({page})=>{
+ const body=make("role");body.result.fact_linkage.dayun={status:"not_assembled",note:"已选择传统口径，但大运装配未返回结果。"};
+ const calls=await submit(page,body,2026,"female");
+ const card=page.getByLabel("同次计算事实在场状态").locator('[data-presence="dayun"]');await expect(card).toContainText("已选传统口径，本次大运装配未返回结果");await expect(card).not.toContainText("8 运序列");expect(calls()).toBe(1);
 });
 for(const [name,mutate,group,expected] of [
  ["missing", (x:any)=>{delete x.annual_branch_relations;delete x.natal_relations;delete x.fact_linkage;delete x.target_year_activation;}, "annual", "本次未返回可核验的结构事实"],
