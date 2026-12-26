@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { domainPages } from "../src/public/domainPages";
 import { modules } from "../src/admin/modules";
 
-for (const domain of domainPages) {
+for (const domain of domainPages.filter(d=>d.id!=="bazi")) {
   test(`${domain.id} validates inputs and shows only an input summary`, async ({
     page,
   }) => {
@@ -43,24 +43,24 @@ for (const domain of domainPages) {
       await expect(page.getByLabel("测量角度（°）")).toHaveValue("");
   });
 }
-test("birth data clears on domain navigation; lunar field follows selected calendar", async ({
-  page,
-}) => {
+test("professional Bazi links to its shared real calculation without duplicate input", async ({page})=>{
   await page.goto("/bazi");
-  await page.getByLabel("历法", { exact: true }).selectOption("农历");
-  await expect(page.getByLabel("农历月份", { exact: true })).toBeVisible();
-  await page.getByLabel("历法", { exact: true }).selectOption("公历");
-  await expect(page.getByLabel("农历月份", { exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "填入示例", exact: true }).click();
-  await page
-    .getByRole("navigation", { name: "工具切换" })
-    .getByRole("link", { name: "星 紫微斗数", exact: true })
-    .click();
-  await expect(page.getByLabel("出生日期")).toHaveValue("");
-  await page
-    .getByRole("navigation", { name: "工具切换" })
-    .getByRole("link", { name: "八 八字", exact: true })
-    .click();
+  await expect(page.locator(".entry-workspace form")).toHaveCount(0);
+  const cta=page.getByRole("link",{name:"进入真实八字排盘",exact:true});
+  await expect(cta).toHaveAttribute("href","/bazi-profile");
+  await cta.click();await expect(page).toHaveURL(/\/bazi-profile$/);
+  await expect(page.locator(".birth-date-row select").first()).toHaveValue("");
+});
+test("birth data clears on domain navigation; lunar field follows selected calendar", async ({page})=>{
+  await page.goto("/ziwei");
+  await page.getByLabel("历法",{exact:true}).selectOption("农历");
+  await expect(page.getByLabel("农历月份",{exact:true})).toBeVisible();
+  await page.getByLabel("历法",{exact:true}).selectOption("公历");
+  await expect(page.getByLabel("农历月份",{exact:true})).toHaveCount(0);
+  await page.getByRole("button",{name:"填入示例",exact:true}).click();
+  await page.getByRole("navigation",{name:"工具切换"}).getByRole("link",{name:"门 奇门遁甲",exact:true}).click();
+  await expect(page.locator("#field-date")).toHaveValue("");
+  await page.getByRole("navigation",{name:"工具切换"}).getByRole("link",{name:"星 紫微斗数",exact:true}).click();
   await expect(page.getByLabel("出生日期")).toHaveValue("");
 });
 test("six lines require all six values; angle excludes 360 degrees", async ({

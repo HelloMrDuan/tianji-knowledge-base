@@ -952,14 +952,15 @@ test("fengshui tool: deterministic result readable, no AI section, zero interpre
   expectNoInterpretCalls(interpretCalls);
 });
 
-test("bazi tool page: input summary only (not connected), no AI section, zero interpret calls", async ({ page }) => {
+test("bazi tool page: shared real calculation entry, no fake summary or AI call", async ({ page }) => {
   const { interpretCalls } = await installAiOff(page);
   await installDeterministic(page);
   await page.goto("/bazi");
-  await page.getByRole("button", { name: "填入示例" }).click();
-  await page.getByRole("button", { name: "确认资料" }).click();
-  await expect(page.getByLabel("输入资料摘要")).toBeVisible();
-  await expect(page.getByLabel("输入资料摘要")).toContainText("资料已确认");
+  const entry=page.getByRole("link",{name:"进入真实八字排盘",exact:true});
+  await expect(entry).toBeVisible();
+  await expect(entry).toHaveAttribute("href","/bazi-profile");
+  await expect(page.getByLabel("输入资料摘要")).toHaveCount(0);
+  await expect(page.locator(".entry-workspace form")).toHaveCount(0);
   await expectNoAiSection(page);
   expectNoInterpretCalls(interpretCalls);
 });
