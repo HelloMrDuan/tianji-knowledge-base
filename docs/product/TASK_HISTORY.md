@@ -681,6 +681,13 @@
 | E0536 | 2026-12-26 | TJ-031.91 | 进行中 | [B051] 独立候选5f7ab14e，旧页3串星曜难查；本地Chromium15/15、公开投影4/4，原机4真HTTP待验。 | dot/tianji-product-calendar-palaces-round-20261226 | 507f2b3a9983f5021ae5a6b597195b383a91ee7c（基线） | 待正式CI和原机实测；不改现有算法或未决裁定。 |
 | E0537 | 2026-12-26 | TJ-031.92 | 进行中 | [B051] 独立候选f971a561，旧首页不呈现天地盘实际复现；本地Chromium15/15、公开投影4/4，原机4真HTTP待验。 | dot/tianji-product-calendar-palaces-round-20261226 | 507f2b3a9983f5021ae5a6b597195b383a91ee7c（基线） | 待正式CI和原机实测；不改现有算法或未决裁定。 |
 
+| E0538 | 2026-12-26 | TJ-031.90 | 已合并 | [B052] 原机75专项、6真HTTP200，2具体日期及同周期返回、2截图，旧选择器误报修正。 最终Head ded9b797 原可信机29基础+793专项=822项、14真实HTTP200、6截图、147秒，AI/守卫为零，独立快照/锁/端口通过，正式CI34/34，合并主线文件零差异；未主动部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/666 | 003693f8dc75ebad5b904609a68db91b238180fe | https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51924049754 |
+| E0539 | 2026-12-26 | TJ-031.91 | 已合并 | [B052] 原机343专项、4真HTTP200，48宫56主40辅、96原典严格逐字及可见核验、2图；旧80检查后原文空白比较失败与修复保留。 最终Head ded9b797 原可信机29基础+793专项=822项、14真实HTTP200、6截图、147秒，AI/守卫为零，独立快照/锁/端口通过，正式CI34/34，合并主线文件零差异；未主动部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/666 | 003693f8dc75ebad5b904609a68db91b238180fe | https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51924049754 |
+| E0540 | 2026-12-26 | TJ-031.92 | 已合并 | [B052] 原机375专项、4真HTTP200，36宫60证据、2图，阴阳两盘首页详情对照。 最终Head ded9b797 原可信机29基础+793专项=822项、14真实HTTP200、6截图、147秒，AI/守卫为零，独立快照/锁/端口通过，正式CI34/34，合并主线文件零差异；未主动部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/666 | 003693f8dc75ebad5b904609a68db91b238180fe | https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51924049754 |
+| E0541 | 2026-12-26 | TJ-031.93 | 进行中 | [B052] 真实A/B四柱16格矩阵，只展示实际后端成对关系与证据；检查轴干支及同格类型重复、A/B交换镜像、无命中和资料缺失分别标记，不计算分数。 独立候选744001bf、公共11/11与广泛质量45/45，完整合成真实Chromium280检查2HTTP200、32格；原机2真HTTP待验。 | dot/tianji-product-relations-liuren-round-20261226 | 003693f8dc75ebad5b904609a68db91b238180fe（基线） | 待正式CI和原机实测；不新增命理规则、生产未动。 |
+| E0542 | 2026-12-26 | TJ-031.94 | 进行中 | [B052] 复用已有正式天地盘、四课三传字段，按返回天盘地支查阅定位，重复传不合并或补写；伏吟、八专两例首页详情4真HTTP；不新增天将或寄宫。 独立候选1a3e5861、公共3/3投影3/3，合成真实Chromium217检查4HTTP200、48盘16课12传；原机4真HTTP待验。 | dot/tianji-product-relations-liuren-round-20261226 | 003693f8dc75ebad5b904609a68db91b238180fe（基线） | 待正式CI和原机实测；不新增命理规则、生产未动。 |
+| E0543 | 2026-12-26 | TJ-031.95 | 进行中 | [B052] 在既有财官食印比解读位置展示其已返回 evidence_ids 对应公开C级短引，缺失明确不补写，双模式双主题无新增请求；原机一例逐组20次展开查验。 独立候选f7a5fb7a、公共20/20，合成真实Chromium261检查1HTTP200、20组40短引；原机1真HTTP待验。 | dot/tianji-product-relations-liuren-round-20261226 | 003693f8dc75ebad5b904609a68db91b238180fe（基线） | 待正式CI和原机实测；不新增命理规则、生产未动。 |
+
 ## 怎样追加下一条
 
 1. 先确认选中的 `TJ-xxx.y` 真正达到了它在 WBS 中的验收条件。没有就仍记进行中、阻塞或 CI 待验，不造完成。

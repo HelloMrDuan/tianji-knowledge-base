@@ -36,6 +36,7 @@ import { captureTargetYearAutoSaveGuard, readSavedTargetYear, saveTargetYear, is
 import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import "./career-wealth-structure.css";
+import "./career-group-evidence.css";
 
 const groupOrder = ["wealth", "authority", "output", "resource", "peers"];
 const groupGlyph: Record<string, string> = {
@@ -1437,8 +1438,16 @@ export function CareerWealthStructurePage() {
               const group = groups[groupId] || {};
               const insight = cards.find((item) => item.group_id === groupId);
               const occurrences = Array.isArray(group.occurrences) ? group.occurrences : [];
+              // Only citations explicitly bound to this reviewed card and
+              // already projected to public C-level text in this response.
+              const reviewedCard = insight?.interpretation_level === "reviewed_structural_relation_only"
+                && insight?.personal_prediction === false;
+              const boundIds = reviewedCard && Array.isArray(insight.evidence_ids)
+                ? [...new Set<string>(insight.evidence_ids.filter((id: unknown): id is string => typeof id === "string" && id.trim().length > 0))]
+                : [];
+              const boundQuotes = boundIds.flatMap(id => evidence.filter(source => source.id === id && source.grade === "C"));
               return (
-                <article key={groupId} className={flowYear.structure_group === groupId ? "flow-hit" : ""}>
+                <article key={groupId} data-career-group={groupId} className={flowYear.structure_group === groupId ? "flow-hit" : ""}>
                   <div className="career-group-title">
                     <span>{groupGlyph[groupId]}</span>
                     <div>
@@ -1467,6 +1476,19 @@ export function CareerWealthStructurePage() {
                       <p>{insight.observation}</p>
                       {insight.target_year_note && <p>{insight.target_year_note}</p>}
                       <small>已审十神及藏干规则 · {insight.interpretation_level === "reviewed_structural_relation_only" ? "只作结构释义" : "未审核"}</small>
+                      {boundQuotes.length > 0 ? (
+                        <details className="career-group-citations" aria-label={`${group.label || insight.label}原典依据`}>
+                          <summary>查阅本组原典依据（{boundQuotes.length}）</summary>
+                          <p>本次场景绑定的公开短引，与其他组可能共用；只用于核对十神结构，不是个人预测。</p>
+                          {boundQuotes.map(source => (
+                            <blockquote key={source.id}>
+                              <strong>{source.title} · {source.grade}级</strong>
+                              <p>{source.quote}{source.excerpt ? "（节选）" : ""}</p>
+                            </blockquote>
+                          ))}
+                          {boundQuotes.length < boundIds.length && <p>另有 {boundIds.length - boundQuotes.length} 条未返回可核验公开 C 级短引，不补写。</p>}
+                        </details>
+                      ) : <p className="career-group-source-unavailable">未返回本组可核验的公开 C 级短引，不补写或延伸解释。</p>}
                     </div>
                   )}
                   {flowYear.structure_group === groupId && !insight && (

@@ -1,3 +1,4 @@
+import { LiurenPlateExplorer } from "./LiurenPlateExplorer";
 import { QimenPalaceExplorer } from "./QimenPalaceExplorer";
 import { ZiweiPalaceExplorer } from "./ZiweiPalaceExplorer";
 import { compassQuery, formatSector, type FengshuiInput } from "./fengshuiPublic";
@@ -427,6 +428,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                   </CoreInterpretation>
                   {page.id === "ziwei" && <ZiweiPalaceExplorer result={result} />}
                   {page.id === "qimen" && <QimenPalaceExplorer result={result} />}
+                  {page.id === "liuren" && <LiurenPlateExplorer result={result} />}
                   <ResultWarnings warnings={result.warnings} />
                   <Link className="text-action" href={"/" + page.id}>
                     前往资料录入
