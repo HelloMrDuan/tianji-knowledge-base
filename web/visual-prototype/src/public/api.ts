@@ -1,3 +1,4 @@
+import type { FengshuiInput } from "./fengshuiPublic";
 export type ExecuteResponse = {
   domain: string;
   variant: string;
@@ -261,9 +262,7 @@ export async function executeQimen(input: {
 /** B014 / TJ-030.5: real public execution for Fengshui structure (no verdict).
  * Production mode only: compass mountains and facing are computed, but the
  * absolute period is refused without an explicit research epoch. */
-export async function executeFengshui(input: {
-  degrees: number;
-}): Promise<ExecuteResponse> {
+export async function executeFengshui(input: FengshuiInput): Promise<ExecuteResponse> {
   const data = await requestJson("/api/v1/public/execute", {
     domain: "fengshui",
     variant: "compass-half-open-explicit-epoch-v1",

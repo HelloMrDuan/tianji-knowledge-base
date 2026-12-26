@@ -1,0 +1,6 @@
+.liuyao-input-facts { padding: 12px 14px; border: 1px solid var(--hair); border-radius: 6px; background: var(--entry-surface); color: var(--ink); margin-bottom: 16px; font-size: 13px; line-height: 1.8; }
+.liuyao-input-facts p { margin: 3px 0; overflow-wrap: anywhere; }
+.liuyao-professional-lines { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px,100%),1fr)); gap: 10px; }
+.liuyao-professional-lines article { min-width: 0; border: 1px solid var(--hair); border-radius: 5px; padding: 10px; color: var(--ink); background: var(--paper); overflow-wrap: anywhere; }
+.liuyao-professional-lines article p { margin: 4px 0; font-size: 12px; line-height: 1.8; }
+.liuyao-detail-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; align-items: center; }

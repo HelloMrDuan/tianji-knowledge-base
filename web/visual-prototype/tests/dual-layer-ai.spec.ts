@@ -964,15 +964,16 @@ test("bazi tool page: input summary only (not connected), no AI section, zero in
   expectNoInterpretCalls(interpretCalls);
 });
 
-test("liuyao tool page: input summary only (not connected), no AI section, zero interpret calls", async ({ page }) => {
+test("liuyao tool page: real-result path with controlled HTTP fixture, AI remains off", async ({ page }) => {
   const { interpretCalls } = await installAiOff(page);
   await installDeterministic(page);
   await page.goto("/liuyao");
   await page.getByRole("button", { name: "填入示例" }).click();
   await page.getByRole("button", { name: "确认资料" }).click();
-  await expect(page.getByLabel("输入资料摘要")).toBeVisible();
-  await expect(page.getByLabel("输入资料摘要")).toContainText("资料已确认");
-  await expectNoAiSection(page);
+  await expect(page.getByLabel("六爻真实计算结果")).toBeVisible();
+  await expect(page.getByLabel("六爻真实计算结果")).toContainText("乾为天");
+  await expect(page.getByLabel("输入资料摘要")).toHaveCount(0);
+  await expectAiSectionNotEnabled(page);
   expectNoInterpretCalls(interpretCalls);
 });
 
