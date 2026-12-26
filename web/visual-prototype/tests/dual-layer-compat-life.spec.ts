@@ -33,9 +33,9 @@ function pillarsA() {
 }
 function pillarsB() {
   return [
-    { name: "year", ganzhi: "己卯", stem: { ten_god: "正财", element: "土" }, branch: { value: "卯", hidden_stems: [{ stem: "乙", ten_god: "偏财" }] } },
-    { name: "month", ganzhi: "戊寅", stem: { ten_god: "偏财", element: "土" }, branch: { value: "寅", hidden_stems: [{ stem: "甲", ten_god: "比肩" }] } },
-    { name: "day", ganzhi: "乙丑", stem: { ten_god: "日元", element: "木" }, branch: { value: "丑", hidden_stems: [{ stem: "己", ten_god: "偏财" }] } },
+    { name: "year", ganzhi: "甲戌", stem: { value:"甲", ten_god: "正官", element: "木" }, branch: { value: "戌", hidden_stems: [] } },
+    { name: "month", ganzhi: "戊午", stem: { value:"戊", ten_god: "劫财", element: "土" }, branch: { value: "午", hidden_stems: [] } },
+    { name: "day", ganzhi: "己丑", stem: { value:"己", ten_god: "日元", element: "土" }, branch: { value: "丑", hidden_stems: [{ stem: "己", ten_god: "比肩" }] } },
     { name: "hour", ganzhi: "辛巳", stem: { ten_god: "七杀", element: "金" }, branch: { value: "巳", hidden_stems: [{ stem: "丙", ten_god: "伤官" }] } },
   ];
 }
@@ -60,7 +60,7 @@ function compatResponse() {
         },
       },
       person_b: {
-        day_master: { stem: "乙", polarity: "阴", element: "木" },
+        day_master: { stem: "己", polarity: "阴", element: "土" },
         pillars: pillarsB(),
         spouse_palace: { day_branch: "丑" },
         natal_triple_harmonies: [],
@@ -71,8 +71,8 @@ function compatResponse() {
         },
       },
       day_master_relations: {
-        a_sees_b: { subject_day_master: "甲", other_day_master: "乙", ten_god: "劫财" },
-        b_sees_a: { subject_day_master: "乙", other_day_master: "甲", ten_god: "劫财" },
+        a_sees_b: { subject_day_master: "甲", other_day_master: "己", ten_god: "正财" },
+        b_sees_a: { subject_day_master: "己", other_day_master: "甲", ten_god: "正官" },
       },
       reviewed_cross_relations: {
         day_master_five_combination: { stems: ["甲", "己"], matched: true, traditional_result_element: "土" },
@@ -444,8 +444,8 @@ test("compatibility: dual-layer toggle, core first, pro sections collapsed then 
   // pillars (pillars live in the per-person cards below the core).
   const core = page.getByTestId("core-interpretation");
   await expect(core).toBeVisible();
-  await expect(core).toContainText("我日主甲，对方日主乙");
-  await expect(core).toContainText("从我看对方为劫财");
+  await expect(core).toContainText("我日主甲，对方日主己");
+  await expect(core).toContainText("从我看对方为正财");
   await expect(core).toContainText("关系类别");
   await expect(core).toContainText("交叉结构命中 4 处");
   await expect(core).toContainText("命中多少都不换算成缘分高低");
@@ -713,12 +713,6 @@ test("compatibility 16-cell detail follows independent A/B inputs and evidence; 
   await page.route("**/api/v1/scenarios/public",r=>{
     const request=r.request().postDataJSON();requests.push(request);expect(request.scenario_id).toBe("compatibility");
     const d:any=compatResponse();
-    // This specialized fixture aligns the actual day/pillar values with
-    // the reviewed hit rows, unlike the earlier purely display fixture.
-    const b=d.result.person_b;
-    b.pillars[0].ganzhi="甲戌";b.pillars[0].branch.value="戌";
-    b.pillars[1].ganzhi="戊午";b.pillars[1].branch.value="午";
-    b.pillars[2].ganzhi="己丑";b.day_master.stem="己";
     const original=d.result.cross_relation_matrix.hits;
     original[0].traditional_result_element="土";
     const flipped=request.input.person_a_birth_value.startsWith("2000-02-01");
@@ -802,4 +796,40 @@ test("compatibility incomplete matrix is not sixteen unhit claims; complete empt
       await expect(page.getByLabel("所选柱位详情")).toContainText("不代表没有其他关系");
     }
   }
+});
+
+test("compatibility rejects axis-mismatched or duplicate hits even with matching summary counts",async({page})=>{
+  const modes=["wrong-stem","wrong-branch","repeat-value","duplicate","illegal-character","illegal-ganzhi","axis-field-conflict","canonical-order"];
+  let mode=modes[0],calls=0;
+  await page.route("**/api/v1/ai/status",r=>r.fulfill({json:AI_STATUS_NOT_ENABLED}));
+  await page.route("**/api/v1/scenarios/public",r=>{
+    calls++;const d:any=compatResponse();const hits=d.result.cross_relation_matrix.hits;
+    const matrix=d.result.cross_relation_matrix={hits,summary:{core:2,day_context:1,supplemental:1,stem_five_combination:1,six_harmony:2,harm:0,clash:1},interpretation_allowed:false};
+    // In every case, the number and classification of rows are consistent
+    // with summary. This exercises the independent axis/uniqueness check.
+    if(mode==="wrong-stem")hits[0].stems=["甲","庚"];
+    if(mode==="wrong-branch")hits[1].branches=["子","午"];
+    if(mode==="repeat-value")hits[0].stems=["甲","甲"];
+    if(mode==="duplicate"){hits.push({...hits[0]});matrix.summary.core++;matrix.summary.stem_five_combination++;}
+    if(mode==="illegal-character"){d.result.person_a.pillars[3].ganzhi="X午";}
+    if(mode==="illegal-ganzhi"){d.result.person_a.pillars[3].ganzhi="庚未";d.result.person_a.pillars[3].branch.value="未";}
+    if(mode==="axis-field-conflict")d.result.person_b.pillars[2].stem.value="乙";
+    if(mode==="canonical-order"){hits[0].stems.reverse();hits[1].branches.reverse();}
+    return r.fulfill({json:d});
+  });
+  await page.goto("/compatibility-structure");await page.getByRole("button",{name:"填入双人示例"}).click();
+  for(const m of modes){mode=m;await page.getByRole("button",{name:"生成双人结构"}).click();await expect(page.locator(".compat-result")).toBeVisible();
+    const section=page.locator(".compat-pillar-section");
+    if(m!=="canonical-order"){
+      await expect(section.locator(".compat-pillar-unavailable")).toContainText("不能将空白位置视为未命中");
+      await expect(section.locator(".compat-pillar-grid")).toHaveCount(0);
+      await expect(section.locator(".compat-matrix-summary,.compat-matrix-hit")).toHaveCount(0);
+      await expect(page.getByTestId("core-interpretation")).toContainText("跨柱命中数据未能与双方柱位核对");
+    }else{
+      await expect(section.locator(".compat-pillar-grid tbody button")).toHaveCount(16);
+      await expect(page.getByLabel("所选柱位详情").locator("li").nth(0)).toContainText("己 · 甲");
+      await expect(page.getByLabel("所选柱位详情").locator("li").nth(1)).toContainText("丑 · 子");
+    }
+  }
+  expect(calls).toBe(modes.length);
 });

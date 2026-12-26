@@ -20,7 +20,7 @@ import { joinSentences, oneUndecidedLine } from "./plainSummary";
 import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile, clearBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime, regionToTimezone, REGION_OPTIONS } from "./birthProfile";
 import "./compatibility-structure.css";
-import { CompatibilityPillarMatrix, completePillarMatrix } from "./CompatibilityPillarMatrix";
+import { CompatibilityPillarMatrix, completePillarMatrix, validatedPillarHits } from "./CompatibilityPillarMatrix";
 
 const pillarNames: Record<string, string> = {
   year: "年柱", month: "月柱", day: "日柱", hour: "时柱",
@@ -439,7 +439,8 @@ export function CompatibilityStructurePage() {
   const spouseRelations = Array.isArray(spouseRelation.relations) ? spouseRelation.relations : [];
   const cross = payload.xianchi_cross_matches || {};
   const crossMatrix = payload.cross_relation_matrix || {};
-  const crossMatrixHits = Array.isArray(crossMatrix.hits) ? crossMatrix.hits : [];
+  const verifiedCrossMatrixHits = validatedPillarHits(crossMatrix,a.pillars,b.pillars);
+  const crossMatrixHits = verifiedCrossMatrixHits ?? [];
   const crossMatrixComplete = completePillarMatrix(crossMatrix,a.pillars,b.pillars);
   const matrix = Array.isArray(payload.relation_evidence_matrix) ? payload.relation_evidence_matrix : [];
   const evidence = result
@@ -470,7 +471,7 @@ export function CompatibilityStructurePage() {
       ? `“从${resultNames.a}看${resultNames.b}为${relations.a_sees_b.ten_god}”的意思是：拿${resultNames.b}的日主（出生日的天干）对照${resultNames.a}的日主，按五行生克与阴阳定出一个十神名；反方向再算一次。这是两个日主之间的关系类别，不是缘分高低。`
       : null;
   const compatCoreHits =
-    crossMatrixComplete ? `本次已审核的双方四柱交叉结构命中 ${crossMatrixHits.length} 处，双方日支关系命中 ${spouseRelations.length} 处。` : crossMatrixHits.length ? `本次已返回双方四柱交叉结构命中 ${crossMatrixHits.length} 处，完整逐柱数据未提供。` : "本次未提供跨柱命中数据，不据此判断双方四柱关系。";
+    crossMatrixComplete ? `本次已审核的双方四柱交叉结构命中 ${crossMatrixHits.length} 处，双方日支关系命中 ${spouseRelations.length} 处。` : crossMatrixHits.length ? `本次已返回双方四柱交叉结构命中 ${crossMatrixHits.length} 处，完整逐柱数据未提供。` : Array.isArray(crossMatrix.hits) && verifiedCrossMatrixHits === null ? "本次跨柱命中数据未能与双方柱位核对，不采用该组关系事实。" : "本次未提供跨柱命中数据，不据此判断双方四柱关系。";
   const compatCoreHitsMeaning =
     `“命中”就是把双方四柱按已审核的固定规则（合、冲、害等）逐一对照后数出来的条数；双方日支关系也是两人日柱地支之间的这样一组对照。命中多少都不换算成缘分高低。`;
 
@@ -814,7 +815,7 @@ export function CompatibilityStructurePage() {
             </div>
             <CompatibilityPillarMatrix matrix={crossMatrix} personA={a.pillars} personB={b.pillars} names={resultNames}
               hasAggregateEvidence={matrix.some(item=>item.id==="cross-pillar-relation-matrix")} />
-            {Array.isArray(crossMatrix.hits) && <>
+            {verifiedCrossMatrixHits !== null && <>
             {crossMatrixComplete && <div className="compat-matrix-summary">
               <span>日柱核心 <b>{crossMatrix.summary?.core || 0}</b></span>
               <span>日柱相关 <b>{crossMatrix.summary?.day_context || 0}</b></span>

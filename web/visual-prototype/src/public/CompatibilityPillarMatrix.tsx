@@ -11,42 +11,76 @@ type Relation = keyof typeof relationLabels;
 type Tier = keyof typeof tierLabels;
 type Row = {person_a_pillar:Pillar;person_b_pillar:Pillar;relation_type:Relation;tier:Tier;stems?:string[];branches?:string[];traditional_result_element?:string};
 type Axis = Record<Pillar,string>;
+const stems = "甲乙丙丁戊己庚辛壬癸";
+const branches = "子丑寅卯辰巳午未申酉戌亥";
+function validGanzhi(value: unknown): value is string {
+  if(typeof value!=="string"||value.length!==2)return false;
+  const stem=stems.indexOf(value[0]),branch=branches.indexOf(value[1]);
+  // Syntax of a valid stem-branch pair, not a relationship calculation.
+  return stem>=0&&branch>=0&&stem%2===branch%2;
+}
 function axis(pillars:unknown):Axis|null {
   if(!Array.isArray(pillars)||pillars.length!==4)return null;
   const out = {} as Axis;
   for(const name of pillarOrder){
     const matches=pillars.filter(p=>p?.name===name);
-    if(matches.length!==1||typeof matches[0].ganzhi!=="string"||!matches[0].ganzhi.trim())return null;
-    out[name]=matches[0].ganzhi;
+    if(matches.length!==1||!validGanzhi(matches[0].ganzhi))return null;
+    const row=matches[0],ganzhi=row.ganzhi;
+    // The detailed fields are optional in older public fixtures, but when
+    // provided must agree with the exact two characters on the axis.
+    if(row.stem?.value!==undefined&&row.stem.value!==ganzhi[0])return null;
+    if(row.branch?.value!==undefined&&row.branch.value!==ganzhi[1])return null;
+    out[name]=ganzhi;
   }
   return out;
 }
 function tierFor(a:Pillar,b:Pillar):Tier {return a==="day"&&b==="day"?"core":a==="day"||b==="day"?"day_context":"supplemental";}
-function completeHits(matrix:any):Row[]|null {
-  // The reviewed backend explicitly enumerates all sixteen combinations.
-  // Only a complete matrix contract permits an absent hit to mean
-  // "no reviewed hit." Old/partial payloads cannot support that inference.
-  if(matrix?.interpretation_allowed!==false||!Array.isArray(matrix.hits)||!matrix.summary)return null;
-  const counts:Record<Relation|Tier,number>={core:0,day_context:0,supplemental:0,stem_five_combination:0,six_harmony:0,harm:0,clash:0};
+// Validate only internal consistency of returned hits. The backend remains
+// the authority on whether a given two-symbol pair triggers any relation.
+function consistentHits(matrix:any,a:Axis,b:Axis):Row[]|null {
+  if(!Array.isArray(matrix?.hits))return null;
+  const seen=new Set<string>();
   for(const hit of matrix.hits){
     if(!hit||!pillarOrder.includes(hit.person_a_pillar)||!pillarOrder.includes(hit.person_b_pillar)||
        !Object.hasOwn(relationLabels,hit.relation_type)||!Object.hasOwn(tierLabels,hit.tier)||
        hit.tier!==tierFor(hit.person_a_pillar,hit.person_b_pillar))return null;
-    const pair=hit.relation_type==="stem_five_combination"?hit.stems:hit.branches;
-    if(!Array.isArray(pair)||pair.length!==2||!pair.every(v=>typeof v==="string"&&v.trim()))return null;
-    counts[hit.relation_type as Relation]++;counts[hit.tier as Tier]++;
+    const stemHit=hit.relation_type==="stem_five_combination";
+    const pair=stemHit?hit.stems:hit.branches;
+    const axisIndex=stemHit?0:1;
+    const av=a[hit.person_a_pillar as Pillar][axisIndex],bv=b[hit.person_b_pillar as Pillar][axisIndex];
+    // An unordered two-value multiset, preserving repeated values. Some
+    // source renderers may return canonical order rather than A/B order.
+    if(!Array.isArray(pair)||pair.length!==2||
+       !((pair[0]===av&&pair[1]===bv)||(pair[0]===bv&&pair[1]===av)))return null;
+    const key=[hit.person_a_pillar,hit.person_b_pillar,hit.relation_type].join(":");
+    if(seen.has(key))return null;
+    seen.add(key);
   }
-  return Object.entries(counts).every(([k,n])=>matrix.summary[k]===n)?matrix.hits:null;
+  return matrix.hits;
+}
+export function validatedPillarHits(matrix:unknown,personA:unknown,personB:unknown):Row[]|null {
+  const a=axis(personA),b=axis(personB);
+  return a&&b?consistentHits(matrix,a,b):null;
+}
+function completeHits(matrix:any,a:Axis,b:Axis):Row[]|null {
+  // Only the complete backend contract permits absent hits to mean
+  // "no reviewed hit." Never turn an old or inconsistent reply into zeroes.
+  if(matrix?.interpretation_allowed!==false||!matrix.summary)return null;
+  const hits=consistentHits(matrix,a,b);if(!hits)return null;
+  const counts:Record<Relation|Tier,number>={core:0,day_context:0,supplemental:0,stem_five_combination:0,six_harmony:0,harm:0,clash:0};
+  for(const hit of hits){counts[hit.relation_type]++;counts[hit.tier]++;}
+  return Object.entries(counts).every(([k,n])=>matrix.summary[k]===n)?hits:null;
 }
 export function completePillarMatrix(matrix:unknown,personA:unknown,personB:unknown):boolean {
-  return !!axis(personA)&&!!axis(personB)&&completeHits(matrix)!==null;
+  const a=axis(personA),b=axis(personB);
+  return !!a&&!!b&&completeHits(matrix,a,b)!==null;
 }
 export function CompatibilityPillarMatrix({matrix,personA,personB,names,hasAggregateEvidence}:{
   matrix:unknown;personA:unknown;personB:unknown;names:{a:string;b:string};hasAggregateEvidence:boolean;
 }) {
   const [selected,setSelected]=useState<[Pillar,Pillar]>(["day","day"]);
-  const a=axis(personA),b=axis(personB),hits=completeHits(matrix);
-  if(!a||!b||!hits)return <p className="compat-pillar-unavailable" role="note">本次未提供完整的逐柱对照数据；不能将空白位置视为未命中。下方仅保留已返回的结构。</p>;
+  const a=axis(personA),b=axis(personB),hits=a&&b?completeHits(matrix,a,b):null;
+  if(!a||!b||!hits)return <p className="compat-pillar-unavailable" role="note">本次没有完整可核对的逐柱对照数据；不能将空白位置视为未命中。下方仅保留可核对的已返回结构。</p>;
   const rowsFor=(pa:Pillar,pb:Pillar)=>hits.filter(h=>h.person_a_pillar===pa&&h.person_b_pillar===pb);
   const selectedRows=rowsFor(...selected);
   function openAggregateEvidence(){

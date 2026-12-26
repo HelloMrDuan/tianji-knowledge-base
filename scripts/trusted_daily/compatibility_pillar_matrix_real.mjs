@@ -61,6 +61,21 @@ async function run(scene){
    const table=p.getByRole('table',{name:'双方四柱逐柱对照',exact:true});await wait(tag+'_real_report',async()=>records.length===1&&records[0].delivered&&records[0].browser&&await table.isVisible());
    const envelope=records[0].body,data=envelope.result,cm=data.cross_relation_matrix;
    c('real_contract',envelope.deterministic===true&&envelope.scenario_id==='compatibility'&&envelope.status==='production_limited'&&envelope.public_release===false&&cm.interpretation_allowed===false&&Array.isArray(cm.hits)&&cm.hits.length>0);
+   const stems='甲乙丙丁戊己庚辛壬癸',branches='子丑寅卯辰巳午未申酉戌亥';
+   const axis=person=>Object.fromEntries(order.map(name=>{
+     const matching=person.pillars.filter(p=>p.name===name);c('axis_unique',matching.length===1);
+     const row=matching[0],g=row.ganzhi,si=typeof g==='string'?stems.indexOf(g[0]):-1,bi=typeof g==='string'?branches.indexOf(g[1]):-1;
+     c('axis_valid',typeof g==='string'&&g.length===2&&si>=0&&bi>=0&&si%2===bi%2&&row.stem.value===g[0]&&row.branch.value===g[1]);
+     return [name,g];
+   }));
+   const aa=axis(data.person_a),bb=axis(data.person_b),seen=new Set();
+   for(const h of cm.hits){
+     const stem=h.relation_type==='stem_five_combination',i=stem?0:1,pair=stem?h.stems:h.branches;
+     c('hit_axis_known',order.includes(h.person_a_pillar)&&order.includes(h.person_b_pillar)&&Object.hasOwn(labels,h.relation_type));
+     const av=aa[h.person_a_pillar][i],bv=bb[h.person_b_pillar][i];
+     c('hit_axis_multiset',Array.isArray(pair)&&pair.length===2&&((pair[0]===av&&pair[1]===bv)||(pair[0]===bv&&pair[1]===av)));
+     const key=[h.person_a_pillar,h.person_b_pillar,h.relation_type].join(':');c('hit_unique',!seen.has(key));seen.add(key);
+   }
    rows.push(data);c('all_cells',await table.locator('tbody button').count()===16);
    for(let i=0;i<4;i++){c('axis_a',norm(await table.locator('tbody th').nth(i).innerText()).includes(data.person_a.pillars.find(p=>p.name===order[i]).ganzhi));c('axis_b',norm(await table.locator('thead th').nth(i+1).innerText()).includes(data.person_b.pillars.find(p=>p.name===order[i]).ganzhi));}
    const detail=p.getByLabel('所选柱位详情');
