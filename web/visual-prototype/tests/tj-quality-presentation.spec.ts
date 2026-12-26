@@ -426,21 +426,21 @@ const ROMANCE_STUB: any = {
       day_master: { stem: "戊", element: "土" },
       pillars: [
         { name: "year", ganzhi: "庚辰", stem: { value: "庚", ten_god: "食神" }, branch: { value: "辰", hidden_stems: [] } },
-        { name: "month", ganzhi: "己卯", stem: { value: "己", ten_god: "劫财" }, branch: { value: "卯", hidden_stems: [] } },
+        { name: "month", ganzhi: "己酉", stem: { value: "己", ten_god: "劫财" }, branch: { value: "酉", hidden_stems: [] } },
         { name: "day", ganzhi: "戊寅", stem: { value: "戊", ten_god: "比肩" }, branch: { value: "寅", hidden_stems: [] } },
         { name: "hour", ganzhi: "癸亥", stem: { value: "癸", ten_god: "正财" }, branch: { value: "亥", hidden_stems: [] } },
       ],
     },
     xianchi: {
       targets: { year_branch: "酉", day_branch: "卯" },
-      natal_matches: [{ basis: "year_branch", pillar: "month" }],
+      natal_matches: [{ basis: "year_branch", pillar: "month", target_branch: "酉" }],
     },
     target_year_activation: {
-      year_branch_basis: { matched: true },
-      day_branch_basis: { matched: false },
+      year_branch_basis: { target_branch: "酉", target_year_branch: "午", matched: false },
+      day_branch_basis: { target_branch: "卯", target_year_branch: "午", matched: false },
     },
     target_year: {
-      ganzhi: "丙午", branch: "午",
+      year: 2026, ganzhi: "丙午", stem: "丙", branch: "午",
       year_boundary: "solar-term year; reference date fixed to July 1 for stable annual branch selection",
     },
     spouse_palace_year_relations: {
@@ -456,19 +456,19 @@ const ROMANCE_STUB: any = {
       variant: "romance-presentation-v1",
       sections: [
         {
-          id: "xianchi", title: "咸池查表", summary: "夹具咸池摘要：年支目标酉，日支目标卯，原局月柱命中。",
+          id: "peach_blossom_spouse_star_palace", title: "咸池查表", summary: "夹具咸池摘要：年支目标酉，日支目标卯，原局月柱命中。",
           facts: [{ label: "年支咸池目标", value: "酉" }, { label: "日支咸池目标", value: "卯" }],
           basis: "夹具依据：咸池查表已审。", basis_rules: ["夹具规则 R-咸池"],
           undecided: [{ item: "咸池是否发动", reason: "查表只给目标支，不判定发动。" }],
         },
         {
-          id: "spouse_palace", title: "夫妻宫与流年地支", summary: "夹具夫妻宫摘要：日支寅与流年午六合。",
+          id: "natal_marriage_structure", title: "夫妻宫与流年地支", summary: "夹具夫妻宫摘要：日支寅与流年午六合。",
           facts: [{ label: "日支", value: "寅" }, { label: "流年地支", value: "午" }],
           basis: "夹具依据：六合规则已审。", basis_rules: [],
           undecided: [],
         },
         {
-          id: "target_year_activation", title: "流年咸池激活", summary: "夹具激活摘要：年支起查命中，日支起查未命中。",
+          id: "dayun_liunian_linkage", title: "流年咸池激活", summary: "夹具激活摘要：年支、日支起查均未命中。",
           facts: [],
           basis: "夹具依据：激活判定已审。", basis_rules: [],
           undecided: [{ item: "激活是否等于事件", reason: "激活只是查表命中，不等于事件发生。" }],
