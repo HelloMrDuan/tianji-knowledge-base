@@ -67,3 +67,17 @@
   color: var(--panel-ink);
   border-color: var(--panel-border);
 }
+/* The professional entry places the same report inside a light form shell.
+ * Its older night-mode heading rule targets _all_ headings in that shell.
+ * Explicit semantic text only on the nested report's own opaque surfaces,
+ * so the surrounding form heading and its confirmed-input summary stay dark. */
+.live-result.liuyao-live-report .dual-core h2,
+.live-result.liuyao-live-report :is(.live-section,.question-classical-report) :is(h2,h3,h4) {
+  color: var(--panel-ink);
+}
+.live-result.liuyao-live-report .question-classical-report header .eyebrow { color: var(--gold); }
+.live-result.liuyao-live-report .liuyao-input-facts {
+  background: var(--panel);
+  color: var(--panel-ink);
+  border-color: var(--panel-border);
+}

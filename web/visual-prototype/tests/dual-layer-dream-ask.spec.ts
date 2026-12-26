@@ -551,7 +551,7 @@ test("all four pages: toggle switches public/pro and core stays visible at 768px
 
 // TJ-031.107: use the same existing LIUYAO_EXECUTE public response on the
 // actual life and parameterized professional report, not a visual sample.
-for (const route of ["/ask","/liuyao/result"]) {
+for (const route of ["/ask","/liuyao","/liuyao/result"]) {
  test(`shared Liuyao report has readable calculated facts and evidence in both themes ${route}`, async ({page})=>{
   test.setTimeout(90000);
   await stubAiStatusOff(page);
@@ -563,6 +563,10 @@ for (const route of ["/ask","/liuyao/result"]) {
    await page.getByLabel("起卦日期",{exact:true}).fill(date);await page.getByLabel("起卦时间",{exact:true}).fill(time);
    for(const [i,n] of ["初爻","二爻","三爻","四爻","五爻","上爻"].entries())await page.getByLabel(n+"结果",{exact:true}).selectOption(String(values[i]));
    await page.getByRole("button",{name:"开始推演"}).click();
+  }else if(route==="/liuyao"){
+   await page.goto(route);await page.locator("#field-date").fill(date);await page.locator("#field-time").fill(time);
+   for(const [i,v] of values.entries())await page.locator("#line-"+i).selectOption(String(v));
+   await page.getByRole("button",{name:"确认资料"}).click();
   }else{
    await page.goto(route+"?"+new URLSearchParams({value,yao_values:values.join(",")}));
   }
@@ -571,7 +575,7 @@ for (const route of ["/ask","/liuyao/result"]) {
   expect(calls).toHaveLength(1);expect(calls[0].input).toEqual({value,yao_values:values});
   const switcher=page.getByRole("button",{name:/切换为(米白宣纸|深青夜景)主题/}),toggle=report.getByTestId("dual-layer-toggle");
   const modeText=new Map<string,string>();
-  const selectors=[".dual-core h2",".dual-core-body p",".dual-professional-title",".dual-professional-summary",".dual-professional-hint",".live-summary-grid strong",".live-summary-grid small",".live-summary-grid span",".live-lines .live-line > span",".live-lines .live-line > strong",".live-section h2",".live-evidence strong",".live-evidence blockquote",".live-evidence>div>span",".live-rule strong",".live-rule p",".live-muted",".dual-professional-body ol li",".dual-professional-body ol li span",".live-limit",".live-warning",".live-result-head p",".question-classical-report header .eyebrow",".question-classical-report header small",".question-classic-grid article>span",".question-classic-grid h4",".question-classic-grid strong",".question-classic-grid blockquote",".question-classic-grid article>small",".question-moving-classics blockquote strong",".question-moving-classics blockquote p",".question-moving-classics>p",".question-classical-limit"];
+  const selectors=[".dual-core h2",".dual-core-body p",".dual-professional-title",".dual-professional-summary",".dual-professional-hint",".live-summary-grid strong",".live-summary-grid small",".live-summary-grid span",".live-lines .live-line > span",".live-lines .live-line > strong",".live-section h2",".live-evidence strong",".live-evidence blockquote",".live-evidence>div>span",".live-rule strong",".live-rule p",".live-muted",".dual-professional-body ol li",".dual-professional-body ol li span",".live-limit",".live-warning",".live-result-head p",".question-classical-report header .eyebrow",".question-classical-report header small",".question-classic-grid article>span",".question-classic-grid h4",".question-classic-grid strong",".question-classic-grid blockquote",".question-classic-grid article>small",".question-moving-classics blockquote strong",".question-moving-classics blockquote p",".question-moving-classics>p",".question-classical-limit",".liuyao-input-facts p"];
   for(const theme of ["night","paper"]){
    if(await page.locator("html").getAttribute("data-theme")!==theme)await switcher.click();
    await expect(page.locator("html")).toHaveAttribute("data-theme",theme);
