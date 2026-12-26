@@ -39,7 +39,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run mobile/a11y spec
         working-directory: web/visual-prototype
-        run: CI=true npm test -- tests/b0084-mobile-a11y.spec.ts tests/tj03185-entry-experience.spec.ts
+        run: CI=true npm test -- tests/b0084-mobile-a11y.spec.ts tests/tj03185-entry-experience.spec.ts tests/entry-visual-readability.spec.ts
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

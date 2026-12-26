@@ -1,0 +1,23 @@
+/* TJ-031.101: surface the actual response instant and time-linked facts. */
+.daily-observation-context{border:1px solid var(--panel-border);border-radius:8px;padding:12px 14px;margin:12px 0 14px;min-width:0;overflow-wrap:anywhere;color:var(--panel-ink)}
+.daily-observation-context h3{font-size:15px;margin:0 0 6px;font-weight:600;color:var(--panel-ink)}
+.daily-observation-context time{font-size:16px;font-weight:600;display:block;overflow-wrap:anywhere;margin-bottom:8px}
+.dual-core-body .daily-observation-context p{font-size:12px;line-height:1.65;color:var(--panel-muted);margin:6px 0}
+.daily-observation-context dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:9px 0}
+.daily-observation-context dl>div{border-top:1px solid var(--panel-border);padding:8px 0;min-width:0}
+.daily-observation-context dt{font-size:12px;color:var(--panel-muted)}
+.daily-observation-context dd{margin:4px 0 0;font-size:17px;font-weight:600;color:var(--panel-ink)}
+/* The existing hour article keeps a light opaque paper surface in both themes. */
+.daily-hour-natal{margin-top:14px;border-top:1px solid #cfd6c7;padding-top:12px;color:#24382e;min-width:0;overflow-wrap:anywhere}
+.daily-hour-natal h4{font-size:14px;color:#274d38;margin:0 0 6px}
+.daily-hour-natal-row{border-top:1px solid #d8ddd0;padding:9px 0;min-width:0}
+.daily-hour-natal-row>b{font-size:12px;color:#274d38;display:block;margin-bottom:4px}
+.daily-linkage-grid .daily-hour-natal p{color:#435d50;font-size:12px}
+.daily-hour-natal details summary{display:list-item;min-height:44px;padding:12px 0;box-sizing:border-box;cursor:pointer;color:#274d38;font-size:12px;font-weight:600}
+.daily-hour-natal details summary:focus-visible{outline:2px solid #355943;outline-offset:2px}
+.daily-hour-natal details summary::before{content:"▸ ";display:inline}
+.daily-hour-natal details[open] summary::before{content:"▾ "}
+.daily-hour-natal blockquote{margin:3px 0 8px;padding:8px 10px;background:#fffdf6;border-left:2px solid #9bac94;color:#24382e}
+.daily-hour-natal blockquote b{font-size:12px}
+.daily-hour-natal blockquote p{white-space:pre-wrap}
+.daily-linkage-grid>article{min-width:0}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, MouseEvent } from "react";
 import { ConsumerResultSummary } from "./ConsumerResultSummary";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
@@ -9,6 +9,7 @@ import { captureTargetYearAutoSaveGuard, isValidTargetYear, MIN_TARGET_YEAR, MAX
 import {
   BRANCH_ELEMENTS,
   consumePendingYearRequest,
+  computeDayunFingerprint,
   getSelectedDayunMethod,
   getSelectedYear,
   locateYearInDayun,
@@ -19,7 +20,7 @@ import {
   type DayunMethod,
   type DayunPresentation,
 } from "./yearContext";
-import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
+import { captureBirthProfileAutoSaveGuard, getSavedBirthFingerprint, readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly } from "./DualLayer";
 import { DayunEvidence, HowToRead, TimelineOverview, TraceFacts } from "./PresentationBlocks";
 import "./presentation-blocks.css";
@@ -76,9 +77,13 @@ export function YearlyStructurePage() {
   // selects on this page, and it is never read from the yearly
   // response (the yearly scenario still rejects traditional_role and
   // carries no dayun) and never read from the session-shared cache
-  // (the bazi page writes it only for its own use). The page works
+  // (only an explicit return can hand off this response to the bazi
+  // page within this tab). The page works
   // without ever visiting the bazi page.
   const [dayunPresentation, setDayunPresentation] = useState<DayunPresentation | null>(null);
+  const [dayunFingerprint, setDayunFingerprint] = useState<string | null>(null);
+  const [yearlyFingerprint, setYearlyFingerprint] = useState<string | null>(null);
+  const [dayunReturnError, setDayunReturnError] = useState("");
   const [dayunLoading, setDayunLoading] = useState(false);
   const [dayunError, setDayunError] = useState("");
   // The role is component state only: it is sent with this page's
@@ -119,6 +124,8 @@ export function YearlyStructurePage() {
   function invalidateResult() {
     requestVersion.current += 1;
     setResult(null);
+    setYearlyFingerprint(null);
+    setDayunReturnError("");
     setError("");
     setLoading(false);
     // The fetched dayun presentation was computed for the old birth
@@ -126,6 +133,7 @@ export function YearlyStructurePage() {
     // the user re-fetches for the new data with one tap.
     dayunVersion.current += 1;
     setDayunPresentation(null);
+    setDayunFingerprint(null);
     setDayunError("");
     setDayunLoading(false);
   }
@@ -152,16 +160,21 @@ export function YearlyStructurePage() {
     const version = ++dayunVersion.current;
     setDayunLoading(true);
     setDayunError("");
+    setDayunReturnError("");
+    setDayunFingerprint(null);
     try {
+      const birth_value = birthApiValue(currentProfile);
+      const birth_zone = toApiZone(currentProfile);
       const response = await executeDayunScenario({
-        birth_value: birthApiValue(currentProfile),
+        birth_value,
         traditional_role: role,
-        birth_zone: toApiZone(currentProfile),
+        birth_zone,
       });
       if (version !== dayunVersion.current) return;
       const presentation = (response.result as any)?.dayun_presentation ?? null;
       if (!presentation) throw new Error("大运呈现未返回。");
       setDayunPresentation(presentation);
+      setDayunFingerprint(computeDayunFingerprint(birth_value, birth_zone));
     } catch (err) {
       if (version === dayunVersion.current) {
         setDayunPresentation(null);
@@ -191,15 +204,19 @@ export function YearlyStructurePage() {
     setLoading(true);
     setError("");
     setResult(null);
+    setYearlyFingerprint(null);
+    setDayunReturnError("");
     try {
       if (!isValidTargetYear(year)) throw new Error("请选择 1901 至 2098 年的公历年份");
       const canAutoSave = captureBirthProfileAutoSaveGuard();
       const canSaveYear = captureTargetYearAutoSaveGuard();
       const currentProfile = readSavedBirthProfile();
+      const birth_value = birthApiValue(currentProfile);
+      const birth_zone = toApiZone(currentProfile);
       const response = await executeYearlyScenario({
-        birth_value: birthApiValue(currentProfile),
+        birth_value,
         target_year: year,
-        birth_zone: toApiZone(currentProfile),
+        birth_zone,
       });
       if (version !== requestVersion.current) return;
       (() => {
@@ -216,6 +233,7 @@ export function YearlyStructurePage() {
       })();
       if (canSaveYear()) setSelectedYear(year);
       setResult(response);
+      setYearlyFingerprint(computeDayunFingerprint(birth_value, birth_zone));
       // TJ-031.24 (E0434): the yearly response carries no dayun (its
       // contract still rejects traditional_role). When a role is
       // selected on this page and no presentation is loaded for the
@@ -265,6 +283,35 @@ export function YearlyStructurePage() {
   // presentation fetched by this page (returned intervals only;
   // never computed here).
   const yearLocation = locateYearInDayun(dayunPresentation, dayunMethod, targetYear);
+
+  function returnToDayun(event: MouseEvent<HTMLAnchorElement>, periodIndex: number) {
+    // New tabs have no session-memory timeline. Do not silently claim
+    // that a cross-tab link can restore this report.
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
+      event.preventDefault();
+      setDayunReturnError("本次大运只在当前标签页返回，不会跨标签页保存。");
+      return;
+    }
+    const currentFingerprint = getSavedBirthFingerprint();
+    const chartRows = result?.result?.natal?.pillars;
+    const matchesChart = Array.isArray(chartRows) && chartRows.length === 4
+      && (["sanming", "shenfeng"] as const).every(method => {
+        const source = dayunPresentation?.methods?.[method]?.natal?.pillars;
+        return source && ["year", "month", "day", "hour"].every(pillar => {
+          const rows = chartRows.filter((p: any) => p?.name === pillar);
+          return rows.length === 1 && typeof rows[0].ganzhi === "string" && source[pillar] === rows[0].ganzhi;
+        }) && source.day_master === result?.result?.natal?.day_master?.stem;
+      });
+    if (dayunLoading || dayunError || !dayunPresentation || !dayunFingerprint
+        || dayunPresentation.role?.traditional_role !== dayunRole
+        || dayunFingerprint !== yearlyFingerprint || dayunFingerprint !== currentFingerprint
+        || !matchesChart
+        || !requestDayunReturn(dayunPresentation, dayunFingerprint, currentFingerprint, dayunMethod, periodIndex)) {
+      event.preventDefault();
+      setDayunReturnError("本次大运与流年报告或本机出生资料无法确认一致，不能恢复。请在八字基础档案重新生成。");
+    }
+  }
+
   // TJ-031.24 (E0434): the backend year-layer facts carried by the
   // yearly result itself — the current-period location (explicit
   // observation instant) and the Li Chun interval row for the
@@ -427,7 +474,7 @@ export function YearlyStructurePage() {
               role="tab"
               aria-selected={dayunMethod === method}
               className={dayunMethod === method ? "active" : ""}
-              onClick={() => setDayunMethod(method)}
+              onClick={() => { setDayunMethod(method); setDayunReturnError(""); }}
             >
               {dayunMethodLabels[method]}
             </button>
@@ -454,6 +501,7 @@ export function YearlyStructurePage() {
           </button>
         </div>
         <p>口径只用于本次请求，不保存。</p>
+        {dayunReturnError && <p role="status">{dayunReturnError} <Link href="/bazi-profile">前往八字基础档案</Link></p>}
         {dayunLoading && <p>正在获取大运呈现…</p>}
         {dayunError && (
           <>
@@ -483,7 +531,7 @@ export function YearlyStructurePage() {
               另一口径的定位可能不同，可在本页上方切换口径查看。
             </p>
             <p>
-              <Link href="/bazi-profile" onClick={() => requestDayunReturn(yearLocation.periodIndex)}>返回所属大运</Link>
+              <Link href="/bazi-profile" onClick={(event) => returnToDayun(event, yearLocation.periodIndex)} onAuxClick={(event) => returnToDayun(event, yearLocation.periodIndex)}>返回所属大运</Link>
             </p>
           </>
         )}
@@ -498,7 +546,7 @@ export function YearlyStructurePage() {
               可能处于交运前后，不强行定归属。
             </p>
             <p>
-              <Link href="/bazi-profile" onClick={() => requestDayunReturn(yearLocation.toPeriodIndex)}>查看第 {yearLocation.toPeriodIndex} 运</Link>
+              <Link href="/bazi-profile" onClick={(event) => returnToDayun(event, yearLocation.toPeriodIndex)} onAuxClick={(event) => returnToDayun(event, yearLocation.toPeriodIndex)}>查看第 {yearLocation.toPeriodIndex} 运</Link>
             </p>
           </>
         )}

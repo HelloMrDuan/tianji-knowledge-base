@@ -540,7 +540,7 @@ for (const entry of [
   { path: "/daily-structure", scenario: "daily", result: ".daily-result" },
   { path: "/yearly-structure", scenario: "yearly", result: ".yearly-result" },
 ]) {
-  for (const variant of ["unchanged-foreign", "edited-foreign", "edited-normal"] as const) {
+  for (const variant of ["unchanged-foreign", "edited-foreign", "edited-normal", "edited-foreign-restore", "edited-explicit-same"] as const) {
   test(`cross-tab birth save ownership: ${entry.scenario} ${variant}`, async ({ page, context }) => {
     const settings = await context.newPage();
     const storage = "tianji.profile.birth.v1";
@@ -577,17 +577,31 @@ for (const entry of [
       await requestCaptured;
       expect(posted).toHaveLength(1);
       expect(posted[0].birth_value).toContain(edited ? "2000-01-08T12:00" : "2000-01-07T12:00");
-      if (variant !== "edited-normal") {
+      expect(JSON.stringify(posted[0])).not.toContain("_saveRevision");
+      const initialSaved = await read();
+      if (variant === "edited-explicit-same") {
+        await settings.getByRole("button", { name: "保存资料", exact: true }).click();
+      } else if (variant !== "edited-normal") {
         await settings.locator(".birth-date-row select").first().selectOption("2001");
         await settings.getByRole("button", { name: "保存资料", exact: true }).click();
         await expect.poll(read).toMatchObject({ year: 2001, month: 1, day: 7, time: "12:00" });
+        if (variant === "edited-foreign-restore") {
+          await settings.locator(".birth-date-row select").first().selectOption("2000");
+          await settings.getByRole("button", { name: "保存资料", exact: true }).click();
+          await expect.poll(read).toMatchObject({ year: 2000, month: 1, day: 7, time: "12:00" });
+        }
       }
       const newSaved = await read();
+      if (variant !== "edited-normal") {
+        expect(newSaved._saveRevision).toMatch(/^[0-9a-f]{32}$/);
+        expect(newSaved._saveRevision).not.toBe(initialSaved._saveRevision);
+      }
       expect(secondCalls.filter(x => x.startsWith("POST "))).toEqual([]);
       release();
       expect((await response).status()).toBe(200);
       await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
       await expect(page.locator(entry.result)).toBeVisible();
+      await expect(page.getByLabel("出生日期", { exact: true })).toHaveValue(edited ? "2000-01-08" : "2000-01-07");
       if (variant === "edited-normal") {
         expect(await read()).toMatchObject({ year: 2000, month: 1, day: 8, time: "12:00" });
       } else {
@@ -603,3 +617,38 @@ for (const entry of [
   }
 }
 
+
+// A successful calculation of an unchanged profile must not itself count
+// as a competing write. An opaque marker belongs only to local storage,
+// including the existing profile clear operations.
+test("unchanged Bazi calculation preserves save revision and local deletion removes it",async({page})=>{
+ const key="tianji.profile.birth.v1";
+ const read=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)||"null"),key);
+ const posts:any[]=[];
+ await stubFortuneApis(page);
+ await page.route("**/api/v1/public/execute",async route=>{
+  posts.push(route.request().postDataJSON());
+  await route.fulfill({json:loadFixture("tj0133-strength-presented-strong-domain.json")});
+ });
+ await page.route("**/api/v1/scenarios/public",async route=>{
+  posts.push(route.request().postDataJSON());
+  await route.fulfill({json:loadFixture("tj0133-strength-presented-strong-scenario.json")});
+ });
+ await page.goto("/bazi-profile");
+ await page.getByRole("button",{name:"填入示例",exact:true}).click();
+ await page.getByRole("button",{name:"保存资料",exact:true}).click();
+ const original=await read();
+ expect(original._saveRevision).toMatch(/^[0-9a-f]{32}$/);
+ expect(posts).toHaveLength(0);
+ await page.getByRole("button",{name:"生成基础档案",exact:true}).click();
+ await expect(page.locator(".bazi-pillars article")).toHaveCount(4);
+ await expect.poll(()=>posts.length).toBe(2);
+ await expect(page.getByRole("button",{name:"生成基础档案",exact:true})).toBeEnabled();
+ expect(await read()).toEqual(original);
+ expect(JSON.stringify(posts)).not.toContain("_saveRevision");
+ await page.getByRole("button",{name:"清除本机资料",exact:true}).click();
+ expect(await read()).toBeNull();
+ await page.reload();
+ expect(await read()).toBeNull();
+ expect(posts).toHaveLength(2);
+});
