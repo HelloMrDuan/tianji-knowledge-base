@@ -39,3 +39,18 @@ export function saveTargetYear(year: number): void {
     // Browsers with storage disabled can still use the selected year.
   }
 }
+
+/** Late calculations may publish their year only if no newer shared
+ * selection replaced the value since the request started. Explicit
+ * year-selection controls continue to write through saveTargetYear. */
+export function captureTargetYearAutoSaveGuard(): () => boolean {
+  try {
+    const initial = localStorage.getItem(KEY);
+    return () => {
+      try { return localStorage.getItem(KEY) === initial; }
+      catch { return false; }
+    };
+  } catch {
+    return () => false;
+  }
+}

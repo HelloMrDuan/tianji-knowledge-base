@@ -32,7 +32,7 @@ import {
   type YearLayer,
 } from "./presentation";
 import "./presentation-blocks.css";
-import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
+import { captureTargetYearAutoSaveGuard, readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
 import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import "./career-wealth-structure.css";
@@ -1036,6 +1036,7 @@ export function CareerWealthStructurePage() {
     setSubmittedBirth(null);
     try {
       const canAutoSave = captureBirthProfileAutoSaveGuard();
+      const canSaveYear = captureTargetYearAutoSaveGuard();
       const currentProfile = readSavedBirthProfile();
       if (!isValidTargetYear(year)) throw new Error("请选择 1901 至 2098 年的公历年份");
       // T-D1: traditional_role is an optional scenario input; the
@@ -1080,7 +1081,7 @@ export function CareerWealthStructurePage() {
         }
         saveBirthProfile(fromSolarEdit(date, time, currentProfile.region, currentProfile));
       })();
-      saveTargetYear(year);
+      if (canSaveYear()) saveTargetYear(year);
       setTargetYear(year);
       setResult(response);
     } catch (err) {

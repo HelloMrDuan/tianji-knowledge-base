@@ -1237,3 +1237,69 @@ for (const entry of ownershipCases) {
     });
   }
 }
+
+// Shared-year preference is independent of the current tab's report.
+// A late genuine-looking fixture response may render only its own year;
+// it cannot replace a later explicit year selection from another tab.
+for (const entry of [
+  {label:"yearly",path:"/yearly-structure",yearLabel:"目标年份",result:".yearly-result",fixture:FORTUNE.yearly},
+  {label:"romance",path:"/romance-structure",yearLabel:"观察年份",result:".romance-result",fixture:ROMANCE_STUB},
+  {label:"career",path:"/career-wealth-structure",yearLabel:"观察年份",result:".career-result",fixture:CAREER_STUB},
+  {label:"life",path:"/life-overview",yearLabel:"观察年份",result:".life-result",fixture:LIFE_STUB},
+]) {
+  for (const conflict of [true,false]) {
+    test(`shared year ownership: ${entry.label} ${conflict?"foreign":"normal"}`, async ({page, context})=>{
+      const settings=await context.newPage();
+      const readYear=()=>settings.evaluate(()=>localStorage.getItem("tianji.scenario.target-year.v1"));
+      const readBirth=()=>settings.evaluate(()=>localStorage.getItem("tianji.profile.birth.v1"));
+      await stubAiNotEnabled(page);
+      await stubAiNotEnabled(settings);
+      const errors:string[]=[];
+      page.on("pageerror",err=>errors.push(err.message));
+      let capture!:()=>void, release!:()=>void, posted:any;
+      const captured=new Promise<void>(r=>capture=r), held=new Promise<void>(r=>release=r);
+      let count=0;
+      await page.route("**/api/v1/scenarios/public",async route=>{
+        count++;posted=route.request().postDataJSON();
+        capture();await held;await route.fulfill({status:200,json:entry.fixture});
+      });
+      try {
+        await settings.goto("/bazi-profile");
+        await settings.getByRole("button",{name:"填入示例",exact:true}).click();
+        await settings.getByRole("button",{name:"保存资料",exact:true}).click();
+        await expect.poll(readBirth).not.toBeNull();
+        const birth=await readBirth();
+        await settings.goto("/yearly-structure");
+        const external=settings.getByLabel("目标年份",{exact:true});
+        await external.fill("2025");
+        if(conflict) await external.fill("2026");
+        await expect.poll(readYear).toBe(conflict?"2026":"2025");
+        await page.goto(entry.path);
+        const local=page.getByLabel(entry.yearLabel,{exact:true});
+        await local.fill("2026");
+        await page.locator('form button[type="submit"]').first().click();
+        await captured;
+        expect(posted).toMatchObject({scenario_id:entry.label,input:{target_year:2026}});
+        if(conflict){
+          await external.fill("2027");
+          await expect.poll(readYear).toBe("2027");
+          await expect(local).toHaveValue("2026");
+        }
+        release();
+        await expect(page.locator(entry.result)).toBeVisible();
+        await expect.poll(readYear).toBe(conflict?"2027":"2026");
+        await expect(local).toHaveValue("2026");
+        if(conflict){
+          await external.fill("2028");
+          await expect.poll(readYear).toBe("2028");
+          await page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+          await expect(local).toHaveValue("2026");
+          await expect(page.locator(entry.result)).toBeVisible();
+        }
+        expect(await readBirth()).toBe(birth);
+        expect(count).toBe(1);
+        expect(errors).toEqual([]);
+      } finally {release(); await settings.close();}
+    });
+  }
+}

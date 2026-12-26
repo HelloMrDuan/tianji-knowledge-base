@@ -5,7 +5,7 @@ import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { executeDayunScenario, executeYearlyScenario, type ScenarioExecuteResponse } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
-import { isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
+import { captureTargetYearAutoSaveGuard, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
 import {
   BRANCH_ELEMENTS,
   consumePendingYearRequest,
@@ -87,16 +87,16 @@ export function YearlyStructurePage() {
   const [dayunRole, setDayunRole] = useState<"" | "male" | "female">("");
   const [dayunMethod, setDayunMethod] = useState<DayunMethod>(() => getSelectedDayunMethod());
   const requestVersion = useRef(0);
+  const localYearOwned = useRef(false);
   const dayunVersion = useRef(0);
 
   useEffect(() => () => { requestVersion.current += 1; }, []);
 
-  // TJ-0422 phase 2 slice A: stay in sync with the shared year key
-  // (e.g. after a timeline year link). The dayun method is this
-  // page's own state (initialised from the shared selection on
-  // mount) and is used consistently by the location, the timeline,
-  // and the evidence block.
+  // A fresh, idle form may follow the shared preference, but a locally
+  // selected year or report belongs to this tab. A storage notification
+  // must not relabel an existing or pending report with another year.
   useEffect(() => subscribeYearContext(() => {
+    if (localYearOwned.current) return;
     setTargetYear((prev) => {
       const next = getSelectedYear();
       return prev === next ? prev : next;
@@ -185,6 +185,8 @@ export function YearlyStructurePage() {
 
 
   async function requestYearly(year: number) {
+    localYearOwned.current = true;
+    setTargetYear(year);
     const version = ++requestVersion.current;
     setLoading(true);
     setError("");
@@ -192,6 +194,7 @@ export function YearlyStructurePage() {
     try {
       if (!isValidTargetYear(year)) throw new Error("请选择 1901 至 2098 年的公历年份");
       const canAutoSave = captureBirthProfileAutoSaveGuard();
+      const canSaveYear = captureTargetYearAutoSaveGuard();
       const currentProfile = readSavedBirthProfile();
       const response = await executeYearlyScenario({
         birth_value: birthApiValue(currentProfile),
@@ -211,7 +214,7 @@ export function YearlyStructurePage() {
         }
         saveBirthProfile(fromSolarEdit(date, time, currentProfile.region, currentProfile));
       })();
-      setSelectedYear(year);
+      if (canSaveYear()) setSelectedYear(year);
       setResult(response);
       // TJ-031.24 (E0434): the yearly response carries no dayun (its
       // contract still rejects traditional_role). When a role is
@@ -238,6 +241,7 @@ export function YearlyStructurePage() {
   // edits on this page are left untouched (no unsaved change is lost).
   async function changeYear(next: number) {
     if (!isValidTargetYear(next) || next === targetYear) return;
+    localYearOwned.current = true;
     setTargetYear(next);
     setSelectedYear(next);
     // The result is deliberately cleared while a yearly request is in flight.
@@ -360,6 +364,7 @@ export function YearlyStructurePage() {
                   onChange={(event) => {
                     invalidateResult();
                     const next = Number(event.target.value);
+                    localYearOwned.current = true;
                     setTargetYear(next);
                     if (isValidTargetYear(next)) setSelectedYear(next);
                   }}

@@ -14,7 +14,7 @@ import {
 import "./presentation-blocks.css";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly, UndecidedNote } from "./DualLayer";
 import { joinSentences, formatPillars, dayMasterLine, oneUndecidedLine } from "./plainSummary";
-import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
+import { captureTargetYearAutoSaveGuard, readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
 import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile, clearBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import { cleanPublicText, currentPeriodText, flowBoundaryRowForYear, linkageYearLayer, relationKindLabel } from "./presentation";
@@ -825,6 +825,7 @@ export function LifeOverviewPage() {
     setSubmittedBirth(null);
     try {
       const canAutoSave = captureBirthProfileAutoSaveGuard();
+      const canSaveYear = captureTargetYearAutoSaveGuard();
       const currentProfile = readSavedBirthProfile();
       if (!isValidTargetYear(year)) throw new Error("请选择 1901 至 2098 年的公历年份");
       // T-D1: traditional_role is an optional scenario input; the
@@ -870,7 +871,7 @@ export function LifeOverviewPage() {
         }
         saveBirthProfile(fromSolarEdit(date, time, currentProfile.region, currentProfile));
       })();
-      saveTargetYear(year);
+      if (canSaveYear()) saveTargetYear(year);
       setTargetYear(year);
       setResult(next);
     } catch (err) {
