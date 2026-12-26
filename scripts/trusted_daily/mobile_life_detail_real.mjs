@@ -26,12 +26,13 @@ async function ai(tag){const r=await get(S);check(tag+'_ai_http',r.status===200)
 async function staticProof(){const local=await readFile(join(web,'dist/index.html')),html=local.toString('utf8');const actual=await get('/');check('static_root',actual.status===200&&actual.body.equals(local)&&!html.includes('/@vite/client'));const paths=[...new Set([...html.matchAll(/(?:src|href)=["'](\/assets\/[^"']+)["']/g)].map(m=>m[1]))];check('static_js_css',paths.some(x=>x.endsWith('.js'))&&paths.some(x=>x.endsWith('.css')));for(const p of paths){const r=await get(p);check('static_asset_'+paths.indexOf(p),r.status===200&&r.body.equals(await readFile(join(web,'dist',p.slice(1)))));}result.static_index_sha256=sha(local);}
 async function wait(id,pred,timeout=20000){const end=Date.now()+timeout;while(Date.now()<end){if(await pred()){check(id,true);return;}await new Promise(r=>setTimeout(r,50));}check(id,false);}
 const storage='tianji.profile.birth.v1';
-const cases=[
+const conflictCases=[
  {label:'yearly-bottom',path:'/yearly-structure',scenario:'yearly',yearLabel:'目标年份',result:'.yearly-result',link:'.life-next-actions'},
  {label:'career-bottom',path:'/career-wealth-structure',scenario:'career',yearLabel:'观察年份',result:'.career-result',link:'.life-next-actions'},
  {label:'romance-bottom',path:'/romance-structure',scenario:'romance',yearLabel:'观察年份',result:'.romance-result',link:'.life-next-actions'},
  {label:'yearly-top-control',path:'/yearly-structure',scenario:'yearly',yearLabel:'目标年份',result:'.yearly-result',link:'.slice-hub-cards'},
 ];
+const cases=[...conflictCases,...conflictCases.filter(x=>x.link==='.life-next-actions').map(x=>({...x,label:x.label+'-normal',normal:true}))];
 const pillars=p=>Array.isArray(p)?p.map(x=>[x.name,x.ganzhi]):[];
 async function runCase(entry){
  const {label,scenario}=entry,birth_value='2000-01-07T12:00:00+08:00',birth_zone='Asia/Shanghai';
@@ -64,11 +65,11 @@ async function runCase(entry){
   c('life_http_and_year',records[0].status===200&&records[0].body.scenario_id==='life'&&records[0].body.status==='production_limited'&&records[0].body.result?.yearly?.target_year?.year===2026);
   const natal=pillars(records[0].body.result?.profile?.pillars);c('life_four_pillars',natal.length===4&&natal.every(x=>typeof x[1]==='string'&&x[1].length===2));
   c('life_report_year',norm(await page.locator('.life-result-head').innerText()).includes('2026'));c('life_no_horizontal_overflow',await noOverflow());
-  await settings.getByLabel('目标年份',{exact:true}).fill('2027');await wait(label+'_foreign_year',async()=>await readYear()==='2027');
+  if(!entry.normal){await settings.getByLabel('目标年份',{exact:true}).fill('2027');await wait(label+'_foreign_year',async()=>await readYear()==='2027');}else c('shared_year_still_2026',await readYear()==='2026');
   c('life_report_still_2026',norm(await page.locator('.life-result-head').innerText()).includes('2026'));
   const link=page.locator(entry.link+' a[href="'+entry.path+'"]');c('detail_link_visible',await link.isVisible());await link.click();await wait(label+'_detail_route',()=>page.url()===base+entry.path);
   c('no_eager_detail_post',records.length===1);c('detail_profile_unchanged',await page.getByLabel('出生日期',{exact:true}).inputValue()==='2000-01-07'&&await page.getByLabel('出生时间',{exact:true}).inputValue()==='12:00');
-  const detailYear=Number(await page.getByLabel(entry.yearLabel,{exact:true}).inputValue());cr.outcome=detailYear===2026?'matched-report':detailYear===2027?'followed-foreign':'unexpected';c('year_classified',cr.outcome!=='unexpected');
+  const detailYear=Number(await page.getByLabel(entry.yearLabel,{exact:true}).inputValue());cr.outcome=detailYear===2026?'matched-report':detailYear===2027?'followed-foreign':'unexpected';c('matched_report_year',cr.outcome==='matched-report');
   await page.locator('form button[type="submit"]').first().click();await wait(label+'_detail_real_report',()=>!!records[1]?.delivered&&page.locator(entry.result).isVisible());
   const rr=records[1];c('detail_http_and_input',rr.status===200&&rr.year===detailYear&&rr.body.scenario_id===scenario&&rr.body.status==='production_limited');
   c('real_pillars_same',equal(pillars(rr.body.result?.natal?.pillars),natal));c('no_new_birth_record',isProfile(await read()));
@@ -82,7 +83,7 @@ try{
  await mkdir(out,{mode:0o700});check('fresh_directory',(await readdir(out)).length===0);initialized=true;await ai('before');await staticProof();
  const require=createRequire(join(web,'package.json'));const {chromium}=require('playwright');active='launch_chromium';browser=await chromium.launch({executablePath:process.env.PROTOTYPE_CHROMIUM,headless:true,args:['--no-sandbox','--disable-background-networking','--no-proxy-server','--mute-audio']});
  for(const entry of cases)await runCase(entry);
- await ai('after');check('exact_post_count',result.posts===8&&result.upstream===8);check('all_real_200',equal(result.http,Array(8).fill(200)));check('zero_guards',['external','unexpected','ai','ws','redirect','page_errors'].every(k=>result[k]===0));check('local_screenshots',result.screenshots===4);check('unique_check_ids',new Set(result.checks).size===result.checks.length);result.success=true;
+ await ai('after');check('exact_post_count',result.posts===14&&result.upstream===14);check('all_real_200',equal(result.http,Array(14).fill(200)));check('zero_guards',['external','unexpected','ai','ws','redirect','page_errors'].every(k=>result[k]===0));check('local_screenshots',result.screenshots===7);check('unique_check_ids',new Set(result.checks).size===result.checks.length);result.success=true;
 }catch(e){result.failure=active;result.failure_type=e?.name==='TimeoutError'?'timeout':'check_or_runtime';}
 finally{try{await ctx?.close();}catch{}try{await browser?.close();}catch{}}
 if(initialized)await writeFile(join(out,'summary.json'),JSON.stringify(result,null,2)+'\n',{mode:0o600,flag:'wx'});
