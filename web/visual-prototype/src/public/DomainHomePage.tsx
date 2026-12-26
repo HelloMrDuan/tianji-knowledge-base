@@ -1,3 +1,4 @@
+import { QimenPalaceExplorer } from "./QimenPalaceExplorer";
 import { MOUNTAINS, formatSector } from "./fengshuiPublic";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
@@ -1005,6 +1006,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                 <p>{TOOL_CORE_EXPLAIN.qimen}</p>
                 <p>仅盘面结构，不作吉凶推断。</p>
               </CoreInterpretation>
+              <QimenPalaceExplorer result={result} />
               <ProfessionalSection
                 id="qimen-chart"
                 title="完整盘面"
