@@ -1,0 +1,36 @@
+{
+  "scope": "public Chromium fixture regression, not sealed backend acceptance",
+  "tested_head": "29401da99756d1e882cd4674a744356e5eaa4a46",
+  "tested_tree": "09a705a353f2433b6d417d47417d332b8fa4017a",
+  "targeted_group2": {
+    "specs": [
+      "tests/dual-layer-dream-ask.spec.ts",
+      "tests/liuyao-professional.spec.ts",
+      "tests/tj0428_site_contrast.spec.ts",
+      "tests/dual-layer-tools-home.spec.ts",
+      "tests/bazi-professional-handoff.spec.ts",
+      "tests/tj03185-entry-experience.spec.ts",
+      "tests/entry-visual-readability.spec.ts",
+      "tests/dual-layer-ai.spec.ts"
+    ],
+    "excluded_matching_test": "real trusted runtime",
+    "passed": 98,
+    "failed": 0,
+    "skipped": 0,
+    "retries": 0,
+    "workers": 2,
+    "elapsed": "1.5m",
+    "exit": 0,
+    "notes": "Known Vite localhost AI-status ECONNREFUSED in no-backend public tests, mock AI contract tests specify local fixtures; no real provider. Corrected B055 200 percent zoom four cases passed (night/paper 180/195)."
+  },
+  "bounded_total": {
+    "unique_specs": 13,
+    "passed": 198,
+    "failed": 0,
+    "skipped": 0,
+    "counts_only_completed_groups": true
+  },
+  "full_official_union_not_claimed": true,
+  "obsolete_whole_site_suite": "not rerun; independent baseline audit retained in TJ031108 audit",
+  "next_gate": "original trusted sealed acceptance and official CI still required"
+}
