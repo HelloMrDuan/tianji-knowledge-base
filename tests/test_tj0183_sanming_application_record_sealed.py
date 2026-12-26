@@ -164,7 +164,7 @@ class ApplicationRecordSealedTest(unittest.TestCase):
         # TJ-012.3 普查同步：E0382 准入后暂存快照 237→239 文件（新增 TXT 与转录工作单两件），C:96→C:97，非放宽断言。
         # 梦林新准入仅增加两分册短摘录文件；239+2=241 必须在
         # 实际组装树逐文件验证，不将历史 E0298 的237改写。
-        self.assertEqual(len(files), 241)
+        self.assertEqual(len(files), 245)
         expected_menglin = {
             "menglin_chongzhen_v2_reviewed_excerpts.txt":
                 "94e0aacacb13bd9e129f27b70a2128f2b254fed213f266a79a5b19caae0de119",

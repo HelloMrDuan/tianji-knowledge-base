@@ -85,6 +85,8 @@ jobs:
       # test_public_dream_culture_api.py (offline acceptance only).
       - run: PYTHONPATH=src python -m unittest discover -s tests -p 'test_dream_frame_scene_name.py' -v
       - run: PYTHONPATH=src python -m unittest discover -s tests -p 'test_menglin_first_batch_matcher.py' -v
+      - run: PYTHONPATH=src python -m unittest discover -s tests -p 'test_bazi_cultural_lookup.py' -v
+      - run: PYTHONPATH=src python -m unittest discover -s tests -p 'test_sanming_admission_public.py' -v
       # F-1 timezone-aware birth calendar (lunar-python + zoneinfo only,
       # no private data or sealed runtime; scenario end-to-end coverage
       # lives in test_tz_scenario_offline.py, offline acceptance only).
