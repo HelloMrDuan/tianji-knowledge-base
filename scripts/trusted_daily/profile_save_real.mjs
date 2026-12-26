@@ -26,6 +26,13 @@ async function ai(tag){const r=await get(S);check(tag+'_ai_http',r.status===200)
 async function staticProof(){const local=await readFile(join(web,'dist/index.html')),html=local.toString('utf8');const actual=await get('/');check('static_root',actual.status===200&&actual.body.equals(local)&&!html.includes('/@vite/client'));const paths=[...new Set([...html.matchAll(/(?:src|href)=["'](\/assets\/[^"']+)["']/g)].map(m=>m[1]))];check('static_js_css',paths.some(x=>x.endsWith('.js'))&&paths.some(x=>x.endsWith('.css')));for(const p of paths){const r=await get(p);check('static_asset_'+paths.indexOf(p),r.status===200&&r.body.equals(await readFile(join(web,'dist',p.slice(1)))));}result.static_index_sha256=sha(local);}
 async function wait(id,pred,timeout=20000){const end=Date.now()+timeout;while(Date.now()<end){if(await pred()){check(id,true);return;}await new Promise(r=>setTimeout(r,50));}check(id,false);}
 const storage='tianji.profile.birth.v1';
+const variants=['unchanged-foreign','edited-foreign','edited-normal','edited-foreign-restore','edited-explicit-same'];
+const scenarios=['daily','yearly'];
+const profileKeys=['calendarType','year','month','day','isLeapMonth','time','timeUnknown','region','_saveRevision'].sort();
+function profileFields(x,year,day){
+ return !!x&&equal(sorted(x),profileKeys)&&x.calendarType==='solar'&&x.year===year&&x.month===1&&x.day===day&&x.time==='12:00'&&x.region==='中国大陆'&&x.isLeapMonth===false&&x.timeUnknown===false&&typeof x._saveRevision==='string'&&/^[0-9a-f]{32}$/.test(x._saveRevision);
+}
+function differentRevision(a,b){return !!a&&!!b&&a._saveRevision!==b._saveRevision;}
 async function runCase(scenario,variant){
  const label=scenario+'_'+variant,edited=variant!=='unchanged-foreign',foreign=variant!=='edited-normal';
  const birth_value=(edited?'2000-01-08':'2000-01-07')+'T12:00:00+08:00',birth_zone='Asia/Shanghai';
@@ -51,9 +58,8 @@ async function runCase(scenario,variant){
   for(const p of [settings,page])p.on('pageerror',()=>result.page_errors++);
   page.on('response',resp=>{if(record?.req===resp.request())result.browser_http.push([label,resp.status()]);});
   const read=()=>settings.evaluate(key=>JSON.parse(localStorage.getItem(key)||'null'),storage);
-  const isProfile=(x,year,day)=>!!x&&x.year===year&&x.month===1&&x.day===day&&x.time==='12:00'&&x.region==='中国大陆';
   active=label+'_sample';await settings.goto(base+'/bazi-profile',{waitUntil:'domcontentloaded'});await settings.getByRole('button',{name:'填入示例',exact:true}).click();await settings.getByRole('button',{name:'保存资料',exact:true}).click();
-  await wait(label+'_initial_saved',async()=>isProfile(await read(),2000,7));c('no_eager_post',!record);
+  await wait(label+'_initial_saved',async()=>profileFields(await read(),2000,7));const initial=await read();c('no_eager_post',!record);
   await page.goto(base+'/'+scenario+'-structure',{waitUntil:'domcontentloaded'});c('initial_form',await page.getByLabel('出生日期',{exact:true}).inputValue()==='2000-01-07');
   if(edited)await page.getByLabel('出生日期',{exact:true}).fill('2000-01-08');
   if(scenario==='daily')await page.getByLabel('查看日期',{exact:true}).fill('2026-12-03');else await page.getByLabel('目标年份',{exact:true}).fill('2026');
@@ -61,13 +67,27 @@ async function runCase(scenario,variant){
   await wait(label+'_real_response_held',()=>!!record?.body&&!record.delivered);
   const target=record.body.result?.[scenario==='daily'?'target_day':'target_year'];
   c('real_contract',record.status===200&&record.body.status==='production_limited'&&record.body.public_release===false&&record.body.scenario_id===scenario&&typeof target?.ganzhi==='string'&&(scenario==='daily'?target.date==='2026-12-03':target.year===2026));
-  if(foreign){await settings.locator('.birth-date-row select').first().selectOption('2001');await settings.getByRole('button',{name:'保存资料',exact:true}).click();await wait(label+'_explicit_save',async()=>isProfile(await read(),2001,7));}
-  const current=await read();cr.old_elapsed_ms=Date.now()-record.started;c('held_before_release',!record.delivered&&cr.old_elapsed_ms<27000);release();
+  if(variant==='edited-explicit-same'){
+   await settings.getByRole('button',{name:'保存资料',exact:true}).click();
+   await wait(label+'_same_value_explicit_save',async()=>{const saved=await read();return profileFields(saved,2000,7)&&differentRevision(initial,saved);});
+  }else if(foreign){
+   await settings.locator('.birth-date-row select').first().selectOption('2001');
+   await settings.getByRole('button',{name:'保存资料',exact:true}).click();
+   await wait(label+'_explicit_save',async()=>{const saved=await read();return profileFields(saved,2001,7)&&differentRevision(initial,saved);});
+   if(variant==='edited-foreign-restore'){
+    const intermediate=await read();
+    await settings.locator('.birth-date-row select').first().selectOption('2000');
+    await settings.getByRole('button',{name:'保存资料',exact:true}).click();
+    await wait(label+'_explicit_restore',async()=>{const saved=await read();return profileFields(saved,2000,7)&&differentRevision(initial,saved)&&differentRevision(intermediate,saved);});
+   }
+  }
+  const current=await read();c('held_form_unchanged',await page.getByLabel('出生日期',{exact:true}).inputValue()===(edited?'2000-01-08':'2000-01-07'));
+  c('held_storage_ownership',foreign?differentRevision(initial,current):equal(initial,current));cr.old_elapsed_ms=Date.now()-record.started;c('held_before_release',!record.delivered&&cr.old_elapsed_ms<27000);release();
   await wait(label+'_delivery',()=>record.delivered);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const heading=page.locator('.'+scenario+'-result-head h2');
   await wait(label+'_old_report_visible',async()=>await heading.isVisible()&&norm(await heading.innerText()).includes(target.ganzhi));
   c('old_form_retained',await page.getByLabel('出生日期',{exact:true}).inputValue()===(edited?'2000-01-08':'2000-01-07'));
-  const after=await read();c('saved_profile_ownership',foreign?equal(after,current):isProfile(after,2000,8));
+  const after=await read();c('saved_profile_ownership',foreign?equal(after,current):profileFields(after,2000,8)&&differentRevision(initial,after));
   c('browser_http_200',result.browser_http.some(x=>x[0]===label&&x[1]===200));
   await heading.scrollIntoViewIfNeeded();await page.screenshot({path:join(out,label+'.png'),animations:'disabled'});result.screenshots++;cr.success=true;
  }finally{release();try{await ctx?.close();}catch{}ctx=null;}
@@ -79,8 +99,8 @@ try{
  check('exact_source',result.sha===expected&&git('status','--porcelain','--untracked-files=no')==='');
  await mkdir(out,{mode:0o700});check('fresh_directory',(await readdir(out)).length===0);initialized=true;await ai('before');await staticProof();
  const require=createRequire(join(web,'package.json'));const {chromium}=require('playwright');active='launch_chromium';browser=await chromium.launch({executablePath:process.env.PROTOTYPE_CHROMIUM,headless:true,args:['--no-sandbox','--disable-background-networking','--no-proxy-server','--mute-audio']});
- for(const scenario of ['daily','yearly'])for(const variant of ['unchanged-foreign','edited-foreign','edited-normal'])await runCase(scenario,variant);
- await ai('after');check('exact_post_count',result.posts===6&&result.upstream===6);check('all_real_200',equal(result.http,[200,200,200,200,200,200]));check('zero_guards',['external','unexpected','ai','ws','redirect','page_errors'].every(k=>result[k]===0));check('local_screenshots',result.screenshots===6);check('unique_check_ids',new Set(result.checks).size===result.checks.length);result.success=true;
+ for(const scenario of scenarios)for(const variant of variants)await runCase(scenario,variant);
+ await ai('after');check('exact_post_count',result.posts===10&&result.upstream===10);check('all_real_200',equal(result.http,Array(10).fill(200)));check('all_browser_200',equal(result.browser_http,scenarios.flatMap(s=>variants.map(v=>[s+'_'+v,200]))));check('all_cases',result.scenarios.length===10&&result.scenarios.every(s=>s.success===true));check('zero_guards',['external','unexpected','ai','ws','redirect','page_errors'].every(k=>result[k]===0));check('local_screenshots',result.screenshots===10);check('unique_check_ids',new Set(result.checks).size===result.checks.length);result.success=true;
 }catch(e){result.failure=active;result.failure_type=e?.name==='TimeoutError'?'timeout':'check_or_runtime';}
 finally{try{await ctx?.close();}catch{}try{await browser?.close();}catch{}}
 if(initialized)await writeFile(join(out,'summary.json'),JSON.stringify(result,null,2)+'\n',{mode:0o600,flag:'wx'});

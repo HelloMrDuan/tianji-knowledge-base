@@ -251,6 +251,8 @@ export function readSavedBirthProfile(): BirthProfile {
  * A calculation may finish after another tab explicitly saved a different
  * birth profile. Capture the exact local record before sending the request;
  * only allow that request to persist its draft if the record is unchanged.
+ * The save revision in that record distinguishes A→B→A saves and an
+ * explicit save of the same values from an untouched record.
  * Storage unavailable is fail-closed for automatic saves, not explicit saves.
  */
 export function captureBirthProfileAutoSaveGuard(): () => boolean {
@@ -266,7 +268,7 @@ export function captureBirthProfileAutoSaveGuard(): () => boolean {
 }
 
 /** 保存本地资料 */
-export function saveBirthProfile(profile: BirthProfile): boolean {
+export function saveBirthProfile(profile: BirthProfile, explicit = false): boolean {
   if (!validateBirthInput(profile).ok) return false;
   // ChatGPT re-review finding on PR #594 (dayun cache binding): the
   // session dayun presentation is computed from the saved birth data.
@@ -288,7 +290,27 @@ export function saveBirthProfile(profile: BirthProfile): boolean {
     }
   })();
   try {
-    localStorage.setItem(KEY, JSON.stringify(profile));
+    if (!explicit) {
+      // An unchanged automatic save is not a competing user decision.
+      // Retain the exact record (including its revision) when only a
+      // calculation completed for the same persisted draft.
+      try {
+        const raw = localStorage.getItem(KEY);
+        if (raw) {
+          const { _saveRevision, ...savedProfile } = JSON.parse(raw);
+          if (JSON.stringify(savedProfile) === JSON.stringify(profile)) return true;
+        }
+      } catch {
+        // A malformed saved record is replaced by the validated profile.
+      }
+    }
+    // This opaque write marker stays inside the existing local-only key.
+    // It is not a birth input, is ignored by the reader, and is deleted
+    // with the profile. Each actual write gets a fresh marker, including
+    // explicit saves that restore previous values.
+    const _saveRevision = Array.from(crypto.getRandomValues(new Uint32Array(4)),
+      part => part.toString(16).padStart(8, "0")).join("");
+    localStorage.setItem(KEY, JSON.stringify({ ...profile, _saveRevision }));
   } catch {
     return false;
   }
