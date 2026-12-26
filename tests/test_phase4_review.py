@@ -98,6 +98,13 @@ class ReviewTests(unittest.TestCase):
         # field, line or constant changed. The #191 entry below therefore
         # pins this new reviewed current hash for the same one file; the
         # historical hash stays in the manifest.
+        # #668 / TJ-031.98: the Zhouyi excerpt path explicitly opts out
+        # of special-use text; original Liuyao and explanation-oracle
+        # callers keep the default True. Only the helper's keyword-only
+        # parameter and its existing special-use condition changed.
+        # Pin the exact reviewed bytes AND require their exact two-line
+        # reversal to recover the preceding reviewed SHA, so this is not
+        # a generic permission to modify frozen Liuyao calculations.
         # TJ-031.18 / E0426: liuren.py adds a standalone research-grade
         # compiled entry for the nine-method initial transmission and the
         # complete three-transmission compilation (+263/-0, additions
@@ -131,7 +138,7 @@ class ReviewTests(unittest.TestCase):
         reviewed_classic_extension = {
             'src/tianji_kb/operations/liuyao_chart.py': {
                 'historical': '39f8bbea8e81b2d7eed3a18edf093231c5b0003974ce6a8e7b5ebf9452094171',
-                'current': '19b5b1142fade5796042f717846565d99f6f5be8df6c1b448fcfc844a9cdc8d3',
+                'current': '8fe93baaeeb5de3d9da20d51a4f89d5569504a5bfcc70df291e57b043d35f309',
             },
             'src/tianji_kb/operations/liuren.py': {
                 'historical': '39bbcfa818a456598dd0cd370899f199e6dcb2e35f58bd808c5d3bbd3fd287ef',
@@ -150,6 +157,20 @@ class ReviewTests(unittest.TestCase):
                 'current': 'febe82ec3ed25f051c3f9d6f2fdf8555f2be41a4699c944d7636290c228b987d',
             },
         }
+        # The original manifest and all other exact current pins remain unchanged.
+        liuyao = (ROOT/'src/tianji_kb/operations/liuyao_chart.py').read_bytes()
+        reviewed_delta = (
+            (b'def _classical_reading(original, changed, changing_lines, *, include_special_use=True):',
+             b'def _classical_reading(original, changed, changing_lines):'),
+            (b'    if include_special_use and special_use is not None and len(changing_lines) == 6:',
+             b'    if special_use is not None and len(changing_lines) == 6:'),
+        )
+        for current_line, previous_line in reviewed_delta:
+            self.assertEqual(liuyao.count(current_line), 1)
+            liuyao = liuyao.replace(current_line, previous_line)
+        self.assertEqual(hashlib.sha256(liuyao).hexdigest(),
+                         '19b5b1142fade5796042f717846565d99f6f5be8df6c1b448fcfc844a9cdc8d3',
+                         'Reverse exact #668 excerpt-only delta to prior reviewed Liuyao pin')
         for name, expected in frozen.items():
             current = hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
             if name in reviewed_classic_extension:

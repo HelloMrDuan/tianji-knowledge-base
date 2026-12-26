@@ -204,9 +204,12 @@
 | TJ-031.94 | M7 | 六壬天地盘四课三传关联查阅 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/667；merge 2b8495093939b5a21796426316876d7eac4e5d3f；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/667/checks | 2026-12-26 | 原机233专项、4真HTTP200、48天地盘、16课、12传、20C依据、2图。 最终Head 1aff7220 原机29基础+1160专项=1189项、7真实HTTP200、6截图、159秒；最低625 MiB/最终886 MiB，AI/守卫零，独立原快照/锁/端口通过，CI32/32，合并主线文件零差异；未部署。 |
 | TJ-031.95 | M7 | 事业财运五组证据就近查阅 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/667；merge 2b8495093939b5a21796426316876d7eac4e5d3f；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/667/checks | 2026-12-26 | 原机617专项、1真HTTP200、20组逐一展开220短引，4视角2主题、2图。 最终Head 1aff7220 原机29基础+1160专项=1189项、7真实HTTP200、6截图、159秒；最低625 MiB/最终886 MiB，AI/守卫零，独立原快照/锁/端口通过，CI32/32，合并主线文件零差异；未部署。 |
 
-| TJ-031.96 | M7 | 八字首屏四柱结构对照 | 进行中 | dot/tianji-product-bazi-romance-yijing-round-20261226；基线2b849509 | 2026-12-26 | 独立候选ba92b27a，公共24/24、完整合成253 checks/2 HTTP200、24柱54藏干、6布局/模式及2图；原机2真HTTP待验。 |
-| TJ-031.97 | M7 | 桃花姻缘逐候选位置与证据关联 | 进行中 | dot/tianji-product-bazi-romance-yijing-round-20261226；基线2b849509 | 2026-12-26 | 独立候选ad280679，公共31/31、完整合成守卫82项/3 HTTP200/3候选、1命中2未命中1无候选、3图；原机3真HTTP待验。 |
-| TJ-031.98 | M7 | 周易既有审定原典等值复用 | 进行中 | dot/tianji-product-bazi-romance-yijing-round-20261226；基线2b849509 | 2026-12-26 | 整合修正版7b73ecf2；公开后端54通过3密封设计跳过，真Chrome37/37，合成guard137/137、9HTTP200、18原典18动爻及3严格六爻等值；六类摘录错误合法原结构保持，原机9真HTTP待验。 |
+| TJ-031.96 | M7 | 八字首屏四柱结构对照 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/668；merge 1d1902ce8d18a6d6cb962d0b82b6e7ecfafe8b10；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/668/checks | 2026-12-26 | 原机241专项、2真实HTTP200、24柱42藏干、6布局/模式及2图；整体491项、14真HTTP200，CI35/35；合并树零差异，生产未动。 |
+| TJ-031.97 | M7 | 桃花姻缘逐候选位置与证据关联 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/668；merge 1d1902ce8d18a6d6cb962d0b82b6e7ecfafe8b10；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/668/checks | 2026-12-26 | 原机84专项、3真实HTTP200、3候选1命中2未命中1无候选、3图；整体491项、14真HTTP200，CI35/35；合并树零差异，生产未动。 |
+| TJ-031.98 | M7 | 周易既有审定原典等值复用 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/668；merge 1d1902ce8d18a6d6cb962d0b82b6e7ecfafe8b10；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/668/checks | 2026-12-26 | 原机137专项、9真实HTTP200、18原典18动爻、3与六爻同源等值、3图；整体491项、14真HTTP200，CI35/35；合并树零差异，生产未动。 |
+
+| TJ-031.99 | M7 | 人生总览主题事实完整呈现 | 进行中 | dot/tianji-product-life-calendar-round-20261226；基线1d1902ce | 2026-12-26 | 独立候选615cb6b2；真Chrome12/12、Vite构建成功、合成守卫135项/2 HTTP200/14行20事实/6段/12布局/2年/2图；原机真HTTP待验。 |
+| TJ-031.100 | M7 | 周月日历自然周与星期对齐 | 进行中 | dot/tianji-product-life-calendar-round-20261226；基线1d1902ce | 2026-12-26 | 独立候选dbbb70db；真Chrome45/45、Vite构建成功、合成守卫411项/3 HTTP200/67日期/11自然周/18布局/3返回/3图；原机真HTTP待验。 |
 
 ## 进度计算与正确读法
 

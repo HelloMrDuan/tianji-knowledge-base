@@ -152,3 +152,14 @@
 .life-presentation-stage-detail{margin:12px 0;padding:16px 18px;border:1px solid #bec9b4;border-radius:7px;background:#fffdf8}
 .life-presentation-stage-detail p{font-size:13px;line-height:1.9;color:#445d49;margin:6px 0}
 @media (max-width: 768px){.life-presentation{padding:18px}.life-presentation-themes{grid-template-columns:1fr}.life-presentation-stages{grid-template-columns:repeat(2,1fr)}}
+
+/* TJ-031.99: progressive disclosure of actual sibling presentation facts.
+   These remain paper cards in both themes, with intentionally dark ink. */
+.life-presentation-themes article{min-width:0;overflow-wrap:anywhere}
+.life-theme-section + .life-theme-section{padding-top:12px;margin-top:12px;border-top:1px solid #d8ddd0}
+.life-presentation-themes .life-theme-section-summary{font-weight:500;color:#24382e}
+.life-theme-extra{margin-top:9px;border:1px solid #bec9b4;border-radius:7px;background:#f3f4eb;color:#24382e}
+.life-theme-extra summary{cursor:pointer;box-sizing:border-box;min-height:44px;padding:12px;color:#355943;font-size:13px;font-weight:600}
+.life-theme-extra summary:focus-visible{outline:2px solid #355943;outline-offset:2px}
+.life-theme-extra>div{padding:0 12px 8px}
+.life-presentation-themes .life-theme-research-boundary{color:#435d50;border-left:2px solid #bec9b4;padding-left:8px}
