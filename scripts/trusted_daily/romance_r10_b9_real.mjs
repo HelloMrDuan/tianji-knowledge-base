@@ -102,8 +102,8 @@ async function runOne(year,role){
       for(const [i,basis] of ['year_branch','day_branch'].entries()){
        const card=basisCards.nth(i),hits=rawX.natal_matches.filter(x=>x.basis===basis),activation=data.target_year_activation[basis+'_basis'];
        c('basis_target',norm(await card.innerText()).includes('咸池目标：'+rawX.targets[basis]));
-       c('basis_match',norm(await card.locator('.romance-signal').nth(0).innerText()).includes(hits.length?'有结构命中':'未见结构命中'));
-       c('basis_annual',norm(await card.locator('.romance-signal').nth(1).innerText()).includes(activation.matched?'命中目标支':'未命中目标支'));
+       c('basis_match',norm(await card.locator('.romance-signal').nth(0).locator('b').innerText())===(hits.length?'有结构命中':'未见结构命中'));
+       c('basis_annual',norm(await card.locator('.romance-signal').nth(1).locator('b').innerText())===(activation.matched?'命中目标支':'未命中目标支'));
        if(hits.length)c('basis_positions',norm(await card.innerText()).includes('原局位置：'+hits.map(h=>pillars[h.pillar]).join('、')));
        result.basisChecks++;
       }

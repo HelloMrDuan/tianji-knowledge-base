@@ -275,7 +275,10 @@ export function RomanceStructurePage() {
           </CoreInterpretation>
           {/* TJ-031.24 (R5/R6): conclusion first + timeline + how-to-read,
               all from backend facts already on screen. */}
-          <ConclusionCard presentation={(payload as any).romance_presentation ?? null} />
+          <ConclusionCard presentation={(payload as any).romance_presentation ?? null} excludeIds={[
+            ...(reviewed.presence.status !== "valid" ? ["fact_linkage"] : []),
+            ...([reviewed.yearBasis.natal.status, reviewed.yearBasis.annual.status, reviewed.dayBasis.natal.status, reviewed.dayBasis.annual.status].some(status => status !== "valid") ? ["peach_blossom_spouse_star_palace"] : []),
+          ]} />
           <TimelineOverview
             layers={[
               { label: "当前大运", text: null, missingNote: "本页不展开大运时间轴，大运见八字命理页。" },

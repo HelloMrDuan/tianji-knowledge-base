@@ -68,9 +68,16 @@ test("B9 selected role assembled; preserve .97 candidate positions and do not fe
  expect(calls()).toBe(1);
 });
 test("B9 selected role with no assembly does not pretend the sequence was computed",async({page})=>{
- const body=make("role");body.result.fact_linkage.dayun={status:"not_assembled",note:"已选择传统口径，但大运装配未返回结果。"};
+ const body=make("role_unassembled");
  const calls=await submit(page,body,2026,"female");
  const card=page.getByLabel("同次计算事实在场状态").locator('[data-presence="dayun"]');await expect(card).toContainText("已选传统口径，本次大运装配未返回结果");await expect(card).not.toContainText("8 运序列");expect(calls()).toBe(1);
+});
+for(const [name,year,yearHit,dayHit] of [["day_hit",2029,false,true],["year_hit",2032,true,false]] as const)test("R10 exact true dual-basis activation "+name,async({page})=>{
+ const calls=await submit(page,make(name),year);
+ const cards=page.locator(".romance-basis-grid > article");
+ await expect(cards.nth(0).locator(".romance-signal").nth(1).locator("b")).toHaveText(yearHit?"命中目标支":"未命中目标支");
+ await expect(cards.nth(1).locator(".romance-signal").nth(1).locator("b")).toHaveText(dayHit?"命中目标支":"未命中目标支");
+ expect(calls()).toBe(1);
 });
 for(const [name,mutate,group,expected] of [
  ["missing", (x:any)=>{delete x.annual_branch_relations;delete x.natal_relations;delete x.fact_linkage;delete x.target_year_activation;}, "annual", "本次未返回可核验的结构事实"],
