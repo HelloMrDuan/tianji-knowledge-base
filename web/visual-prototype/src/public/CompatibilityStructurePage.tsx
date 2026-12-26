@@ -21,6 +21,7 @@ import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfi
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime, regionToTimezone, REGION_OPTIONS } from "./birthProfile";
 import "./compatibility-structure.css";
 import { CompatibilityPillarMatrix, completePillarMatrix, validatedPillarHits } from "./CompatibilityPillarMatrix";
+import { CompatibilityNatalRelations } from "./CompatibilityNatalRelations";
 
 const pillarNames: Record<string, string> = {
   year: "年柱", month: "月柱", day: "日柱", hour: "时柱",
@@ -719,6 +720,12 @@ export function CompatibilityStructurePage() {
               </section>
             ))}
           </div>
+
+          <CompatibilityNatalRelations
+            natal={presentationSection(compatPres,"relations")?.facts?.natal_relations}
+            personA={a.pillars} personB={b.pillars} names={resultNames}
+            matrix={matrix} evidence={result.evidence}
+          />
 
           <section className="compat-section" data-report-section="双方日主互看十神">
             <div className="result-section-heading">

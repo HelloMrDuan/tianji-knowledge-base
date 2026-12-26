@@ -1,0 +1,150 @@
+{
+  "summary": [
+    {
+      "phase": "before",
+      "theme": "night",
+      "width": 360,
+      "height": 800,
+      "ctaY": 2107,
+      "ctaH": 135,
+      "ctaW": 324,
+      "bottom": 739,
+      "fullyVisible": false,
+      "overflow": 0
+    },
+    {
+      "phase": "before",
+      "theme": "night",
+      "width": 390,
+      "height": 844,
+      "ctaY": 2084,
+      "ctaH": 135,
+      "ctaW": 354,
+      "bottom": 783,
+      "fullyVisible": false,
+      "overflow": 0
+    },
+    {
+      "phase": "before",
+      "theme": "night",
+      "width": 1280,
+      "height": 900,
+      "ctaY": 1096,
+      "ctaH": 135,
+      "ctaW": 435,
+      "bottom": 900,
+      "fullyVisible": false,
+      "overflow": 0
+    },
+    {
+      "phase": "before",
+      "theme": "paper",
+      "width": 360,
+      "height": 800,
+      "ctaY": 2107,
+      "ctaH": 135,
+      "ctaW": 324,
+      "bottom": 739,
+      "fullyVisible": false,
+      "overflow": 0
+    },
+    {
+      "phase": "before",
+      "theme": "paper",
+      "width": 390,
+      "height": 844,
+      "ctaY": 2084,
+      "ctaH": 135,
+      "ctaW": 354,
+      "bottom": 783,
+      "fullyVisible": false,
+      "overflow": 0
+    },
+    {
+      "phase": "before",
+      "theme": "paper",
+      "width": 1280,
+      "height": 900,
+      "ctaY": 1096,
+      "ctaH": 135,
+      "ctaW": 435,
+      "bottom": 900,
+      "fullyVisible": false,
+      "overflow": 0
+    },
+    {
+      "phase": "after",
+      "theme": "night",
+      "width": 360,
+      "height": 800,
+      "ctaY": 566,
+      "ctaH": 46,
+      "ctaW": 286,
+      "bottom": 739,
+      "fullyVisible": true,
+      "overflow": 0
+    },
+    {
+      "phase": "after",
+      "theme": "night",
+      "width": 390,
+      "height": 844,
+      "ctaY": 518,
+      "ctaH": 46,
+      "ctaW": 316,
+      "bottom": 783,
+      "fullyVisible": true,
+      "overflow": 0
+    },
+    {
+      "phase": "after",
+      "theme": "night",
+      "width": 1280,
+      "height": 900,
+      "ctaY": 546,
+      "ctaH": 46,
+      "ctaW": 196,
+      "bottom": 900,
+      "fullyVisible": true,
+      "overflow": 0
+    },
+    {
+      "phase": "after",
+      "theme": "paper",
+      "width": 360,
+      "height": 800,
+      "ctaY": 566,
+      "ctaH": 46,
+      "ctaW": 286,
+      "bottom": 739,
+      "fullyVisible": true,
+      "overflow": 0
+    },
+    {
+      "phase": "after",
+      "theme": "paper",
+      "width": 390,
+      "height": 844,
+      "ctaY": 518,
+      "ctaH": 46,
+      "ctaW": 316,
+      "bottom": 783,
+      "fullyVisible": true,
+      "overflow": 0
+    },
+    {
+      "phase": "after",
+      "theme": "paper",
+      "width": 1280,
+      "height": 900,
+      "ctaY": 546,
+      "ctaH": 46,
+      "ctaW": 196,
+      "bottom": 900,
+      "fullyVisible": true,
+      "overflow": 0
+    }
+  ],
+  "blocked": 0,
+  "external": 0
+}
