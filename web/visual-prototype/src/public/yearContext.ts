@@ -4,7 +4,8 @@
  *
  * What lives here (in-memory only, never persisted):
  * - the full bazi-profile dayun presentation (both methods, 8 entries
- *   each) returned by the last bazi-profile calculation in this tab;
+ *   each) returned by the last bazi-profile calculation or an explicit,
+ *   fingerprint-checked return from this tab's yearly dayun view;
  * - the selected dayun period index and the selected dayun method;
  * - a one-shot pending year request (a year link clicked on the
  *   timeline) and a one-shot pending dayun return (the "back to my
@@ -267,14 +268,56 @@ export function consumePendingYearRequest(): number | null {
 }
 
 /**
- * Request a return to the bazi timeline for `periodIndex`: selects the
- * period and arms a one-shot flag so the bazi page scrolls to the
- * timeline on arrival.
+ * Transfer an already returned public dayun presentation across the
+ * existing same-tab session return. This is an atomic handoff, not a
+ * new calculation, persistence, or role preference. Both method views
+ * must be renderable because the receiving timeline permits switching.
+ * The backend remains the authority for their actual contents.
  */
-export function requestDayunReturn(periodIndex: number): void {
+function canRenderDayunReturn(presentation: DayunPresentation, method: DayunMethod, periodIndex: number): boolean {
+  if (presentation?.variant !== "dayun-public-presentation-v1"
+      || !Array.isArray(presentation.scope) || !presentation.scope.every(line => typeof line === "string")
+      || !DAYUN_METHODS.includes(method)) return false;
+  for (const key of DAYUN_METHODS) {
+    const view = presentation.methods?.[key];
+    if (!view || view.method !== key || !["converted", "unresolved"].includes(view.status)
+        || !view.natal?.pillars || !["year", "month", "day", "hour", "day_master"].every(k => typeof view.natal.pillars[k] === "string")
+        || typeof view.direction?.label !== "string" || typeof view.direction?.counted_jie?.name !== "string" || typeof view.direction?.counted_jie?.at !== "string"
+        || typeof view.direction?.rule_quote?.quote !== "string"
+        || !Array.isArray(view.entries) || !view.entries.length
+        || !Array.isArray(view.notices) || !view.notices.every(notice => notice && typeof notice.code === "string" && typeof notice.text === "string")
+        || !Array.isArray(view.sources)
+        || !view.sources.every((source: any) => source && Array.isArray(source.quotes) && source.quotes.every((quote: any) => quote && typeof quote.quote === "string"))) return false;
+    const indexes = new Set<number>();
+    for (const entry of view.entries) {
+      if (!entry || !Number.isInteger(entry.period_index) || entry.period_index < 1 || indexes.has(entry.period_index)
+          || typeof entry.ganzhi !== "string" || typeof entry.stem !== "string" || typeof entry.branch !== "string"
+          || typeof entry.ten_god_relative_to_natal_day_stem !== "string"
+          || !["interval", "not_provided", "unresolved"].includes(entry.state)
+          || (entry.state === "interval" && (typeof entry.start_interval?.earliest !== "string" || typeof entry.start_interval?.latest !== "string"))) return false;
+      indexes.add(entry.period_index);
+    }
+    if (view.status === "converted" && (!view.duration?.interval_days || !view.duration?.counting
+        || (key === "sanming" && !view.duration?.decomposition))) return false;
+    if (key === method && (view.status !== "converted" || !indexes.has(periodIndex))) return false;
+  }
+  return true;
+}
+
+export function requestDayunReturn(
+  presentation: DayunPresentation, returnedFingerprint: string | null,
+  currentFingerprint: string | null, method: DayunMethod, periodIndex: number,
+): boolean {
+  if (!returnedFingerprint || currentFingerprint !== returnedFingerprint
+      || !canRenderDayunReturn(presentation, method, periodIndex)) return false;
+  dayunPresentation = presentation;
+  dayunFingerprint = returnedFingerprint;
+  selectedDayunMethod = method;
   selectedPeriodIndex = periodIndex;
+  pendingYearRequest = null;
   pendingDayunReturn = true;
   notify();
+  return true;
 }
 
 /** Consume the one-shot pending dayun-return flag. */

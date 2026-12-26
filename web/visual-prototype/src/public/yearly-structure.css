@@ -39,8 +39,8 @@
 .yearly-dayun-location a{color:#315a43}
 /* TJ-031.24 (E0434): the direct dayun call's own method/role
    switches (same pill pattern as the bazi page's method tab). */
-.yearly-dayun-switch{display:flex;gap:8px;margin:10px 0 4px}
-.yearly-dayun-switch button{padding:6px 14px;border-radius:999px;border:1px solid #aeb9a4;background:#fbfaf4;color:#456c4e;font-size:13px;cursor:pointer}
+.yearly-dayun-switch{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.yearly-dayun-switch button{min-width:44px;min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid #aeb9a4;background:#fbfaf4;color:#456c4e;font-size:13px;cursor:pointer}
 .yearly-dayun-switch button.active{background:#456c4e;color:#f5f2e4;border-color:#456c4e}
 .yearly-dayun-switch button:disabled{opacity:.55;cursor:default}
 .yearly-year-layer{margin-top:12px;border-top:1px solid #d6ddce;padding-top:4px}

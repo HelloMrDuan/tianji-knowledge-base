@@ -61,7 +61,7 @@ html[data-theme="paper"] .public-app {
 /* ---------- 夜景可读性兜底：浅色硬编码色面内的标题/眉题保持深墨色 ----------
    审定稿夜景即深底色+浅色卷轴卡；卡片内文字沿用宣纸墨色，本文件不重做卡片美术（归 TJ-008.7/008.8）。 */
 html[data-theme="night"] :is(.scenario-card, .scenario-featured, .question-hero, .bazi-profile-hero, .career-hero, .compat-hero, .daily-hero, .romance-hero, .dream-culture-hero, .dream-culture-library, .life-hero, .period-hero, .yearly-hero) :is(h1, h2, h3, .eyebrow),
-html[data-theme="night"] :is(.romance-entry, .career-entry, .daily-entry, .life-entry, .period-entry, .yearly-entry, .bazi-entry, .bazi-input-card, .bazi-boundary-card, .entry-workspace, .compat-entry, .compat-person-input, .question-form-card, .ask-entry, .dream-entry, .dream-culture-form, .dream-culture-aside) :is(h1, h2, h3, .eyebrow, .sample-fill, .button.outlined, label) {
+html[data-theme="night"] :is(.romance-entry, .career-entry, .daily-entry, .life-entry, .period-entry, .yearly-entry, .bazi-entry, .bazi-input-card, .bazi-boundary-card, .entry-workspace, .compat-entry, .compat-person-input, .question-form-card, .ask-entry, .dream-entry) :is(h1, h2, h3, .eyebrow, .sample-fill, .button.outlined, label) {
   color: #24382e;
 }
 /* TJ-031.20 Lane C：夜景下浅色录入卡内的 .sample-fill 沿用 var(--ink)
@@ -97,11 +97,7 @@ html[data-theme="night"] :is(.romance-entry, .career-entry, .daily-entry, .life-
 html[data-theme="night"] :is(.romance-entry, .career-entry, .daily-entry, .life-entry, .period-entry, .yearly-entry, .bazi-entry, .bazi-input-card, .bazi-boundary-card, .compat-entry, .compat-person-input, .question-form-card, .ask-entry, .dream-entry) label span {
   color: #24382e;
 }
-/* 解梦查阅页两张卡的底色更透（#fffdf68c，约 55%），同深墨仅约 4.24:1；
-   单独再深一档 #16241e（约 5.5:1），不碰其他卡。 */
-html[data-theme="night"] :is(.dream-culture-form, .dream-culture-aside) :is(h1, h2, h3, .eyebrow, .sample-fill, .button.outlined, label, label span) {
-  color: #16241e;
-}
+/* 梦象查阅表单与说明现使用语义主题 panel；不再需要浅色硬编码表面兜底。 */
 html[data-theme="night"] .music-trigger {
   color: #cbb37f;
 }

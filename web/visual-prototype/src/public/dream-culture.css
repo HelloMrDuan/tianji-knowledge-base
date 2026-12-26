@@ -36,21 +36,22 @@
   .dream-culture-library-arrow { display: none; }
 }
 .dream-culture-layout { display: grid; grid-template-columns: minmax(0,2fr) minmax(230px,1fr); gap: 20px; }
-.dream-culture-form, .dream-culture-aside { background: #fffdf68c; padding: 28px; border: 1px solid #d9dfce; border-radius: 7px; }
+.dream-culture-form, .dream-culture-aside { background: var(--panel); color: var(--panel-ink); padding: 28px; border: 1px solid var(--panel-border); border-radius: 7px; }
 .dream-culture-form label { display: block; font: 20px "Noto Serif CJK SC",serif; margin-bottom: 13px; }
 .dream-culture-form textarea { box-sizing: border-box; width: 100%; resize: vertical; min-height: 170px;
-  padding: 17px; line-height: 1.9; border: 1px solid #cdd5c3; background: #fbfaf6; border-radius: 5px;
-  color: #173f36; font: inherit; }
-.dream-culture-form textarea:focus { outline: 2px solid #9db5a0; outline-offset: 2px; }
-.dream-culture-example { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: #67796b; }
-.dream-culture-example button { border: 1px solid #cad4c5; border-radius: 4px; padding: 6px 10px; color: #275d4b; background: #f4f6ee; font: inherit; cursor: pointer; }
-.dream-culture-example button:focus-visible { outline: 2px solid #678a75; outline-offset: 2px; }
+  padding: 17px; line-height: 1.9; border: 1px solid var(--entry-border); background: var(--paper); border-radius: 5px;
+  color: var(--ink); font: inherit; }
+.dream-culture-form textarea::placeholder { color: var(--ink-soft); opacity: 1; }
+.dream-culture-form textarea:focus { outline: 2px solid var(--gold); outline-offset: 2px; }
+.dream-culture-example { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; font-size: 13px; color: var(--ink-soft); }
+.dream-culture-example button { border: 1px solid var(--entry-border); border-radius: 4px; min-width: 44px; min-height: 44px; padding: 6px 10px; color: var(--ink); background: var(--paper); font: inherit; cursor: pointer; }
+.dream-culture-example button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .dream-culture-form-bottom { margin-top: 14px; display: flex; gap: 15px; align-items: center; justify-content: space-between; }
-.dream-culture-form-bottom > span { font-size: 12px; color: #849180; line-height: 1.6; }
+.dream-culture-form-bottom > span { font-size: 13px; color: var(--ink-soft); line-height: 1.6; }
 .dream-culture-form-bottom button { flex-shrink: 0; }
-.dream-culture-error { color: #9b3f34; margin: 14px 0 0; font-size: 13px; }
+.dream-culture-error { color: var(--ink); margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--entry-border); border-radius: 7px; background: var(--paper); font-size: 13px; }
 .dream-culture-aside h2 { font-size: 21px; font-weight: 500; margin: 12px 0 16px; }
-.dream-culture-aside p { font-size: 13px; color: #6b796b; line-height: 2; }
+.dream-culture-aside p { font-size: 13px; color: var(--ink-soft); line-height: 2; }
 .dream-culture-placeholder { margin-top: 24px; border: 1px dashed #c8d2c4; border-radius: 6px;
   padding: 30px; text-align: center; color: #788b7a; }
 .dream-culture-placeholder strong { display: block; font: 18px "Noto Serif CJK SC",serif; }
