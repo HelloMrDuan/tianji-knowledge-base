@@ -730,6 +730,10 @@
 | E0576 | 2026-12-26 | TJ-031.111 | 进行中 | [B059] 紫微十二宫按实返地支固定四边盘、移动完整列表可切换，星曜及选宫事实不重算；独立f6effd18，公共专项候选，正式组合待真。 | dot/round2-presentation-content-candidate | d65dac36c2f49286b40cbca74615d3f2f01b5b82（基线） | 保持已审规则和安星年，待CI与真实原机。 |
 | E0577 | 2026-12-26 | TJ-031.112 | 进行中 | [B059] 复用现有正式同源周易结构端点独立单卦原典索引，64个可选择项、六爻原文与卦象辞；6b0848e3合成HTTP及浏览器1115检查/64真实本地200，旧研究禁区保持，未称密封。 | dot/round2-presentation-content-candidate | d65dac36c2f49286b40cbca74615d3f2f01b5b82（基线） | 待正式CI、可信原机真实64卦逐项验收，生产不动。 |
 
+| E0578 | 2026-12-26 | TJ-031.110 | 已合并 | [B060] 419真实专业专项含五输入/结果10真实HTTP200、5缺参拒绝、30组布局、11图；390夜景核心653–682px，全部移动653–700px。 正式HEAD 993e8b76；原机29+419+1115=1563检查、74 HTTP200、13图、133秒；最低598/最终861MiB，AI/守卫零、独立快照锁端口基线恢复通过，CI30工作流成功；实际合并树零差异，生产未动。首趟磁盘保护停止已留证，归档旧可恢复公开副本后同门槛重跑。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/674 | 8d6fecffb5ea73cb1a1cec1336a0b3aef8f3d0a0 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/674/checks |
+| E0579 | 2026-12-26 | TJ-031.111 | 已合并 | [B060] 真实12宫地支固定、14主星10辅星位置、双列表/盘面选宫与窄屏滚动；同专业419项专项，10真实HTTP200、11图。 正式HEAD 993e8b76；原机29+419+1115=1563检查、74 HTTP200、13图、133秒；最低598/最终861MiB，AI/守卫零、独立快照锁端口基线恢复通过，CI30工作流成功；实际合并树零差异，生产未动。首趟磁盘保护停止已留证，归档旧可恢复公开副本后同门槛重跑。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/674 | 8d6fecffb5ea73cb1a1cec1336a0b3aef8f3d0a0 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/674/checks |
+| E0580 | 2026-12-26 | TJ-031.112 | 已合并 | [B060] 真实原机1115检查、64真实HTTP200、64卦128卦象辞384爻辞实际同源逐项等值，2图；非占断。 正式HEAD 993e8b76；原机29+419+1115=1563检查、74 HTTP200、13图、133秒；最低598/最终861MiB，AI/守卫零、独立快照锁端口基线恢复通过，CI30工作流成功；实际合并树零差异，生产未动。首趟磁盘保护停止已留证，归档旧可恢复公开副本后同门槛重跑。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/674 | 8d6fecffb5ea73cb1a1cec1336a0b3aef8f3d0a0 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/674/checks |
+
 ## 怎样追加下一条
 
 1. 先确认选中的 `TJ-xxx.y` 真正达到了它在 WBS 中的验收条件。没有就仍记进行中、阻塞或 CI 待验，不造完成。
