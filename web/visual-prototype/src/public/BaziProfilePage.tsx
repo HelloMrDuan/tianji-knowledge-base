@@ -799,7 +799,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               <button type="button" className="sample-fill" onClick={fillSample}>填入示例</button>
               <button type="button" className="sample-fill" onClick={() => {
                 // 独立保存：未知时刻也可保存本地资料（仅本地存储，不提交计算）
-                if (saveBirthProfile(profile)) {
+                if (saveBirthProfile(profile, true)) {
                   setInputError("");
                 } else {
                   const vr = validateBirthInput(profile);
