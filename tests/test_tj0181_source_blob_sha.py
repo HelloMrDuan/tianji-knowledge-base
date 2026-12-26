@@ -209,8 +209,49 @@ EXPECTED_PINNED = {
     'yijing.source.zhouyi64': ('sunls2/zhouyi', '695013f277dc0548eadf608a6cbabadfbb420312', 'docs/64.火水未济/index.md', '25f30d2e65fc0465ac9246af6fa4d4e326bb432b'),
 }
 
-# The one classical source that correctly has no blob_sha.
-LIBRARY_SCAN_NO_BLOB = {"bazi.source.zipingzhenquan"}
+# Exact independent pins for the three non-Git classical sources. The two
+# Menglin volumes are separately pinned PDF files but the same edition /
+# lineage; no independent source votes are implied. The existing 74
+# Git blobs and commit/path fixtures are unmodified.
+EXPECTED_LIBRARY_SCANS = {
+    "bazi.source.zipingzhenquan": (
+        "National Library of China",
+        "NLC416-11jh010455-35296_子平真詮.pdf",
+        "NLC416-11jh010455-35296",
+        "71402a780b0351b54edf121a51bc4a4a4ce5896496c35b954563ee06f1a6f620",
+        "data/quarantine/public_domain_snapshots/nlc416/zipingzhenquan_1925_ch16.txt",
+        "98576342cd8c4fb092a7bec5c1e86b7b02c051cb14a9c6a7f632f5a42b647966"),
+    "dream.source.menglin-harvard-v2": (
+        "Harvard-Yenching Library via Wikimedia Commons",
+        "Harvard_drs_53265400_夢林玄解_v.2卷之二~卷之三.pdf",
+        "Harvard 990077598470203941; DRS 53265400; v2",
+        "d95b8f662ab364e70903be46f842c03565d950e050a1bb6532a115ce4db3e5c3",
+        "data/quarantine/public_domain_snapshots/harvard/menglin_chongzhen_v2_reviewed_excerpts.txt",
+        "94e0aacacb13bd9e129f27b70a2128f2b254fed213f266a79a5b19caae0de119"),
+    "dream.source.menglin-harvard-v6": (
+        "Harvard-Yenching Library via Wikimedia Commons",
+        "Harvard_drs_53265400_夢林玄解_v.6卷之十~卷之十二.pdf",
+        "Harvard 990077598470203941; DRS 53265400; v6",
+        "cf5a6179f32c75a24ac07fa31969c66451fdd173e0189c7665d7434a606d86a4",
+        "data/quarantine/public_domain_snapshots/harvard/menglin_chongzhen_v6_reviewed_excerpts.txt",
+        "4ed2d93f821e016c9725855e8f2ced4d330d9f59b06fda526cab81de8331f327"),
+}
+LIBRARY_SCAN_NO_BLOB = set(EXPECTED_LIBRARY_SCANS)
+SCAN_PIN_FIELDS = ("repository", "path", "catalog_id", "pdf_sha256", "content_path", "sha256")
+
+
+def library_scan_matches_pin(source):
+    expected = EXPECTED_LIBRARY_SCANS.get(source.get("source_id"))
+    return (expected is not None and
+            tuple(source.get(k) for k in SCAN_PIN_FIELDS) == expected and
+            HEX64.fullmatch(source.get("pdf_sha256") or "") is not None and
+            HEX64.fullmatch(source.get("sha256") or "") is not None and
+            source.get("provenance_kind") == "library_scan" and
+            source.get("kind") == "classical" and
+            source.get("public_domain") is True and
+            source.get("evidence_level") == "C" and
+            source.get("commit") is None and source.get("blob_sha") is None)
+
 
 
 def load_sources():
@@ -228,13 +269,15 @@ def classical_blob_sha_gaps(sources):
     """
     gaps = []
     for s in sources:
-        if s.get("kind") != "classical":
-            continue
         sid = s.get("source_id")
         if sid in LIBRARY_SCAN_NO_BLOB:
+            if not library_scan_matches_pin(s):
+                gaps.append(sid)
+            continue
+        if s.get("kind") != "classical":
             continue
         blob = s.get("blob_sha")
-        if not isinstance(blob, str) or not HEX40.match(blob):
+        if s.get("provenance_kind") == "library_scan" or not isinstance(blob, str) or not HEX40.match(blob):
             gaps.append(sid)
     return gaps
 
@@ -306,12 +349,30 @@ class Tj0181SourceBlobShaTests(unittest.TestCase):
     def test_library_scan_source_has_no_blob_sha_by_design(self):
         sources = load_sources()
         by_id = {s["source_id"]: s for s in sources}
-        s = by_id["bazi.source.zipingzhenquan"]
-        self.assertEqual(s.get("provenance_kind"), "library_scan")
-        self.assertIsNone(s.get("commit"))
-        self.assertIsNone(s.get("blob_sha"))
-        self.assertEqual(s.get("catalog_id"), "NLC416-11jh010455-35296")
-        self.assertTrue(HEX64.match(s.get("pdf_sha256") or ""))
+        self.assertEqual({s["source_id"] for s in sources
+                          if s.get("provenance_kind") == "library_scan"}, LIBRARY_SCAN_NO_BLOB)
+        self.assertEqual(len(LIBRARY_SCAN_NO_BLOB), 3)
+        for sid in sorted(LIBRARY_SCAN_NO_BLOB):
+            with self.subTest(source_id=sid):
+                self.assertTrue(library_scan_matches_pin(by_id[sid]))
+
+    def test_library_scan_pdf_metadata_tampering_or_unregistered_exemption_is_rejected(self):
+        sources = load_sources()
+        for sid in sorted(LIBRARY_SCAN_NO_BLOB):
+            for field,value in (("pdf_sha256","0"*64),("sha256","0"*64),
+                                ("catalog_id","unverified"),("path","repointer.pdf"),
+                                ("commit","0"*40),("blob_sha","0"*40),
+                                ("provenance_kind","github"),("public_domain",False)):
+                with self.subTest(sid=sid,field=field):
+                    mutated=copy.deepcopy(sources)
+                    target=next(s for s in mutated if s["source_id"]==sid)
+                    target[field]=value
+                    self.assertEqual(classical_blob_sha_gaps(mutated),[sid])
+        fake=copy.deepcopy(next(s for s in sources if s["source_id"]=="dream.source.menglin-harvard-v2"))
+        fake["source_id"]="dream.source.unregistered-fake-library-scan"
+        self.assertEqual(classical_blob_sha_gaps(sources+[fake]),[fake["source_id"]])
+        fake["blob_sha"]="0"*40
+        self.assertEqual(classical_blob_sha_gaps(sources+[fake]),[fake["source_id"]])
 
     def test_missing_blob_sha_is_detected_not_silently_filled(self):
         # Non-vacuity: removing one blob_sha must fail the completeness

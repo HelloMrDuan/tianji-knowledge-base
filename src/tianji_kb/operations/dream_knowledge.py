@@ -121,7 +121,7 @@ _UNREVIEWED_INPUT_PATTERNS = {
 }
 
 
-def _unreviewed_input_topics(clauses):
+def _unreviewed_input_topics(clauses, reviewed_candidates=()):
     """Label explicit dream words only; never supply unreviewed evidence."""
     topics = []
     for label, pattern in _UNREVIEWED_INPUT_PATTERNS.items():
@@ -131,7 +131,14 @@ def _unreviewed_input_topics(clauses):
                 continue
             found = pattern.search(clause['text'])
             if found:
-                spans.append(_span(clause, found.group()))
+                span = _span(clause, found.group())
+                covered_wedding = (label == '结婚' and any(
+                    candidate.get('term_id') == 'dream.term.menglin_wedding_congratulations'
+                    and any(s['start'] <= span['start'] and span['end'] <= s['end']
+                            for hit in candidate['input_matches'] for s in hit['input_spans'])
+                    for candidate in reviewed_candidates))
+                if not covered_wedding:
+                    spans.append(span)
         if spans:
             topics.append({'label': label, 'input_spans': spans,
                            'status': 'input_observation_only',
@@ -196,7 +203,97 @@ def _span(clause, quote=None):
     return {'start':start, 'end':start+len(quote), 'text':quote}
 
 
+# The approved narrow source admission is a separate literal scene path,
+# never a new inference model. These three terms are still inaccessible
+# unless present in the verified Canonical policy and reviewed RAG.
+_MENGLIN_NEW_SCENES = {
+    'dream.term.menglin_bridge_big_river': re.compile(
+        r'(?:一座|一条)?(?:大)?桥(?:梁)?(?:横跨|跨越|跨)(?:一条)?大河'),
+    'dream.term.menglin_huishi': re.compile(
+        r'(?:我|自己)?(?:在古代)?(?:参加|应)(?:古代)?(?:科举)?会试'),
+    'dream.term.menglin_wedding_congratulations': re.compile(
+        r'(?:(?:我|自己)?(?:正在)?(?:办|举办|举行)(?:自己的)?婚礼|我的婚礼'
+        r'(?:上)?)'),
+}
+_MENGLIN_CONGRATULATIONS = re.compile(
+    r'(?:有人|宾客|亲友|众人)?(?:向我|为我|给我)?'
+    r'(?:祝贺成婚|祝贺我成婚|庆贺成婚|道贺|祝贺|庆贺)')
+_MENGLIN_CONGRATULATIONS_JOIN = re.compile(r'(?:并(?:且)?|且|时|上)?(?:受到|得到)(?:宾客|亲友|众人)?(?:庆贺|祝贺|道贺)(?:了)?')
+
+
+def _menglin_affirmed(clauses, i):
+    if not _affirmed(clauses, i):
+        return False
+    # Conservative additional correction guard for the new exact scenes.
+    # It does not change the affirmation behavior of any previous term.
+    if i+1 < len(clauses) and re.match(
+            r'\s*(?:但|但是|可是|其实|不过|原来|实际是|实际上|醒来才发现|后来|结果)?'
+            r'(?:并)?(?:不是|并非|没有|没|未发生|未曾|只是想象|只是幻想|不是真的)',
+            clauses[i+1]['text']):
+        return False
+    return True
+
+
+def _menglin_scene_matches(term_id, clauses):
+    """Anchor each phrase to an affirmative dream frame.
+
+    Existing loose aliases are deliberately not used for new sources.
+    Wedding is an explicit two-condition scene: the dreamer's own
+    ceremony plus express congratulations. The bounded adjacent phrase
+    allows '有人向我祝贺成婚' ONLY as an action addressed to the dreamer,
+    not as another person's reported dream. It never changes the
+    existing global subject guard or any older term.
+    """
+    pattern = _MENGLIN_NEW_SCENES[term_id]
+    wedding = term_id == 'dream.term.menglin_wedding_congratulations'
+    matches = []
+    for i, clause in enumerate(clauses):
+        if not _menglin_affirmed(clauses, i):
+            continue
+        frame = _DREAM_FRAME_PREFIX.match(clause['text'])
+        if frame is None:
+            continue
+        remainder = clause['text'][frame.end():]
+        if not wedding:
+            if pattern.fullmatch(remainder):
+                matches.append({'method': 'bounded_menglin_scene_after_dream_frame',
+                                'alias': None, 'input_spans': [_span(clause)]})
+            continue
+        ceremony = pattern.match(remainder)
+        if ceremony is None:
+            continue
+        tail = remainder[ceremony.end():]
+        # A joined same-clause phrase explicitly indicates reception by the
+        # dreamer. Bare ceremony never matches.
+        if _MENGLIN_CONGRATULATIONS_JOIN.fullmatch(tail):
+            matches.append({'method': 'bounded_menglin_scene_after_dream_frame',
+                            'alias': None, 'input_spans': [_span(clause)]})
+            continue
+        if tail or i+1 >= len(clauses):
+            continue
+        next_clause = clauses[i+1]
+        next_text = next_clause['text']
+        if not _MENGLIN_CONGRATULATIONS.fullmatch(next_text):
+            continue
+        # The recipient must be explicitly the dreamer, so "宾客道贺" in
+        # isolation or congratulations concerning someone else are refused.
+        if not re.search(r'向我|为我|给我|祝贺我成婚', next_text):
+            continue
+        # A tightly delimited '有人' is the giver of congratulations.
+        # Remove only that already-validated prefix for the old guard;
+        # original caller spans are taken from the unchanged clauses.
+        local = list(clauses)
+        local[i+1] = {**next_clause, 'text': next_text.removeprefix('有人')}
+        if not _menglin_affirmed(local, i+1):
+            continue
+        matches.append({'method': 'bounded_menglin_wedding_then_congratulations',
+                        'alias': None, 'input_spans': [_span(clause), _span(next_clause)]})
+    return matches
+
+
 def _scene_matches(term_id, attrs, clauses):
+    if term_id in _MENGLIN_NEW_SCENES:
+        return _menglin_scene_matches(term_id, clauses)
     matches = []
     for index, clause in enumerate(clauses):
         if not _affirmed(clauses, index):
@@ -307,7 +404,7 @@ def retrieve(dream_text, *, variant=VARIANT, root=ROOT):
             'status': 'reviewed_interpretation_candidates' if candidates else 'no_reviewed_interpretation',
             'entities': entities, 'matched_interpretations': candidates,
             'interpretation_candidates': candidates, 'narrative_observations': _narrative_observations(clauses),
-            'unreviewed_input_topics': _unreviewed_input_topics(clauses),
+            'unreviewed_input_topics': _unreviewed_input_topics(clauses, candidates),
             'evidence': evidence, 'retrieval': retrieved,
             'retrieval_method': 'bounded_scene_match_and_reviewed_rag',
             'chart_generated': False, 'public_enabled': False, 'ai_enabled': False,

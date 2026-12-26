@@ -832,6 +832,22 @@
       "authority_status": "unverified",
       "grade_ceiling": "C",
       "review_basis": "1925 上海世界圖書館版《子平真詮》国家图书馆扫描件（NLC416-11jh010455-35296，PDF SHA256 71402a780b0351b54edf121a51bc4a4a4ce5896496c35b954563ee06f1a6f620，287 页）：第 16 章《论杂气如何取用》三页（扫描 41–43，原书 32–34）人工转录 TXT（SHA256 98576342cd8c4fb092a7bec5c1e86b7b02c051cb14a9c6a7f632f5a42b647966，821 字）逐字核对 300-dpi 渲染；无 GitHub 谱系，不与任何 GitHub 来源同组，不投独立票；本行只支撑 Ch16 平行登记（bazi.section.s185），其余章节、附录、评注未核，grade_ceiling C。"
+    },
+    {
+      "source_id": "dream.source.menglin-harvard-v2",
+      "lineage_group": "harvard-yenching-990077598470203941-chongzhen",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "同一明崇祯刻本不同分册；卷三地理部一橋路 PDF p65 左半葉；仅录动作题，不录吉凶。 双人分别复核定位，非独立刊刻，C级文化查阅、无独立票。"
+    },
+    {
+      "source_id": "dream.source.menglin-harvard-v6",
+      "lineage_group": "harvard-yenching-990077598470203941-chongzhen",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "同一明崇祯刻本不同分册；卷十政事部一 PDF p2 左半葉科第→考試之正文場景「夢應會試」；p23 右半葉嘉禮「結姻稱賀」及正文「受人慶賀」。不录邻近断语。 双人分别复核定位，非独立刊刻，C级文化查阅、无独立票。"
     }
   ],
   "claim_comparisons": [

@@ -5,7 +5,7 @@ const PAGES = [
   { url: "/dream-interpret", section: "常见梦象快捷入口", submit: "解读梦境", api: "/api/v1/dream/interpret" },
 ] as const;
 
-const EIGHT = [
+const CHECKED_EXAMPLES = [
   ["死亡", "我梦见自己死了"],
   ["复活", "我梦见死人复活了"],
   ["掉牙", "我梦见自己掉牙齿"],
@@ -14,10 +14,13 @@ const EIGHT = [
   ["路遇雨", "我梦见在路上遇到雨"],
   ["天火烧门", "我梦见天火烧了我家门"],
   ["蛇游水", "我梦见一条蛇在水里游"],
+  ["桥跨大河", "我梦见一座桥横跨大河"],
+  ["古代会试", "我梦见我在古代参加科举会试"],
+  ["婚礼称贺", "我梦见自己举行婚礼并受到宾客祝贺"],
 ] as const;
 
 for (const route of PAGES) {
-  test(`${route.url} discovers all 18 reviewed scenes, filters and submits without canned results`, async ({ page }) => {
+  test(`${route.url} discovers all 21 reviewed scenes, filters and submits without canned results`, async ({ page }) => {
     const posted: string[] = [];
     // Simulated unavailable backend: proves only the frontend request and
     // honest failure state, not knowledge coverage or inference.
@@ -28,14 +31,14 @@ for (const route of PAGES) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(route.url);
     const section = page.getByLabel(route.section);
-    await expect(section.locator("button")).toHaveCount(18);
-    await expect(section.getByRole("status")).toHaveText("显示 18 / 18 项");
+    await expect(section.locator("button")).toHaveCount(21);
+    await expect(section.getByRole("status")).toHaveText("显示 21 / 21 项");
     const inputBox = await page.getByLabel("梦境叙述").boundingBox();
     const sectionBox = await section.boundingBox();
     expect(inputBox!.y).toBeLessThan(sectionBox!.y);
     expect(inputBox!.y).toBeLessThan(844);
     console.log("mobile input top", route.url, Math.round(inputBox!.y));
-    for (const [label, example] of EIGHT) {
+    for (const [label, example] of CHECKED_EXAMPLES) {
       await section.getByRole("button", { name: `填入${label}梦境示例` }).click();
       await expect(page.getByLabel("梦境叙述")).toHaveValue(example);
       await expect(page.getByLabel("梦境叙述")).toBeFocused();
@@ -58,7 +61,7 @@ for (const route of PAGES) {
       await page.setViewportSize({ width, height: 844 });
       await section.getByLabel("场景分类").selectOption("全部");
       await section.getByLabel("检索示例").fill("");
-      await expect(section.locator("button")).toHaveCount(18);
+      await expect(section.locator("button")).toHaveCount(21);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
   });

@@ -48,18 +48,18 @@ class Batch04RegistrationTests(unittest.TestCase):
     def test_reviewed_set_stays_at_twelve(self):
         model = validate_knowledge(ROOT)
         bundle = next(b for b in model['bundles'] if b['domain'] == 'dream')
-        self.assertEqual(len(bundle['terms']), 18)
-        self.assertEqual(len(bundle['rules']), 18)
+        self.assertEqual(len(bundle['terms']), 21)
+        self.assertEqual(len(bundle['rules']), 21)
         concept = next(c for c in bundle['concepts']
                        if c['id'] == 'dream.concept.traditional_variant_v1')
         ids = concept['attributes']['reviewed_term_ids']
-        self.assertEqual(len(ids), 18)
+        self.assertEqual(len(ids), 21)
         # TJ-031.57 batch 2a admitted six more narrow scenes (12 -> 18);
         # death/revival remain reviewed, the set now ends with the last
         # two batch-05 admissions.
         self.assertIn('dream.term.death', ids)
         self.assertIn('dream.term.revival', ids)
-        self.assertEqual(ids[-2:], ['dream.term.fire_door',
+        self.assertEqual(ids[16:18], ['dream.term.fire_door',
                                     'dream.term.snake_water'])
 
     def test_five_candidates_keep_unreviewed_status(self):

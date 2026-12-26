@@ -227,6 +227,10 @@
 | TJ-031.111 | M7 | 紫微固定地支十二宫盘面和列表 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/674；merge 8d6fecffb5ea73cb1a1cec1336a0b3aef8f3d0a0；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/674/checks | 2026-12-26 | 真实12宫地支固定、14主星10辅星位置、双列表/盘面选宫与窄屏滚动；同专业419项专项，10真实HTTP200、11图。 正式HEAD 993e8b76；原机29+419+1115=1563检查、74 HTTP200、13图、133秒；最低598/最终861MiB，AI/守卫零、独立快照锁端口基线恢复通过，CI30工作流成功；实际合并树零差异，生产未动。首趟磁盘保护停止已留证，归档旧可恢复公开副本后同门槛重跑。 |
 | TJ-031.112 | M7 | 周易六十四卦独立原典索引 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/674；merge 8d6fecffb5ea73cb1a1cec1336a0b3aef8f3d0a0；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/674/checks | 2026-12-26 | 真实原机1115检查、64真实HTTP200、64卦128卦象辞384爻辞实际同源逐项等值，2图；非占断。 正式HEAD 993e8b76；原机29+419+1115=1563检查、74 HTTP200、13图、133秒；最低598/最终861MiB，AI/守卫零、独立快照锁端口基线恢复通过，CI30工作流成功；实际合并树零差异，生产未动。首趟磁盘保护停止已留证，归档旧可恢复公开副本后同门槛重跑。 |
 
+
+| TJ-031.113 | M7 | 梦林玄解首批公版来源逐条审定与密封登记 | 进行中 | dot/menglin-admission-b061（候选） | 2026-12-26 | 用户23:04逐条准入授权，公版哈佛两分册、C级同谱系，独立原影复核及源精确门禁9/9；候选dbb9a211，先在独立新快照验证，正式入库尚未完成。 |
+| TJ-031.114 | M7 | 梦象首批三窄场景文化查阅 | 进行中 | dot/menglin-admission-b061（候选） | 2026-12-26 | 候选37输入两API 74实际隔离HTTP200，原文C级/输入span/拒判；旧18全原机回归及真实密封待验，18→21仅候选。 |
+
 ## 进度计算与正确读法
 
 - **完成**仅计 `已合并` 或经真实部署验收的 `已部署验收`；`进行中`、`CI待验`、`阻塞` 均不计完成。
