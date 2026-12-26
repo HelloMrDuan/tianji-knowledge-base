@@ -200,9 +200,13 @@
 | TJ-031.91 | M7 | 紫微十二宫实际安星查阅 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/666；merge 003693f8dc75ebad5b904609a68db91b238180fe；https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51924049754 | 2026-12-26 | 原机343专项、4真HTTP200，48宫56主40辅、96原典严格逐字及可见核验、2图；旧80检查后原文空白比较失败与修复保留。 最终Head ded9b797 原可信机29基础+793专项=822项、14真实HTTP200、6截图、147秒，AI/守卫为零，独立快照/锁/端口通过，正式CI34/34，合并主线文件零差异；未主动部署。 |
 | TJ-031.92 | M7 | 奇门九宫天地盘实际查阅 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/666；merge 003693f8dc75ebad5b904609a68db91b238180fe；https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51924049754 | 2026-12-26 | 原机375专项、4真HTTP200，36宫60证据、2图，阴阳两盘首页详情对照。 最终Head ded9b797 原可信机29基础+793专项=822项、14真实HTTP200、6截图、147秒，AI/守卫为零，独立快照/锁/端口通过，正式CI34/34，合并主线文件零差异；未主动部署。 |
 
-| TJ-031.93 | M7 | 合盘双人四柱逐格关系查阅 | 进行中 | dot/tianji-product-relations-liuren-round-20261226；基线003693f8 | 2026-12-26 | 独立候选744001bf、公共11/11与广泛质量45/45，完整合成真实Chromium280检查2HTTP200、32格；原机2真HTTP待验。 |
-| TJ-031.94 | M7 | 六壬天地盘四课三传关联查阅 | 进行中 | dot/tianji-product-relations-liuren-round-20261226；基线003693f8 | 2026-12-26 | 独立候选1a3e5861、公共3/3投影3/3，合成真实Chromium217检查4HTTP200、48盘16课12传；原机4真HTTP待验。 |
-| TJ-031.95 | M7 | 事业财运五组证据就近查阅 | 进行中 | dot/tianji-product-relations-liuren-round-20261226；基线003693f8 | 2026-12-26 | 独立候选f7a5fb7a、公共20/20，合成真实Chromium261检查1HTTP200、20组40短引；原机1真HTTP待验。 |
+| TJ-031.93 | M7 | 合盘双人四柱逐格关系查阅 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/667；merge 2b8495093939b5a21796426316876d7eac4e5d3f；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/667/checks | 2026-12-26 | 原机310专项、2真HTTP200、32格18无命中、2绑定原典、A/B镜像匹配、2图。 最终Head 1aff7220 原机29基础+1160专项=1189项、7真实HTTP200、6截图、159秒；最低625 MiB/最终886 MiB，AI/守卫零，独立原快照/锁/端口通过，CI32/32，合并主线文件零差异；未部署。 |
+| TJ-031.94 | M7 | 六壬天地盘四课三传关联查阅 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/667；merge 2b8495093939b5a21796426316876d7eac4e5d3f；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/667/checks | 2026-12-26 | 原机233专项、4真HTTP200、48天地盘、16课、12传、20C依据、2图。 最终Head 1aff7220 原机29基础+1160专项=1189项、7真实HTTP200、6截图、159秒；最低625 MiB/最终886 MiB，AI/守卫零，独立原快照/锁/端口通过，CI32/32，合并主线文件零差异；未部署。 |
+| TJ-031.95 | M7 | 事业财运五组证据就近查阅 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/667；merge 2b8495093939b5a21796426316876d7eac4e5d3f；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/667/checks | 2026-12-26 | 原机617专项、1真HTTP200、20组逐一展开220短引，4视角2主题、2图。 最终Head 1aff7220 原机29基础+1160专项=1189项、7真实HTTP200、6截图、159秒；最低625 MiB/最终886 MiB，AI/守卫零，独立原快照/锁/端口通过，CI32/32，合并主线文件零差异；未部署。 |
+
+| TJ-031.96 | M7 | 八字首屏四柱结构对照 | 进行中 | dot/tianji-product-bazi-romance-yijing-round-20261226；基线2b849509 | 2026-12-26 | 独立候选ba92b27a，公共24/24、完整合成253 checks/2 HTTP200、24柱54藏干、6布局/模式及2图；原机2真HTTP待验。 |
+| TJ-031.97 | M7 | 桃花姻缘逐候选位置与证据关联 | 进行中 | dot/tianji-product-bazi-romance-yijing-round-20261226；基线2b849509 | 2026-12-26 | 独立候选ad280679，公共31/31、完整合成守卫82项/3 HTTP200/3候选、1命中2未命中1无候选、3图；原机3真HTTP待验。 |
+| TJ-031.98 | M7 | 周易既有审定原典等值复用 | 进行中 | dot/tianji-product-bazi-romance-yijing-round-20261226；基线2b849509 | 2026-12-26 | 整合修正版7b73ecf2；公开后端54通过3密封设计跳过，真Chrome37/37，合成guard137/137、9HTTP200、18原典18动爻及3严格六爻等值；六类摘录错误合法原结构保持，原机9真HTTP待验。 |
 
 ## 进度计算与正确读法
 

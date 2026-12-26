@@ -35,6 +35,7 @@ import {
   type DayunPresentation,
 } from "./yearContext";
 import "./bazi-profile.css";
+import { BaziPillarOverview } from "./BaziPillarOverview";
 
 const pillarNames: Record<string, string> = {
   year: "年柱",
@@ -887,6 +888,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
           <CoreInterpretation eyebrow="八字 · 四柱已算出" title="四柱与日主，先看清这几句">
             <p className="dual-core-lead">{corePillars ? `四柱为${corePillars}。` : "四柱已算出。"}</p>
             {coreDayMaster && <p>{coreDayMaster}</p>}
+            <BaziPillarOverview pillars={pillars} />
             {coreWuxing && <p>{coreWuxing} {wuxingCountMeaningLine()}</p>}
             <p>{tenGodMeaningLine()}藏干是地支里面藏着的天干；下面各节出现的藏干只数位置。</p>
             {coreDayun && <p>{coreDayun}</p>}

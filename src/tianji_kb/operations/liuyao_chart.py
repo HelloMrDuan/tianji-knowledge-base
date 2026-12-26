@@ -51,7 +51,7 @@ def _reviewed_zhouyi_core():
     return records
 
 
-def _classical_reading(original, changed, changing_lines):
+def _classical_reading(original, changed, changing_lines, *, include_special_use=True):
     """Return exact historical excerpts linked to this calculated hexagram."""
     corpus = _reviewed_zhouyi_core()
     source = corpus[original['number']]
@@ -79,7 +79,7 @@ def _classical_reading(original, changed, changing_lines):
     # static cast, can surface it. The text is copied verbatim from the
     # reviewed record, never paraphrased or converted.
     special_use = source.get('special_use')
-    if special_use is not None and len(changing_lines) == 6:
+    if include_special_use and special_use is not None and len(changing_lines) == 6:
         if (not isinstance(special_use, dict)
                 or not isinstance(special_use.get('position'), str)
                 or not special_use['position'].strip()

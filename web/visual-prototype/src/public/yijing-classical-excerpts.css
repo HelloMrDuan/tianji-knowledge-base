@@ -1,0 +1,7 @@
+.yijing-classical-excerpts { margin: 18px 0; padding: 16px; border: 1px solid var(--line, #d9cbbc); border-radius: 12px; min-width: 0; overflow-wrap: anywhere; }
+.yijing-classical-excerpts h3,.yijing-classical-excerpts h4,.yijing-classical-excerpts h5 { margin: 0 0 8px; }
+.yijing-classical-excerpts p { margin: 8px 0; }
+.yijing-classic-columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 16px 0; }
+.yijing-classical-excerpts article { min-width: 0; border: 1px solid var(--line, #d9cbbc); padding: 12px; border-radius: 8px; margin-bottom: 10px; }
+.yijing-classical-excerpts blockquote { margin: 6px 0 12px; padding-left: 8px; border-left: 2px solid #a58b68; white-space: pre-wrap; }
+@media (max-width: 680px) { .yijing-classic-columns { grid-template-columns: minmax(0,1fr); } }

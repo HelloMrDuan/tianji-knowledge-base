@@ -1,0 +1,22 @@
+/* Same paper/night tokens already used by surrounding report; no fortune
+ * heatmap, ranking, or red/green judgement scale. */
+.public-app .romance-spouse-pairing { background:var(--panel);color:var(--panel-ink);border-color:var(--panel-border); }
+.public-app .romance-spouse-pairing .result-section-heading h2 { color:var(--panel-ink); }
+.public-app .romance-spouse-pairing .result-section-heading small,.public-app .romance-spouse-pairing > p { color:var(--panel-muted); }
+.public-app .romance-spouse-pairing > p strong { color:var(--panel-ink); }
+.romance-position-list { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px; }
+.romance-position-intro { grid-column:1/-1;color:var(--panel-muted);font-size:13px;margin:7px 0;line-height:1.7; }
+.romance-position-card { min-width:0;border:1px solid var(--panel-border);border-radius:6px;padding:12px;background:var(--panel);color:var(--panel-ink);overflow-wrap:anywhere; }
+.romance-position-card header { display:flex;align-items:baseline;justify-content:space-between;gap:5px 10px;flex-wrap:wrap; }
+.romance-position-card header strong { font-size:15px;font-weight:600; }
+.romance-position-card header span { font-size:12px;color:var(--panel-muted); }
+.romance-position-status,.romance-position-nohit,.romance-position-unavailable,.romance-position-empty { font-size:13px;line-height:1.7;color:var(--panel-muted);margin:8px 0 0; }
+.romance-position-hit { border-top:1px solid var(--panel-border);padding:8px 0 2px;margin-top:7px; }
+.romance-position-hit > strong,.romance-position-hit > span,.romance-position-hit > small { display:block;font-size:13px;line-height:1.7; }
+.romance-position-hit > strong { font-weight:600; }
+.romance-position-hit > span,.romance-position-hit > small { color:var(--panel-muted);font-size:12px; }
+.romance-position-hit details { margin-top:7px;border:1px solid var(--panel-border);border-radius:5px;padding:0 8px; }
+.romance-position-hit details summary { cursor:pointer;display:flex;align-items:center;min-height:44px;font-size:12px;color:var(--panel-ink);scroll-margin-top:84px;scroll-margin-bottom:84px; }
+.romance-position-hit details blockquote { margin:5px 0 9px;padding:8px 9px;border-left:2px solid var(--gold); }
+.romance-position-hit details blockquote b,.romance-position-hit details blockquote p { display:block;color:var(--panel-ink);font-size:12px;line-height:1.7;margin:0;white-space:pre-wrap;overflow-wrap:anywhere; }
+@media(max-width:740px){.romance-position-list{grid-template-columns:minmax(0,1fr)}}
