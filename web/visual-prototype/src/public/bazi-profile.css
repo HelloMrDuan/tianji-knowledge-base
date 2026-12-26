@@ -253,3 +253,9 @@
 .bazi-true-solar-result{margin-top:14px;border-top:1px solid #d6ddce;padding-top:12px}
 .bazi-true-solar-result>p{font-size:13px;line-height:1.85;margin:8px 0}
 @media(max-width:820px){.bazi-true-solar-form{grid-template-columns:1fr}.bazi-research-row{grid-template-columns:88px 80px 1fr}}
+
+/* Professional rule/evidence text can contain unbroken identifiers or
+ * source tokens. Keep it readable inside the same report width. */
+.bazi-audit-view .bazi-result-columns{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
+.bazi-audit-view .bazi-result-columns > *{min-width:0;overflow-wrap:anywhere}
+@media(max-width:820px){.bazi-audit-view .bazi-result-columns{grid-template-columns:minmax(0,1fr)}}

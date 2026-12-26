@@ -769,3 +769,45 @@ test("bazi overview marks absent raw fields instead of deriving them, preserving
  await expect(page.locator(".bazi-pillar-overview-note")).toContainText("本次未提供");
  expect(requests).toHaveLength(2);
 });
+
+// A professional-only, long returned evidence token must wrap rather than
+// enlarge the whole document, even after desktop-to-mobile mode switches.
+for(const theme of ["night","paper"]){
+ test(`bazi compact overview stays in the first screen with lengthy professional evidence (${theme})`,async({page})=>{
+  const domain=loadFixture("tj0133-strength-presented-weak-domain.json");
+  const scenario=loadFixture("tj0133-strength-presented-weak-scenario.json");
+  const longScope="bazi.phase2.structural_strength_reference_conditional_classification_scope_of_approved_rule_evidence";
+  domain.rule_matches[0].evidence_scope=longScope;
+  const requests:any[]=[];const interpretCalls=await stubAiNotEnabled(page);
+  await page.addInitScript(name=>localStorage.setItem("tianji.theme",name),theme);
+  await page.route("**/api/v1/public/execute",r=>{requests.push(r.request().postDataJSON());return r.fulfill({json:domain});});
+  await page.route("**/api/v1/scenarios/public",r=>{requests.push(r.request().postDataJSON());return r.fulfill({json:scenario});});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/bazi-profile");await page.getByRole("button",{name:"填入示例"}).click();await page.getByRole("button",{name:"生成基础档案"}).click();
+  const core=page.getByTestId("core-interpretation"),quick=core.getByRole("table",{name:"四柱基础速览"});
+  await expect(quick).toBeVisible();await expect(page.locator(".bazi-pillars article")).toHaveCount(4);await expect.poll(()=>requests.length).toBe(2);
+  await expect(page.locator("html")).toHaveAttribute("data-theme",theme);
+  for(const mode of ["public","pro"]){
+   if(mode==="pro")await page.getByTestId("dual-layer-toggle").getByRole("tab",{name:"专业详解"}).click();
+   await expect(page.getByTestId("dual-layer-toggle")).toHaveAttribute("data-mode",mode);
+   for(const width of [360,390,1280]){
+    await page.setViewportSize({width,height:844});
+    await core.evaluate(e=>e.scrollIntoView({block:"start",behavior:"instant"}));
+    await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))));
+    const box=await quick.boundingBox();expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);expect(box!.x+box!.width).toBeLessThanOrEqual(width);
+    expect(box!.y).toBeGreaterThanOrEqual(84);expect(box!.y+box!.height).toBeLessThanOrEqual(844-(width<761?62:0));
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBe(true);
+    await expect(quick.locator("thead th")).toHaveCount(5);
+    await expect(page.locator(".bazi-pillars article")).toHaveCount(4);
+    if(mode==="pro"){
+     const scope=page.locator(".bazi-rule-evidence").first().locator("p").first();
+     await expect(scope).toHaveText(longScope);
+     expect(await scope.evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
+    }else await expect(page.locator(".bazi-rule-evidence")).toHaveCount(0);
+   }
+  }
+  expect(requests).toHaveLength(2);expect(interpretCalls).toEqual([]);
+ });
+}
