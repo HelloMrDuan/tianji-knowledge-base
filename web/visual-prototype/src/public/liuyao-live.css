@@ -40,8 +40,10 @@
 }
 .liuyao-live-report .live-line.moving,
 .liuyao-live-report .question-classic-grid blockquote {
-  background: var(--entry-surface, var(--paper));
-  color: var(--panel-ink);
+  /* .domain-home intentionally remaps --entry-surface to pale form paper.
+   * Theme paper itself stays correctly paired with report ink in both shells. */
+  background: var(--paper);
+  color: var(--ink);
 }
 .liuyao-live-report :is(.live-section,.question-classical-report) :is(h2,h3,h4,strong,blockquote p) {
   color: var(--panel-ink);
