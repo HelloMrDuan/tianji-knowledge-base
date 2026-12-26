@@ -31,6 +31,43 @@ const scenes=[
  {id:'mismatch',year:2027,method:'sanming',period:7,width:390}
 ];
 const names={sanming:'三命通会',shenfeng:'神峰通考'};
+// The independent dayun endpoint is publicly callable, but its release
+// classification is deliberately limited (execute_dayun_scenario).
+function dayunContract(envelope, selectedRole){
+ const p=envelope?.result?.dayun_presentation;
+ return envelope?.deterministic===true&&envelope.scenario_id==='dayun'&&
+   envelope.status==='production_limited'&&envelope.public_release===false&&
+   envelope.result.release_scope==='dayun_presentation_only'&&
+   Object.keys(envelope.result).sort().join(',')==='dayun_presentation,release_scope'&&
+   Array.isArray(envelope.rule_matches)&&envelope.rule_matches.length===0&&
+   envelope.evidence!==null&&typeof envelope.evidence==='object'&&!Array.isArray(envelope.evidence)&&
+   Object.keys(envelope.evidence).length===0&&p?.status==='presented'&&
+   ['male','female'].includes(selectedRole)&&p.role?.traditional_role===selectedRole&&
+   p.role.selection==='explicit_historical_category_not_inferred_identity';
+}
+// Explicit synthetic contract-only mode. No browser, backend or real-acceptance receipt.
+if(process.argv.slice(2).join(' ')==='--check-public-contract'){
+ const fixture={scenario_id:'dayun',status:'production_limited',public_release:false,
+   deterministic:true,result:{release_scope:'dayun_presentation_only',dayun_presentation:{
+   status:'presented',role:{traditional_role:'male',selection:'explicit_historical_category_not_inferred_identity'}}},
+   rule_matches:[],evidence:{}};
+ const positive=dayunContract(fixture,'male')===true;
+ const negatives=[
+   x=>{x.status='production';x.public_release=true;},
+   x=>{x.status='production';},x=>{x.public_release=true;},
+   x=>{x.result.release_scope='unrestricted';},x=>{x.result.chart={};},
+   x=>{x.rule_matches=[{}];},x=>{x.evidence={E01:{}};},x=>{x.evidence=[];},
+   x=>{x.result.dayun_presentation.status='unresolved';},
+   x=>{x.result.dayun_presentation.role.traditional_role='female';},
+   x=>{x.result.dayun_presentation.role.selection='inferred';},
+   x=>{delete x.result.dayun_presentation;},x=>{x.deterministic=false;}
+ ];
+ const rejected=negatives.filter(mutate=>{const copy=structuredClone(fixture);mutate(copy);return dayunContract(copy,'male')!==true;}).length;
+ const success=positive&&rejected===negatives.length;
+ console.log('DAYUN_RETURN_PUBLIC_CONTRACT',JSON.stringify({mode:'synthetic_contract_only',success,positive:positive?1:0,negativeRejected:rejected,posts:0}));
+ process.exit(success?0:1);
+}
+
 async function run(scene){
  const records=[],tag=scene.id,c=(id,v)=>check(tag+'_'+id,v);
  const plan=[{scenario_id:'yearly',input:{birth_value:value,birth_zone:zone,target_year:scene.year}},{scenario_id:'dayun',input:{birth_value:value,birth_zone:zone,traditional_role:role}}];
@@ -67,10 +104,10 @@ async function run(scene){
    await loc.getByRole('button',{name:'男',exact:true}).click();
    await wait(tag+'_dayun',async()=>records.length===2&&records[1].delivered&&records[1].browser&&!await loc.getByRole('button',{name:'男',exact:true}).isDisabled());
    const envelope=records[1].body,presentation=envelope.result.dayun_presentation;
-   c('dayun_contract',envelope.deterministic===true&&envelope.scenario_id==='dayun'&&envelope.status==='production'&&envelope.public_release===true&&presentation.role.traditional_role===role);
+   c('dayun_contract',dayunContract(envelope,role));
    await loc.getByRole('tab',{name:names[scene.method],exact:true}).click();
    const view=presentation.methods[scene.method],entry=view.entries.find(x=>x.period_index===scene.period);
-   c('source_entry',view.entries.length===8&&entry?.state==='interval'&&typeof entry.start_interval.earliest==='string'&&typeof entry.start_interval.latest==='string');
+   c('source_entry',view.status==='converted'&&view.entries.length===8&&entry?.state==='interval'&&typeof entry.start_interval.earliest==='string'&&typeof entry.start_interval.latest==='string');
    c('same_chart',yearly.result.natal.pillars.every(x=>view.natal.pillars[x.name]===x.ganzhi)&&view.natal.pillars.day_master===yearly.result.natal.day_master.stem);
    const link=loc.getByRole('link',{name:scene.method==='shenfeng'?'查看第 '+scene.period+' 运':'返回所属大运',exact:true});
    c('link_exact',await link.count()===1&&await link.getAttribute('href')==='/bazi-profile');
