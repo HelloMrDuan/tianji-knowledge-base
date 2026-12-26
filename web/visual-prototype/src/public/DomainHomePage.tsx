@@ -1,3 +1,4 @@
+import { LiurenPlateExplorer } from "./LiurenPlateExplorer";
 import { QimenPalaceExplorer } from "./QimenPalaceExplorer";
 import { ZiweiPalaceExplorer } from "./ZiweiPalaceExplorer";
 import { MOUNTAINS, formatSector } from "./fengshuiPublic";
@@ -801,6 +802,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                 <p>{TOOL_CORE_EXPLAIN.liuren}</p>
                 <p>仅盘面结构，不作吉凶推断。</p>
               </CoreInterpretation>
+              <LiurenPlateExplorer result={result} />
               <ProfessionalSection
                 id="liuren-chart"
                 title="完整盘面"
