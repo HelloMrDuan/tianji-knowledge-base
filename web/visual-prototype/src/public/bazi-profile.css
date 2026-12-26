@@ -302,3 +302,21 @@
  .public-app .bazi-profile-page .bazi-profile-local .bazi-profile-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
  .public-app .bazi-profile-page .bazi-hero-scope summary{min-height:44px}
 }
+
+/* At 200% phone zoom (180/195 CSS px) the compact two/three-column
+   entry layout no longer has room for 44px targets. Reflow the existing
+   controls in DOM order, retaining each label and distinct action. */
+@media(max-width:300px){
+ .public-app .bazi-profile-page .bazi-card-heading{display:block}
+ .public-app .bazi-profile-page .bazi-profile-sample .sample-fill{width:100%;min-width:44px;white-space:normal;overflow-wrap:anywhere;justify-content:center}
+ .public-app .bazi-profile-page .bazi-profile-local .bazi-profile-actions{grid-template-columns:minmax(0,1fr)}
+ .public-app .bazi-profile-page .bazi-profile-local .bazi-profile-actions .sample-fill{width:100%;min-width:44px;overflow-wrap:anywhere}
+ .public-app .bazi-profile-page .bazi-scope-card{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .public-app .bazi-profile-page .birth-calendar-tabs{display:grid;grid-template-columns:minmax(0,1fr)}
+ .public-app .bazi-profile-page .birth-date-row,.public-app .bazi-profile-page .time-selects{grid-template-columns:minmax(0,1fr)}
+ .public-app .bazi-profile-page .bazi-input-card select{min-width:44px;max-width:100%;width:100%}
+}
+
+/* Keep the light card accessible even when background images/gradients are
+   disabled. The darker gradient endpoint is the conservative solid fallback. */
+.bazi-profile-page .bazi-profile-hero{background-color:#edf1e5}

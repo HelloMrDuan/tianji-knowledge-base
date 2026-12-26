@@ -772,7 +772,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
         <div>
           <span className="eyebrow">八字 · 真实确定性结构</span>
           <h1>八字基础档案</h1>
-          <p className="bazi-hero-brief">填写出生资料，查看四柱、日主、十神、藏干及依据。未裁定的断语不会提前生成。</p>
+          <p className="bazi-hero-brief">填写出生资料，查看四柱、日主、十神、藏干及依据。未裁定内容不会提前生成断语。</p>
           <details className="bazi-hero-scope">
             <summary>计算范围与传统口径说明</summary>
             <p>
