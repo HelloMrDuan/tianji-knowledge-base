@@ -15,7 +15,7 @@ import "./presentation-blocks.css";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly, UndecidedNote } from "./DualLayer";
 import { joinSentences, formatPillars, dayMasterLine, oneUndecidedLine } from "./plainSummary";
 import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
-import { readSavedBirthProfile, saveBirthProfile, clearBirthProfile } from "./birthProfile";
+import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile, clearBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import { cleanPublicText, currentPeriodText, flowBoundaryRowForYear, linkageYearLayer, relationKindLabel } from "./presentation";
 import "./life-overview.css";
@@ -824,6 +824,8 @@ export function LifeOverviewPage() {
     setFullDayunLoading(false);
     setSubmittedBirth(null);
     try {
+      const canAutoSave = captureBirthProfileAutoSaveGuard();
+      const currentProfile = readSavedBirthProfile();
       if (!isValidTargetYear(year)) throw new Error("请选择 1901 至 2098 年的公历年份");
       // T-D1: traditional_role is an optional scenario input; the
       // typed executor signature does not list it yet, so the input
@@ -831,7 +833,6 @@ export function LifeOverviewPage() {
       // parameter type) and the key is only present when explicitly
       // selected. No api.ts change in this slice.
       const birthValue = (() => {
-        const currentProfile = readSavedBirthProfile();
         const initialSolar = toSolarDateString(currentProfile);
         // 如果用户未修改日期，使用原始档案（含农历信息）；否则按阳历编辑处理
         if (date === initialSolar && time === currentProfile.time) {
@@ -850,15 +851,15 @@ export function LifeOverviewPage() {
       } = {
         birth_value: birthValue,
         target_year: year,
-        birth_zone: toApiZone(readSavedBirthProfile()),
+        birth_zone: toApiZone(currentProfile),
       };
       if (dayunRole) lifeInput.traditional_role = dayunRole;
       const next = await executeLifeScenario(lifeInput);
       if (version !== requestVersion.current) return;
       setDayun(next.result?.dayun_presentation ?? null);
-      setSubmittedBirth({ value: birthValue, zone: toApiZone(readSavedBirthProfile()) });
+      setSubmittedBirth({ value: birthValue, zone: lifeInput.birth_zone });
       (() => {
-        const currentProfile = readSavedBirthProfile();
+        if (!canAutoSave()) return;
         const initialSolar = toSolarDateString(currentProfile);
         if (date === initialSolar && time === currentProfile.time) {
           return; // 未修改，不覆写

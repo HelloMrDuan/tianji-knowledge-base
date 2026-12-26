@@ -7,7 +7,7 @@ import {
   executeWeeklyScenario,
   type ScenarioExecuteResponse,
 } from "./api";
-import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
+import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { AiInterpretationSection } from "./AiInterpretationSection";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly } from "./DualLayer";
 import { HowToRead, TimelineOverview, TraceFacts } from "./PresentationBlocks";
@@ -93,8 +93,7 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
   const title = isWeekly ? "本周结构" : "本月结构";
   const glyph = isWeekly ? "周" : "月";
 
-  function birthValue() {
-    const currentProfile = readSavedBirthProfile();
+  function birthValue(currentProfile = readSavedBirthProfile()) {
     const initialSolar = toSolarDateString(currentProfile);
     // 如果用户未修改日期，使用原始档案（含农历信息）；否则按阳历编辑处理
     if (birthDate === initialSolar && birthTime === currentProfile.time) {
@@ -113,11 +112,13 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
     setError("");
     setResult(null);
     try {
+      const canAutoSave = captureBirthProfileAutoSaveGuard();
+      const currentProfile = readSavedBirthProfile();
       const next = isWeekly
-        ? await executeWeeklyScenario({ birth_value: birthValue(), birth_zone: toApiZone(readSavedBirthProfile()), anchor_date: anchorDate })
+        ? await executeWeeklyScenario({ birth_value: birthValue(currentProfile), birth_zone: toApiZone(currentProfile), anchor_date: anchorDate })
         : await executeMonthlyScenario({
-            birth_value: birthValue(),
-            birth_zone: toApiZone(readSavedBirthProfile()),
+            birth_value: birthValue(currentProfile),
+            birth_zone: toApiZone(currentProfile),
             target_month: targetMonth,
             // Only the current month carries an observation (today,
             // Beijing); other months send none and no flow month is
@@ -128,7 +129,7 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
           });
       if (version !== requestVersion.current) return;
       (() => {
-        const currentProfile = readSavedBirthProfile();
+        if (!canAutoSave()) return;
         const initialSolar = toSolarDateString(currentProfile);
         if (birthDate === initialSolar && birthTime === currentProfile.time) {
           return; // 未修改，不覆写
