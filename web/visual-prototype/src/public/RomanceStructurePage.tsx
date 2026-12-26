@@ -10,7 +10,6 @@ import {
   ConclusionCard,
   GlossaryTerm,
   HowToRead,
-  PresentationSectionList,
   TimelineOverview,
 } from "./PresentationBlocks";
 import "./presentation-blocks.css";
@@ -21,6 +20,7 @@ import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfi
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import "./romance-structure.css";
 import { readRomancePositions, RomancePositionPairs } from "./RomancePositionPairs";
+import { readRomanceReviewed, natalSignal, annualSignal, natalPositions, activationSummary, RomanceNatalReviewed, RomanceAnnualReviewed, RomancePresenceReviewed } from "./RomanceReviewedFacts";
 
 const relationNames: Record<string, string> = {
   six_harmony: "六合",
@@ -148,10 +148,8 @@ export function RomanceStructurePage() {
   const payload = result?.result || {};
   const natal = payload.natal || {};
   const pillars = Array.isArray(natal.pillars) ? natal.pillars : [];
-  const xianchi = payload.xianchi || {};
-  const targets = xianchi.targets || {};
-  const natalMatches = Array.isArray(xianchi.natal_matches) ? xianchi.natal_matches : [];
-  const activation = payload.target_year_activation || {};
+  const reviewed = readRomanceReviewed(payload, targetYear, role);
+  const targets = {year_branch:reviewed.yearBasis.target,day_branch:reviewed.dayBasis.target};
   const flowYear = payload.target_year || {};
   const spousePalace = payload.spouse_palace_year_relations;
   const spouseRelations: Array<any> = Array.isArray(spousePalace?.relations) ? spousePalace.relations : [];
@@ -163,8 +161,6 @@ export function RomanceStructurePage() {
     : [];
   const evidenceById = new Map(evidence.map((item) => [item.id, item]));
 
-  const yearMatches = natalMatches.filter((item: any) => item.basis === "year_branch");
-  const dayMatches = natalMatches.filter((item: any) => item.basis === "day_branch");
 
   return (
     <div className="romance-page">
@@ -267,10 +263,10 @@ export function RomanceStructurePage() {
           <CoreInterpretation eyebrow="桃花姻缘 · 本次已算出" title="两套咸池结果，先看这几句">
             <p className="dual-core-lead">年支咸池目标 {targets.year_branch || "—"}，日支咸池目标 {targets.day_branch || "—"}；{targetYear} 年流年 {flowYear.ganzhi || "—"}。</p>
             <p>{xianchiMeaningLine()}</p>
-            <p>年支起查：原局{yearMatches.length ? "有结构命中" : "未见结构命中"}，{targetYear} 流年{activation.year_branch_basis?.matched ? "命中目标支" : "未命中目标支"}；日支起查：原局{dayMatches.length ? "有结构命中" : "未见结构命中"}，{targetYear} 流年{activation.day_branch_basis?.matched ? "命中目标支" : "未命中目标支"}。</p>
+            <p>年支起查：原局{natalSignal(reviewed.yearBasis)}，{targetYear} 流年{annualSignal(reviewed.yearBasis)}；日支起查：原局{natalSignal(reviewed.dayBasis)}，{targetYear} 流年{annualSignal(reviewed.dayBasis)}。</p>
             <p>{spouseRelations.length
               ? `日支 ${spousePalace?.natal_day_branch || "—"} 与流年 ${spousePalace?.target_year_branch || "—"}：${spouseRelations.map((item: any) => relationNames[item.relation_type] || item.relation_type).join("、")}。`
-              : "日支与流年地支未命中已审六合、六冲、六害。"}</p>
+              : Array.isArray(spousePalace?.relations) ? "日支与流年地支未命中已审六合、六冲、六害。" : "日支与流年地支关系未返回可核验的行。"}</p>
             <p>{spousePalaceMeaningLine()}</p>
             {spousePairing && (
               <p>配偶星：按所选传统口径（{role === "female" ? "女命看官杀" : role === "male" ? "男命看财星" : "—"}）只看候选十神在显干、藏干的位置，不判断强弱与婚恋结果。</p>
@@ -282,7 +278,7 @@ export function RomanceStructurePage() {
           <ConclusionCard presentation={(payload as any).romance_presentation ?? null} />
           <TimelineOverview
             layers={[
-              { label: "当前大运", text: null, missingNote: "本场景不计算大运，大运见八字命理页。" },
+              { label: "当前大运", text: null, missingNote: "本页不展开大运时间轴，大运见八字命理页。" },
               {
                 label: "今年流年",
                 text: flowYear.ganzhi ? `${targetYear} 年 ${flowYear.ganzhi}` : null,
@@ -326,13 +322,8 @@ export function RomanceStructurePage() {
             <span className="romance-limited">结构内测</span>
           </header>
 
-          {/* TJ-031.24 (R1): the server-side presentation object,
-              verbatim — sections, summaries, facts, basis, undecided. */}
-          <PresentationSectionList
-            presentation={(payload as any).romance_presentation ?? null}
-            ids={["xianchi", "spouse_palace", "target_year_activation"]}
-            heading="桃花结构 · 服务端呈现"
-          />
+          {/* R10/B9 facts use the formal section IDs and structured raw
+              rows in the specific panels below, not generic duplicate prose. */}
           <section className="romance-presentation-section" aria-label="桃花、配偶星与夫妻宫" data-report-section="桃花、配偶星与夫妻宫">
             <div className="result-section-heading">
               <div><span>一</span><h2>桃花、配偶星与夫妻宫</h2></div>
@@ -354,14 +345,14 @@ export function RomanceStructurePage() {
               </div>
               <div className="romance-signal">
                 <span>原局命中</span>
-                <b>{yearMatches.length ? "有结构命中" : "未见结构命中"}</b>
+                <b>{natalSignal(reviewed.yearBasis)}</b>
               </div>
               <div className="romance-signal">
                 <span>{targetYear} 流年</span>
-                <b>{activation.year_branch_basis?.matched ? "命中目标支" : "未命中目标支"}</b>
+                <b>{annualSignal(reviewed.yearBasis)}</b>
               </div>
-              {yearMatches.length > 0 && (
-                <p>原局位置：{yearMatches.map((item: any) => pillarNames[item.pillar] || item.pillar).join("、")}</p>
+              {natalPositions(reviewed.yearBasis) && (
+                <p>原局位置：{natalPositions(reviewed.yearBasis)}</p>
               )}
             </article>
 
@@ -372,14 +363,14 @@ export function RomanceStructurePage() {
               </div>
               <div className="romance-signal">
                 <span>原局命中</span>
-                <b>{dayMatches.length ? "有结构命中" : "未见结构命中"}</b>
+                <b>{natalSignal(reviewed.dayBasis)}</b>
               </div>
               <div className="romance-signal">
                 <span>{targetYear} 流年</span>
-                <b>{activation.day_branch_basis?.matched ? "命中目标支" : "未命中目标支"}</b>
+                <b>{annualSignal(reviewed.dayBasis)}</b>
               </div>
-              {dayMatches.length > 0 && (
-                <p>原局位置：{dayMatches.map((item: any) => pillarNames[item.pillar] || item.pillar).join("、")}</p>
+              {natalPositions(reviewed.dayBasis) && (
+                <p>原局位置：{natalPositions(reviewed.dayBasis)}</p>
               )}
             </article>
           </div>
@@ -476,6 +467,7 @@ export function RomanceStructurePage() {
                 </article>
               ))}
             </div>
+            <RomanceNatalReviewed data={reviewed} />
             <p className="romance-section-undecided">
               夫妻宫喜忌、配偶星强弱与婚姻关系质量暂不可判：没有已获批的推理输出，
               旺衰、格局、喜用推理均未接入本页；日支位置与候选位置不等于完整婚姻判断。
@@ -488,19 +480,21 @@ export function RomanceStructurePage() {
               <small>目标年结构联动 · 大运见八字命理页</small>
             </div>
             <p className="romance-section-basis">
-              依据：目标年流年干支与原局结构的配对事实；大运不在本场景计算范围内。
+              依据：目标年流年干支与原局结构的配对事实；本页不展开大运时间轴，不由大运推断婚恋。
             </p>
             <dl className="romance-linkage-facts">
               <div><dt>目标年</dt><dd>{targetYear} 年 {flowYear.ganzhi || "—"}（流年地支 {flowYear.branch || "—"}）</dd></div>
-              <div><dt>咸池目标年激活</dt><dd>两个基准中命中 {Number(activation.year_branch_basis?.matched === true) + Number(activation.day_branch_basis?.matched === true)} 项</dd></div>
-              <div><dt>夫妻宫 × 流年</dt><dd>{spouseRelations.length ? spouseRelations.map((item: any) => `${relationNames[item.relation_type] || item.relation_type}（${item.natal_branch} ↔ ${item.flow_branch}${typeof item.traditional_result_element === "string" && item.traditional_result_element ? `；传统合化结果五行：${item.traditional_result_element}，合化效力未评估` : ""}）`).join("、") : "未命中已审六合、六冲、六害"}</dd></div>
+              <div><dt>咸池目标年激活</dt><dd>{activationSummary(reviewed)}</dd></div>
+              <div><dt>夫妻宫 × 流年</dt><dd>{spouseRelations.length ? spouseRelations.map((item: any) => `${relationNames[item.relation_type] || item.relation_type}（${item.natal_branch} ↔ ${item.flow_branch}${typeof item.traditional_result_element === "string" && item.traditional_result_element ? `；传统合化结果五行：${item.traditional_result_element}，合化效力未评估` : ""}）`).join("、") : Array.isArray(spousePalace?.relations) ? "未命中已审六合、六冲、六害" : "本次未返回日支配对结果"}</dd></div>
               {spousePairing && (
                 <div><dt>配偶星 × 流年</dt><dd>{!positionReport ? "本次配对数据未能完整核对" : positionReport.pairCount ? `命中 ${positionReport.pairCount} 项配对事实` : positionReport.positions.length === 0 ? "所选传统口径下未见候选十神位置" : "已审配对均未命中"}</dd></div>
               )}
               <div><dt>流年边界口径</dt><dd>{typeof flowYear.year_boundary === "string" && flowYear.year_boundary.trim() ? flowYear.year_boundary : "太阳年；参考日固定为 7 月 1 日，以稳定选取年度地支。"}</dd></div>
             </dl>
+            <RomanceAnnualReviewed data={reviewed} evidenceById={evidenceById} />
+            <RomancePresenceReviewed data={reviewed} />
             <p className="romance-section-undecided">
-              大运联动暂不可判：本场景不计算大运，大运与婚姻的组合规则尚未获批；
+              大运联动暂不可判：本页不展开大运时间轴，大运与婚姻的组合规则尚未获批；
               大运时间轴请见<Link href="/bazi-profile">八字命理页</Link>，本页不由流年结构推断大运影响。
               本呈现不推断结婚年份或具体时间。
             </p>

@@ -1,0 +1,14 @@
+/* Readable, scoped paper cards in both existing themes. */
+.public-app .romance-reviewed{margin:16px 0;min-width:0;padding:12px;border:1px solid #d1c7b9;border-radius:7px;background:#fffdf7;color:#374d40;overflow-wrap:anywhere}
+.public-app .romance-reviewed h3{font-size:17px;color:#284a35;margin:0 0 8px}
+.public-app .romance-reviewed p{font-size:13px;line-height:1.75;color:#42584a;margin:6px 0;overflow-wrap:anywhere}
+.public-app .romance-reviewed-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.public-app .romance-reviewed .nata-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.public-app .romance-reviewed-grid>article{min-width:0;background:#f0f3ea;padding:10px;border-radius:5px;border:1px solid #d5ddce}
+.public-app .romance-reviewed h4{font-size:13px;color:#254d37;margin:0 0 4px;line-height:1.6}
+.public-app .romance-reviewed small{display:block;font-size:12px;color:#526456}
+.public-app .romance-reviewed details{min-width:0}
+.public-app .romance-reviewed summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#284a35;font-size:12px;text-decoration:underline}
+.public-app .romance-reviewed blockquote{margin:4px 0;padding:8px;border-left:2px solid #819d82;background:#fff;color:#304d3b}
+@media(max-width:800px){.public-app .romance-reviewed-grid,.public-app .romance-reviewed .nata-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.public-app .romance-reviewed-grid,.public-app .romance-reviewed .nata-grid{grid-template-columns:minmax(0,1fr)}}
