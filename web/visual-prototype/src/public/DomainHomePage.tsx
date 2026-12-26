@@ -1,3 +1,4 @@
+import { YijingClassicalExcerpts } from "./YijingClassicalExcerpts";
 import { MOUNTAINS, formatSector } from "./fengshuiPublic";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
@@ -737,6 +738,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                   },
                 })}
               />
+              <YijingClassicalExcerpts chart={result.chart} moving={yijingMovingLines()} />
               <ProfessionalSection
                 id="yijing-chart"
                 title="完整卦象"

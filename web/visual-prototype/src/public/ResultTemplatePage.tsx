@@ -1,3 +1,4 @@
+import { YijingClassicalExcerpts } from "./YijingClassicalExcerpts";
 import { compassQuery, formatSector, type FengshuiInput } from "./fengshuiPublic";
 import { useEffect, useState } from "react";
 import { Icon } from "../shared/Icon";
@@ -423,6 +424,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                     </>}
                     <p>先看核心结论，再按各栏核对盘面；详细推演过程见下方折叠区。</p>
                   </CoreInterpretation>
+                  {page.id === "yijing" && yijingInput && <YijingClassicalExcerpts chart={result.chart} moving={yijingInput.changing_lines} />}
                   <ResultWarnings warnings={result.warnings} />
                   <Link className="text-action" href={"/" + page.id}>
                     前往资料录入

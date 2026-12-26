@@ -1396,6 +1396,19 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
                                         request.variant,allow_research=False)
             if request.domain=='fengshui':
                 raw={**raw,'result':await run_in_threadpool(compass_facts,raw['result'])}
+            if request.domain=='yijing':
+                # Same already-released verbatim fields as the public Liuyao
+                # response, from its validated selector. Do not call the
+                # research reading layer or select special-use texts.
+                from .operations.liuyao_chart import _classical_reading
+                try:
+                    excerpts=await run_in_threadpool(
+                        _classical_reading, raw['result']['original'],
+                        raw['result']['change'], sorted(inputs.get('changing_lines', [])),
+                        include_special_use=False)
+                except (FileNotFoundError, KeyError, ValueError, TypeError):
+                    raise RuntimeUnavailable('Reviewed Zhouyi excerpts unavailable') from None
+                raw={**raw,'result':{**raw['result'],'zhouyi_classic':excerpts}}
         except RuntimeUnavailable:raise
         except (ValueError,TypeError) as error:
             raise HTTPException(422,detail={'code':'invalid_input','message':str(error)}) from error
