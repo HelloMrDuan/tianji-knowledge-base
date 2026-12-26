@@ -1,0 +1,30 @@
+import "./yijing-classical-excerpts.css";
+
+// Only render the already-admitted verbatim public fields. A missing or
+// mismatched number/mask is not an invitation to synthesize classical text.
+const labels = ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"];
+const text = (v: unknown): v is string => typeof v === "string" && !!v.trim();
+const scope = "verbatim_classical_hexagram_text_not_a_verdict";
+export function YijingClassicalExcerpts({ chart, moving }: { chart: Record<string, any>, moving: number[] }) {
+  const c = chart.zhouyi_classic;
+  const original = c?.original, changed = c?.changed, rows = original?.moving_line_texts;
+  const good = c?.scope === "verbatim_classical_excerpts_only" && c?.source_level === "L0-public-domain-classic" && c?.personal_prediction === false &&
+    Number.isInteger(original?.number) && original.number === chart.original?.number && Number.isInteger(changed?.number) && changed.number === chart.change?.number &&
+    original?.judgment_scope === scope && changed?.judgment_scope === scope &&
+    text(original?.name) && text(changed?.name) && text(original?.judgment) && text(original?.image) && text(changed?.judgment) &&
+    Array.isArray(rows) && rows.length === moving.length &&
+    !Object.hasOwn(original || {}, "special_use") && !Object.hasOwn(changed || {}, "special_use") &&
+    rows.every((row: any, i: number) => row?.line === moving[i] && Number.isInteger(row.line) && row.line >= 1 && row.line <= 6 && text(row.position) && text(row.text));
+  return <section className="yijing-classical-excerpts" aria-label="周易原典查阅">
+    <h3>周易原典查阅</h3><p>仅原文摘录，不作占断；未登记的用九、用六取用规则不在这里选用。</p>
+    {!good ? <p role="status">本次原典摘录未完整返回或与所算卦爻不一致，暂不展示原文。</p> : <>
+      <div className="yijing-classic-columns">
+        <article data-part="original"><h4>本卦 · 第{original.number}卦 · {original.name}</h4><strong>卦辞</strong><blockquote data-original-judgment>{original.judgment}</blockquote><strong>象辞</strong><blockquote data-original-image>{original.image}</blockquote></article>
+        <article data-part="changed"><h4>变卦 · 第{changed.number}卦 · {changed.name}</h4><strong>卦辞</strong><blockquote data-changed-judgment>{changed.judgment}</blockquote><p>变卦只是本次动爻翻转的结果。</p></article>
+      </div>
+      <h4>本次动爻原文 · {rows.length}爻</h4>
+      {rows.length ? rows.map((row: any) => <article key={row.line} data-moving-line={row.line}><h5>{labels[row.line-1]} · {row.position}</h5><blockquote>{row.text}</blockquote></article>) : <p>本次无动爻；仅供查阅本卦与变卦原文，不据此选择占断文句。</p>}
+      <small>传世《周易》 · 已收录原典 · 不代表事件结论。</small>
+    </>}
+  </section>;
+}

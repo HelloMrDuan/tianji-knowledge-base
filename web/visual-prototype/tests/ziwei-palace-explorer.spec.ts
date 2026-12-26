@@ -121,3 +121,26 @@ test("malformed or incomplete star maps never invent empty palaces",async({page}
  mode=1;await page.goto(href);await expect(panel).toContainText("资料不完整，暂不组合宫位与星曜");
  await expect(panel.locator("[data-palace]")).toHaveCount(0);
 });
+
+test("real evidence DOM preserves whitespace, exact binding and visibility", async ({page}) => {
+ const {matchesZiweiEvidence}=await import("../../../scripts/trusted_daily/ziwei_evidence_assertion.mjs");
+ const rows = [
+  {classic_title:"合成  来源\n甲",original_text:"第一行\n第二行\t  末尾",evidence_level:"C"},
+  {title:"合成\t乙",quote:"  原始  短引\n续行  ",evidence_level:"C"},
+ ];
+ await page.route("**/api/v1/public/execute",r=>r.fulfill({json:{...fixture,evidence:{E01:rows[0],E02:rows[1]}}}));
+ await page.goto("/ziwei/result?value="+encodeURIComponent("1996-05-18T09:30:00+08:00")+"&year_boundary=lunar-new-year");
+ const panel=page.getByRole("region",{name:"十二宫查阅"});
+ await panel.locator("summary").click();
+ const blocks=panel.locator(".ziwei-palace-source blockquote");
+ await expect(blocks).toHaveCount(2);
+ for(const [i,row] of rows.entries())expect(await matchesZiweiEvidence(blocks.nth(i),row)).toBe(true);
+ // Old aggregate substring gate actually fails when Chromium collapses whitespace.
+ expect((await blocks.nth(0).innerText()).includes(rows[0].original_text!)).toBe(false);
+ expect(await matchesZiweiEvidence(blocks.nth(0),rows[1])).toBe(false);
+ const p=blocks.nth(0).locator("p");
+ await p.evaluate(el=>{el.textContent="第一行 第二行  末尾";});
+ expect(await matchesZiweiEvidence(blocks.nth(0),rows[0])).toBe(false);
+ await p.evaluate((el,raw)=>{el.textContent=raw;el.style.visibility="hidden";},rows[0].original_text!);
+ expect(await matchesZiweiEvidence(blocks.nth(0),rows[0])).toBe(false);
+});
