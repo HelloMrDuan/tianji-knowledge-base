@@ -32,7 +32,7 @@ for(const [mode,width,date] of [["weekly",360,"2026-09-28"],["monthly",390,"2026
   expect(contrast).toHaveLength(2);expect(Math.min(...contrast)).toBeGreaterThanOrEqual(4.5);
   if(width===390&&process.env.PERIOD_CAPTURE){await link.scrollIntoViewIfNeeded();await page.screenshot({path:process.env.PERIOD_CAPTURE+"/after-monthly-390.png"});}
   await link.click();await expect(page.getByLabel("查看日期")).toHaveValue(date);
-  await expect(page.getByLabel("出生日期")).toHaveValue("2000-01-07");await expect(page.getByLabel("出生时间")).toHaveValue("12:00");await expect(page.getByLabel("目标时辰（可选）")).toHaveValue("");
+  await expect(page.getByLabel("出生日期")).toHaveValue("2000-01-07");await expect(page.getByLabel("出生时间")).toHaveValue("12:00");const hourControl=page.locator("label").filter({has:page.getByText("目标时辰（可选）",{exact:true})}).locator("select");await expect(hourControl).toHaveCount(1);await expect(hourControl).toHaveValue("");
   expect(posts).toHaveLength(1);expect(page.url()).not.toContain("2000-01-07");await noOverflow(page);
   if(width===390&&process.env.PERIOD_CAPTURE){await page.getByLabel("查看日期").evaluate(e=>e.scrollIntoView({block:"center",behavior:"instant"}));await page.screenshot({path:process.env.PERIOD_CAPTURE+"/after-daily-390.png"});}
   await submit(page);

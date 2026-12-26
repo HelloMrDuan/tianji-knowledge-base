@@ -63,7 +63,14 @@ async function run(scene){
    const card=link.locator('..'), cardText=norm(await card.innerText());c('period_card_facts',cardText.includes(row.ganzhi)&&cardText.includes(row.stem_ten_god));
    await geometry();await p.setViewportSize({width:scene.width,height:844});await link.scrollIntoViewIfNeeded();c('touch_target',(await link.boundingBox()).height>=44);await p.screenshot({path:join(out,tag+'-calendar.png'),animations:'disabled'});result.screenshots++;
    await link.click();await wait(tag+'_daily_input',async()=>await p.getByLabel('查看日期',{exact:true}).inputValue()===scene.date);
-   c('no_automatic_post',records.length===1);c('profile_preserved',await p.getByLabel('出生日期',{exact:true}).inputValue()==='2000-01-07'&&await p.getByLabel('出生时间',{exact:true}).inputValue()==='12:00'&&await p.getByLabel('目标时辰（可选）',{exact:true}).inputValue()==='');
+   c('no_automatic_post',records.length===1);
+   phase=tag+'_profile_date';const birthDate=await p.getByLabel('出生日期',{exact:true}).inputValue();
+   phase=tag+'_profile_time';const birthTime=await p.getByLabel('出生时间',{exact:true}).inputValue();
+   // Wrapped <select> labels include option names in accessible text. Match the
+   // exact visible label span, then its single actual select, rather than the
+   // entire concatenated label; preserve the user-facing text and strict gate.
+   phase=tag+'_profile_hour';const targetHour=p.locator('label').filter({has:p.getByText('目标时辰（可选）',{exact:true})}).locator('select');
+   c('profile_hour_control',await targetHour.count()===1);c('profile_preserved',birthDate==='2000-01-07'&&birthTime==='12:00'&&await targetHour.inputValue()==='');
    c('no_birth_in_url',!p.url().includes('2000-01-07'));const daily=await submit(2),d=daily.target_day;
    c('daily_same_facts',d.date===scene.date&&d.ganzhi===row.ganzhi&&d.stem_ten_god===row.stem_ten_god&&norm(await core.innerText()).includes(scene.date)&&norm(await core.innerText()).includes(d.ganzhi));result.dayMatches++;
    const back=p.getByRole('link',{name:weekly?'返回这一周':'返回这一月',exact:true});c('exact_return_link',await back.getAttribute('href')==='/'+tag+'-structure?date='+scene.date);await back.click();
