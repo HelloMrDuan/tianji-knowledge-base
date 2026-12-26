@@ -1,0 +1,3506 @@
+{
+  "hit": {
+    "scenario_id": "romance",
+    "status": "production_limited",
+    "public_release": false,
+    "deterministic": true,
+    "limitations": [
+      "structure facts only"
+    ],
+    "result": {
+      "release_scope": "xianchi_structure_only",
+      "natal": {
+        "pillars": [
+          {
+            "name": "year",
+            "ganzhi": "己卯",
+            "stem": {
+              "value": "己",
+              "ten_god": "七杀"
+            },
+            "branch": {
+              "value": "卯",
+              "hidden_stems": [
+                {
+                  "stem": "乙",
+                  "ten_god": "比肩"
+                }
+              ]
+            }
+          },
+          {
+            "name": "month",
+            "ganzhi": "丁丑",
+            "stem": {
+              "value": "丁",
+              "ten_god": "食神"
+            },
+            "branch": {
+              "value": "丑",
+              "hidden_stems": [
+                {
+                  "stem": "己",
+                  "ten_god": "正财"
+                },
+                {
+                  "stem": "癸",
+                  "ten_god": "正印"
+                },
+                {
+                  "stem": "辛",
+                  "ten_god": "正官"
+                }
+              ]
+            }
+          },
+          {
+            "name": "day",
+            "ganzhi": "甲子",
+            "stem": {
+              "value": "甲",
+              "ten_god": "日主"
+            },
+            "branch": {
+              "value": "子",
+              "hidden_stems": [
+                {
+                  "stem": "癸",
+                  "ten_god": "正印"
+                }
+              ]
+            }
+          },
+          {
+            "name": "hour",
+            "ganzhi": "庚午",
+            "stem": {
+              "value": "庚",
+              "ten_god": "正官"
+            },
+            "branch": {
+              "value": "午",
+              "hidden_stems": [
+                {
+                  "stem": "丁",
+                  "ten_god": "伤官"
+                },
+                {
+                  "stem": "己",
+                  "ten_god": "正财"
+                }
+              ]
+            }
+          }
+        ],
+        "day_master": {
+          "stem": "甲",
+          "element": "木"
+        }
+      },
+      "xianchi": {
+        "targets": {
+          "year_branch": "子",
+          "day_branch": "酉"
+        },
+        "natal_matches": [
+          {
+            "basis": "year_branch",
+            "pillar": "day",
+            "target_branch": "子"
+          }
+        ],
+        "source_warning": "年支与日支两个起查基准分别展示。"
+      },
+      "target_year": {
+        "year": 2026,
+        "ganzhi": "丙午",
+        "branch": "午",
+        "stem": "丙",
+        "stem_ten_god": "食神",
+        "flow_stem_ten_god": "食神"
+      },
+      "target_year_activation": {
+        "year_branch_basis": {
+          "target_branch": "子",
+          "target_year_branch": "午",
+          "matched": false
+        },
+        "day_branch_basis": {
+          "target_branch": "酉",
+          "target_year_branch": "午",
+          "matched": false
+        }
+      },
+      "spouse_palace_year_relations": {
+        "natal_day_branch": "子",
+        "target_year_branch": "午",
+        "pairs_checked": 1,
+        "relations": [
+          {
+            "relation_type": "clash",
+            "natal_branch": "子",
+            "flow_branch": "午",
+            "natal_pillar": "day"
+          }
+        ],
+        "interpretation_allowed": false
+      },
+      "fact_linkage": {
+        "scope": "strength_pattern_xiyong_dayun_presence_only",
+        "strength": {
+          "status": "computed",
+          "note": "旺衰事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "pattern": {
+          "status": "computed",
+          "note": "格局事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "xiyong": {
+          "status": "computed",
+          "note": "喜用事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "dayun": {
+          "status": "not_assembled",
+          "note": "未选择传统口径，大运未计算。"
+        },
+        "note": "以上四项只报在场与否，与本页桃花结构事实并列呈现；不由其中任何一项推断桃花旺衰、婚姻结果或大运影响。"
+      },
+      "natal_relations": {
+        "stem_five_combinations": [
+          {
+            "pillars": [
+              "year",
+              "day"
+            ],
+            "stems": [
+              "己",
+              "甲"
+            ],
+            "traditional_result_element": "土"
+          }
+        ],
+        "branch_six_harmonies": [
+          {
+            "pillars": [
+              "month",
+              "day"
+            ],
+            "branches": [
+              "丑",
+              "子"
+            ],
+            "traditional_result_element": "土"
+          }
+        ],
+        "branch_six_harms": [
+          {
+            "pillars": [
+              "month",
+              "hour"
+            ],
+            "branches": [
+              "丑",
+              "午"
+            ]
+          }
+        ],
+        "branch_six_clashes": [
+          {
+            "pillars": [
+              "day",
+              "hour"
+            ],
+            "branches": [
+              "子",
+              "午"
+            ]
+          }
+        ],
+        "branch_triple_harmonies": [],
+        "spouse_palace": {
+          "pillar": "day",
+          "day_branch": "子",
+          "label": "日支（传统配偶宫结构位）"
+        }
+      },
+      "annual_branch_relations": {
+        "scope": "reviewed_annual_branch_pairs_all_pillars",
+        "flow_branch": "午",
+        "natal_branches_checked": 4,
+        "pairs_checked": 4,
+        "relations": [
+          {
+            "relation_type": "none",
+            "natal_pillar": "year",
+            "natal_branch": "卯",
+            "flow_branch": "午"
+          },
+          {
+            "relation_type": "harm",
+            "natal_pillar": "month",
+            "natal_branch": "丑",
+            "flow_branch": "午",
+            "branches": [
+              "午",
+              "丑"
+            ],
+            "evidence_ids": []
+          },
+          {
+            "relation_type": "clash",
+            "natal_pillar": "day",
+            "natal_branch": "子",
+            "flow_branch": "午",
+            "branches": [
+              "午",
+              "子"
+            ],
+            "evidence_ids": []
+          },
+          {
+            "relation_type": "none",
+            "natal_pillar": "hour",
+            "natal_branch": "午",
+            "flow_branch": "午"
+          }
+        ],
+        "counts": {
+          "six_harmony": 0,
+          "harm": 1,
+          "clash": 1
+        },
+        "evidence_ids": [],
+        "reviewed_rule_ids": [],
+        "interpretation_allowed": false,
+        "limitations": [
+          "只列已审成对事实，不作婚恋推断。"
+        ]
+      },
+      "romance_presentation": {
+        "variant": "romance-presentation-v1",
+        "scenario_id": "romance",
+        "status": "structure_only",
+        "caliber": "structure_only",
+        "target_year": 2026,
+        "target_year_ganzhi": "丙午",
+        "target_year_branch": "午",
+        "natal": {
+          "pillars": [
+            {
+              "pillar": "year",
+              "ganzhi": "己卯",
+              "stem": "己",
+              "ten_god": "七杀",
+              "branch": "卯"
+            },
+            {
+              "pillar": "month",
+              "ganzhi": "丁丑",
+              "stem": "丁",
+              "ten_god": "食神",
+              "branch": "丑"
+            },
+            {
+              "pillar": "day",
+              "ganzhi": "甲子",
+              "stem": "甲",
+              "ten_god": "日主",
+              "branch": "子"
+            },
+            {
+              "pillar": "hour",
+              "ganzhi": "庚午",
+              "stem": "庚",
+              "ten_god": "正官",
+              "branch": "午"
+            }
+          ],
+          "day_master": "甲",
+          "day_master_element": "木",
+          "day_branch": "子"
+        },
+        "sections": [
+          {
+            "id": "peach_blossom_spouse_star_palace",
+            "title": "桃花（咸池）· 配偶星 · 夫妻宫",
+            "caliber": "structure_only",
+            "basis": "已审咸池查表（年支、日支两套基准分别展示）与夫妻宫日支配对；配偶星仅在用户显式选择传统口径时配对。",
+            "basis_rules": [
+              "bazi.phase2.xianchi_lookup",
+              "bazi.phase2.spouse_palace_day_branch"
+            ],
+            "summary": "2026 年流年地支 午，咸池目标年激活两个基准均未命中；日支 子 与流年地支命中六冲（子 ↔ 午）。",
+            "facts": [
+              {
+                "label": "年支基准咸池目标",
+                "value": "子"
+              },
+              {
+                "label": "年支基准原局命中",
+                "value": "日柱（地支 子）"
+              },
+              {
+                "label": "2026 年流年地支（年支基准）",
+                "value": "未命中目标支 子"
+              },
+              {
+                "label": "日支基准咸池目标",
+                "value": "酉"
+              },
+              {
+                "label": "日支基准原局命中",
+                "value": "未见结构命中"
+              },
+              {
+                "label": "2026 年流年地支（日支基准）",
+                "value": "未命中目标支 酉"
+              },
+              {
+                "label": "查表口径说明",
+                "value": "年支与日支两个起查基准分别展示。"
+              },
+              {
+                "label": "夫妻宫位置",
+                "value": "日支 子"
+              },
+              {
+                "label": "日支 × 2026 年流年地支",
+                "value": "六冲（子 ↔ 午）"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "咸池命中是否意味着桃花旺、恋爱发生或婚姻结果",
+                "reason": "目标年份落在咸池目标支，只表示固定查表结构命中；本场景不输出婚恋方面的好坏判断。"
+              },
+              {
+                "item": "配偶星候选位置与流年配对",
+                "reason": "未启用传统配偶星口径；不启用时不做配偶星配对。"
+              }
+            ]
+          },
+          {
+            "id": "natal_marriage_structure",
+            "title": "原局婚姻关系结构",
+            "caliber": "structure_only",
+            "basis": "原局四柱与日主结构；日支为传统夫妻宫位置。只陈述原局结构，不新增推理。",
+            "basis_rules": [
+              "bazi.phase2.spouse_palace_day_branch"
+            ],
+            "summary": "原局四柱为己卯、丁丑、甲子、庚午，日主 甲（木），日支 子 为传统夫妻宫位置。",
+            "facts": [
+              {
+                "label": "年柱",
+                "value": "己卯（己 · 七杀）"
+              },
+              {
+                "label": "年柱藏干（卯）",
+                "value": "乙（比肩）"
+              },
+              {
+                "label": "月柱",
+                "value": "丁丑（丁 · 食神）"
+              },
+              {
+                "label": "月柱藏干（丑）",
+                "value": "己（正财）、癸（正印）、辛（正官）"
+              },
+              {
+                "label": "日柱",
+                "value": "甲子（甲 · 日主）"
+              },
+              {
+                "label": "日柱藏干（子）",
+                "value": "癸（正印）"
+              },
+              {
+                "label": "时柱",
+                "value": "庚午（庚 · 正官）"
+              },
+              {
+                "label": "时柱藏干（午）",
+                "value": "丁（伤官）、己（正财）"
+              },
+              {
+                "label": "日主",
+                "value": "甲（木）"
+              },
+              {
+                "label": "夫妻宫位置",
+                "value": "日支 子"
+              },
+              {
+                "label": "原局天干五合",
+                "value": "己（年柱）与甲（日柱）合化土"
+              },
+              {
+                "label": "原局地支六合",
+                "value": "丑（月柱）与子（日柱）合化土"
+              },
+              {
+                "label": "原局地支六害",
+                "value": "丑（月柱）与午（时柱）相害"
+              },
+              {
+                "label": "原局地支六冲",
+                "value": "子（日柱）与午（时柱）相冲"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "夫妻宫喜忌、配偶星强弱与婚姻关系质量",
+                "reason": "没有已获批的推理输出；旺衰、格局、喜用推理均未接入本页，暂不可判；日支位置与候选位置不等于完整婚姻判断。"
+              }
+            ]
+          },
+          {
+            "id": "dayun_liunian_linkage",
+            "title": "流年联动与大运",
+            "caliber": "structure_only",
+            "basis": "目标年流年干支与原局结构的配对事实；大运事实见“旺衰·格局·喜用·大运事实并列”一节，大运与婚姻的组合规则尚未获批。",
+            "basis_rules": [
+              "bazi.phase2.spouse_palace_day_branch"
+            ],
+            "summary": "2026 年与原局的联动只有流年结构事实：咸池激活两个基准均未命中，夫妻宫配对命中六冲（子 ↔ 午）；大运联动暂不可判。",
+            "facts": [
+              {
+                "label": "目标年",
+                "value": "2026 年 丙午（流年地支 午）"
+              },
+              {
+                "label": "咸池目标年激活",
+                "value": "两个基准均未命中"
+              },
+              {
+                "label": "夫妻宫 × 流年",
+                "value": "六冲（子 ↔ 午）"
+              },
+              {
+                "label": "流年边界口径",
+                "value": "太阳年；参考日固定为 7 月 1 日，以稳定选取年度地支。"
+              },
+              {
+                "label": "流年天干十神",
+                "value": "食神（流年天干 丙 相对日主 甲）"
+              },
+              {
+                "label": "流年地支 × 原局四柱",
+                "value": "共核对 4 对；命中：六害（丑 ↔ 午）、六冲（子 ↔ 午）"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "大运与婚姻结构的联动",
+                "reason": "暂不可判：大运事实已并列呈现（见“旺衰·格局·喜用·大运事实并列”一节），但大运与婚姻的组合规则尚未获批；大运时间轴请见八字命理页，本页不由流年或大运结构推断大运影响。"
+              },
+              {
+                "item": "结婚年份或具体时间",
+                "reason": "没有任何已审规则可以从本页结构事实推断结婚时间；本呈现不作此类推断。"
+              }
+            ]
+          },
+          {
+            "id": "fact_linkage",
+            "title": "旺衰·格局·喜用·大运事实并列",
+            "caliber": "structure_only",
+            "basis": "同一请求的统一装配（strength / pattern / xiyong / dayun）只报在场与否，与本页桃花结构事实并列呈现；不作任何婚恋推断。",
+            "basis_rules": [],
+            "summary": "旺衰、格局、喜用、大运事实与桃花结构事实并列呈现；其中已计算 3 项、未计算 1 项，均不作推断。",
+            "facts": [
+              {
+                "label": "旺衰事实",
+                "value": "已计算；旺衰事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "格局事实",
+                "value": "已计算；格局事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "喜用事实",
+                "value": "已计算；喜用事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "大运事实",
+                "value": "未计算；未选择传统口径，大运未计算。"
+              },
+              {
+                "label": "并列说明",
+                "value": "以上四项只报在场与否，与本页桃花结构事实并列呈现；不由其中任何一项推断桃花旺衰、婚姻结果或大运影响。"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "桃花旺衰判断",
+                "reason": "暂不可判：咸池命中是查表事实，强弱是效力判断；旺衰事实只并列呈现，不作桃花强弱判断。"
+              },
+              {
+                "item": "大运与婚姻结构的联动",
+                "reason": "暂不可判：大运事实只并列呈现，大运与婚姻的组合规则尚未获批；本页不由流年或大运结构推断大运影响。"
+              }
+            ]
+          }
+        ],
+        "undecided": [
+          {
+            "item": "桃花姻缘推理结论（配偶星与桃花推理）",
+            "reason": "旺衰、格局、喜用、大运事实已并列呈现（见“旺衰·格局·喜用·大运事实并列”一节），但推理结论均未接入本页公开呈现：目前没有已获批的桃花姻缘推理输出，配偶星与桃花推理的公开口径须另行提请晋升。本呈现只陈述事实，不作婚恋推断。"
+          }
+        ],
+        "scope_statement": "本呈现只陈述已审核的桃花姻缘结构事实（咸池查表、夫妻宫日支配对、配偶星候选位置、目标年结构激活），不作任何婚恋推断；未命中不等于缺失，未列出的关系不等于不存在。",
+        "limitations": [
+          "年支与日支两个起查基准分别展示，不裁定其中任何一个为唯一标准。",
+          "目标年份落在咸池目标支，只表示固定查表结构命中，不等同于桃花旺、恋爱发生或婚姻结果。",
+          "《三命通会》相关纳音附加条件尚未纳入自动规则。",
+          "夫妻宫仅以日支位置配对已审六合、六冲、六害；配偶星仅以候选位置与流年干支作同一性及已审六合、六冲、六害配对；三合、刑、破、合化效力、旺衰喜忌、大运和紫微等未组合裁定。",
+          "本呈现不推断结婚年份或具体时间，不设任何婚恋方面的量化评价。"
+        ]
+      }
+    },
+    "warnings": [],
+    "evidence": {},
+    "rule_matches": [],
+    "trace": []
+  },
+  "none": {
+    "scenario_id": "romance",
+    "status": "production_limited",
+    "public_release": false,
+    "deterministic": true,
+    "limitations": [
+      "structure facts only"
+    ],
+    "result": {
+      "release_scope": "xianchi_structure_only",
+      "natal": {
+        "pillars": [
+          {
+            "name": "year",
+            "ganzhi": "己卯",
+            "stem": {
+              "value": "己",
+              "ten_god": "七杀"
+            },
+            "branch": {
+              "value": "卯",
+              "hidden_stems": [
+                {
+                  "stem": "乙",
+                  "ten_god": "比肩"
+                }
+              ]
+            }
+          },
+          {
+            "name": "month",
+            "ganzhi": "丁丑",
+            "stem": {
+              "value": "丁",
+              "ten_god": "食神"
+            },
+            "branch": {
+              "value": "丑",
+              "hidden_stems": [
+                {
+                  "stem": "己",
+                  "ten_god": "正财"
+                },
+                {
+                  "stem": "癸",
+                  "ten_god": "正印"
+                },
+                {
+                  "stem": "辛",
+                  "ten_god": "正官"
+                }
+              ]
+            }
+          },
+          {
+            "name": "day",
+            "ganzhi": "甲子",
+            "stem": {
+              "value": "甲",
+              "ten_god": "日主"
+            },
+            "branch": {
+              "value": "子",
+              "hidden_stems": [
+                {
+                  "stem": "癸",
+                  "ten_god": "正印"
+                }
+              ]
+            }
+          },
+          {
+            "name": "hour",
+            "ganzhi": "庚午",
+            "stem": {
+              "value": "庚",
+              "ten_god": "正官"
+            },
+            "branch": {
+              "value": "午",
+              "hidden_stems": [
+                {
+                  "stem": "丁",
+                  "ten_god": "伤官"
+                },
+                {
+                  "stem": "己",
+                  "ten_god": "正财"
+                }
+              ]
+            }
+          }
+        ],
+        "day_master": {
+          "stem": "甲",
+          "element": "木"
+        }
+      },
+      "xianchi": {
+        "targets": {
+          "year_branch": "子",
+          "day_branch": "酉"
+        },
+        "natal_matches": [
+          {
+            "basis": "year_branch",
+            "pillar": "day",
+            "target_branch": "子"
+          }
+        ],
+        "source_warning": "年支与日支两个起查基准分别展示。"
+      },
+      "target_year": {
+        "year": 2028,
+        "ganzhi": "戊申",
+        "branch": "申",
+        "stem": "戊",
+        "stem_ten_god": "偏财",
+        "flow_stem_ten_god": "偏财"
+      },
+      "target_year_activation": {
+        "year_branch_basis": {
+          "target_branch": "子",
+          "target_year_branch": "申",
+          "matched": false
+        },
+        "day_branch_basis": {
+          "target_branch": "酉",
+          "target_year_branch": "申",
+          "matched": false
+        }
+      },
+      "spouse_palace_year_relations": {
+        "natal_day_branch": "子",
+        "target_year_branch": "申",
+        "pairs_checked": 1,
+        "relations": [],
+        "interpretation_allowed": false
+      },
+      "fact_linkage": {
+        "scope": "strength_pattern_xiyong_dayun_presence_only",
+        "strength": {
+          "status": "computed",
+          "note": "旺衰事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "pattern": {
+          "status": "computed",
+          "note": "格局事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "xiyong": {
+          "status": "computed",
+          "note": "喜用事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "dayun": {
+          "status": "not_assembled",
+          "note": "未选择传统口径，大运未计算。"
+        },
+        "note": "以上四项只报在场与否，与本页桃花结构事实并列呈现；不由其中任何一项推断桃花旺衰、婚姻结果或大运影响。"
+      },
+      "natal_relations": {
+        "stem_five_combinations": [
+          {
+            "pillars": [
+              "year",
+              "day"
+            ],
+            "stems": [
+              "己",
+              "甲"
+            ],
+            "traditional_result_element": "土"
+          }
+        ],
+        "branch_six_harmonies": [
+          {
+            "pillars": [
+              "month",
+              "day"
+            ],
+            "branches": [
+              "丑",
+              "子"
+            ],
+            "traditional_result_element": "土"
+          }
+        ],
+        "branch_six_harms": [
+          {
+            "pillars": [
+              "month",
+              "hour"
+            ],
+            "branches": [
+              "丑",
+              "午"
+            ]
+          }
+        ],
+        "branch_six_clashes": [
+          {
+            "pillars": [
+              "day",
+              "hour"
+            ],
+            "branches": [
+              "子",
+              "午"
+            ]
+          }
+        ],
+        "branch_triple_harmonies": [],
+        "spouse_palace": {
+          "pillar": "day",
+          "day_branch": "子",
+          "label": "日支（传统配偶宫结构位）"
+        }
+      },
+      "annual_branch_relations": {
+        "scope": "reviewed_annual_branch_pairs_all_pillars",
+        "flow_branch": "申",
+        "natal_branches_checked": 4,
+        "pairs_checked": 4,
+        "relations": [
+          {
+            "relation_type": "none",
+            "natal_pillar": "year",
+            "natal_branch": "卯",
+            "flow_branch": "申"
+          },
+          {
+            "relation_type": "none",
+            "natal_pillar": "month",
+            "natal_branch": "丑",
+            "flow_branch": "申"
+          },
+          {
+            "relation_type": "none",
+            "natal_pillar": "day",
+            "natal_branch": "子",
+            "flow_branch": "申"
+          },
+          {
+            "relation_type": "none",
+            "natal_pillar": "hour",
+            "natal_branch": "午",
+            "flow_branch": "申"
+          }
+        ],
+        "counts": {
+          "six_harmony": 0,
+          "harm": 0,
+          "clash": 0
+        },
+        "evidence_ids": [],
+        "reviewed_rule_ids": [],
+        "interpretation_allowed": false,
+        "limitations": [
+          "只列已审成对事实，不作婚恋推断。"
+        ]
+      },
+      "romance_presentation": {
+        "variant": "romance-presentation-v1",
+        "scenario_id": "romance",
+        "status": "structure_only",
+        "caliber": "structure_only",
+        "target_year": 2028,
+        "target_year_ganzhi": "戊申",
+        "target_year_branch": "申",
+        "natal": {
+          "pillars": [
+            {
+              "pillar": "year",
+              "ganzhi": "己卯",
+              "stem": "己",
+              "ten_god": "七杀",
+              "branch": "卯"
+            },
+            {
+              "pillar": "month",
+              "ganzhi": "丁丑",
+              "stem": "丁",
+              "ten_god": "食神",
+              "branch": "丑"
+            },
+            {
+              "pillar": "day",
+              "ganzhi": "甲子",
+              "stem": "甲",
+              "ten_god": "日主",
+              "branch": "子"
+            },
+            {
+              "pillar": "hour",
+              "ganzhi": "庚午",
+              "stem": "庚",
+              "ten_god": "正官",
+              "branch": "午"
+            }
+          ],
+          "day_master": "甲",
+          "day_master_element": "木",
+          "day_branch": "子"
+        },
+        "sections": [
+          {
+            "id": "peach_blossom_spouse_star_palace",
+            "title": "桃花（咸池）· 配偶星 · 夫妻宫",
+            "caliber": "structure_only",
+            "basis": "已审咸池查表（年支、日支两套基准分别展示）与夫妻宫日支配对；配偶星仅在用户显式选择传统口径时配对。",
+            "basis_rules": [
+              "bazi.phase2.xianchi_lookup",
+              "bazi.phase2.spouse_palace_day_branch"
+            ],
+            "summary": "2028 年流年地支 申，咸池目标年激活两个基准均未命中；日支 子 与流年地支未命中已审六合、六冲、六害。",
+            "facts": [
+              {
+                "label": "年支基准咸池目标",
+                "value": "子"
+              },
+              {
+                "label": "年支基准原局命中",
+                "value": "日柱（地支 子）"
+              },
+              {
+                "label": "2028 年流年地支（年支基准）",
+                "value": "未命中目标支 子"
+              },
+              {
+                "label": "日支基准咸池目标",
+                "value": "酉"
+              },
+              {
+                "label": "日支基准原局命中",
+                "value": "未见结构命中"
+              },
+              {
+                "label": "2028 年流年地支（日支基准）",
+                "value": "未命中目标支 酉"
+              },
+              {
+                "label": "查表口径说明",
+                "value": "年支与日支两个起查基准分别展示。"
+              },
+              {
+                "label": "夫妻宫位置",
+                "value": "日支 子"
+              },
+              {
+                "label": "日支 × 2028 年流年地支",
+                "value": "未命中已审六合、六冲、六害"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "咸池命中是否意味着桃花旺、恋爱发生或婚姻结果",
+                "reason": "目标年份落在咸池目标支，只表示固定查表结构命中；本场景不输出婚恋方面的好坏判断。"
+              },
+              {
+                "item": "配偶星候选位置与流年配对",
+                "reason": "未启用传统配偶星口径；不启用时不做配偶星配对。"
+              }
+            ]
+          },
+          {
+            "id": "natal_marriage_structure",
+            "title": "原局婚姻关系结构",
+            "caliber": "structure_only",
+            "basis": "原局四柱与日主结构；日支为传统夫妻宫位置。只陈述原局结构，不新增推理。",
+            "basis_rules": [
+              "bazi.phase2.spouse_palace_day_branch"
+            ],
+            "summary": "原局四柱为己卯、丁丑、甲子、庚午，日主 甲（木），日支 子 为传统夫妻宫位置。",
+            "facts": [
+              {
+                "label": "年柱",
+                "value": "己卯（己 · 七杀）"
+              },
+              {
+                "label": "年柱藏干（卯）",
+                "value": "乙（比肩）"
+              },
+              {
+                "label": "月柱",
+                "value": "丁丑（丁 · 食神）"
+              },
+              {
+                "label": "月柱藏干（丑）",
+                "value": "己（正财）、癸（正印）、辛（正官）"
+              },
+              {
+                "label": "日柱",
+                "value": "甲子（甲 · 日主）"
+              },
+              {
+                "label": "日柱藏干（子）",
+                "value": "癸（正印）"
+              },
+              {
+                "label": "时柱",
+                "value": "庚午（庚 · 正官）"
+              },
+              {
+                "label": "时柱藏干（午）",
+                "value": "丁（伤官）、己（正财）"
+              },
+              {
+                "label": "日主",
+                "value": "甲（木）"
+              },
+              {
+                "label": "夫妻宫位置",
+                "value": "日支 子"
+              },
+              {
+                "label": "原局天干五合",
+                "value": "己（年柱）与甲（日柱）合化土"
+              },
+              {
+                "label": "原局地支六合",
+                "value": "丑（月柱）与子（日柱）合化土"
+              },
+              {
+                "label": "原局地支六害",
+                "value": "丑（月柱）与午（时柱）相害"
+              },
+              {
+                "label": "原局地支六冲",
+                "value": "子（日柱）与午（时柱）相冲"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "夫妻宫喜忌、配偶星强弱与婚姻关系质量",
+                "reason": "没有已获批的推理输出；旺衰、格局、喜用推理均未接入本页，暂不可判；日支位置与候选位置不等于完整婚姻判断。"
+              }
+            ]
+          },
+          {
+            "id": "dayun_liunian_linkage",
+            "title": "流年联动与大运",
+            "caliber": "structure_only",
+            "basis": "目标年流年干支与原局结构的配对事实；大运事实见“旺衰·格局·喜用·大运事实并列”一节，大运与婚姻的组合规则尚未获批。",
+            "basis_rules": [
+              "bazi.phase2.spouse_palace_day_branch"
+            ],
+            "summary": "2028 年与原局的联动只有流年结构事实：咸池激活两个基准均未命中，夫妻宫配对未命中已审成对规则；大运联动暂不可判。",
+            "facts": [
+              {
+                "label": "目标年",
+                "value": "2028 年 戊申（流年地支 申）"
+              },
+              {
+                "label": "咸池目标年激活",
+                "value": "两个基准均未命中"
+              },
+              {
+                "label": "夫妻宫 × 流年",
+                "value": "未命中已审成对规则"
+              },
+              {
+                "label": "流年边界口径",
+                "value": "太阳年；参考日固定为 7 月 1 日，以稳定选取年度地支。"
+              },
+              {
+                "label": "流年天干十神",
+                "value": "偏财（流年天干 戊 相对日主 甲）"
+              },
+              {
+                "label": "流年地支 × 原局四柱",
+                "value": "共核对 4 对；未命中已审成对规则"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "大运与婚姻结构的联动",
+                "reason": "暂不可判：大运事实已并列呈现（见“旺衰·格局·喜用·大运事实并列”一节），但大运与婚姻的组合规则尚未获批；大运时间轴请见八字命理页，本页不由流年或大运结构推断大运影响。"
+              },
+              {
+                "item": "结婚年份或具体时间",
+                "reason": "没有任何已审规则可以从本页结构事实推断结婚时间；本呈现不作此类推断。"
+              }
+            ]
+          },
+          {
+            "id": "fact_linkage",
+            "title": "旺衰·格局·喜用·大运事实并列",
+            "caliber": "structure_only",
+            "basis": "同一请求的统一装配（strength / pattern / xiyong / dayun）只报在场与否，与本页桃花结构事实并列呈现；不作任何婚恋推断。",
+            "basis_rules": [],
+            "summary": "旺衰、格局、喜用、大运事实与桃花结构事实并列呈现；其中已计算 3 项、未计算 1 项，均不作推断。",
+            "facts": [
+              {
+                "label": "旺衰事实",
+                "value": "已计算；旺衰事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "格局事实",
+                "value": "已计算；格局事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "喜用事实",
+                "value": "已计算；喜用事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "大运事实",
+                "value": "未计算；未选择传统口径，大运未计算。"
+              },
+              {
+                "label": "并列说明",
+                "value": "以上四项只报在场与否，与本页桃花结构事实并列呈现；不由其中任何一项推断桃花旺衰、婚姻结果或大运影响。"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "桃花旺衰判断",
+                "reason": "暂不可判：咸池命中是查表事实，强弱是效力判断；旺衰事实只并列呈现，不作桃花强弱判断。"
+              },
+              {
+                "item": "大运与婚姻结构的联动",
+                "reason": "暂不可判：大运事实只并列呈现，大运与婚姻的组合规则尚未获批；本页不由流年或大运结构推断大运影响。"
+              }
+            ]
+          }
+        ],
+        "undecided": [
+          {
+            "item": "桃花姻缘推理结论（配偶星与桃花推理）",
+            "reason": "旺衰、格局、喜用、大运事实已并列呈现（见“旺衰·格局·喜用·大运事实并列”一节），但推理结论均未接入本页公开呈现：目前没有已获批的桃花姻缘推理输出，配偶星与桃花推理的公开口径须另行提请晋升。本呈现只陈述事实，不作婚恋推断。"
+          }
+        ],
+        "scope_statement": "本呈现只陈述已审核的桃花姻缘结构事实（咸池查表、夫妻宫日支配对、配偶星候选位置、目标年结构激活），不作任何婚恋推断；未命中不等于缺失，未列出的关系不等于不存在。",
+        "limitations": [
+          "年支与日支两个起查基准分别展示，不裁定其中任何一个为唯一标准。",
+          "目标年份落在咸池目标支，只表示固定查表结构命中，不等同于桃花旺、恋爱发生或婚姻结果。",
+          "《三命通会》相关纳音附加条件尚未纳入自动规则。",
+          "夫妻宫仅以日支位置配对已审六合、六冲、六害；配偶星仅以候选位置与流年干支作同一性及已审六合、六冲、六害配对；三合、刑、破、合化效力、旺衰喜忌、大运和紫微等未组合裁定。",
+          "本呈现不推断结婚年份或具体时间，不设任何婚恋方面的量化评价。"
+        ]
+      }
+    },
+    "warnings": [],
+    "evidence": {},
+    "rule_matches": [],
+    "trace": []
+  },
+  "role": {
+    "scenario_id": "romance",
+    "status": "production_limited",
+    "public_release": false,
+    "deterministic": true,
+    "limitations": [
+      "structure facts only"
+    ],
+    "result": {
+      "release_scope": "xianchi_structure_only",
+      "natal": {
+        "pillars": [
+          {
+            "name": "year",
+            "ganzhi": "己卯",
+            "stem": {
+              "value": "己",
+              "ten_god": "七杀"
+            },
+            "branch": {
+              "value": "卯",
+              "hidden_stems": [
+                {
+                  "stem": "乙",
+                  "ten_god": "比肩"
+                }
+              ]
+            }
+          },
+          {
+            "name": "month",
+            "ganzhi": "丁丑",
+            "stem": {
+              "value": "丁",
+              "ten_god": "食神"
+            },
+            "branch": {
+              "value": "丑",
+              "hidden_stems": [
+                {
+                  "stem": "己",
+                  "ten_god": "正财"
+                },
+                {
+                  "stem": "癸",
+                  "ten_god": "正印"
+                },
+                {
+                  "stem": "辛",
+                  "ten_god": "正官"
+                }
+              ]
+            }
+          },
+          {
+            "name": "day",
+            "ganzhi": "甲子",
+            "stem": {
+              "value": "甲",
+              "ten_god": "日主"
+            },
+            "branch": {
+              "value": "子",
+              "hidden_stems": [
+                {
+                  "stem": "癸",
+                  "ten_god": "正印"
+                }
+              ]
+            }
+          },
+          {
+            "name": "hour",
+            "ganzhi": "庚午",
+            "stem": {
+              "value": "庚",
+              "ten_god": "正官"
+            },
+            "branch": {
+              "value": "午",
+              "hidden_stems": [
+                {
+                  "stem": "丁",
+                  "ten_god": "伤官"
+                },
+                {
+                  "stem": "己",
+                  "ten_god": "正财"
+                }
+              ]
+            }
+          }
+        ],
+        "day_master": {
+          "stem": "甲",
+          "element": "木"
+        }
+      },
+      "xianchi": {
+        "targets": {
+          "year_branch": "子",
+          "day_branch": "酉"
+        },
+        "natal_matches": [
+          {
+            "basis": "year_branch",
+            "pillar": "day",
+            "target_branch": "子"
+          }
+        ],
+        "source_warning": "年支与日支两个起查基准分别展示。"
+      },
+      "target_year": {
+        "year": 2026,
+        "ganzhi": "丙午",
+        "branch": "午",
+        "stem": "丙",
+        "stem_ten_god": "食神",
+        "flow_stem_ten_god": "食神"
+      },
+      "target_year_activation": {
+        "year_branch_basis": {
+          "target_branch": "子",
+          "target_year_branch": "午",
+          "matched": false
+        },
+        "day_branch_basis": {
+          "target_branch": "酉",
+          "target_year_branch": "午",
+          "matched": false
+        }
+      },
+      "spouse_palace_year_relations": {
+        "natal_day_branch": "子",
+        "target_year_branch": "午",
+        "pairs_checked": 1,
+        "relations": [
+          {
+            "relation_type": "clash",
+            "natal_branch": "子",
+            "flow_branch": "午",
+            "natal_pillar": "day"
+          }
+        ],
+        "interpretation_allowed": false
+      },
+      "fact_linkage": {
+        "scope": "strength_pattern_xiyong_dayun_presence_only",
+        "strength": {
+          "status": "computed",
+          "note": "旺衰事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "pattern": {
+          "status": "computed",
+          "note": "格局事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "xiyong": {
+          "status": "computed",
+          "note": "喜用事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "dayun": {
+          "status": "assembled",
+          "note": "大运 8 运序列已计算；本页只报在场与否，首运区间见八字命理页。"
+        },
+        "note": "以上四项只报在场与否，与本页桃花结构事实并列呈现；不由其中任何一项推断桃花旺衰、婚姻结果或大运影响。"
+      },
+      "spouse_star_year_pairing": {
+        "traditional_role": "female",
+        "candidate_ten_gods": [
+          "正官",
+          "七杀"
+        ],
+        "candidate_positions": {
+          "visible": [
+            {
+              "pillar": "hour",
+              "stem": "庚",
+              "ten_god": "正官"
+            }
+          ],
+          "hidden": [
+            {
+              "pillar": "month",
+              "branch": "丑",
+              "stem": "辛",
+              "ten_god": "正官"
+            }
+          ]
+        },
+        "target_year": {
+          "year": 2026,
+          "ganzhi": "丙午",
+          "stem": "丙",
+          "branch": "午"
+        },
+        "pairs_checked": 2,
+        "pairings": [
+          {
+            "position_kind": "visible",
+            "pillar": "hour",
+            "branch": "午",
+            "stem": "庚",
+            "ten_god": "正官",
+            "relation": "same_branch",
+            "rule_id": null,
+            "evidence_ids": []
+          },
+          {
+            "position_kind": "hidden",
+            "pillar": "month",
+            "branch": "丑",
+            "stem": "辛",
+            "ten_god": "正官",
+            "relation": "harm",
+            "rule_id": "R01",
+            "evidence_ids": []
+          }
+        ],
+        "pairing_state": "paired",
+        "interpretation_allowed": false,
+        "scope": "reviewed_spouse_star_positions_and_year_pairs",
+        "role_basis": "user_selected_traditional_lens",
+        "limitations": "只列候选位置与已审配对；不作婚恋推断。"
+      },
+      "natal_relations": {
+        "stem_five_combinations": [
+          {
+            "pillars": [
+              "year",
+              "day"
+            ],
+            "stems": [
+              "己",
+              "甲"
+            ],
+            "traditional_result_element": "土"
+          }
+        ],
+        "branch_six_harmonies": [
+          {
+            "pillars": [
+              "month",
+              "day"
+            ],
+            "branches": [
+              "丑",
+              "子"
+            ],
+            "traditional_result_element": "土"
+          }
+        ],
+        "branch_six_harms": [
+          {
+            "pillars": [
+              "month",
+              "hour"
+            ],
+            "branches": [
+              "丑",
+              "午"
+            ]
+          }
+        ],
+        "branch_six_clashes": [
+          {
+            "pillars": [
+              "day",
+              "hour"
+            ],
+            "branches": [
+              "子",
+              "午"
+            ]
+          }
+        ],
+        "branch_triple_harmonies": [],
+        "spouse_palace": {
+          "pillar": "day",
+          "day_branch": "子",
+          "label": "日支（传统配偶宫结构位）"
+        }
+      },
+      "annual_branch_relations": {
+        "scope": "reviewed_annual_branch_pairs_all_pillars",
+        "flow_branch": "午",
+        "natal_branches_checked": 4,
+        "pairs_checked": 4,
+        "relations": [
+          {
+            "relation_type": "none",
+            "natal_pillar": "year",
+            "natal_branch": "卯",
+            "flow_branch": "午"
+          },
+          {
+            "relation_type": "harm",
+            "natal_pillar": "month",
+            "natal_branch": "丑",
+            "flow_branch": "午",
+            "branches": [
+              "午",
+              "丑"
+            ],
+            "evidence_ids": []
+          },
+          {
+            "relation_type": "clash",
+            "natal_pillar": "day",
+            "natal_branch": "子",
+            "flow_branch": "午",
+            "branches": [
+              "午",
+              "子"
+            ],
+            "evidence_ids": []
+          },
+          {
+            "relation_type": "none",
+            "natal_pillar": "hour",
+            "natal_branch": "午",
+            "flow_branch": "午"
+          }
+        ],
+        "counts": {
+          "six_harmony": 0,
+          "harm": 1,
+          "clash": 1
+        },
+        "evidence_ids": [],
+        "reviewed_rule_ids": [],
+        "interpretation_allowed": false,
+        "limitations": [
+          "只列已审成对事实，不作婚恋推断。"
+        ]
+      },
+      "romance_presentation": {
+        "variant": "romance-presentation-v1",
+        "scenario_id": "romance",
+        "status": "structure_only",
+        "caliber": "structure_only",
+        "target_year": 2026,
+        "target_year_ganzhi": "丙午",
+        "target_year_branch": "午",
+        "natal": {
+          "pillars": [
+            {
+              "pillar": "year",
+              "ganzhi": "己卯",
+              "stem": "己",
+              "ten_god": "七杀",
+              "branch": "卯"
+            },
+            {
+              "pillar": "month",
+              "ganzhi": "丁丑",
+              "stem": "丁",
+              "ten_god": "食神",
+              "branch": "丑"
+            },
+            {
+              "pillar": "day",
+              "ganzhi": "甲子",
+              "stem": "甲",
+              "ten_god": "日主",
+              "branch": "子"
+            },
+            {
+              "pillar": "hour",
+              "ganzhi": "庚午",
+              "stem": "庚",
+              "ten_god": "正官",
+              "branch": "午"
+            }
+          ],
+          "day_master": "甲",
+          "day_master_element": "木",
+          "day_branch": "子"
+        },
+        "sections": [
+          {
+            "id": "peach_blossom_spouse_star_palace",
+            "title": "桃花（咸池）· 配偶星 · 夫妻宫",
+            "caliber": "structure_only",
+            "basis": "已审咸池查表（年支、日支两套基准分别展示）与夫妻宫日支配对；配偶星仅在用户显式选择传统口径时配对。",
+            "basis_rules": [
+              "bazi.phase2.xianchi_lookup",
+              "bazi.phase2.spouse_palace_day_branch",
+              "bazi.phase2.spouse_star_lens"
+            ],
+            "summary": "2026 年流年地支 午，咸池目标年激活两个基准均未命中；日支 子 与流年地支命中六冲（子 ↔ 午）。",
+            "facts": [
+              {
+                "label": "年支基准咸池目标",
+                "value": "子"
+              },
+              {
+                "label": "年支基准原局命中",
+                "value": "日柱（地支 子）"
+              },
+              {
+                "label": "2026 年流年地支（年支基准）",
+                "value": "未命中目标支 子"
+              },
+              {
+                "label": "日支基准咸池目标",
+                "value": "酉"
+              },
+              {
+                "label": "日支基准原局命中",
+                "value": "未见结构命中"
+              },
+              {
+                "label": "2026 年流年地支（日支基准）",
+                "value": "未命中目标支 酉"
+              },
+              {
+                "label": "查表口径说明",
+                "value": "年支与日支两个起查基准分别展示。"
+              },
+              {
+                "label": "夫妻宫位置",
+                "value": "日支 子"
+              },
+              {
+                "label": "日支 × 2026 年流年地支",
+                "value": "六冲（子 ↔ 午）"
+              },
+              {
+                "label": "传统配偶星口径",
+                "value": "传统女命口径 · 看官杀"
+              },
+              {
+                "label": "传统口径候选十神",
+                "value": "正官、七杀"
+              },
+              {
+                "label": "配偶星候选位置",
+                "value": "显干 1 处、藏干 1 处，共核对 2 个候选位置"
+              },
+              {
+                "label": "配偶星候选位置 · 时柱显干",
+                "value": "庚（正官）"
+              },
+              {
+                "label": "配偶星候选位置 · 月柱藏干",
+                "value": "辛（正官）"
+              },
+              {
+                "label": "配偶星 × 2026 年流年干支",
+                "value": "时柱显干 庚（正官）：地支相同、月柱藏干 辛（正官）：六害"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "咸池命中是否意味着桃花旺、恋爱发生或婚姻结果",
+                "reason": "目标年份落在咸池目标支，只表示固定查表结构命中；本场景不输出婚恋方面的好坏判断。"
+              }
+            ]
+          },
+          {
+            "id": "natal_marriage_structure",
+            "title": "原局婚姻关系结构",
+            "caliber": "structure_only",
+            "basis": "原局四柱与日主结构；日支为传统夫妻宫位置。只陈述原局结构，不新增推理。",
+            "basis_rules": [
+              "bazi.phase2.spouse_palace_day_branch"
+            ],
+            "summary": "原局四柱为己卯、丁丑、甲子、庚午，日主 甲（木），日支 子 为传统夫妻宫位置。",
+            "facts": [
+              {
+                "label": "年柱",
+                "value": "己卯（己 · 七杀）"
+              },
+              {
+                "label": "年柱藏干（卯）",
+                "value": "乙（比肩）"
+              },
+              {
+                "label": "月柱",
+                "value": "丁丑（丁 · 食神）"
+              },
+              {
+                "label": "月柱藏干（丑）",
+                "value": "己（正财）、癸（正印）、辛（正官）"
+              },
+              {
+                "label": "日柱",
+                "value": "甲子（甲 · 日主）"
+              },
+              {
+                "label": "日柱藏干（子）",
+                "value": "癸（正印）"
+              },
+              {
+                "label": "时柱",
+                "value": "庚午（庚 · 正官）"
+              },
+              {
+                "label": "时柱藏干（午）",
+                "value": "丁（伤官）、己（正财）"
+              },
+              {
+                "label": "日主",
+                "value": "甲（木）"
+              },
+              {
+                "label": "夫妻宫位置",
+                "value": "日支 子"
+              },
+              {
+                "label": "原局天干五合",
+                "value": "己（年柱）与甲（日柱）合化土"
+              },
+              {
+                "label": "原局地支六合",
+                "value": "丑（月柱）与子（日柱）合化土"
+              },
+              {
+                "label": "原局地支六害",
+                "value": "丑（月柱）与午（时柱）相害"
+              },
+              {
+                "label": "原局地支六冲",
+                "value": "子（日柱）与午（时柱）相冲"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "夫妻宫喜忌、配偶星强弱与婚姻关系质量",
+                "reason": "没有已获批的推理输出；旺衰、格局、喜用推理均未接入本页，暂不可判；日支位置与候选位置不等于完整婚姻判断。"
+              }
+            ]
+          },
+          {
+            "id": "dayun_liunian_linkage",
+            "title": "流年联动与大运",
+            "caliber": "structure_only",
+            "basis": "目标年流年干支与原局结构的配对事实；大运事实见“旺衰·格局·喜用·大运事实并列”一节，大运与婚姻的组合规则尚未获批。",
+            "basis_rules": [
+              "bazi.phase2.spouse_palace_day_branch"
+            ],
+            "summary": "2026 年与原局的联动只有流年结构事实：咸池激活两个基准均未命中，夫妻宫配对命中六冲（子 ↔ 午）；大运联动暂不可判。",
+            "facts": [
+              {
+                "label": "目标年",
+                "value": "2026 年 丙午（流年地支 午）"
+              },
+              {
+                "label": "咸池目标年激活",
+                "value": "两个基准均未命中"
+              },
+              {
+                "label": "夫妻宫 × 流年",
+                "value": "六冲（子 ↔ 午）"
+              },
+              {
+                "label": "流年边界口径",
+                "value": "太阳年；参考日固定为 7 月 1 日，以稳定选取年度地支。"
+              },
+              {
+                "label": "流年天干十神",
+                "value": "食神（流年天干 丙 相对日主 甲）"
+              },
+              {
+                "label": "流年地支 × 原局四柱",
+                "value": "共核对 4 对；命中：六害（丑 ↔ 午）、六冲（子 ↔ 午）"
+              },
+              {
+                "label": "配偶星 × 流年",
+                "value": "命中 2 处配对"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "大运与婚姻结构的联动",
+                "reason": "暂不可判：大运事实已并列呈现（见“旺衰·格局·喜用·大运事实并列”一节），但大运与婚姻的组合规则尚未获批；大运时间轴请见八字命理页，本页不由流年或大运结构推断大运影响。"
+              },
+              {
+                "item": "结婚年份或具体时间",
+                "reason": "没有任何已审规则可以从本页结构事实推断结婚时间；本呈现不作此类推断。"
+              }
+            ]
+          },
+          {
+            "id": "fact_linkage",
+            "title": "旺衰·格局·喜用·大运事实并列",
+            "caliber": "structure_only",
+            "basis": "同一请求的统一装配（strength / pattern / xiyong / dayun）只报在场与否，与本页桃花结构事实并列呈现；不作任何婚恋推断。",
+            "basis_rules": [],
+            "summary": "旺衰、格局、喜用、大运事实与桃花结构事实并列呈现；其中已计算 4 项、未计算 0 项，均不作推断。",
+            "facts": [
+              {
+                "label": "旺衰事实",
+                "value": "已计算；旺衰事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "格局事实",
+                "value": "已计算；格局事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "喜用事实",
+                "value": "已计算；喜用事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "大运事实",
+                "value": "已计算（8 运序列）；大运 8 运序列已计算；本页只报在场与否，首运区间见八字命理页。"
+              },
+              {
+                "label": "并列说明",
+                "value": "以上四项只报在场与否，与本页桃花结构事实并列呈现；不由其中任何一项推断桃花旺衰、婚姻结果或大运影响。"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "桃花旺衰判断",
+                "reason": "暂不可判：咸池命中是查表事实，强弱是效力判断；旺衰事实只并列呈现，不作桃花强弱判断。"
+              },
+              {
+                "item": "大运与婚姻结构的联动",
+                "reason": "暂不可判：大运事实只并列呈现，大运与婚姻的组合规则尚未获批；本页不由流年或大运结构推断大运影响。"
+              }
+            ]
+          }
+        ],
+        "undecided": [
+          {
+            "item": "桃花姻缘推理结论（配偶星与桃花推理）",
+            "reason": "旺衰、格局、喜用、大运事实已并列呈现（见“旺衰·格局·喜用·大运事实并列”一节），但推理结论均未接入本页公开呈现：目前没有已获批的桃花姻缘推理输出，配偶星与桃花推理的公开口径须另行提请晋升。本呈现只陈述事实，不作婚恋推断。"
+          }
+        ],
+        "scope_statement": "本呈现只陈述已审核的桃花姻缘结构事实（咸池查表、夫妻宫日支配对、配偶星候选位置、目标年结构激活），不作任何婚恋推断；未命中不等于缺失，未列出的关系不等于不存在。",
+        "limitations": [
+          "年支与日支两个起查基准分别展示，不裁定其中任何一个为唯一标准。",
+          "目标年份落在咸池目标支，只表示固定查表结构命中，不等同于桃花旺、恋爱发生或婚姻结果。",
+          "《三命通会》相关纳音附加条件尚未纳入自动规则。",
+          "夫妻宫仅以日支位置配对已审六合、六冲、六害；配偶星仅以候选位置与流年干支作同一性及已审六合、六冲、六害配对；三合、刑、破、合化效力、旺衰喜忌、大运和紫微等未组合裁定。",
+          "本呈现不推断结婚年份或具体时间，不设任何婚恋方面的量化评价。"
+        ]
+      }
+    },
+    "warnings": [],
+    "evidence": {},
+    "rule_matches": [],
+    "trace": []
+  },
+  "day_hit": {
+    "scenario_id": "romance",
+    "status": "production_limited",
+    "public_release": false,
+    "deterministic": true,
+    "limitations": [
+      "structure facts only"
+    ],
+    "result": {
+      "release_scope": "xianchi_structure_only",
+      "natal": {
+        "pillars": [
+          {
+            "name": "year",
+            "ganzhi": "己卯",
+            "stem": {
+              "value": "己",
+              "ten_god": "七杀"
+            },
+            "branch": {
+              "value": "卯",
+              "hidden_stems": [
+                {
+                  "stem": "乙",
+                  "ten_god": "比肩"
+                }
+              ]
+            }
+          },
+          {
+            "name": "month",
+            "ganzhi": "丁丑",
+            "stem": {
+              "value": "丁",
+              "ten_god": "食神"
+            },
+            "branch": {
+              "value": "丑",
+              "hidden_stems": [
+                {
+                  "stem": "己",
+                  "ten_god": "正财"
+                },
+                {
+                  "stem": "癸",
+                  "ten_god": "正印"
+                },
+                {
+                  "stem": "辛",
+                  "ten_god": "正官"
+                }
+              ]
+            }
+          },
+          {
+            "name": "day",
+            "ganzhi": "甲子",
+            "stem": {
+              "value": "甲",
+              "ten_god": "日主"
+            },
+            "branch": {
+              "value": "子",
+              "hidden_stems": [
+                {
+                  "stem": "癸",
+                  "ten_god": "正印"
+                }
+              ]
+            }
+          },
+          {
+            "name": "hour",
+            "ganzhi": "庚午",
+            "stem": {
+              "value": "庚",
+              "ten_god": "正官"
+            },
+            "branch": {
+              "value": "午",
+              "hidden_stems": [
+                {
+                  "stem": "丁",
+                  "ten_god": "伤官"
+                },
+                {
+                  "stem": "己",
+                  "ten_god": "正财"
+                }
+              ]
+            }
+          }
+        ],
+        "day_master": {
+          "stem": "甲",
+          "element": "木"
+        }
+      },
+      "xianchi": {
+        "targets": {
+          "year_branch": "子",
+          "day_branch": "酉"
+        },
+        "natal_matches": [
+          {
+            "basis": "year_branch",
+            "pillar": "day",
+            "target_branch": "子"
+          }
+        ],
+        "source_warning": "年支与日支两个起查基准分别展示。"
+      },
+      "target_year": {
+        "year": 2029,
+        "ganzhi": "己酉",
+        "branch": "酉",
+        "stem": "己",
+        "stem_ten_god": "正财",
+        "flow_stem_ten_god": "正财"
+      },
+      "target_year_activation": {
+        "year_branch_basis": {
+          "target_branch": "子",
+          "target_year_branch": "酉",
+          "matched": false
+        },
+        "day_branch_basis": {
+          "target_branch": "酉",
+          "target_year_branch": "酉",
+          "matched": true
+        }
+      },
+      "spouse_palace_year_relations": {
+        "natal_day_branch": "子",
+        "target_year_branch": "酉",
+        "pairs_checked": 1,
+        "relations": [],
+        "interpretation_allowed": false
+      },
+      "fact_linkage": {
+        "scope": "strength_pattern_xiyong_dayun_presence_only",
+        "strength": {
+          "status": "computed",
+          "note": "旺衰事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "pattern": {
+          "status": "computed",
+          "note": "格局事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "xiyong": {
+          "status": "computed",
+          "note": "喜用事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "dayun": {
+          "status": "not_assembled",
+          "note": "未选择传统口径，大运未计算。"
+        },
+        "note": "以上四项只报在场与否，与本页桃花结构事实并列呈现；不由其中任何一项推断桃花旺衰、婚姻结果或大运影响。"
+      },
+      "natal_relations": {
+        "stem_five_combinations": [
+          {
+            "pillars": [
+              "year",
+              "day"
+            ],
+            "stems": [
+              "己",
+              "甲"
+            ],
+            "traditional_result_element": "土"
+          }
+        ],
+        "branch_six_harmonies": [
+          {
+            "pillars": [
+              "month",
+              "day"
+            ],
+            "branches": [
+              "丑",
+              "子"
+            ],
+            "traditional_result_element": "土"
+          }
+        ],
+        "branch_six_harms": [
+          {
+            "pillars": [
+              "month",
+              "hour"
+            ],
+            "branches": [
+              "丑",
+              "午"
+            ]
+          }
+        ],
+        "branch_six_clashes": [
+          {
+            "pillars": [
+              "day",
+              "hour"
+            ],
+            "branches": [
+              "子",
+              "午"
+            ]
+          }
+        ],
+        "branch_triple_harmonies": [],
+        "spouse_palace": {
+          "pillar": "day",
+          "day_branch": "子",
+          "label": "日支（传统配偶宫结构位）"
+        }
+      },
+      "annual_branch_relations": {
+        "scope": "reviewed_annual_branch_pairs_all_pillars",
+        "flow_branch": "酉",
+        "natal_branches_checked": 4,
+        "pairs_checked": 4,
+        "relations": [
+          {
+            "relation_type": "clash",
+            "natal_pillar": "year",
+            "natal_branch": "卯",
+            "flow_branch": "酉",
+            "branches": [
+              "酉",
+              "卯"
+            ],
+            "evidence_ids": []
+          },
+          {
+            "relation_type": "none",
+            "natal_pillar": "month",
+            "natal_branch": "丑",
+            "flow_branch": "酉"
+          },
+          {
+            "relation_type": "none",
+            "natal_pillar": "day",
+            "natal_branch": "子",
+            "flow_branch": "酉"
+          },
+          {
+            "relation_type": "none",
+            "natal_pillar": "hour",
+            "natal_branch": "午",
+            "flow_branch": "酉"
+          }
+        ],
+        "counts": {
+          "six_harmony": 0,
+          "harm": 0,
+          "clash": 1
+        },
+        "evidence_ids": [],
+        "reviewed_rule_ids": [],
+        "interpretation_allowed": false,
+        "limitations": [
+          "只列已审成对事实，不作婚恋推断。"
+        ]
+      },
+      "romance_presentation": {
+        "variant": "romance-presentation-v1",
+        "scenario_id": "romance",
+        "status": "structure_only",
+        "caliber": "structure_only",
+        "target_year": 2029,
+        "target_year_ganzhi": "己酉",
+        "target_year_branch": "酉",
+        "natal": {
+          "pillars": [
+            {
+              "pillar": "year",
+              "ganzhi": "己卯",
+              "stem": "己",
+              "ten_god": "七杀",
+              "branch": "卯"
+            },
+            {
+              "pillar": "month",
+              "ganzhi": "丁丑",
+              "stem": "丁",
+              "ten_god": "食神",
+              "branch": "丑"
+            },
+            {
+              "pillar": "day",
+              "ganzhi": "甲子",
+              "stem": "甲",
+              "ten_god": "日主",
+              "branch": "子"
+            },
+            {
+              "pillar": "hour",
+              "ganzhi": "庚午",
+              "stem": "庚",
+              "ten_god": "正官",
+              "branch": "午"
+            }
+          ],
+          "day_master": "甲",
+          "day_master_element": "木",
+          "day_branch": "子"
+        },
+        "sections": [
+          {
+            "id": "peach_blossom_spouse_star_palace",
+            "title": "桃花（咸池）· 配偶星 · 夫妻宫",
+            "caliber": "structure_only",
+            "basis": "已审咸池查表（年支、日支两套基准分别展示）与夫妻宫日支配对；配偶星仅在用户显式选择传统口径时配对。",
+            "basis_rules": [
+              "bazi.phase2.xianchi_lookup",
+              "bazi.phase2.spouse_palace_day_branch"
+            ],
+            "summary": "2029 年流年地支 酉，咸池目标年激活命中 1 项（日支基准命中）；日支 子 与流年地支未命中已审六合、六冲、六害。",
+            "facts": [
+              {
+                "label": "年支基准咸池目标",
+                "value": "子"
+              },
+              {
+                "label": "年支基准原局命中",
+                "value": "日柱（地支 子）"
+              },
+              {
+                "label": "2029 年流年地支（年支基准）",
+                "value": "未命中目标支 子"
+              },
+              {
+                "label": "日支基准咸池目标",
+                "value": "酉"
+              },
+              {
+                "label": "日支基准原局命中",
+                "value": "未见结构命中"
+              },
+              {
+                "label": "2029 年流年地支（日支基准）",
+                "value": "命中目标支 酉"
+              },
+              {
+                "label": "查表口径说明",
+                "value": "年支与日支两个起查基准分别展示。"
+              },
+              {
+                "label": "夫妻宫位置",
+                "value": "日支 子"
+              },
+              {
+                "label": "日支 × 2029 年流年地支",
+                "value": "未命中已审六合、六冲、六害"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "咸池命中是否意味着桃花旺、恋爱发生或婚姻结果",
+                "reason": "目标年份落在咸池目标支，只表示固定查表结构命中；本场景不输出婚恋方面的好坏判断。"
+              },
+              {
+                "item": "配偶星候选位置与流年配对",
+                "reason": "未启用传统配偶星口径；不启用时不做配偶星配对。"
+              }
+            ]
+          },
+          {
+            "id": "natal_marriage_structure",
+            "title": "原局婚姻关系结构",
+            "caliber": "structure_only",
+            "basis": "原局四柱与日主结构；日支为传统夫妻宫位置。只陈述原局结构，不新增推理。",
+            "basis_rules": [
+              "bazi.phase2.spouse_palace_day_branch"
+            ],
+            "summary": "原局四柱为己卯、丁丑、甲子、庚午，日主 甲（木），日支 子 为传统夫妻宫位置。",
+            "facts": [
+              {
+                "label": "年柱",
+                "value": "己卯（己 · 七杀）"
+              },
+              {
+                "label": "年柱藏干（卯）",
+                "value": "乙（比肩）"
+              },
+              {
+                "label": "月柱",
+                "value": "丁丑（丁 · 食神）"
+              },
+              {
+                "label": "月柱藏干（丑）",
+                "value": "己（正财）、癸（正印）、辛（正官）"
+              },
+              {
+                "label": "日柱",
+                "value": "甲子（甲 · 日主）"
+              },
+              {
+                "label": "日柱藏干（子）",
+                "value": "癸（正印）"
+              },
+              {
+                "label": "时柱",
+                "value": "庚午（庚 · 正官）"
+              },
+              {
+                "label": "时柱藏干（午）",
+                "value": "丁（伤官）、己（正财）"
+              },
+              {
+                "label": "日主",
+                "value": "甲（木）"
+              },
+              {
+                "label": "夫妻宫位置",
+                "value": "日支 子"
+              },
+              {
+                "label": "原局天干五合",
+                "value": "己（年柱）与甲（日柱）合化土"
+              },
+              {
+                "label": "原局地支六合",
+                "value": "丑（月柱）与子（日柱）合化土"
+              },
+              {
+                "label": "原局地支六害",
+                "value": "丑（月柱）与午（时柱）相害"
+              },
+              {
+                "label": "原局地支六冲",
+                "value": "子（日柱）与午（时柱）相冲"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "夫妻宫喜忌、配偶星强弱与婚姻关系质量",
+                "reason": "没有已获批的推理输出；旺衰、格局、喜用推理均未接入本页，暂不可判；日支位置与候选位置不等于完整婚姻判断。"
+              }
+            ]
+          },
+          {
+            "id": "dayun_liunian_linkage",
+            "title": "流年联动与大运",
+            "caliber": "structure_only",
+            "basis": "目标年流年干支与原局结构的配对事实；大运事实见“旺衰·格局·喜用·大运事实并列”一节，大运与婚姻的组合规则尚未获批。",
+            "basis_rules": [
+              "bazi.phase2.spouse_palace_day_branch"
+            ],
+            "summary": "2029 年与原局的联动只有流年结构事实：咸池激活命中 1 项（日支基准命中），夫妻宫配对未命中已审成对规则；大运联动暂不可判。",
+            "facts": [
+              {
+                "label": "目标年",
+                "value": "2029 年 己酉（流年地支 酉）"
+              },
+              {
+                "label": "咸池目标年激活",
+                "value": "命中 1 项（日支基准命中）"
+              },
+              {
+                "label": "夫妻宫 × 流年",
+                "value": "未命中已审成对规则"
+              },
+              {
+                "label": "流年边界口径",
+                "value": "太阳年；参考日固定为 7 月 1 日，以稳定选取年度地支。"
+              },
+              {
+                "label": "流年天干十神",
+                "value": "正财（流年天干 己 相对日主 甲）"
+              },
+              {
+                "label": "流年地支 × 原局四柱",
+                "value": "共核对 4 对；命中：六冲（卯 ↔ 酉）"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "大运与婚姻结构的联动",
+                "reason": "暂不可判：大运事实已并列呈现（见“旺衰·格局·喜用·大运事实并列”一节），但大运与婚姻的组合规则尚未获批；大运时间轴请见八字命理页，本页不由流年或大运结构推断大运影响。"
+              },
+              {
+                "item": "结婚年份或具体时间",
+                "reason": "没有任何已审规则可以从本页结构事实推断结婚时间；本呈现不作此类推断。"
+              }
+            ]
+          },
+          {
+            "id": "fact_linkage",
+            "title": "旺衰·格局·喜用·大运事实并列",
+            "caliber": "structure_only",
+            "basis": "同一请求的统一装配（strength / pattern / xiyong / dayun）只报在场与否，与本页桃花结构事实并列呈现；不作任何婚恋推断。",
+            "basis_rules": [],
+            "summary": "旺衰、格局、喜用、大运事实与桃花结构事实并列呈现；其中已计算 3 项、未计算 1 项，均不作推断。",
+            "facts": [
+              {
+                "label": "旺衰事实",
+                "value": "已计算；旺衰事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "格局事实",
+                "value": "已计算；格局事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "喜用事实",
+                "value": "已计算；喜用事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "大运事实",
+                "value": "未计算；未选择传统口径，大运未计算。"
+              },
+              {
+                "label": "并列说明",
+                "value": "以上四项只报在场与否，与本页桃花结构事实并列呈现；不由其中任何一项推断桃花旺衰、婚姻结果或大运影响。"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "桃花旺衰判断",
+                "reason": "暂不可判：咸池命中是查表事实，强弱是效力判断；旺衰事实只并列呈现，不作桃花强弱判断。"
+              },
+              {
+                "item": "大运与婚姻结构的联动",
+                "reason": "暂不可判：大运事实只并列呈现，大运与婚姻的组合规则尚未获批；本页不由流年或大运结构推断大运影响。"
+              }
+            ]
+          }
+        ],
+        "undecided": [
+          {
+            "item": "桃花姻缘推理结论（配偶星与桃花推理）",
+            "reason": "旺衰、格局、喜用、大运事实已并列呈现（见“旺衰·格局·喜用·大运事实并列”一节），但推理结论均未接入本页公开呈现：目前没有已获批的桃花姻缘推理输出，配偶星与桃花推理的公开口径须另行提请晋升。本呈现只陈述事实，不作婚恋推断。"
+          }
+        ],
+        "scope_statement": "本呈现只陈述已审核的桃花姻缘结构事实（咸池查表、夫妻宫日支配对、配偶星候选位置、目标年结构激活），不作任何婚恋推断；未命中不等于缺失，未列出的关系不等于不存在。",
+        "limitations": [
+          "年支与日支两个起查基准分别展示，不裁定其中任何一个为唯一标准。",
+          "目标年份落在咸池目标支，只表示固定查表结构命中，不等同于桃花旺、恋爱发生或婚姻结果。",
+          "《三命通会》相关纳音附加条件尚未纳入自动规则。",
+          "夫妻宫仅以日支位置配对已审六合、六冲、六害；配偶星仅以候选位置与流年干支作同一性及已审六合、六冲、六害配对；三合、刑、破、合化效力、旺衰喜忌、大运和紫微等未组合裁定。",
+          "本呈现不推断结婚年份或具体时间，不设任何婚恋方面的量化评价。"
+        ]
+      }
+    },
+    "warnings": [],
+    "evidence": {},
+    "rule_matches": [],
+    "trace": []
+  },
+  "year_hit": {
+    "scenario_id": "romance",
+    "status": "production_limited",
+    "public_release": false,
+    "deterministic": true,
+    "limitations": [
+      "structure facts only"
+    ],
+    "result": {
+      "release_scope": "xianchi_structure_only",
+      "natal": {
+        "pillars": [
+          {
+            "name": "year",
+            "ganzhi": "己卯",
+            "stem": {
+              "value": "己",
+              "ten_god": "七杀"
+            },
+            "branch": {
+              "value": "卯",
+              "hidden_stems": [
+                {
+                  "stem": "乙",
+                  "ten_god": "比肩"
+                }
+              ]
+            }
+          },
+          {
+            "name": "month",
+            "ganzhi": "丁丑",
+            "stem": {
+              "value": "丁",
+              "ten_god": "食神"
+            },
+            "branch": {
+              "value": "丑",
+              "hidden_stems": [
+                {
+                  "stem": "己",
+                  "ten_god": "正财"
+                },
+                {
+                  "stem": "癸",
+                  "ten_god": "正印"
+                },
+                {
+                  "stem": "辛",
+                  "ten_god": "正官"
+                }
+              ]
+            }
+          },
+          {
+            "name": "day",
+            "ganzhi": "甲子",
+            "stem": {
+              "value": "甲",
+              "ten_god": "日主"
+            },
+            "branch": {
+              "value": "子",
+              "hidden_stems": [
+                {
+                  "stem": "癸",
+                  "ten_god": "正印"
+                }
+              ]
+            }
+          },
+          {
+            "name": "hour",
+            "ganzhi": "庚午",
+            "stem": {
+              "value": "庚",
+              "ten_god": "正官"
+            },
+            "branch": {
+              "value": "午",
+              "hidden_stems": [
+                {
+                  "stem": "丁",
+                  "ten_god": "伤官"
+                },
+                {
+                  "stem": "己",
+                  "ten_god": "正财"
+                }
+              ]
+            }
+          }
+        ],
+        "day_master": {
+          "stem": "甲",
+          "element": "木"
+        }
+      },
+      "xianchi": {
+        "targets": {
+          "year_branch": "子",
+          "day_branch": "酉"
+        },
+        "natal_matches": [
+          {
+            "basis": "year_branch",
+            "pillar": "day",
+            "target_branch": "子"
+          }
+        ],
+        "source_warning": "年支与日支两个起查基准分别展示。"
+      },
+      "target_year": {
+        "year": 2032,
+        "ganzhi": "壬子",
+        "branch": "子",
+        "stem": "壬",
+        "stem_ten_god": "偏印",
+        "flow_stem_ten_god": "偏印"
+      },
+      "target_year_activation": {
+        "year_branch_basis": {
+          "target_branch": "子",
+          "target_year_branch": "子",
+          "matched": true
+        },
+        "day_branch_basis": {
+          "target_branch": "酉",
+          "target_year_branch": "子",
+          "matched": false
+        }
+      },
+      "spouse_palace_year_relations": {
+        "natal_day_branch": "子",
+        "target_year_branch": "子",
+        "pairs_checked": 1,
+        "relations": [],
+        "interpretation_allowed": false
+      },
+      "fact_linkage": {
+        "scope": "strength_pattern_xiyong_dayun_presence_only",
+        "strength": {
+          "status": "computed",
+          "note": "旺衰事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "pattern": {
+          "status": "computed",
+          "note": "格局事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "xiyong": {
+          "status": "computed",
+          "note": "喜用事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "dayun": {
+          "status": "not_assembled",
+          "note": "未选择传统口径，大运未计算。"
+        },
+        "note": "以上四项只报在场与否，与本页桃花结构事实并列呈现；不由其中任何一项推断桃花旺衰、婚姻结果或大运影响。"
+      },
+      "natal_relations": {
+        "stem_five_combinations": [
+          {
+            "pillars": [
+              "year",
+              "day"
+            ],
+            "stems": [
+              "己",
+              "甲"
+            ],
+            "traditional_result_element": "土"
+          }
+        ],
+        "branch_six_harmonies": [
+          {
+            "pillars": [
+              "month",
+              "day"
+            ],
+            "branches": [
+              "丑",
+              "子"
+            ],
+            "traditional_result_element": "土"
+          }
+        ],
+        "branch_six_harms": [
+          {
+            "pillars": [
+              "month",
+              "hour"
+            ],
+            "branches": [
+              "丑",
+              "午"
+            ]
+          }
+        ],
+        "branch_six_clashes": [
+          {
+            "pillars": [
+              "day",
+              "hour"
+            ],
+            "branches": [
+              "子",
+              "午"
+            ]
+          }
+        ],
+        "branch_triple_harmonies": [],
+        "spouse_palace": {
+          "pillar": "day",
+          "day_branch": "子",
+          "label": "日支（传统配偶宫结构位）"
+        }
+      },
+      "annual_branch_relations": {
+        "scope": "reviewed_annual_branch_pairs_all_pillars",
+        "flow_branch": "子",
+        "natal_branches_checked": 4,
+        "pairs_checked": 4,
+        "relations": [
+          {
+            "relation_type": "none",
+            "natal_pillar": "year",
+            "natal_branch": "卯",
+            "flow_branch": "子"
+          },
+          {
+            "relation_type": "six_harmony",
+            "natal_pillar": "month",
+            "natal_branch": "丑",
+            "flow_branch": "子",
+            "branches": [
+              "子",
+              "丑"
+            ],
+            "evidence_ids": [],
+            "traditional_result_element": "土",
+            "transformation_effectiveness_assessed": false
+          },
+          {
+            "relation_type": "none",
+            "natal_pillar": "day",
+            "natal_branch": "子",
+            "flow_branch": "子"
+          },
+          {
+            "relation_type": "clash",
+            "natal_pillar": "hour",
+            "natal_branch": "午",
+            "flow_branch": "子",
+            "branches": [
+              "子",
+              "午"
+            ],
+            "evidence_ids": []
+          }
+        ],
+        "counts": {
+          "six_harmony": 1,
+          "harm": 0,
+          "clash": 1
+        },
+        "evidence_ids": [],
+        "reviewed_rule_ids": [],
+        "interpretation_allowed": false,
+        "limitations": [
+          "只列已审成对事实，不作婚恋推断。"
+        ]
+      },
+      "romance_presentation": {
+        "variant": "romance-presentation-v1",
+        "scenario_id": "romance",
+        "status": "structure_only",
+        "caliber": "structure_only",
+        "target_year": 2032,
+        "target_year_ganzhi": "壬子",
+        "target_year_branch": "子",
+        "natal": {
+          "pillars": [
+            {
+              "pillar": "year",
+              "ganzhi": "己卯",
+              "stem": "己",
+              "ten_god": "七杀",
+              "branch": "卯"
+            },
+            {
+              "pillar": "month",
+              "ganzhi": "丁丑",
+              "stem": "丁",
+              "ten_god": "食神",
+              "branch": "丑"
+            },
+            {
+              "pillar": "day",
+              "ganzhi": "甲子",
+              "stem": "甲",
+              "ten_god": "日主",
+              "branch": "子"
+            },
+            {
+              "pillar": "hour",
+              "ganzhi": "庚午",
+              "stem": "庚",
+              "ten_god": "正官",
+              "branch": "午"
+            }
+          ],
+          "day_master": "甲",
+          "day_master_element": "木",
+          "day_branch": "子"
+        },
+        "sections": [
+          {
+            "id": "peach_blossom_spouse_star_palace",
+            "title": "桃花（咸池）· 配偶星 · 夫妻宫",
+            "caliber": "structure_only",
+            "basis": "已审咸池查表（年支、日支两套基准分别展示）与夫妻宫日支配对；配偶星仅在用户显式选择传统口径时配对。",
+            "basis_rules": [
+              "bazi.phase2.xianchi_lookup",
+              "bazi.phase2.spouse_palace_day_branch"
+            ],
+            "summary": "2032 年流年地支 子，咸池目标年激活命中 1 项（年支基准命中）；日支 子 与流年地支未命中已审六合、六冲、六害。",
+            "facts": [
+              {
+                "label": "年支基准咸池目标",
+                "value": "子"
+              },
+              {
+                "label": "年支基准原局命中",
+                "value": "日柱（地支 子）"
+              },
+              {
+                "label": "2032 年流年地支（年支基准）",
+                "value": "命中目标支 子"
+              },
+              {
+                "label": "日支基准咸池目标",
+                "value": "酉"
+              },
+              {
+                "label": "日支基准原局命中",
+                "value": "未见结构命中"
+              },
+              {
+                "label": "2032 年流年地支（日支基准）",
+                "value": "未命中目标支 酉"
+              },
+              {
+                "label": "查表口径说明",
+                "value": "年支与日支两个起查基准分别展示。"
+              },
+              {
+                "label": "夫妻宫位置",
+                "value": "日支 子"
+              },
+              {
+                "label": "日支 × 2032 年流年地支",
+                "value": "未命中已审六合、六冲、六害"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "咸池命中是否意味着桃花旺、恋爱发生或婚姻结果",
+                "reason": "目标年份落在咸池目标支，只表示固定查表结构命中；本场景不输出婚恋方面的好坏判断。"
+              },
+              {
+                "item": "配偶星候选位置与流年配对",
+                "reason": "未启用传统配偶星口径；不启用时不做配偶星配对。"
+              }
+            ]
+          },
+          {
+            "id": "natal_marriage_structure",
+            "title": "原局婚姻关系结构",
+            "caliber": "structure_only",
+            "basis": "原局四柱与日主结构；日支为传统夫妻宫位置。只陈述原局结构，不新增推理。",
+            "basis_rules": [
+              "bazi.phase2.spouse_palace_day_branch"
+            ],
+            "summary": "原局四柱为己卯、丁丑、甲子、庚午，日主 甲（木），日支 子 为传统夫妻宫位置。",
+            "facts": [
+              {
+                "label": "年柱",
+                "value": "己卯（己 · 七杀）"
+              },
+              {
+                "label": "年柱藏干（卯）",
+                "value": "乙（比肩）"
+              },
+              {
+                "label": "月柱",
+                "value": "丁丑（丁 · 食神）"
+              },
+              {
+                "label": "月柱藏干（丑）",
+                "value": "己（正财）、癸（正印）、辛（正官）"
+              },
+              {
+                "label": "日柱",
+                "value": "甲子（甲 · 日主）"
+              },
+              {
+                "label": "日柱藏干（子）",
+                "value": "癸（正印）"
+              },
+              {
+                "label": "时柱",
+                "value": "庚午（庚 · 正官）"
+              },
+              {
+                "label": "时柱藏干（午）",
+                "value": "丁（伤官）、己（正财）"
+              },
+              {
+                "label": "日主",
+                "value": "甲（木）"
+              },
+              {
+                "label": "夫妻宫位置",
+                "value": "日支 子"
+              },
+              {
+                "label": "原局天干五合",
+                "value": "己（年柱）与甲（日柱）合化土"
+              },
+              {
+                "label": "原局地支六合",
+                "value": "丑（月柱）与子（日柱）合化土"
+              },
+              {
+                "label": "原局地支六害",
+                "value": "丑（月柱）与午（时柱）相害"
+              },
+              {
+                "label": "原局地支六冲",
+                "value": "子（日柱）与午（时柱）相冲"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "夫妻宫喜忌、配偶星强弱与婚姻关系质量",
+                "reason": "没有已获批的推理输出；旺衰、格局、喜用推理均未接入本页，暂不可判；日支位置与候选位置不等于完整婚姻判断。"
+              }
+            ]
+          },
+          {
+            "id": "dayun_liunian_linkage",
+            "title": "流年联动与大运",
+            "caliber": "structure_only",
+            "basis": "目标年流年干支与原局结构的配对事实；大运事实见“旺衰·格局·喜用·大运事实并列”一节，大运与婚姻的组合规则尚未获批。",
+            "basis_rules": [
+              "bazi.phase2.spouse_palace_day_branch"
+            ],
+            "summary": "2032 年与原局的联动只有流年结构事实：咸池激活命中 1 项（年支基准命中），夫妻宫配对未命中已审成对规则；大运联动暂不可判。",
+            "facts": [
+              {
+                "label": "目标年",
+                "value": "2032 年 壬子（流年地支 子）"
+              },
+              {
+                "label": "咸池目标年激活",
+                "value": "命中 1 项（年支基准命中）"
+              },
+              {
+                "label": "夫妻宫 × 流年",
+                "value": "未命中已审成对规则"
+              },
+              {
+                "label": "流年边界口径",
+                "value": "太阳年；参考日固定为 7 月 1 日，以稳定选取年度地支。"
+              },
+              {
+                "label": "流年天干十神",
+                "value": "偏印（流年天干 壬 相对日主 甲）"
+              },
+              {
+                "label": "流年地支 × 原局四柱",
+                "value": "共核对 4 对；命中：六合（丑 ↔ 子；传统合化结果五行：土，合化效力未评估）、六冲（午 ↔ 子）"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "大运与婚姻结构的联动",
+                "reason": "暂不可判：大运事实已并列呈现（见“旺衰·格局·喜用·大运事实并列”一节），但大运与婚姻的组合规则尚未获批；大运时间轴请见八字命理页，本页不由流年或大运结构推断大运影响。"
+              },
+              {
+                "item": "结婚年份或具体时间",
+                "reason": "没有任何已审规则可以从本页结构事实推断结婚时间；本呈现不作此类推断。"
+              }
+            ]
+          },
+          {
+            "id": "fact_linkage",
+            "title": "旺衰·格局·喜用·大运事实并列",
+            "caliber": "structure_only",
+            "basis": "同一请求的统一装配（strength / pattern / xiyong / dayun）只报在场与否，与本页桃花结构事实并列呈现；不作任何婚恋推断。",
+            "basis_rules": [],
+            "summary": "旺衰、格局、喜用、大运事实与桃花结构事实并列呈现；其中已计算 3 项、未计算 1 项，均不作推断。",
+            "facts": [
+              {
+                "label": "旺衰事实",
+                "value": "已计算；旺衰事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "格局事实",
+                "value": "已计算；格局事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "喜用事实",
+                "value": "已计算；喜用事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "大运事实",
+                "value": "未计算；未选择传统口径，大运未计算。"
+              },
+              {
+                "label": "并列说明",
+                "value": "以上四项只报在场与否，与本页桃花结构事实并列呈现；不由其中任何一项推断桃花旺衰、婚姻结果或大运影响。"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "桃花旺衰判断",
+                "reason": "暂不可判：咸池命中是查表事实，强弱是效力判断；旺衰事实只并列呈现，不作桃花强弱判断。"
+              },
+              {
+                "item": "大运与婚姻结构的联动",
+                "reason": "暂不可判：大运事实只并列呈现，大运与婚姻的组合规则尚未获批；本页不由流年或大运结构推断大运影响。"
+              }
+            ]
+          }
+        ],
+        "undecided": [
+          {
+            "item": "桃花姻缘推理结论（配偶星与桃花推理）",
+            "reason": "旺衰、格局、喜用、大运事实已并列呈现（见“旺衰·格局·喜用·大运事实并列”一节），但推理结论均未接入本页公开呈现：目前没有已获批的桃花姻缘推理输出，配偶星与桃花推理的公开口径须另行提请晋升。本呈现只陈述事实，不作婚恋推断。"
+          }
+        ],
+        "scope_statement": "本呈现只陈述已审核的桃花姻缘结构事实（咸池查表、夫妻宫日支配对、配偶星候选位置、目标年结构激活），不作任何婚恋推断；未命中不等于缺失，未列出的关系不等于不存在。",
+        "limitations": [
+          "年支与日支两个起查基准分别展示，不裁定其中任何一个为唯一标准。",
+          "目标年份落在咸池目标支，只表示固定查表结构命中，不等同于桃花旺、恋爱发生或婚姻结果。",
+          "《三命通会》相关纳音附加条件尚未纳入自动规则。",
+          "夫妻宫仅以日支位置配对已审六合、六冲、六害；配偶星仅以候选位置与流年干支作同一性及已审六合、六冲、六害配对；三合、刑、破、合化效力、旺衰喜忌、大运和紫微等未组合裁定。",
+          "本呈现不推断结婚年份或具体时间，不设任何婚恋方面的量化评价。"
+        ]
+      }
+    },
+    "warnings": [],
+    "evidence": {},
+    "rule_matches": [],
+    "trace": []
+  },
+  "role_unassembled": {
+    "scenario_id": "romance",
+    "status": "production_limited",
+    "public_release": false,
+    "deterministic": true,
+    "limitations": [
+      "structure facts only"
+    ],
+    "result": {
+      "release_scope": "xianchi_structure_only",
+      "natal": {
+        "pillars": [
+          {
+            "name": "year",
+            "ganzhi": "己卯",
+            "stem": {
+              "value": "己",
+              "ten_god": "七杀"
+            },
+            "branch": {
+              "value": "卯",
+              "hidden_stems": [
+                {
+                  "stem": "乙",
+                  "ten_god": "比肩"
+                }
+              ]
+            }
+          },
+          {
+            "name": "month",
+            "ganzhi": "丁丑",
+            "stem": {
+              "value": "丁",
+              "ten_god": "食神"
+            },
+            "branch": {
+              "value": "丑",
+              "hidden_stems": [
+                {
+                  "stem": "己",
+                  "ten_god": "正财"
+                },
+                {
+                  "stem": "癸",
+                  "ten_god": "正印"
+                },
+                {
+                  "stem": "辛",
+                  "ten_god": "正官"
+                }
+              ]
+            }
+          },
+          {
+            "name": "day",
+            "ganzhi": "甲子",
+            "stem": {
+              "value": "甲",
+              "ten_god": "日主"
+            },
+            "branch": {
+              "value": "子",
+              "hidden_stems": [
+                {
+                  "stem": "癸",
+                  "ten_god": "正印"
+                }
+              ]
+            }
+          },
+          {
+            "name": "hour",
+            "ganzhi": "庚午",
+            "stem": {
+              "value": "庚",
+              "ten_god": "正官"
+            },
+            "branch": {
+              "value": "午",
+              "hidden_stems": [
+                {
+                  "stem": "丁",
+                  "ten_god": "伤官"
+                },
+                {
+                  "stem": "己",
+                  "ten_god": "正财"
+                }
+              ]
+            }
+          }
+        ],
+        "day_master": {
+          "stem": "甲",
+          "element": "木"
+        }
+      },
+      "xianchi": {
+        "targets": {
+          "year_branch": "子",
+          "day_branch": "酉"
+        },
+        "natal_matches": [
+          {
+            "basis": "year_branch",
+            "pillar": "day",
+            "target_branch": "子"
+          }
+        ],
+        "source_warning": "年支与日支两个起查基准分别展示。"
+      },
+      "target_year": {
+        "year": 2026,
+        "ganzhi": "丙午",
+        "branch": "午",
+        "stem": "丙",
+        "stem_ten_god": "食神",
+        "flow_stem_ten_god": "食神"
+      },
+      "target_year_activation": {
+        "year_branch_basis": {
+          "target_branch": "子",
+          "target_year_branch": "午",
+          "matched": false
+        },
+        "day_branch_basis": {
+          "target_branch": "酉",
+          "target_year_branch": "午",
+          "matched": false
+        }
+      },
+      "spouse_palace_year_relations": {
+        "natal_day_branch": "子",
+        "target_year_branch": "午",
+        "pairs_checked": 1,
+        "relations": [
+          {
+            "relation_type": "clash",
+            "natal_branch": "子",
+            "flow_branch": "午",
+            "natal_pillar": "day"
+          }
+        ],
+        "interpretation_allowed": false
+      },
+      "fact_linkage": {
+        "scope": "strength_pattern_xiyong_dayun_presence_only",
+        "strength": {
+          "status": "computed",
+          "note": "旺衰事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "pattern": {
+          "status": "computed",
+          "note": "格局事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "xiyong": {
+          "status": "computed",
+          "note": "喜用事实只报在场与否；完整呈现见八字命理页。"
+        },
+        "dayun": {
+          "status": "not_assembled",
+          "note": "已选择传统口径，但大运装配未返回结果。"
+        },
+        "note": "以上四项只报在场与否，与本页桃花结构事实并列呈现；不由其中任何一项推断桃花旺衰、婚姻结果或大运影响。"
+      },
+      "spouse_star_year_pairing": {
+        "traditional_role": "female",
+        "candidate_ten_gods": [
+          "正官",
+          "七杀"
+        ],
+        "candidate_positions": {
+          "visible": [
+            {
+              "pillar": "hour",
+              "stem": "庚",
+              "ten_god": "正官"
+            }
+          ],
+          "hidden": [
+            {
+              "pillar": "month",
+              "branch": "丑",
+              "stem": "辛",
+              "ten_god": "正官"
+            }
+          ]
+        },
+        "target_year": {
+          "year": 2026,
+          "ganzhi": "丙午",
+          "stem": "丙",
+          "branch": "午"
+        },
+        "pairs_checked": 2,
+        "pairings": [
+          {
+            "position_kind": "visible",
+            "pillar": "hour",
+            "branch": "午",
+            "stem": "庚",
+            "ten_god": "正官",
+            "relation": "same_branch",
+            "rule_id": null,
+            "evidence_ids": []
+          },
+          {
+            "position_kind": "hidden",
+            "pillar": "month",
+            "branch": "丑",
+            "stem": "辛",
+            "ten_god": "正官",
+            "relation": "harm",
+            "rule_id": "R01",
+            "evidence_ids": []
+          }
+        ],
+        "pairing_state": "paired",
+        "interpretation_allowed": false,
+        "scope": "reviewed_spouse_star_positions_and_year_pairs",
+        "role_basis": "user_selected_traditional_lens",
+        "limitations": "只列候选位置与已审配对；不作婚恋推断。"
+      },
+      "natal_relations": {
+        "stem_five_combinations": [
+          {
+            "pillars": [
+              "year",
+              "day"
+            ],
+            "stems": [
+              "己",
+              "甲"
+            ],
+            "traditional_result_element": "土"
+          }
+        ],
+        "branch_six_harmonies": [
+          {
+            "pillars": [
+              "month",
+              "day"
+            ],
+            "branches": [
+              "丑",
+              "子"
+            ],
+            "traditional_result_element": "土"
+          }
+        ],
+        "branch_six_harms": [
+          {
+            "pillars": [
+              "month",
+              "hour"
+            ],
+            "branches": [
+              "丑",
+              "午"
+            ]
+          }
+        ],
+        "branch_six_clashes": [
+          {
+            "pillars": [
+              "day",
+              "hour"
+            ],
+            "branches": [
+              "子",
+              "午"
+            ]
+          }
+        ],
+        "branch_triple_harmonies": [],
+        "spouse_palace": {
+          "pillar": "day",
+          "day_branch": "子",
+          "label": "日支（传统配偶宫结构位）"
+        }
+      },
+      "annual_branch_relations": {
+        "scope": "reviewed_annual_branch_pairs_all_pillars",
+        "flow_branch": "午",
+        "natal_branches_checked": 4,
+        "pairs_checked": 4,
+        "relations": [
+          {
+            "relation_type": "none",
+            "natal_pillar": "year",
+            "natal_branch": "卯",
+            "flow_branch": "午"
+          },
+          {
+            "relation_type": "harm",
+            "natal_pillar": "month",
+            "natal_branch": "丑",
+            "flow_branch": "午",
+            "branches": [
+              "午",
+              "丑"
+            ],
+            "evidence_ids": []
+          },
+          {
+            "relation_type": "clash",
+            "natal_pillar": "day",
+            "natal_branch": "子",
+            "flow_branch": "午",
+            "branches": [
+              "午",
+              "子"
+            ],
+            "evidence_ids": []
+          },
+          {
+            "relation_type": "none",
+            "natal_pillar": "hour",
+            "natal_branch": "午",
+            "flow_branch": "午"
+          }
+        ],
+        "counts": {
+          "six_harmony": 0,
+          "harm": 1,
+          "clash": 1
+        },
+        "evidence_ids": [],
+        "reviewed_rule_ids": [],
+        "interpretation_allowed": false,
+        "limitations": [
+          "只列已审成对事实，不作婚恋推断。"
+        ]
+      },
+      "romance_presentation": {
+        "variant": "romance-presentation-v1",
+        "scenario_id": "romance",
+        "status": "structure_only",
+        "caliber": "structure_only",
+        "target_year": 2026,
+        "target_year_ganzhi": "丙午",
+        "target_year_branch": "午",
+        "natal": {
+          "pillars": [
+            {
+              "pillar": "year",
+              "ganzhi": "己卯",
+              "stem": "己",
+              "ten_god": "七杀",
+              "branch": "卯"
+            },
+            {
+              "pillar": "month",
+              "ganzhi": "丁丑",
+              "stem": "丁",
+              "ten_god": "食神",
+              "branch": "丑"
+            },
+            {
+              "pillar": "day",
+              "ganzhi": "甲子",
+              "stem": "甲",
+              "ten_god": "日主",
+              "branch": "子"
+            },
+            {
+              "pillar": "hour",
+              "ganzhi": "庚午",
+              "stem": "庚",
+              "ten_god": "正官",
+              "branch": "午"
+            }
+          ],
+          "day_master": "甲",
+          "day_master_element": "木",
+          "day_branch": "子"
+        },
+        "sections": [
+          {
+            "id": "peach_blossom_spouse_star_palace",
+            "title": "桃花（咸池）· 配偶星 · 夫妻宫",
+            "caliber": "structure_only",
+            "basis": "已审咸池查表（年支、日支两套基准分别展示）与夫妻宫日支配对；配偶星仅在用户显式选择传统口径时配对。",
+            "basis_rules": [
+              "bazi.phase2.xianchi_lookup",
+              "bazi.phase2.spouse_palace_day_branch",
+              "bazi.phase2.spouse_star_lens"
+            ],
+            "summary": "2026 年流年地支 午，咸池目标年激活两个基准均未命中；日支 子 与流年地支命中六冲（子 ↔ 午）。",
+            "facts": [
+              {
+                "label": "年支基准咸池目标",
+                "value": "子"
+              },
+              {
+                "label": "年支基准原局命中",
+                "value": "日柱（地支 子）"
+              },
+              {
+                "label": "2026 年流年地支（年支基准）",
+                "value": "未命中目标支 子"
+              },
+              {
+                "label": "日支基准咸池目标",
+                "value": "酉"
+              },
+              {
+                "label": "日支基准原局命中",
+                "value": "未见结构命中"
+              },
+              {
+                "label": "2026 年流年地支（日支基准）",
+                "value": "未命中目标支 酉"
+              },
+              {
+                "label": "查表口径说明",
+                "value": "年支与日支两个起查基准分别展示。"
+              },
+              {
+                "label": "夫妻宫位置",
+                "value": "日支 子"
+              },
+              {
+                "label": "日支 × 2026 年流年地支",
+                "value": "六冲（子 ↔ 午）"
+              },
+              {
+                "label": "传统配偶星口径",
+                "value": "传统女命口径 · 看官杀"
+              },
+              {
+                "label": "传统口径候选十神",
+                "value": "正官、七杀"
+              },
+              {
+                "label": "配偶星候选位置",
+                "value": "显干 1 处、藏干 1 处，共核对 2 个候选位置"
+              },
+              {
+                "label": "配偶星候选位置 · 时柱显干",
+                "value": "庚（正官）"
+              },
+              {
+                "label": "配偶星候选位置 · 月柱藏干",
+                "value": "辛（正官）"
+              },
+              {
+                "label": "配偶星 × 2026 年流年干支",
+                "value": "时柱显干 庚（正官）：地支相同、月柱藏干 辛（正官）：六害"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "咸池命中是否意味着桃花旺、恋爱发生或婚姻结果",
+                "reason": "目标年份落在咸池目标支，只表示固定查表结构命中；本场景不输出婚恋方面的好坏判断。"
+              }
+            ]
+          },
+          {
+            "id": "natal_marriage_structure",
+            "title": "原局婚姻关系结构",
+            "caliber": "structure_only",
+            "basis": "原局四柱与日主结构；日支为传统夫妻宫位置。只陈述原局结构，不新增推理。",
+            "basis_rules": [
+              "bazi.phase2.spouse_palace_day_branch"
+            ],
+            "summary": "原局四柱为己卯、丁丑、甲子、庚午，日主 甲（木），日支 子 为传统夫妻宫位置。",
+            "facts": [
+              {
+                "label": "年柱",
+                "value": "己卯（己 · 七杀）"
+              },
+              {
+                "label": "年柱藏干（卯）",
+                "value": "乙（比肩）"
+              },
+              {
+                "label": "月柱",
+                "value": "丁丑（丁 · 食神）"
+              },
+              {
+                "label": "月柱藏干（丑）",
+                "value": "己（正财）、癸（正印）、辛（正官）"
+              },
+              {
+                "label": "日柱",
+                "value": "甲子（甲 · 日主）"
+              },
+              {
+                "label": "日柱藏干（子）",
+                "value": "癸（正印）"
+              },
+              {
+                "label": "时柱",
+                "value": "庚午（庚 · 正官）"
+              },
+              {
+                "label": "时柱藏干（午）",
+                "value": "丁（伤官）、己（正财）"
+              },
+              {
+                "label": "日主",
+                "value": "甲（木）"
+              },
+              {
+                "label": "夫妻宫位置",
+                "value": "日支 子"
+              },
+              {
+                "label": "原局天干五合",
+                "value": "己（年柱）与甲（日柱）合化土"
+              },
+              {
+                "label": "原局地支六合",
+                "value": "丑（月柱）与子（日柱）合化土"
+              },
+              {
+                "label": "原局地支六害",
+                "value": "丑（月柱）与午（时柱）相害"
+              },
+              {
+                "label": "原局地支六冲",
+                "value": "子（日柱）与午（时柱）相冲"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "夫妻宫喜忌、配偶星强弱与婚姻关系质量",
+                "reason": "没有已获批的推理输出；旺衰、格局、喜用推理均未接入本页，暂不可判；日支位置与候选位置不等于完整婚姻判断。"
+              }
+            ]
+          },
+          {
+            "id": "dayun_liunian_linkage",
+            "title": "流年联动与大运",
+            "caliber": "structure_only",
+            "basis": "目标年流年干支与原局结构的配对事实；大运事实见“旺衰·格局·喜用·大运事实并列”一节，大运与婚姻的组合规则尚未获批。",
+            "basis_rules": [
+              "bazi.phase2.spouse_palace_day_branch"
+            ],
+            "summary": "2026 年与原局的联动只有流年结构事实：咸池激活两个基准均未命中，夫妻宫配对命中六冲（子 ↔ 午）；大运联动暂不可判。",
+            "facts": [
+              {
+                "label": "目标年",
+                "value": "2026 年 丙午（流年地支 午）"
+              },
+              {
+                "label": "咸池目标年激活",
+                "value": "两个基准均未命中"
+              },
+              {
+                "label": "夫妻宫 × 流年",
+                "value": "六冲（子 ↔ 午）"
+              },
+              {
+                "label": "流年边界口径",
+                "value": "太阳年；参考日固定为 7 月 1 日，以稳定选取年度地支。"
+              },
+              {
+                "label": "流年天干十神",
+                "value": "食神（流年天干 丙 相对日主 甲）"
+              },
+              {
+                "label": "流年地支 × 原局四柱",
+                "value": "共核对 4 对；命中：六害（丑 ↔ 午）、六冲（子 ↔ 午）"
+              },
+              {
+                "label": "配偶星 × 流年",
+                "value": "命中 2 处配对"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "大运与婚姻结构的联动",
+                "reason": "暂不可判：大运事实已并列呈现（见“旺衰·格局·喜用·大运事实并列”一节），但大运与婚姻的组合规则尚未获批；大运时间轴请见八字命理页，本页不由流年或大运结构推断大运影响。"
+              },
+              {
+                "item": "结婚年份或具体时间",
+                "reason": "没有任何已审规则可以从本页结构事实推断结婚时间；本呈现不作此类推断。"
+              }
+            ]
+          },
+          {
+            "id": "fact_linkage",
+            "title": "旺衰·格局·喜用·大运事实并列",
+            "caliber": "structure_only",
+            "basis": "同一请求的统一装配（strength / pattern / xiyong / dayun）只报在场与否，与本页桃花结构事实并列呈现；不作任何婚恋推断。",
+            "basis_rules": [],
+            "summary": "旺衰、格局、喜用、大运事实与桃花结构事实并列呈现；其中已计算 3 项、未计算 1 项，均不作推断。",
+            "facts": [
+              {
+                "label": "旺衰事实",
+                "value": "已计算；旺衰事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "格局事实",
+                "value": "已计算；格局事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "喜用事实",
+                "value": "已计算；喜用事实只报在场与否；完整呈现见八字命理页。"
+              },
+              {
+                "label": "大运事实",
+                "value": "未计算；已选择传统口径，但大运装配未返回结果。"
+              },
+              {
+                "label": "并列说明",
+                "value": "以上四项只报在场与否，与本页桃花结构事实并列呈现；不由其中任何一项推断桃花旺衰、婚姻结果或大运影响。"
+              }
+            ],
+            "undecided": [
+              {
+                "item": "桃花旺衰判断",
+                "reason": "暂不可判：咸池命中是查表事实，强弱是效力判断；旺衰事实只并列呈现，不作桃花强弱判断。"
+              },
+              {
+                "item": "大运与婚姻结构的联动",
+                "reason": "暂不可判：大运事实只并列呈现，大运与婚姻的组合规则尚未获批；本页不由流年或大运结构推断大运影响。"
+              }
+            ]
+          }
+        ],
+        "undecided": [
+          {
+            "item": "桃花姻缘推理结论（配偶星与桃花推理）",
+            "reason": "旺衰、格局、喜用、大运事实已并列呈现（见“旺衰·格局·喜用·大运事实并列”一节），但推理结论均未接入本页公开呈现：目前没有已获批的桃花姻缘推理输出，配偶星与桃花推理的公开口径须另行提请晋升。本呈现只陈述事实，不作婚恋推断。"
+          }
+        ],
+        "scope_statement": "本呈现只陈述已审核的桃花姻缘结构事实（咸池查表、夫妻宫日支配对、配偶星候选位置、目标年结构激活），不作任何婚恋推断；未命中不等于缺失，未列出的关系不等于不存在。",
+        "limitations": [
+          "年支与日支两个起查基准分别展示，不裁定其中任何一个为唯一标准。",
+          "目标年份落在咸池目标支，只表示固定查表结构命中，不等同于桃花旺、恋爱发生或婚姻结果。",
+          "《三命通会》相关纳音附加条件尚未纳入自动规则。",
+          "夫妻宫仅以日支位置配对已审六合、六冲、六害；配偶星仅以候选位置与流年干支作同一性及已审六合、六冲、六害配对；三合、刑、破、合化效力、旺衰喜忌、大运和紫微等未组合裁定。",
+          "本呈现不推断结婚年份或具体时间，不设任何婚恋方面的量化评价。"
+        ]
+      }
+    },
+    "warnings": [],
+    "evidence": {},
+    "rule_matches": [],
+    "trace": []
+  }
+}

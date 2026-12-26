@@ -95,7 +95,7 @@ const SAMPLE_FILL_PAGES = [
   "/romance-structure",
   "/life-overview",
   "/compatibility-structure",
-  "/bazi",
+  "/ziwei", // Bazi now has its own shared-calculation CTA, not a duplicate form.
 ];
 // 合盘页的提交行按钮落在深色页底上（透明网格，无浅色卡），浅金字
 // 本来就是对的；其余路由的按钮在浅色卡上，须为深墨。
@@ -288,7 +288,7 @@ test("八字页历法切换两态在夜景下可读", async ({ page }) => {
   }
 
   test("工具页必填“*”标记仍为原色（修复只覆盖场景录入卡）", async ({ page }) => {
-    for (const route of ["/bazi", "/liuyao"]) {
+    for (const route of ["/ziwei", "/liuyao"]) {
       await page.goto(route, { waitUntil: "domcontentloaded" });
       const star = page.locator(".entry-field label span").first();
       await expect(star).toBeVisible();
