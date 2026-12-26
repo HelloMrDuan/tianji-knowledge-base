@@ -1,0 +1,458 @@
+[
+  {
+    "route": "ask",
+    "beforePublicHeight": 1793,
+    "beforeProHeight": 3253,
+    "beforeCoreHeight": 435,
+    "beforeEvidenceDelta": 630,
+    "candidatePublicHeight": 1863,
+    "candidateProHeight": 3323,
+    "candidateMenu": [
+      "01核心解读",
+      "02本卦与动爻周易原典",
+      "03起卦结果一览",
+      "04规则命中",
+      "05典籍依据",
+      "06推演过程"
+    ],
+    "candidateEvidenceJumpY": 84,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "bazi-profile",
+    "beforePublicHeight": 5087,
+    "beforeProHeight": 14629,
+    "beforeCoreHeight": 399,
+    "beforeEvidenceDelta": 5096,
+    "candidatePublicHeight": 5157,
+    "candidateProHeight": 14699,
+    "candidateMenu": [
+      "01核心解读",
+      "02命盘结构分析",
+      "03五行分布与日主",
+      "04调候与病药取用依据",
+      "05命盘概览与四柱",
+      "06真太阳时对照（研究）",
+      "07研究列：现代强度模型",
+      "08扶抑现代层研究",
+      "09服务端呈现对象 · 五节原文",
+      "10当前分析边界",
+      "11典籍依据"
+    ],
+    "candidateEvidenceJumpY": 169,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "career",
+    "beforePublicHeight": 6937,
+    "beforeProHeight": 7613,
+    "beforeCoreHeight": 397,
+    "beforeEvidenceDelta": 6457,
+    "candidatePublicHeight": 7007,
+    "candidateProHeight": 7683,
+    "candidateMenu": [
+      "01核心解读",
+      "02命局基础",
+      "03白话解读",
+      "04大运时间线",
+      "05指定流年",
+      "06典籍依据",
+      "07当前不能下的结论"
+    ],
+    "candidateEvidenceJumpY": 84,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "compatibility",
+    "beforePublicHeight": 6453,
+    "beforeProHeight": 7966,
+    "beforeCoreHeight": 521,
+    "beforeEvidenceDelta": 4932,
+    "candidatePublicHeight": 6523,
+    "candidateProHeight": 8036,
+    "candidateMenu": [
+      "01核心解读",
+      "02双方四柱",
+      "03双方日主互看十神",
+      "04已审核的双人关系结构",
+      "05咸池目标交叉匹配",
+      "06跨柱关系矩阵",
+      "07双方格局与喜用",
+      "08双方大运 · 只看首运",
+      "09每人组合摘要（目标年）",
+      "10合盘推理边界",
+      "11关系证据矩阵",
+      "12典籍依据",
+      "13当前不能说什么"
+    ],
+    "candidateEvidenceJumpY": 84,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "daily",
+    "beforePublicHeight": 3072,
+    "beforeProHeight": 5906,
+    "beforeCoreHeight": 589,
+    "beforeEvidenceDelta": 2320,
+    "candidatePublicHeight": 3142,
+    "candidateProHeight": 5976,
+    "candidateMenu": [
+      "01核心解读",
+      "02当日干支与地支对照",
+      "03流年 · 流月 · 大运 · 时辰对照",
+      "04今日桃花结构",
+      "05典籍依据",
+      "06计算过程",
+      "07当前边界"
+    ],
+    "candidateEvidenceJumpY": 84,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "dream-culture",
+    "beforePublicHeight": 977,
+    "beforeProHeight": 1094,
+    "beforeCoreHeight": 374,
+    "beforeEvidenceDelta": 700,
+    "candidatePublicHeight": 1047,
+    "candidateProHeight": 1164,
+    "candidateMenu": [
+      "01核心解读",
+      "02典籍依据"
+    ],
+    "candidateEvidenceJumpY": 84,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "dream-interpret",
+    "beforePublicHeight": 2234,
+    "beforeProHeight": 2519,
+    "beforeCoreHeight": 351,
+    "beforeEvidenceDelta": 1073,
+    "candidatePublicHeight": 2304,
+    "candidateProHeight": 2589,
+    "candidateMenu": [
+      "01核心解读",
+      "02需要注意的限制",
+      "03解释所引的典籍"
+    ],
+    "candidateEvidenceJumpY": 84,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "fengshui-result",
+    "beforePublicHeight": 1677,
+    "beforeProHeight": 2064,
+    "beforeCoreHeight": 234,
+    "beforeEvidenceDelta": 889,
+    "candidatePublicHeight": 1747,
+    "candidateProHeight": 2134,
+    "candidateMenu": [
+      "01核心解读",
+      "02各栏盘面",
+      "03推演过程"
+    ],
+    "candidateEvidenceJumpY": 84,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "fengshui",
+    "beforePublicHeight": 686,
+    "beforeProHeight": 849,
+    "beforeCoreHeight": 297,
+    "beforeEvidenceDelta": null,
+    "candidatePublicHeight": 768,
+    "candidateProHeight": 931,
+    "candidateMenu": [
+      "01核心解读",
+      "02完整测向"
+    ],
+    "candidateEvidenceJumpY": null,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "life",
+    "beforePublicHeight": 5201,
+    "beforeProHeight": 5715,
+    "beforeCoreHeight": 529,
+    "beforeEvidenceDelta": 3235,
+    "candidatePublicHeight": 5271,
+    "candidateProHeight": 5785,
+    "candidateMenu": [
+      "01核心解读",
+      "02命盘概况",
+      "03综合解读的古籍依据"
+    ],
+    "candidateEvidenceJumpY": 84,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "liuren-result",
+    "beforePublicHeight": 1648,
+    "beforeProHeight": 2015,
+    "beforeCoreHeight": 262,
+    "beforeEvidenceDelta": 917,
+    "candidatePublicHeight": 1718,
+    "candidateProHeight": 2085,
+    "candidateMenu": [
+      "01核心解读",
+      "02各栏盘面",
+      "03推演过程"
+    ],
+    "candidateEvidenceJumpY": 84,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "liuren",
+    "beforePublicHeight": 631,
+    "beforeProHeight": 877,
+    "beforeCoreHeight": 297,
+    "beforeEvidenceDelta": null,
+    "candidatePublicHeight": 713,
+    "candidateProHeight": 959,
+    "candidateMenu": [
+      "01核心解读",
+      "02完整盘面"
+    ],
+    "candidateEvidenceJumpY": null,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "liuyao-result",
+    "beforePublicHeight": 2180,
+    "beforeProHeight": 2961,
+    "beforeCoreHeight": 213,
+    "beforeEvidenceDelta": 1669,
+    "candidatePublicHeight": 2250,
+    "candidateProHeight": 3031,
+    "candidateMenu": [
+      "01核心解读",
+      "02规则命中",
+      "03典籍依据"
+    ],
+    "candidateEvidenceJumpY": 84,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "monthly",
+    "beforePublicHeight": 5396,
+    "beforeProHeight": 12452,
+    "beforeCoreHeight": 491,
+    "beforeEvidenceDelta": 4776,
+    "candidatePublicHeight": 5466,
+    "candidateProHeight": 12522,
+    "candidateMenu": [
+      "01核心解读",
+      "02十神结构分布",
+      "03月度日历结构",
+      "04咸池结构命中日期",
+      "05周期地支冲合害",
+      "06典籍依据",
+      "07计算过程",
+      "08当前边界"
+    ],
+    "candidateEvidenceJumpY": 84,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "qimen-result",
+    "beforePublicHeight": 1618,
+    "beforeProHeight": 2195,
+    "beforeCoreHeight": 209,
+    "beforeEvidenceDelta": 863,
+    "candidatePublicHeight": 1688,
+    "candidateProHeight": 2265,
+    "candidateMenu": [
+      "01核心解读",
+      "02各栏盘面",
+      "03推演过程"
+    ],
+    "candidateEvidenceJumpY": 84,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "qimen",
+    "beforePublicHeight": 665,
+    "beforeProHeight": 933,
+    "beforeCoreHeight": 275,
+    "beforeEvidenceDelta": null,
+    "candidatePublicHeight": 747,
+    "candidateProHeight": 1015,
+    "candidateMenu": [
+      "01核心解读",
+      "02完整盘面"
+    ],
+    "candidateEvidenceJumpY": null,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "romance",
+    "beforePublicHeight": 4394,
+    "beforeProHeight": 4842,
+    "beforeCoreHeight": 502,
+    "beforeEvidenceDelta": 3872,
+    "candidatePublicHeight": 4464,
+    "candidateProHeight": 4912,
+    "candidateMenu": [
+      "01核心解读",
+      "02桃花、配偶星与夫妻宫",
+      "03原局婚姻关系结构",
+      "04流年联动与大运",
+      "05典籍依据",
+      "06边界与下一步"
+    ],
+    "candidateEvidenceJumpY": 84,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "weekly",
+    "beforePublicHeight": 3084,
+    "beforeProHeight": 6968,
+    "beforeCoreHeight": 491,
+    "beforeEvidenceDelta": 2463,
+    "candidatePublicHeight": 3154,
+    "candidateProHeight": 7038,
+    "candidateMenu": [
+      "01核心解读",
+      "02十神结构分布",
+      "03七日结构",
+      "04咸池结构命中日期",
+      "05周期地支冲合害",
+      "06典籍依据",
+      "07计算过程",
+      "08当前边界"
+    ],
+    "candidateEvidenceJumpY": 84,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "yearly",
+    "beforePublicHeight": 3254,
+    "beforeProHeight": 7258,
+    "beforeCoreHeight": 507,
+    "beforeEvidenceDelta": 2465,
+    "candidatePublicHeight": 3324,
+    "candidateProHeight": 7328,
+    "candidateMenu": [
+      "01核心解读",
+      "02所属大运",
+      "03流年干支与原局四柱",
+      "04大运呈现的依据与口径",
+      "05本次结构关系",
+      "06流年地支 × 四柱冲合害",
+      "07典籍依据",
+      "08当前不能说什么",
+      "09计算过程"
+    ],
+    "candidateEvidenceJumpY": 84,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "yijing-result",
+    "beforePublicHeight": 1661,
+    "beforeProHeight": 2201,
+    "beforeCoreHeight": 287,
+    "beforeEvidenceDelta": 941,
+    "candidatePublicHeight": 1731,
+    "candidateProHeight": 2271,
+    "candidateMenu": [
+      "01核心解读",
+      "02各栏盘面",
+      "03推演过程"
+    ],
+    "candidateEvidenceJumpY": 84,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "yijing",
+    "beforePublicHeight": 891,
+    "beforeProHeight": 1226,
+    "beforeCoreHeight": 402,
+    "beforeEvidenceDelta": null,
+    "candidatePublicHeight": 973,
+    "candidateProHeight": 1308,
+    "candidateMenu": [
+      "01核心解读",
+      "02完整卦象"
+    ],
+    "candidateEvidenceJumpY": null,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "ziwei-result",
+    "beforePublicHeight": 1711,
+    "beforeProHeight": 2328,
+    "beforeCoreHeight": 262,
+    "beforeEvidenceDelta": 917,
+    "candidatePublicHeight": 1781,
+    "candidateProHeight": 2398,
+    "candidateMenu": [
+      "01核心解读",
+      "02各栏盘面",
+      "03推演过程"
+    ],
+    "candidateEvidenceJumpY": 84,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  },
+  {
+    "route": "ziwei",
+    "beforePublicHeight": 708,
+    "beforeProHeight": 1071,
+    "beforeCoreHeight": 318,
+    "beforeEvidenceDelta": null,
+    "candidatePublicHeight": 790,
+    "candidateProHeight": 1153,
+    "candidateMenu": [
+      "01核心解读",
+      "02完整星盘"
+    ],
+    "candidateEvidenceJumpY": null,
+    "candidatePublicOverflow": 0,
+    "candidateProOverflow": 0,
+    "pageErrors": []
+  }
+]
