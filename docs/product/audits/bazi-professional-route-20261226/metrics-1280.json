@@ -1,0 +1,28 @@
+{
+  "width": 1280,
+  "initialDirectCTA": {
+    "x": 784.609375,
+    "y": 1095.671875,
+    "width": 435.390625,
+    "height": 134.875
+  },
+  "form": {
+    "x": 60,
+    "y": 376.046875,
+    "width": 696.609375,
+    "height": 697.734375
+  },
+  "nav": null,
+  "firstField": {
+    "x": 417.296875,
+    "y": 595.828125,
+    "width": 308.3125,
+    "height": 49.796875
+  },
+  "confirmedPosts": 0,
+  "transitionPosts": 0,
+  "transferred": false,
+  "calculationPosts": 2,
+  "scopeTextContradiction": true,
+  "external": 0
+}
