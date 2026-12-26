@@ -421,7 +421,8 @@ export const domainPages: DomainPage[] = [
         id: "line",
         label: "爻位",
         kind: "select",
-        options: ["全卦", "初爻", "二爻", "三爻", "四爻", "五爻", "上爻"],
+        options: ["全卦", "初爻", "二爻", "三爻", "四爻", "五爻", "上爻", "多动爻（自选）"],
+        hint: "全卦无动爻；可选单个爻位，也可自选两个至六个动爻。",
       },
       {
         id: "focus",

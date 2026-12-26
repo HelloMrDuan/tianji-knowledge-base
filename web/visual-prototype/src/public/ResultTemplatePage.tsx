@@ -74,16 +74,16 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
   if (page.id === "yijing" && search) {
     const bits = search.get("bits") || "";
     const changingRaw = search.get("changing_lines") || "";
-    if (!/^[01]{6}$/.test(bits)) {
+    const tokens = changingRaw === "" ? [] : changingRaw.split(",");
+    if (!/^[01]{6}$/.test(bits) || search.getAll("bits").length !== 1) {
       paramError = "卦象参数不完整，请返回录入页重新提交。";
+    } else if (search.getAll("changing_lines").length > 1 ||
+               tokens.some(n => !/^[1-6]$/.test(n)) ||
+               new Set(tokens).size !== tokens.length) {
+      // Reject the whole invalid mask rather than silently calculate a different one.
+      paramError = "动爻参数无效：须为不重复的初爻至上爻，请返回录入页重新提交。";
     } else {
-      yijingInput = {
-        bits,
-        changing_lines: changingRaw
-          .split(",")
-          .map((n) => Number(n))
-          .filter((n) => n >= 1 && n <= 6),
-      };
+      yijingInput = { bits, changing_lines: tokens.map(Number).sort((a, b) => a - b) };
     }
   }
   if (page.id === "liuren" && search) {
@@ -171,10 +171,12 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
     const chart = result.chart;
     if (page.id === "yijing") {
       if (field === "本卦与上下卦") return hexText(chart.original);
-      if (field === "爻位")
-        return chart.change && chart.change.binary !== chart.original?.binary
-          ? `变卦 ${hexText(chart.change)}`
+      if (field === "爻位") {
+        const labels = ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"];
+        return yijingInput?.changing_lines.length
+          ? `动爻：${yijingInput.changing_lines.map(n => labels[n - 1]).join("、")} · 变卦 ${hexText(chart.change)}`
           : "全卦，无变爻";
+      }
       if (field === "错卦与综卦")
         return `错卦 ${hexText(chart.opposite)} · 综卦 ${hexText(chart.inverse)}`;
       if (field === "互卦与变卦")
@@ -330,7 +332,10 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
           <Icon name="arrow" size={16} />
         </Link>
       </header>
-      {!realMode && (
+      {page.id === "yijing" && query && paramError && (
+        <p className="result-warning" role="alert">{paramError}</p>
+      )}
+      {!realMode && !(page.id === "yijing" && query && paramError) && (
       <div className="preview-state-bar">
         <span>设计状态预览</span>
         <div role="group" aria-label="结果状态">

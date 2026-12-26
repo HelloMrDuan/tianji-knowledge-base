@@ -1,0 +1,3053 @@
+[
+  {
+    "path": "/",
+    "width": 1440,
+    "errors": [],
+    "h1": "天机命理\n天机",
+    "overflow": 0,
+    "bodyH": 2819,
+    "firstField": null,
+    "actions": [],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": true,
+        "aria": "page"
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "深入测算",
+      "更多测算",
+      "专业排盘"
+    ]
+  },
+  {
+    "path": "/daily-structure",
+    "width": 1440,
+    "errors": [],
+    "h1": "今天的运势，有什么可看的？",
+    "overflow": 0,
+    "bodyH": 1190,
+    "firstField": 562.265625,
+    "actions": [
+      {
+        "text": "查看今日结构",
+        "top": 769.953125,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "查看当天结构",
+      "日干支 + 十神 + 咸池 + 地支冲合害 + 跨层对照",
+      "先填一次出生资料"
+    ]
+  },
+  {
+    "path": "/weekly-structure",
+    "width": 1440,
+    "errors": [],
+    "h1": "把这一周七天摊开来看。",
+    "overflow": 0,
+    "bodyH": 1000,
+    "firstField": 562.265625,
+    "actions": [
+      {
+        "text": "查看本周结构",
+        "top": 664.8125,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "生成本周结构",
+      "看分布，不做“哪天必发财”的表。",
+      "先建立一次出生资料"
+    ]
+  },
+  {
+    "path": "/monthly-structure",
+    "width": 1440,
+    "errors": [],
+    "h1": "把这个月每天的结构排成一张月历。",
+    "overflow": 0,
+    "bodyH": 1000,
+    "firstField": 562.265625,
+    "actions": [
+      {
+        "text": "查看本月结构",
+        "top": 664.8125,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "生成本月结构",
+      "看分布，不做“哪天必发财”的表。",
+      "先建立一次出生资料"
+    ]
+  },
+  {
+    "path": "/yearly-structure",
+    "width": 1440,
+    "errors": [],
+    "h1": "看看 2026 年的流年运势。",
+    "overflow": 0,
+    "bodyH": 1314,
+    "firstField": 552.265625,
+    "actions": [
+      {
+        "text": "查看 2026 流年结构",
+        "top": 699.203125,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "查看你的 2026 流年结构",
+      "“结构是什么”，不回答“吉凶如何”",
+      "尚未查看大运",
+      "真实结果生成后才显示"
+    ]
+  },
+  {
+    "path": "/romance-structure",
+    "width": 1440,
+    "errors": [],
+    "h1": "看看你的桃花姻缘，有哪些传统线索。",
+    "overflow": 0,
+    "bodyH": 1107,
+    "firstField": 552.265625,
+    "actions": [
+      {
+        "text": "查看桃花结构",
+        "top": 780.578125,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "查看你的咸池结构",
+      "没有“桃花指数”，也不预测何时脱单",
+      "这里没有预制“情感文案”"
+    ]
+  },
+  {
+    "path": "/career-wealth-structure",
+    "width": 1440,
+    "errors": [],
+    "h1": "事业与财运，先看可核对的线索。",
+    "overflow": 0,
+    "bodyH": 1096,
+    "firstField": 552.265625,
+    "actions": [
+      {
+        "text": "查看事业财运结构",
+        "top": 760.09375,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "查看你的事业财运结构",
+      "“有哪些结构”，不是“今年赚多少钱”",
+      "没有预制“财运指数”"
+    ]
+  },
+  {
+    "path": "/bazi-profile",
+    "width": 1440,
+    "errors": [],
+    "h1": "先把四柱看清，再谈后面的事。",
+    "overflow": 0,
+    "bodyH": 1469,
+    "firstField": 627.546875,
+    "actions": [
+      {
+        "text": "生成基础档案",
+        "top": 1142.8125,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "公历出生时间",
+      "不把“能算结构”说成“能断人生”",
+      "这里不会展示预制命盘"
+    ]
+  },
+  {
+    "path": "/compatibility-structure",
+    "width": 1440,
+    "errors": [],
+    "h1": "把两个人放在同一张结构图里看。",
+    "overflow": 0,
+    "bodyH": 1311,
+    "firstField": 519.875,
+    "actions": [
+      {
+        "text": "生成双人结构",
+        "top": 1006.78125,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "没有预制“缘分分数”"
+    ]
+  },
+  {
+    "path": "/dream-interpret",
+    "width": 1440,
+    "errors": [],
+    "h1": "解读你的梦境",
+    "overflow": 0,
+    "bodyH": 1474,
+    "firstField": 866.234375,
+    "actions": [
+      {
+        "text": "解读梦境",
+        "top": 1120.984375,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "从一个具体梦境开始",
+      "先有证据，再有解释"
+    ]
+  },
+  {
+    "path": "/ask",
+    "width": 1440,
+    "errors": [],
+    "h1": "心里有一件事，就从这一件事问起。",
+    "overflow": 0,
+    "bodyH": 1397,
+    "firstField": 479.5625,
+    "actions": [
+      {
+        "text": "开始推演",
+        "top": 1043.3125,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "写下这件事",
+      "亲手完成六次起卦",
+      "先写问题，再亲手起六爻"
+    ]
+  },
+  {
+    "path": "/life-overview",
+    "width": 1440,
+    "errors": [],
+    "h1": "一份出生资料，把散落的结果收成一张图。",
+    "overflow": 0,
+    "bodyH": 1189,
+    "firstField": 604.96875,
+    "actions": [
+      {
+        "text": "生成我的人生总览",
+        "top": 855.984375,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "建立你的个人总览",
+      "先看一张总图，再决定往哪里深入。",
+      "先建立你的总览"
+    ]
+  },
+  {
+    "path": "/dream-culture",
+    "width": 1440,
+    "errors": [],
+    "h1": "昨夜一梦，古书如何记载？",
+    "overflow": 0,
+    "bodyH": 1938,
+    "firstField": 1320.0625,
+    "actions": [
+      {
+        "text": "查阅梦象",
+        "top": 1566.03125,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "循象入梦 · 从具体场景开始",
+      "高频梦境需求矩阵",
+      "有证据才有解释"
+    ]
+  },
+  {
+    "path": "/bazi",
+    "width": 1440,
+    "errors": [],
+    "h1": "四时有序，观其相生。",
+    "overflow": 0,
+    "bodyH": 1627,
+    "firstField": 600.640625,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 958.203125,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "录入出生资料",
+      "四柱结构示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/liuyao",
+    "width": 1440,
+    "errors": [],
+    "h1": "一问一卦，循象明理。",
+    "overflow": 0,
+    "bodyH": 1764,
+    "firstField": 600.640625,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 1252.171875,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "记录这一次起卦",
+      "六爻录入示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/qimen",
+    "width": 1440,
+    "errors": [],
+    "h1": "时落九宫，门星相映。",
+    "overflow": 0,
+    "bodyH": 1680,
+    "firstField": 600.640625,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 963.40625,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "设定起局资料",
+      "九宫空间示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/ziwei",
+    "width": 1440,
+    "errors": [],
+    "h1": "星曜入宫，各有其序。",
+    "overflow": 0,
+    "bodyH": 1727,
+    "firstField": 600.640625,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 1103.984375,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "设定安星资料",
+      "十二宫结构示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/liuren",
+    "width": 1440,
+    "errors": [],
+    "h1": "四课三传，层层有据。",
+    "overflow": 0,
+    "bodyH": 1665,
+    "firstField": 600.640625,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 963.40625,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "记录占时资料",
+      "四课三传流程示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/yijing",
+    "width": 1440,
+    "errors": [],
+    "h1": "观卦知变，回到本义。",
+    "overflow": 0,
+    "bodyH": 1652,
+    "firstField": 600.640625,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 957.8125,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "选择要研究的卦",
+      "八卦组合示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/fengshui",
+    "width": 1440,
+    "errors": [],
+    "h1": "辨山识向，理解方位。",
+    "overflow": 0,
+    "bodyH": 1721,
+    "firstField": 624.03125,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 957.40625,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "记录方位资料",
+      "方位罗盘示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/history",
+    "width": 1440,
+    "errors": [],
+    "h1": "让每一次研究，有迹可循。",
+    "overflow": 0,
+    "bodyH": 1000,
+    "firstField": null,
+    "actions": [],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": true,
+        "aria": "page"
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "暂无真实推演历史"
+    ]
+  },
+  {
+    "path": "/favorites",
+    "width": 1440,
+    "errors": [],
+    "h1": "把值得回看的，留在手边。",
+    "overflow": 0,
+    "bodyH": 1000,
+    "firstField": 329.984375,
+    "actions": [],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": true,
+        "aria": "page"
+      }
+    ],
+    "headings": [
+      "还没有收藏"
+    ]
+  },
+  {
+    "path": "/",
+    "width": 390,
+    "errors": [],
+    "h1": "天机命理\n天机",
+    "overflow": 0,
+    "bodyH": 3079,
+    "firstField": null,
+    "actions": [],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": true,
+        "aria": "page"
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "深入测算",
+      "更多测算",
+      "专业排盘"
+    ]
+  },
+  {
+    "path": "/daily-structure",
+    "width": 390,
+    "errors": [],
+    "h1": "今天的运势，有什么可看的？",
+    "overflow": 0,
+    "bodyH": 2132,
+    "firstField": 600.3125,
+    "actions": [
+      {
+        "text": "查看今日结构",
+        "top": 1025.875,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "查看当天结构",
+      "日干支 + 十神 + 咸池 + 地支冲合害 + 跨层对照",
+      "先填一次出生资料"
+    ]
+  },
+  {
+    "path": "/weekly-structure",
+    "width": 390,
+    "errors": [],
+    "h1": "把这一周七天摊开来看。",
+    "overflow": 0,
+    "bodyH": 1630,
+    "firstField": 507.3125,
+    "actions": [
+      {
+        "text": "查看本周结构",
+        "top": 782.234375,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "生成本周结构",
+      "看分布，不做“哪天必发财”的表。",
+      "先建立一次出生资料"
+    ]
+  },
+  {
+    "path": "/monthly-structure",
+    "width": 390,
+    "errors": [],
+    "h1": "把这个月每天的结构排成一张月历。",
+    "overflow": 0,
+    "bodyH": 1688,
+    "firstField": 542.3125,
+    "actions": [
+      {
+        "text": "查看本月结构",
+        "top": 839.984375,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "生成本月结构",
+      "看分布，不做“哪天必发财”的表。",
+      "先建立一次出生资料"
+    ]
+  },
+  {
+    "path": "/yearly-structure",
+    "width": 390,
+    "errors": [],
+    "h1": "看看 2026 年的流年运势。",
+    "overflow": 0,
+    "bodyH": 2101,
+    "firstField": 588.0625,
+    "actions": [
+      {
+        "text": "查看 2026 流年结构",
+        "top": 883.734375,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "查看你的 2026 流年结构",
+      "“结构是什么”，不回答“吉凶如何”",
+      "尚未查看大运",
+      "真实结果生成后才显示"
+    ]
+  },
+  {
+    "path": "/romance-structure",
+    "width": 390,
+    "errors": [],
+    "h1": "看看你的桃花姻缘，有哪些传统线索。",
+    "overflow": 0,
+    "bodyH": 1929,
+    "firstField": 600.3125,
+    "actions": [
+      {
+        "text": "查看桃花结构",
+        "top": 1021.75,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "查看你的咸池结构",
+      "没有“桃花指数”，也不预测何时脱单",
+      "这里没有预制“情感文案”"
+    ]
+  },
+  {
+    "path": "/career-wealth-structure",
+    "width": 390,
+    "errors": [],
+    "h1": "事业与财运，先看可核对的线索。",
+    "overflow": 0,
+    "bodyH": 2032,
+    "firstField": 619.8125,
+    "actions": [
+      {
+        "text": "查看事业财运结构",
+        "top": 1039.953125,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "查看你的事业财运结构",
+      "“有哪些结构”，不是“今年赚多少钱”",
+      "没有预制“财运指数”"
+    ]
+  },
+  {
+    "path": "/bazi-profile",
+    "width": 390,
+    "errors": [],
+    "h1": "先把四柱看清，再谈后面的事。",
+    "overflow": 0,
+    "bodyH": 2456,
+    "firstField": 862.859375,
+    "actions": [
+      {
+        "text": "生成基础档案",
+        "top": 1442.8125,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "公历出生时间",
+      "不把“能算结构”说成“能断人生”",
+      "这里不会展示预制命盘"
+    ]
+  },
+  {
+    "path": "/compatibility-structure",
+    "width": 390,
+    "errors": [],
+    "h1": "把两个人放在同一张结构图里看。",
+    "overflow": 0,
+    "bodyH": 2253,
+    "firstField": 585.921875,
+    "actions": [
+      {
+        "text": "生成双人结构",
+        "top": 1703.75,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "没有预制“缘分分数”"
+    ]
+  },
+  {
+    "path": "/dream-interpret",
+    "width": 390,
+    "errors": [],
+    "h1": "解读你的梦境",
+    "overflow": 0,
+    "bodyH": 2298,
+    "firstField": 1098.796875,
+    "actions": [
+      {
+        "text": "解读梦境",
+        "top": 1385.9375,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "从一个具体梦境开始",
+      "先有证据，再有解释"
+    ]
+  },
+  {
+    "path": "/ask",
+    "width": 390,
+    "errors": [],
+    "h1": "心里有一件事，就从这一件事问起。",
+    "overflow": 0,
+    "bodyH": 2342,
+    "firstField": 548.5,
+    "actions": [
+      {
+        "text": "开始推演",
+        "top": 1801.296875,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "写下这件事",
+      "亲手完成六次起卦",
+      "先写问题，再亲手起六爻"
+    ]
+  },
+  {
+    "path": "/life-overview",
+    "width": 390,
+    "errors": [],
+    "h1": "一份出生资料，把散落的结果收成一张图。",
+    "overflow": 0,
+    "bodyH": 2043,
+    "firstField": 691.703125,
+    "actions": [
+      {
+        "text": "生成我的人生总览",
+        "top": 1176.625,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "建立你的个人总览",
+      "先看一张总图，再决定往哪里深入。",
+      "先建立你的总览"
+    ]
+  },
+  {
+    "path": "/dream-culture",
+    "width": 390,
+    "errors": [],
+    "h1": "昨夜一梦，古书如何记载？",
+    "overflow": 0,
+    "bodyH": 3086,
+    "firstField": 1939.015625,
+    "actions": [
+      {
+        "text": "查阅梦象",
+        "top": 2249.5625,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "循象入梦 · 从具体场景开始",
+      "高频梦境需求矩阵",
+      "有证据才有解释"
+    ]
+  },
+  {
+    "path": "/bazi",
+    "width": 390,
+    "errors": [],
+    "h1": "四时有序，观其相生。",
+    "overflow": 0,
+    "bodyH": 2945,
+    "firstField": 556.25,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 1210.453125,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "录入出生资料",
+      "四柱结构示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/liuyao",
+    "width": 390,
+    "errors": [],
+    "h1": "一问一卦，循象明理。",
+    "overflow": 0,
+    "bodyH": 3150,
+    "firstField": 556.25,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 1418.90625,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "记录这一次起卦",
+      "六爻录入示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/qimen",
+    "width": 390,
+    "errors": [],
+    "h1": "时落九宫，门星相映。",
+    "overflow": 0,
+    "bodyH": 2930,
+    "firstField": 579.640625,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 1142.140625,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "设定起局资料",
+      "九宫空间示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/ziwei",
+    "width": 390,
+    "errors": [],
+    "h1": "星曜入宫，各有其序。",
+    "overflow": 0,
+    "bodyH": 3190,
+    "firstField": 556.25,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 1355.140625,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "设定安星资料",
+      "十二宫结构示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/liuren",
+    "width": 390,
+    "errors": [],
+    "h1": "四课三传，层层有据。",
+    "overflow": 0,
+    "bodyH": 2914,
+    "firstField": 579.640625,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 1142.140625,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "记录占时资料",
+      "四课三传流程示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/yijing",
+    "width": 390,
+    "errors": [],
+    "h1": "观卦知变，回到本义。",
+    "overflow": 0,
+    "bodyH": 2776,
+    "firstField": 556.25,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 1016.28125,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "选择要研究的卦",
+      "八卦组合示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/fengshui",
+    "width": 390,
+    "errors": [],
+    "h1": "辨山识向，理解方位。",
+    "overflow": 0,
+    "bodyH": 2867,
+    "firstField": 603.03125,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 1038.046875,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "记录方位资料",
+      "方位罗盘示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/history",
+    "width": 390,
+    "errors": [],
+    "h1": "让每一次研究，有迹可循。",
+    "overflow": 0,
+    "bodyH": 1073,
+    "firstField": null,
+    "actions": [],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": true,
+        "aria": "page"
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "暂无真实推演历史"
+    ]
+  },
+  {
+    "path": "/favorites",
+    "width": 390,
+    "errors": [],
+    "h1": "把值得回看的，留在手边。",
+    "overflow": 0,
+    "bodyH": 1177,
+    "firstField": 304.28125,
+    "actions": [],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": true,
+        "aria": "page"
+      }
+    ],
+    "headings": [
+      "还没有收藏"
+    ]
+  },
+  {
+    "path": "/",
+    "width": 360,
+    "errors": [],
+    "h1": "天机命理\n天机",
+    "overflow": 0,
+    "bodyH": 3128,
+    "firstField": null,
+    "actions": [],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": true,
+        "aria": "page"
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "深入测算",
+      "更多测算",
+      "专业排盘"
+    ]
+  },
+  {
+    "path": "/daily-structure",
+    "width": 360,
+    "errors": [],
+    "h1": "今天的运势，有什么可看的？",
+    "overflow": 0,
+    "bodyH": 2194,
+    "firstField": 594.0625,
+    "actions": [
+      {
+        "text": "查看今日结构",
+        "top": 1042.375,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "查看当天结构",
+      "日干支 + 十神 + 咸池 + 地支冲合害 + 跨层对照",
+      "先填一次出生资料"
+    ]
+  },
+  {
+    "path": "/weekly-structure",
+    "width": 360,
+    "errors": [],
+    "h1": "把这一周七天摊开来看。",
+    "overflow": 0,
+    "bodyH": 1630,
+    "firstField": 507.3125,
+    "actions": [
+      {
+        "text": "查看本周结构",
+        "top": 782.234375,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "生成本周结构",
+      "看分布，不做“哪天必发财”的表。",
+      "先建立一次出生资料"
+    ]
+  },
+  {
+    "path": "/monthly-structure",
+    "width": 360,
+    "errors": [],
+    "h1": "把这个月每天的结构排成一张月历。",
+    "overflow": 0,
+    "bodyH": 1688,
+    "firstField": 542.3125,
+    "actions": [
+      {
+        "text": "查看本月结构",
+        "top": 839.984375,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "生成本月结构",
+      "看分布，不做“哪天必发财”的表。",
+      "先建立一次出生资料"
+    ]
+  },
+  {
+    "path": "/yearly-structure",
+    "width": 360,
+    "errors": [],
+    "h1": "看看 2026 年的流年运势。",
+    "overflow": 0,
+    "bodyH": 2107,
+    "firstField": 594.0625,
+    "actions": [
+      {
+        "text": "查看 2026 流年结构",
+        "top": 889.734375,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "查看你的 2026 流年结构",
+      "“结构是什么”，不回答“吉凶如何”",
+      "尚未查看大运",
+      "真实结果生成后才显示"
+    ]
+  },
+  {
+    "path": "/romance-structure",
+    "width": 360,
+    "errors": [],
+    "h1": "看看你的桃花姻缘，有哪些传统线索。",
+    "overflow": 0,
+    "bodyH": 1952,
+    "firstField": 623.0625,
+    "actions": [
+      {
+        "text": "查看桃花结构",
+        "top": 1044.5,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "查看你的咸池结构",
+      "没有“桃花指数”，也不预测何时脱单",
+      "这里没有预制“情感文案”"
+    ]
+  },
+  {
+    "path": "/career-wealth-structure",
+    "width": 360,
+    "errors": [],
+    "h1": "事业与财运，先看可核对的线索。",
+    "overflow": 0,
+    "bodyH": 2055,
+    "firstField": 600.8125,
+    "actions": [
+      {
+        "text": "查看事业财运结构",
+        "top": 1040.140625,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "查看你的事业财运结构",
+      "“有哪些结构”，不是“今年赚多少钱”",
+      "没有预制“财运指数”"
+    ]
+  },
+  {
+    "path": "/bazi-profile",
+    "width": 360,
+    "errors": [],
+    "h1": "先把四柱看清，再谈后面的事。",
+    "overflow": 0,
+    "bodyH": 2557,
+    "firstField": 862.859375,
+    "actions": [
+      {
+        "text": "生成基础档案",
+        "top": 1543.796875,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "公历出生时间",
+      "不把“能算结构”说成“能断人生”",
+      "这里不会展示预制命盘"
+    ]
+  },
+  {
+    "path": "/compatibility-structure",
+    "width": 360,
+    "errors": [],
+    "h1": "把两个人放在同一张结构图里看。",
+    "overflow": 0,
+    "bodyH": 2276,
+    "firstField": 585.921875,
+    "actions": [
+      {
+        "text": "生成双人结构",
+        "top": 1726.5,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "没有预制“缘分分数”"
+    ]
+  },
+  {
+    "path": "/dream-interpret",
+    "width": 360,
+    "errors": [],
+    "h1": "解读你的梦境",
+    "overflow": 0,
+    "bodyH": 2352,
+    "firstField": 1098.796875,
+    "actions": [
+      {
+        "text": "解读梦境",
+        "top": 1385.9375,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "从一个具体梦境开始",
+      "先有证据，再有解释"
+    ]
+  },
+  {
+    "path": "/ask",
+    "width": 360,
+    "errors": [],
+    "h1": "心里有一件事，就从这一件事问起。",
+    "overflow": 0,
+    "bodyH": 2342,
+    "firstField": 548.5,
+    "actions": [
+      {
+        "text": "开始推演",
+        "top": 1801.296875,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "写下这件事",
+      "亲手完成六次起卦",
+      "先写问题，再亲手起六爻"
+    ]
+  },
+  {
+    "path": "/life-overview",
+    "width": 360,
+    "errors": [],
+    "h1": "一份出生资料，把散落的结果收成一张图。",
+    "overflow": 0,
+    "bodyH": 2083,
+    "firstField": 691.703125,
+    "actions": [
+      {
+        "text": "生成我的人生总览",
+        "top": 1195.8125,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "建立你的个人总览",
+      "先看一张总图，再决定往哪里深入。",
+      "先建立你的总览"
+    ]
+  },
+  {
+    "path": "/dream-culture",
+    "width": 360,
+    "errors": [],
+    "h1": "昨夜一梦，古书如何记载？",
+    "overflow": 0,
+    "bodyH": 3159,
+    "firstField": 1991.703125,
+    "actions": [
+      {
+        "text": "查阅梦象",
+        "top": 2322.640625,
+        "h": 45.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "循象入梦 · 从具体场景开始",
+      "高频梦境需求矩阵",
+      "有证据才有解释"
+    ]
+  },
+  {
+    "path": "/bazi",
+    "width": 360,
+    "errors": [],
+    "h1": "四时有序，观其相生。",
+    "overflow": 0,
+    "bodyH": 2969,
+    "firstField": 579.640625,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 1233.84375,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "录入出生资料",
+      "四柱结构示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/liuyao",
+    "width": 360,
+    "errors": [],
+    "h1": "一问一卦，循象明理。",
+    "overflow": 0,
+    "bodyH": 3171,
+    "firstField": 556.25,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 1418.90625,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "记录这一次起卦",
+      "六爻录入示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/qimen",
+    "width": 360,
+    "errors": [],
+    "h1": "时落九宫，门星相映。",
+    "overflow": 0,
+    "bodyH": 2930,
+    "firstField": 579.640625,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 1142.140625,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "设定起局资料",
+      "九宫空间示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/ziwei",
+    "width": 360,
+    "errors": [],
+    "h1": "星曜入宫，各有其序。",
+    "overflow": 0,
+    "bodyH": 3190,
+    "firstField": 556.25,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 1355.140625,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "设定安星资料",
+      "十二宫结构示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/liuren",
+    "width": 360,
+    "errors": [],
+    "h1": "四课三传，层层有据。",
+    "overflow": 0,
+    "bodyH": 2914,
+    "firstField": 579.640625,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 1142.140625,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "记录占时资料",
+      "四课三传流程示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/yijing",
+    "width": 360,
+    "errors": [],
+    "h1": "观卦知变，回到本义。",
+    "overflow": 0,
+    "bodyH": 2776,
+    "firstField": 556.25,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 1016.28125,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "选择要研究的卦",
+      "八卦组合示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/fengshui",
+    "width": 360,
+    "errors": [],
+    "h1": "辨山识向，理解方位。",
+    "overflow": 0,
+    "bodyH": 2867,
+    "firstField": 603.03125,
+    "actions": [
+      {
+        "text": "确认资料",
+        "top": 1038.046875,
+        "h": 49.796875
+      }
+    ],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": true,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "记录方位资料",
+      "方位罗盘示意",
+      "先看结构，再循来由",
+      "把边界，也看清"
+    ]
+  },
+  {
+    "path": "/history",
+    "width": 360,
+    "errors": [],
+    "h1": "让每一次研究，有迹可循。",
+    "overflow": 0,
+    "bodyH": 1073,
+    "firstField": null,
+    "actions": [],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": true,
+        "aria": "page"
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": false,
+        "aria": null
+      }
+    ],
+    "headings": [
+      "暂无真实推演历史"
+    ]
+  },
+  {
+    "path": "/favorites",
+    "width": 360,
+    "errors": [],
+    "h1": "把值得回看的，留在手边。",
+    "overflow": 0,
+    "bodyH": 1177,
+    "firstField": 304.28125,
+    "actions": [],
+    "nav": [
+      {
+        "label": "首页",
+        "href": "/",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "场景",
+        "href": null,
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "历史",
+        "href": "/history",
+        "active": false,
+        "aria": null
+      },
+      {
+        "label": "收藏",
+        "href": "/favorites",
+        "active": true,
+        "aria": "page"
+      }
+    ],
+    "headings": [
+      "还没有收藏"
+    ]
+  }
+]

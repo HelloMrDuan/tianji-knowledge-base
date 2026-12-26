@@ -15,21 +15,7 @@ import {
 import { joinSentences } from "./plainSummary";
 import "./dream-culture.css";
 
-// Public examples contain only simple dream descriptions, not private source
-// records. The button must never return a canned interpretation: the normal
-// reviewed API lookup is required after the user chooses to submit.
-const REVIEWED_SCENE_EXAMPLES = [
-  { label: "蛇咬", glyph: "巳", hint: "被蛇咬住手", example: "我梦见一条蛇咬住我的手" },
-  { label: "入水", glyph: "水", hint: "身处水中自在", example: "我梦见我在水里感到很自在" },
-  { label: "火中", glyph: "火", hint: "自己站在火里", example: "我梦见我站在火里" },
-  { label: "飞天", glyph: "云", hint: "飞向天空", example: "我梦见我飞向天空" },
-  { label: "坠井", glyph: "井", hint: "掉进井里", example: "我梦见我掉进井里" },
-  { label: "乘龙", glyph: "龙", hint: "骑龙进入水中", example: "我梦见我骑着一条龙进入河里" },
-  { label: "游鱼", glyph: "鱼", hint: "群鱼游水", example: "我梦见一群鱼在水里游" },
-  { label: "新屋", glyph: "舍", hint: "自家房屋翻修", example: "我梦见我家的房子正在翻修" },
-  { label: "兄弟", glyph: "人", hint: "兄弟相打", example: "我梦见我的两个兄弟在打架" },
-  { label: "拾钱", glyph: "财", hint: "捡到钱币", example: "我梦见我捡到了钱" },
-] as const;
+import { DREAM_SCENE_EXAMPLES, DreamSceneExplorer } from "./DreamSceneExplorer";
 
 // TJ-019.1: the seven unreviewed input topics from dream_knowledge.py,
 // in WBS listing order (static priority). No demand-count data exists,
@@ -41,7 +27,7 @@ const MATRIX_TOPICS = [
   { label: "结婚" },
   { label: "怀孕" },
   { label: "工作" },
-  { label: "死亡" },
+  { label: "死亡", partial: true },
 ] as const;
 
 export function DreamCulturePage() {
@@ -50,6 +36,7 @@ export function DreamCulturePage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const requestVersion = useRef(0);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   function changeDream(value: string) {
     requestVersion.current += 1;
@@ -57,6 +44,11 @@ export function DreamCulturePage() {
     setResult(null);
     setError("");
     setLoading(false);
+  }
+
+  function chooseExample(value: string) {
+    changeDream(value);
+    textareaRef.current?.focus();
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -96,67 +88,12 @@ export function DreamCulturePage() {
         <span className="dream-culture-stamp" aria-hidden="true">梦</span>
       </section>
 
-      <section className="dream-culture-library" aria-label="已审核梦象示例">
-        <div className="dream-culture-library-head">
-          <div>
-            <span className="eyebrow">十种有据可查的梦境表达</span>
-            <h2>循象入梦 · 从具体场景开始</h2>
-          </div>
-          <p>这些只是检索示例，不是梦境预言。选一项可填入描述，点击“查阅梦象”才会请求真实知识库。</p>
-        </div>
-        <div className="dream-culture-library-grid">
-          {REVIEWED_SCENE_EXAMPLES.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              className="dream-culture-library-item"
-              aria-label={`填入${item.label}梦境示例`}
-              aria-pressed={dream === item.example}
-              onClick={() => changeDream(item.example)}
-            >
-              <span className="dream-culture-library-glyph" aria-hidden="true">{item.glyph}</span>
-              <span className="dream-culture-library-copy">
-                <strong>{item.label}</strong>
-                <small>{item.hint}</small>
-              </span>
-              <span className="dream-culture-library-arrow" aria-hidden="true">↗</span>
-            </button>
-          ))}
-        </div>
-        <p className="dream-culture-library-foot">同一动物或物品的不同动作，未必对应相同古籍条目；只匹配审核过的具体场景。</p>
-      </section>
-
-      {/* TJ-019.1 高频梦境需求矩阵：独立分类排队视图，不改动下方
-          的未审核主题列表逻辑。矩阵内不得出现原典文本、吉凶断言
-          与医疗/孕育推断；每项均明文"无精确动作原典，不产解释"。 */}
-      <section className="dream-culture-matrix" aria-label="高频梦境需求矩阵">
-        <div className="dream-culture-matrix-head">
-          <span className="eyebrow">未审核主题 · 分类排队</span>
-          <h2>高频梦境需求矩阵</h2>
-        </div>
-        <p className="dream-culture-matrix-intro">
-          以下主题在用户梦境叙述中高频出现，但目前均无严格对应的已审核条目。
-          矩阵仅做分类排队，不产解释。
-        </p>
-        <ul className="dream-culture-matrix-list">
-          {MATRIX_TOPICS.map((topic) => (
-            <li key={topic.label} className="dream-culture-matrix-item">
-              <strong>{topic.label}</strong>
-              <span>未审核</span>
-              <small>无精确动作原典，不产解释</small>
-            </li>
-          ))}
-        </ul>
-        <p className="dream-culture-matrix-foot">
-          排队顺序为固定顺序，不代表需求数量；如需查阅，请描述梦中的具体动作。
-        </p>
-      </section>
-
       <section className="dream-culture-layout">
         <form className="dream-culture-form" onSubmit={submit}>
           <label htmlFor="dream-narrative">我梦见了……</label>
           <textarea
             id="dream-narrative"
+            ref={textareaRef}
             aria-label="梦境叙述"
             name="dream_text"
             minLength={2}
@@ -189,6 +126,7 @@ export function DreamCulturePage() {
           <p>传统文本可能含有吉凶措辞，这些都只是历史文化记载，并非对个人未来的判断。</p>
         </aside>
       </section>
+
 
       {!result && !loading && !error && <section className="dream-culture-placeholder">
         <strong>检索尚未开始</strong>
@@ -292,6 +230,46 @@ export function DreamCulturePage() {
           <p className="dream-culture-notice">文化限界：{result.notice}</p>
         </DualLayer>
       </section>}
+
+      <section className="dream-culture-library" aria-label="已审核梦象示例">
+        <div className="dream-culture-library-head">
+          <div>
+            <span className="eyebrow">{DREAM_SCENE_EXAMPLES.length} 种有据可查的具体梦境</span>
+            <h2>循象入梦 · 从具体场景开始</h2>
+          </div>
+          <p>这些只是检索示例，不是梦境预言。选一项可填入描述，点击“查阅梦象”才会请求真实知识库。</p>
+        </div>
+        <DreamSceneExplorer prefix="dream-culture-library" dream={dream} onSelect={chooseExample} />
+        <p className="dream-culture-library-foot">分类仅供查找，不代表全部类型都已审核。同一动物或物品的不同动作，未必对应相同古籍条目。</p>
+      </section>
+
+      {/* TJ-019.1 高频梦境需求矩阵：独立分类排队视图，不改动下方
+          的未审核主题列表逻辑。矩阵内不得出现原典文本、吉凶断言
+          与医疗/孕育推断；每项均明文"无精确动作原典，不产解释"。 */}
+      <section className="dream-culture-matrix" aria-label="高频梦境需求矩阵">
+        <div className="dream-culture-matrix-head">
+          <span className="eyebrow">覆盖状态 · 分类排队</span>
+          <h2>高频梦境需求矩阵</h2>
+        </div>
+        <p className="dream-culture-matrix-intro">
+          以下是待补充的主题；有些仅有很窄的已审核场景，其他描述不能套用对应条目。
+          矩阵仅做分类排队，不产解释。
+        </p>
+        <ul className="dream-culture-matrix-list">
+          {MATRIX_TOPICS.map((topic) => (
+            <li key={topic.label} className="dream-culture-matrix-item">
+              <strong>{topic.label}</strong>
+              <span>{"partial" in topic ? "部分已审核" : "未审核"}</span>
+              <small>{"partial" in topic ? "限见人死亡、自身死亡及死者复活；其他场景尚缺" : "无精确动作原典，不产解释"}</small>
+            </li>
+          ))}
+        </ul>
+        <p className="dream-culture-matrix-foot">
+          排队顺序为固定顺序，不代表需求数量；如需查阅，请描述梦中的具体动作。
+        </p>
+      </section>
+
+
     </div>
   );
 }

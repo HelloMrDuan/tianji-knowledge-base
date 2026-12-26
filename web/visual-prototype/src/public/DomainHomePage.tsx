@@ -332,6 +332,7 @@ export function ResultWarnings({ warnings }: { warnings?: string[] }) {
 export function DomainHomePage({ page }: { page: DomainPage }) {
   const [values, setValues] = useState(() => initialValues(page));
   const [lines, setLines] = useState(["", "", "", "", "", ""]);
+  const [yijingMultiple, setYijingMultiple] = useState<number[]>([]);
   const [summary, setSummary] = useState<[string, string][] | null>(null);
   // Keep the result and the exact submitted detail URL together. A later edit
   // cannot turn an older response into the result for different inputs.
@@ -360,9 +361,13 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
     page.id === "qimen" ||
     page.id === "fengshui";
   function update(id: string, value: string) {
+    if (id === "line" && value !== "多动爻（自选）") setYijingMultiple([]);
     setValues((prev) => ({ ...prev, [id]: value }));
     setSummary(null);
     invalidateResult();
+  }
+  function yijingMovingLines() {
+    return values.line === "多动爻（自选）" ? yijingMultiple : (YIJING_LINE_TO_CHANGING[values.line] ?? []);
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -398,7 +403,11 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
         setError("请选择一个六十四卦。");
         return;
       }
-      const changing_lines = YIJING_LINE_TO_CHANGING[values.line] ?? [];
+      const changing_lines = yijingMovingLines();
+      if (values.line === "多动爻（自选）" && changing_lines.length < 2) {
+        setError("多动爻须至少选择两个爻位；仅一爻时请选相应单爻。");
+        return;
+      }
       href = `/yijing/result?bits=${bits}&changing_lines=${changing_lines.join(",")}`;
       request = executeYijing({ bits, changing_lines });
     } else if (page.id === "liuren") {
@@ -459,12 +468,14 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
   }
   function sample() {
     setValues({ ...page.sample });
+    setYijingMultiple([]);
     setLines(["9", "7", "7", "7", "7", "7"]);
     setSummary(null);
     invalidateResult();
   }
   function reset() {
     setValues(initialValues(page));
+    setYijingMultiple([]);
     setLines(["", "", "", "", "", ""]);
     setSummary(null);
     invalidateResult();
@@ -533,6 +544,31 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                   />
                 ))}
             </div>
+            {page.id === "yijing" && values.line === "多动爻（自选）" && (
+              <fieldset className="line-entry" aria-label="多动爻选择">
+                <legend>选择动爻（初爻至上爻）</legend>
+                <ol>
+                  {lineLabels.map((label, index) => (
+                    <li key={label}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={yijingMultiple.includes(index + 1)}
+                          onChange={(event) => {
+                            const checked = event.target.checked;
+                            setYijingMultiple(prev => (
+                              checked ? [...prev, index + 1].sort((a, b) => a - b) : prev.filter(n => n !== index + 1)
+                            ));
+                            invalidateResult();
+                          }}
+                        /> {label}
+                      </label>
+                    </li>
+                  ))}
+                </ol>
+                <p>已选 {yijingMultiple.length} 爻。只作阴阳变化计算，不表示采用多动爻占断规则。</p>
+              </fieldset>
+            )}
             {page.id === "liuyao" && (
               <div
                 className={"line-entry " + (linesOpen ? "line-entry-open" : "")}
@@ -648,6 +684,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                 <p className="dual-core-lead">
                   本卦{hexText(result.chart.original)}；变卦{hexText(result.chart.change)}。
                 </p>
+                <p>本次动爻：{yijingMovingLines().map(n => lineLabels[n - 1]).join("、") || "无动爻"}。</p>
                 <p>
                   错卦{hexText(result.chart.opposite)}；综卦{hexText(result.chart.inverse)}；互卦
                   {hexText(result.chart.nuclear)}。
@@ -660,7 +697,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                 getRequest={() => ({
                   input: {
                     bits: YIJING_HEXAGRAM_BITS[values.hexagram],
-                    changing_lines: YIJING_LINE_TO_CHANGING[values.line] ?? [],
+                    changing_lines: yijingMovingLines(),
                   },
                 })}
               />
