@@ -183,7 +183,7 @@
 | TJ-031.75 | M7 | 大六壬研究型返吟可选详情一致性修复；不改变正式排盘、九宗门裁定、公开与AI边界。 | CI待验 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/652（草稿）；候选 https://github.com/HelloMrDuan/tianji-knowledge-base/commit/c91a4b05437436b525de37e5c6146ae7ed3167ef | 2026-12-25 | 旧公开8反例失败，修复后联合35通过3密封设计skip；候选原机密封12/12、720组合、11金标准、12地支种子，无跳过；完整应用29浏览器检查及2HTTP200，AI与provider/guard/外联/WS/错误/监听皆0，独立锁与端口重绑退出0。候选push两项成功；正式Head待验，未合并未部署。 |
 | TJ-031.76 | M7 | 累计全量回归历史测试契约整改；仅三测试文件，保持业务算法、接口、裁定和AI边界。 | CI待验 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/653（草稿）；候选 https://github.com/HelloMrDuan/tianji-knowledge-base/commit/f91c38ef3255dfe32e1d6621c063760da4040896 | 2026-12-25 | #652累计原机5424项2失败5错误44跳过，原始回执保留；候选原可信机专项57/57零跳过及全量370模块5424项5380通过44预期跳过0失败0错误，退出0 SUCCESS，耗时2056秒，独立精确源码/PIN/锁/端口证据通过；两候选push CI成功。正式Head待验，未合并未部署。 |
 | TJ-031.77 | M7 | 八字真太阳时对照请求归属：经度、时区、基础档案更新使旧结果与异步请求失效。 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/654；merge 52d6843d8e870904bb6684526dbdabc7d8af9968；https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51788642565 | 2026-12-26 | 正式 head a71a6b2e 32/32 CI，原可信机基础29/29、专项71/71、7真实200与1预期422、独立快照锁端口核验通过；用户明确授权合并，已核对 main tree 与验收 head 完全一致。未主动部署生产。 |
-| TJ-031.78 | M7 | 流年连续切年请求归属：最新意图驱动真实请求，旧响应不得回退状态。 | 进行中 | 开发分支 dot/tianji-year-stepper-binding-20261226；基线 52d6843 | 2026-12-26 | 源码发现快切年竞态，已修正并新增四个受控 Chromium 检查；构建通过，待真实旧版/新版和可信机端到端验收。不改变历法或大运规则。 |
+| TJ-031.78 | M7 | 流年连续切年请求归属：最新意图驱动真实请求，旧响应不得回退状态。 | 进行中 | PR #655；基线 52d6843 | 2026-12-26 | 源码发现快切年竞态，已修正并新增四个受控 Chromium 检查；构建通过，新增可信机真实请求验收脚本，待原机恢复后执行旧版/新版和端到端验收。不改变历法或大运规则。 |
 
 ## 进度计算与正确读法
 
