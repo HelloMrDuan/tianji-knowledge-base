@@ -1,0 +1,896 @@
+[
+  {
+    "route": "/ask",
+    "variant": "main",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 3548,
+    "tableMax": 0,
+    "targetMin": {
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/bazi-profile",
+    "variant": "main",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 19300,
+    "tableMax": 1,
+    "targetMin": {
+      "SUMMARY. 结果怎么看": {
+        "h": 27.2,
+        "w": 286
+      },
+      "SUMMARY. 旺衰因素与通根候选": {
+        "h": 27,
+        "w": 286
+      },
+      "SUMMARY. 查看判断依据": {
+        "h": 27,
+        "w": 286
+      },
+      "SUMMARY. 专业审计视图": {
+        "h": 27,
+        "w": 292
+      },
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "SUMMARY. 查看此规则对应的原典证据（1）": {
+        "h": 27,
+        "w": 292
+      },
+      "SUMMARY. 查看此规则对应的原典证据（6）": {
+        "h": 27,
+        "w": 292
+      },
+      "SUMMARY. 查看此规则对应的原典证据（4）": {
+        "h": 27,
+        "w": 292
+      },
+      "SUMMARY. 查看此规则对应的原典证据（2）": {
+        "h": 27,
+        "w": 292
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "SUMMARY. 查看此规则对应的原典证据（11）": {
+        "h": 27,
+        "w": 422.3
+      }
+    }
+  },
+  {
+    "route": "/career-wealth-structure",
+    "variant": "main",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 9568,
+    "tableMax": 0,
+    "targetMin": {
+      "SUMMARY. 结果怎么看": {
+        "h": 27.2,
+        "w": 286
+      },
+      "BUTTON. 合成全局来源 · C": {
+        "h": 29.8,
+        "w": 129.2
+      },
+      "BUTTON. 不是C级 · D": {
+        "h": 29.8,
+        "w": 96.9
+      },
+      "BUTTON. 合成来源 0 · C": {
+        "h": 29.8,
+        "w": 112.1
+      },
+      "BUTTON. 合成来源 1 · C": {
+        "h": 29.8,
+        "w": 112.1
+      },
+      "BUTTON. 合成来源 2 · C": {
+        "h": 29.8,
+        "w": 112.1
+      },
+      "BUTTON. 合成来源 3 · C": {
+        "h": 29.8,
+        "w": 112.1
+      },
+      "BUTTON. 合成来源 4 · C": {
+        "h": 29.8,
+        "w": 112.1
+      },
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 事业视角": {
+        "h": 40.1,
+        "w": 94
+      },
+      "BUTTON.active 财运视角": {
+        "h": 40.1,
+        "w": 94
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/compatibility-structure",
+    "variant": "main",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 9430,
+    "tableMax": 1,
+    "targetMin": {
+      "SUMMARY. 结果怎么看": {
+        "h": 27.2,
+        "w": 286
+      },
+      "BUTTON.active 三命口径": {
+        "h": 34.7,
+        "w": 70
+      },
+      "BUTTON. 神峰口径": {
+        "h": 34.7,
+        "w": 70
+      },
+      "SUMMARY. 本条结构的古籍依据（1）": {
+        "h": 42.7,
+        "w": 264
+      },
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/daily-structure",
+    "variant": "main",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 6198,
+    "tableMax": 0,
+    "targetMin": {
+      "SUMMARY. 结果怎么看": {
+        "h": 27.2,
+        "w": 286
+      },
+      "BUTTON.qb-glossary-term 流年": {
+        "h": 24.8,
+        "w": 28
+      },
+      "BUTTON.qb-glossary-term 大运": {
+        "h": 24.8,
+        "w": 28
+      },
+      "BUTTON.qb-glossary-term 喜用": {
+        "h": 24.8,
+        "w": 28
+      },
+      "BUTTON.qb-glossary-term 十神": {
+        "h": 24.8,
+        "w": 28
+      },
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/dream-culture",
+    "variant": "matched",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 1454,
+    "tableMax": 0,
+    "targetMin": {
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/dream-culture",
+    "variant": "unmatched",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 976,
+    "tableMax": 0,
+    "targetMin": {
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/dream-interpret",
+    "variant": "matched",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 2938,
+    "tableMax": 0,
+    "targetMin": {
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/dream-interpret",
+    "variant": "unmatched",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 2574,
+    "tableMax": 0,
+    "targetMin": {
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/fengshui/result",
+    "variant": "main",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 3470,
+    "tableMax": 0,
+    "targetMin": {
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/life-overview",
+    "variant": "long-themes",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 8592,
+    "tableMax": 0,
+    "targetMin": {
+      "SUMMARY. 结果怎么看": {
+        "h": 27.2,
+        "w": 286
+      },
+      "BUTTON.active ① 命盘概况": {
+        "h": 42.1,
+        "w": 105.9
+      },
+      "BUTTON. ② 旺衰与喜用": {
+        "h": 42.1,
+        "w": 118.9
+      },
+      "BUTTON. ③ 大运流年": {
+        "h": 42.1,
+        "w": 105.9
+      },
+      "BUTTON. ④ 事业财运": {
+        "h": 42.1,
+        "w": 105.9
+      },
+      "BUTTON. ⑤ 桃花姻缘": {
+        "h": 42.1,
+        "w": 105.9
+      },
+      "SUMMARY. 查看本总览的范围与限制": {
+        "h": 20.4,
+        "w": 286
+      },
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/life-overview",
+    "variant": "main",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 6264,
+    "tableMax": 0,
+    "targetMin": {
+      "SUMMARY. 结果怎么看": {
+        "h": 27.2,
+        "w": 286
+      },
+      "BUTTON.active ① 命盘概况": {
+        "h": 42.1,
+        "w": 105.9
+      },
+      "BUTTON. ② 旺衰与喜用": {
+        "h": 42.1,
+        "w": 118.9
+      },
+      "BUTTON. ③ 大运流年": {
+        "h": 42.1,
+        "w": 105.9
+      },
+      "BUTTON. ④ 事业财运": {
+        "h": 42.1,
+        "w": 105.9
+      },
+      "BUTTON. ⑤ 桃花姻缘": {
+        "h": 42.1,
+        "w": 105.9
+      },
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/liuren/result",
+    "variant": "main",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 4832,
+    "tableMax": 0,
+    "targetMin": {
+      "SUMMARY. 本次可公开的已审典籍依据（1）": {
+        "h": 23.8,
+        "w": 264
+      },
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/liuyao/result",
+    "variant": "main",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 8376,
+    "tableMax": 0,
+    "targetMin": {
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/monthly-structure",
+    "variant": "main",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 14462,
+    "tableMax": 0,
+    "targetMin": {
+      "SUMMARY. 结果怎么看": {
+        "h": 27.2,
+        "w": 286
+      },
+      "SUMMARY. 对应古籍依据（2）": {
+        "h": 42.7,
+        "w": 218
+      },
+      "SUMMARY. 对应古籍依据（1）": {
+        "h": 42.7,
+        "w": 218
+      },
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/qimen/result",
+    "variant": "main",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 4891,
+    "tableMax": 0,
+    "targetMin": {
+      "SUMMARY. 本次可公开的已审典籍依据（1）": {
+        "h": 23.8,
+        "w": 264
+      },
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/romance-structure",
+    "variant": "main",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 5212,
+    "tableMax": 0,
+    "targetMin": {
+      "SUMMARY. 结果怎么看": {
+        "h": 27.2,
+        "w": 286
+      },
+      "SUMMARY. 查看对应古籍短引（1）": {
+        "h": 20.4,
+        "w": 244
+      },
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/weekly-structure",
+    "variant": "main",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 7817,
+    "tableMax": 0,
+    "targetMin": {
+      "SUMMARY. 结果怎么看": {
+        "h": 27.2,
+        "w": 286
+      },
+      "SUMMARY. 对应古籍依据（1）": {
+        "h": 42.7,
+        "w": 218
+      },
+      "SUMMARY. 对应古籍依据（2）": {
+        "h": 42.7,
+        "w": 218
+      },
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/yearly-structure",
+    "variant": "main",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 7342,
+    "tableMax": 0,
+    "targetMin": {
+      "SUMMARY. 结果怎么看": {
+        "h": 27.2,
+        "w": 286
+      },
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/yijing/result",
+    "variant": "complete-fixture",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 3597,
+    "tableMax": 0,
+    "targetMin": {
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/yijing/result",
+    "variant": "main",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 4252,
+    "tableMax": 0,
+    "targetMin": {
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  },
+  {
+    "route": "/ziwei/result",
+    "variant": "main",
+    "states": 12,
+    "posts": 0,
+    "external": 0,
+    "overflow": 0,
+    "clip": 0,
+    "offscreen": 0,
+    "scroll": 0,
+    "heightMax": 5388,
+    "tableMax": 0,
+    "targetMin": {
+      "SUMMARY. 本次可公开的已审典籍依据（0）": {
+        "h": 23.8,
+        "w": 264
+      },
+      "BUTTON.active 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 专业详解": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON. 大众解读": {
+        "h": 41.5,
+        "w": 96
+      },
+      "BUTTON.active 专业详解": {
+        "h": 41.5,
+        "w": 96
+      }
+    }
+  }
+]
