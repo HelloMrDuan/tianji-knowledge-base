@@ -116,10 +116,10 @@ function romanceStub(year: number) {
       release_scope: "xianchi_structure_only",
       natal: {
         pillars: [
-          { name: "year", ganzhi: "己卯", stem: { ten_god: "七杀" } },
-          { name: "month", ganzhi: "丁丑", stem: { ten_god: "食神" } },
-          { name: "day", ganzhi: "甲子", stem: { ten_god: "日主" } },
-          { name: "hour", ganzhi: "庚午", stem: { ten_god: "正官" } },
+          { name: "year", ganzhi: "己卯", stem: { value: "己", ten_god: "七杀" }, branch: { value: "卯" } },
+          { name: "month", ganzhi: "丁丑", stem: { value: "丁", ten_god: "食神" }, branch: { value: "丑" } },
+          { name: "day", ganzhi: "甲子", stem: { value: "甲", ten_god: "日主" }, branch: { value: "子" } },
+          { name: "hour", ganzhi: "庚午", stem: { value: "庚", ten_god: "正官" }, branch: { value: "午" } },
         ],
       },
       xianchi: {
@@ -130,14 +130,14 @@ function romanceStub(year: number) {
         // not encode a lookup the real backend would never produce
         // (Lane C fixture documents the same correction).
         natal_matches: [
-          { basis: "year_branch", pillar: "day" },
+          { basis: "year_branch", pillar: "day", target_branch: "子" },
         ],
       },
       target_year_activation: {
-        year_branch_basis: { matched: false },
-        day_branch_basis: { matched: false },
+        year_branch_basis: { target_branch: "子", target_year_branch: target.branch, matched: false },
+        day_branch_basis: { target_branch: "酉", target_year_branch: target.branch, matched: false },
       },
-      target_year: { year, ganzhi: target.ganzhi, branch: target.branch },
+      target_year: { year, ganzhi: target.ganzhi, stem: target.ganzhi[0], branch: target.branch },
       spouse_palace_year_relations: {
         natal_day_branch: "子",
         target_year_branch: target.branch,
@@ -212,6 +212,47 @@ test("TJ-022.3 romance page shows two bases separately and truly recalculates on
   await expect(page.getByLabel("日支与流年地支关系")).toContainText("六害");
   await expect(page.getByLabel("日支与流年地支关系")).toContainText("子 ↔ 未");
   expect(years).toEqual([2026, 2027]);
+});
+
+// TJ-031.109: preserve rejection of incomplete or mismatched returned facts.
+// An old synthetic fixture omitted the branch/value structure, while the
+// stricter display correctly refuses it. Do not synthesize a missing hit.
+test("TJ-022.3 romance refuses incomplete and misbound natal facts", async ({ page }) => {
+  let mode: "missing-chart" | "wrong-position" = "missing-chart";
+  let requests = 0;
+  await page.route("**/api/v1/scenarios/public", async (route) => {
+    const body = route.request().postDataJSON();
+    if (body?.scenario_id !== "romance") return route.continue();
+    requests++;
+    const json = romanceStub(body.input.target_year);
+    if (mode === "missing-chart") {
+      // Reproduce the former incomplete fixture without changing the product.
+      json.result.natal.pillars[2].branch = undefined as any;
+    } else {
+      // The target 子 cannot bind to the month pillar 丁丑.
+      json.result.xianchi.natal_matches[0].pillar = "month";
+    }
+    return route.fulfill({ status: 200, json });
+  });
+  await page.route("**/api/v1/ai/status", route => route.fulfill({ json: {
+    api_version: "v1", ai_enabled: false, vendor_available: false, vendors: [], message: "AI 未启用",
+  }}));
+  await page.goto("/romance-structure");
+  await page.getByRole("button", { name: "填入示例" }).click();
+  await page.getByLabel("观察年份").fill("2026");
+  await page.getByRole("button", { name: "查看桃花结构" }).click();
+  const grid = page.locator(".romance-basis-grid");
+  const yearBasis = grid.locator("article").nth(0);
+  const dayBasis = grid.locator("article").nth(1);
+  await expect(yearBasis).toContainText("结构无法核对");
+  await expect(dayBasis).toContainText("结构无法核对");
+  await expect(grid).not.toContainText("原局位置：");
+  mode = "wrong-position";
+  await page.getByRole("button", { name: "查看桃花结构" }).click();
+  await expect(yearBasis).toContainText("结构无法核对");
+  await expect(dayBasis).toContainText("未见结构命中");
+  await expect(grid).not.toContainText("原局位置：");
+  expect(requests).toBe(2);
 });
 
 function romancePairingStub(year: number) {
