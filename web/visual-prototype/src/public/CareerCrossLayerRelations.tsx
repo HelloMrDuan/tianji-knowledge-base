@@ -73,7 +73,10 @@ function row(raw: unknown, scope: Scope): Row | null {
     if (!own(DIRECTIONS, raw.detail.direction_from_a_to_b)) return null;
     detail = DIRECTIONS[raw.detail.direction_from_a_to_b as keyof typeof DIRECTIONS];
   } else if (kind === "stem_five_combination" || kind === "branch_six_harmony" || group) {
-    if (!symbol(raw.detail.traditional_result_element, "木火土金水")) return null;
+    // Preserve the one expressly disputed reviewed 午未 pairing verbatim; do not select either element.
+    const disputedWuWei = kind === "branch_six_harmony" && raw.detail.traditional_result_element === "火/土(有争议)" &&
+      members.map(m => m.branch).sort().join("") === ["午", "未"].sort().join("");
+    if (!symbol(raw.detail.traditional_result_element, "木火土金水") && !disputedWuWei) return null;
     detail = "传统配属五行：" + raw.detail.traditional_result_element + "（不判定合化）";
   }
   return { id: raw.id, kind, period: rowPeriod, members, detail };

@@ -1309,6 +1309,11 @@ for (const entry of [
 // fixture. Regenerate via CareerPresentationWiringTests()._linked() and
 // project_execution; only sections[2].content.scopes is retained.
 const CROSS_LAYER_SCOPES: Record<string, any> = JSON.parse(readFileSync(new URL("./fixtures/career-cross-layer-public.json", import.meta.url), "utf8"));
+// Explicit structural test input (not a production dayun sequence): eight
+// rows 辛未/辛丑/甲子/乙丑/丁未/丙子/己丑/癸未 at indices 1–8, F2 pillars,
+// target year 2026. Actual combine -> build_career_presentation ->
+// project_execution returns 18 total and 12 carried, not duplicated rows.
+const CAPPED_SCOPE = JSON.parse(readFileSync(new URL("./fixtures/career-cross-layer-capped-public.json", import.meta.url), "utf8"));
 function crossLayerFixture(change?: (linkage: any) => void) {
   const body = structuredClone(CAREER_STUB);
   const linkage = body.result.career_presentation.sections[2];
@@ -1353,15 +1358,14 @@ test("career public structural scopes preserve literal facts on both themes and 
   }
   await expect(scope).toContainText("不作效力判断");
   await expect(scope).not.toContainText("R045");
+  await expect(scope).toContainText("火/土(有争议)");
   expect(calls).toBe(1);
 });
 test("career cross-layer distinguishes truncation, zero, and a malformed group", async ({ page }) => {
   await page.route("**/api/v1/scenarios/public", async route => {
     await route.fulfill({ status: 200, json: crossLayerFixture(linkage => {
       const scopes = linkage.content.scopes;
-      // Truncation-only synthetic variant; exact engine fixture used above.
-      const original = scopes.dayun_x_flow.rows;
-      scopes.dayun_x_flow = { total: 16, carried: 12, rows: [...original, ...original.slice(0, 2).map((r: any, i: number) => ({...r, id: "R" + (100 + i)}))] };
+      scopes.dayun_x_flow = structuredClone(CAPPED_SCOPE);
       scopes.flow_x_natal = { total: 0, carried: 0, rows: [] };
       scopes.dayun_x_flow_x_natal.carried = 999;
     }) });
@@ -1373,8 +1377,8 @@ test("career cross-layer distinguishes truncation, zero, and a malformed group",
   await expect(zero).toContainText("本范围没有返回命中关系");
   const capped = scope.locator('[data-cross-layer-scope="dayun_x_flow"]');
   await capped.locator("summary").click();
-  await expect(capped).toContainText("返回 12/16 条");
-  await expect(capped).toContainText("另有 4 条未返回");
+  await expect(capped).toContainText("返回 12/18 条");
+  await expect(capped).toContainText("另有 6 条未返回");
   await expect(capped.locator("[data-cross-layer-row]")).toHaveCount(12);
   await expect(scope.locator('[data-cross-layer-scope="dayun_x_flow_x_natal"]')).toContainText("返回内容格式异常");
 });
@@ -1384,6 +1388,7 @@ for (const [name, mutation, expected] of [
   ["unknown scope", (s: any) => { s.content.scopes.flow_x_natal.rows[0].scope = "unknown"; }, "返回内容格式异常"],
   ["unknown kind", (s: any) => { s.content.scopes.flow_x_natal.rows[0].kind = "unknown"; }, "返回内容格式异常"],
   ["malformed member", (s: any) => { s.content.scopes.flow_x_natal.rows[0].side_a.stem = "坏值"; }, "返回内容格式异常"],
+  ["forged disputed element", (s: any) => { s.content.scopes.flow_x_natal.rows[0].kind = "stem_five_combination"; s.content.scopes.flow_x_natal.rows[0].detail.traditional_result_element = "火/土(有争议)"; }, "返回内容格式异常"],
   ["forged effect", (s: any) => { s.content.scopes.flow_x_natal.rows[0].effect.verdict = "吉"; }, "返回内容格式异常"],
 ] as const) test("career cross-layer rejects or distinguishes " + name, async ({ page }) => {
   await page.route("**/api/v1/scenarios/public", async route => {
