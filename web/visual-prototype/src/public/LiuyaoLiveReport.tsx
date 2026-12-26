@@ -70,6 +70,11 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
   const validEnvelope = result.domain==="liuyao" && result.variant==="jingfang-eight-palaces-v1" && result.mode==="production" && result.deterministic===true && result.explanation_status==="disabled";
   const palace = validEnvelope ? validPalace(chart.palace) : null;
   const changedPalace = validEnvelope ? validPalace(chart.changed_palace) : null;
+  // The older summary can show independently delivered valid fields even if
+  // the complete palace/roles tuple is absent; never claim that tuple is known.
+  const palaceName = validEnvelope && oneOf(chart.palace?.palace,[..."乾坎艮震巽离坤兑"]) ? chart.palace.palace : null;
+  const palaceElement = validEnvelope && oneOf(chart.palace?.element,[..."木火土金水"]) ? chart.palace.element : null;
+  const palaceSequence = validEnvelope && oneOf(chart.palace?.sequence,["本宫","一世","二世","三世","四世","五世","游魂","归魂"]) ? chart.palace.sequence : null;
   const classic = chart.zhouyi_classic;
   const movingTexts: Array<{ line: number; position: string; text: string }> =
     Array.isArray(classic?.original?.moving_line_texts) ? classic.original.moving_line_texts : [];
@@ -117,7 +122,7 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
                 original.lower && original.upper
                   ? `本卦${originalName}，${original.lower}下 · ${original.upper}上；`
                   : null,
-                palace ? `所属${palace.palace}宫，五行${palace.element}。` : null,
+                palaceName ? `所属${palaceName}宫${palaceElement ? `，五行${palaceElement}` : ""}。` : null,
                 changingLines === null ? "本次动爻资料未完整返回或不一致。" : changingLines.length > 0
                   ? `动爻为${changingLines.join("、")}，自下而上计数。`
                   : "本次六爻均为静爻，无动爻。",
@@ -191,7 +196,7 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
           >
             <div className="live-summary-grid">
               <article><small>本卦</small><strong>{original.name || original.number || "—"}</strong><span>{original.lower || "—"}下 · {original.upper || "—"}上</span></article>
-              <article><small>所属宫</small><strong>{palace ? palace.palace+"宫" : "未完整返回"}</strong><span>{palace ? palace.sequence+" · 五行 "+palace.element : "不补算归宫"}</span></article>
+              <article><small>所属宫</small><strong>{palaceName ? palaceName+"宫" : "未完整返回"}</strong><span>{palaceName ? (palaceSequence || "位序未返回")+" · 五行 "+(palaceElement || "未返回") : "不补算归宫"}</span></article>
               <article><small>动爻</small><strong>{changingLines === null ? "未完整返回" : changingLines.join("、") || "无"}</strong><span>自下而上计数</span></article>
               <article><small>旬空</small><strong>{emptyBranches ? emptyBranches.join("、") : "未完整返回"}</strong><span>由后端历法计算</span></article>
             </div>
