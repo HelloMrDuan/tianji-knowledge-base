@@ -1,3 +1,4 @@
+import { MOUNTAINS, formatSector } from "./fengshuiPublic";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { Icon } from "../shared/Icon";
@@ -441,7 +442,15 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
       href = `/qimen/result?value=${encodeURIComponent(value)}`;
       request = executeQimen({ value });
     } else {
-      // fengshui: bearing in degrees.
+      // Mountain name resolves on the existing reviewed server-side compass.
+      if (values.compassMode === "按山名查阅") {
+        if (!MOUNTAINS.includes(values.mountain)) {
+          setError("请选择二十四山中的山名。");
+          return;
+        }
+        href = `/fengshui/result?mountain=${encodeURIComponent(values.mountain)}`;
+        request = executeFengshui({ mountain: values.mountain });
+      } else {
       const degrees = Number(values.bearing);
       if (!values.bearing || !Number.isFinite(degrees) || degrees < 0 || degrees >= 360) {
         setError("请填写 0 至 359.99 之间的测量角度。");
@@ -449,6 +458,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
       }
       href = `/fengshui/result?degrees=${encodeURIComponent(degrees)}`;
       request = executeFengshui({ degrees });
+      }
     }
     setLoading(true);
     try {
@@ -533,7 +543,10 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
               {page.fields
                 .filter(
                   (field) =>
-                    field.id !== "leapMonth" || values.calendar === "农历",
+                    (field.id !== "leapMonth" || values.calendar === "农历") &&
+                    (page.id !== "fengshui" ||
+                      ((field.id !== "mountain" || values.compassMode === "按山名查阅") &&
+                       (field.id !== "bearing" || values.compassMode !== "按山名查阅"))),
                 )
                 .map((field) => (
                   <Field
@@ -1058,7 +1071,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
               </div>
               <CoreInterpretation eyebrow="真实计算 · 仅方位结构" title="风水 · 本次测向结果">
                 <p className="dual-core-lead">
-                  测量角度 {result.chart.degrees ?? "—"}° · 二十四山{" "}
+                  定位角度 {result.chart.degrees ?? "—"}° · 二十四山{" "}
                   {result.chart.mountain || "—"}（
                   {result.chart.mountain_element || "—"}）。
                 </p>
@@ -1067,6 +1080,9 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                   {result.chart.trigram_element || "—"}） · 对向{" "}
                   {result.chart.opposite || "—"}。
                 </p>
+                <p>本向角界：{formatSector(result.chart.sector)}</p>
+                <p>对向角界：{formatSector(result.chart.opposite_sector)}</p>
+                <p>左闭右开：[ 包含起点，) 不含终点。</p>
                 <p>{TOOL_CORE_EXPLAIN.fengshui}</p>
                 <p>仅方位结构，不作吉凶推断。</p>
               </CoreInterpretation>
