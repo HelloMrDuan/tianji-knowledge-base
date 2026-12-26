@@ -701,3 +701,105 @@ test("life-overview chapter directory follows the selected screen without a new 
   expect(posts.length).toBe(count);
   await expect(page.getByTestId("dual-layer-toggle")).toHaveAttribute("data-mode","public");
 });
+
+// TJ-031.93: controlled public data only, no claim about backend calculation.
+// Explicit A/B fixtures, distinct axis values and exact backend-hit tokens.
+test("compatibility 16-cell detail follows independent A/B inputs and evidence; no extra calculations", async ({page})=>{
+  const requests:any[]=[];const issued:any[]=[];
+  const order=["year","month","day","hour"];
+  const labels:Record<string,string>={stem_five_combination:"天干五合",six_harmony:"地支六合",harm:"地支六害",clash:"地支六冲"};
+  const short:Record<string,string>={stem_five_combination:"五合",six_harmony:"六合",harm:"六害",clash:"六冲"};
+  await page.route("**/api/v1/ai/status",r=>r.fulfill({json:AI_STATUS_NOT_ENABLED}));
+  await page.route("**/api/v1/scenarios/public",r=>{
+    const request=r.request().postDataJSON();requests.push(request);expect(request.scenario_id).toBe("compatibility");
+    const d:any=compatResponse();
+    // This specialized fixture aligns the actual day/pillar values with
+    // the reviewed hit rows, unlike the earlier purely display fixture.
+    const b=d.result.person_b;
+    b.pillars[0].ganzhi="甲戌";b.pillars[0].branch.value="戌";
+    b.pillars[1].ganzhi="戊午";b.pillars[1].branch.value="午";
+    b.pillars[2].ganzhi="己丑";b.day_master.stem="己";
+    const original=d.result.cross_relation_matrix.hits;
+    original[0].traditional_result_element="土";
+    const flipped=request.input.person_a_birth_value.startsWith("2000-02-01");
+    if(flipped){const a=d.result.person_a;d.result.person_a=d.result.person_b;d.result.person_b=a;}
+    const hits=flipped?original.map((h:any)=>({...h,person_a_pillar:h.person_b_pillar,person_b_pillar:h.person_a_pillar,...(h.stems?{stems:[...h.stems].reverse()}:{branches:[...h.branches].reverse()})})):original;
+    d.result.cross_relation_matrix={hits,summary:{core:2,day_context:1,supplemental:1,stem_five_combination:1,six_harmony:2,harm:0,clash:1},interpretation_allowed:false};
+    d.result.relation_evidence_matrix.push({id:"cross-pillar-relation-matrix",label:"双方四柱跨柱关系矩阵",status:"matched",evidence_ids:["ev1"]});
+    issued.push(d.result);return r.fulfill({json:d});
+  });
+  await page.setViewportSize({width:390,height:844});await page.goto("/compatibility-structure");
+  await page.getByRole("button",{name:"填入双人示例"}).click();
+  for(let direction=0;direction<2;direction++){
+    if(direction){
+      await page.getByLabel("出生日期",{exact:true}).nth(0).fill("2000-02-01");
+      await page.getByLabel("出生日期",{exact:true}).nth(1).fill("2000-01-07");
+      await page.locator(".compat-person-input").nth(0).locator("select").last().selectOption("female");
+      await page.locator(".compat-person-input").nth(1).locator("select").last().selectOption("male");
+      await expect(page.getByRole("table",{name:"双方四柱逐柱对照"})).toHaveCount(0);
+    }
+    await page.getByRole("button",{name:"生成双人结构"}).click();
+    const table=page.getByRole("table",{name:"双方四柱逐柱对照"});await expect(table).toBeVisible();await expect(table.locator("tbody button")).toHaveCount(16);
+    const actual=issued[direction];expect(requests).toHaveLength(direction+1);
+    expect(requests[direction].input.person_a_traditional_role).toBe(direction?"female":"male");
+    expect(requests[direction].input.person_b_traditional_role).toBe(direction?"male":"female");
+    for(let i=0;i<4;i++){
+      await expect(table.locator("tbody th").nth(i)).toContainText(actual.person_a.pillars[i].ganzhi);
+      await expect(table.locator("thead th").nth(i+1)).toContainText(actual.person_b.pillars[i].ganzhi);
+    }
+    for(const a of order)for(const b of order){
+      const hits=actual.cross_relation_matrix.hits.filter((h:any)=>h.person_a_pillar===a&&h.person_b_pillar===b);
+      const cell=table.locator(`button[data-a="${a}"][data-b="${b}"]`);
+      expect(await cell.locator("span").allTextContents()).toEqual(hits.length?hits.map((h:any)=>short[h.relation_type]):["未命中"]);
+      await cell.click();await expect(cell).toHaveAttribute("aria-pressed","true");await expect(table.locator('[aria-pressed="true"]')).toHaveCount(1);
+      const detail=page.getByLabel("所选柱位详情");
+      await expect(detail.locator("li")).toHaveCount(hits.length);
+      for(let i=0;i<hits.length;i++){
+        await expect(detail.locator("li").nth(i)).toContainText(labels[hits[i].relation_type]);
+        await expect(detail.locator("li").nth(i)).toContainText((hits[i].stems||hits[i].branches).join(" · "));
+      }
+      if(!hits.length)await expect(detail).toContainText("本次已审的五合、六合、六害、六冲未命中");
+      expect(requests).toHaveLength(direction+1);
+    }
+    // Both axes, the active detail and all controls stay in the viewport.
+    for(const width of [360,390,1280]){
+      await page.setViewportSize({width,height:844});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+      const bounds=await table.boundingBox();expect(bounds!.x).toBeGreaterThanOrEqual(0);expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(width);
+      expect((await table.locator("tbody button").first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const contrast=await page.locator(".compat-pillar-section").evaluate(e=>{const l=(c:string)=>{const v=c.match(/\d+(?:\.\d+)?/g)!.slice(0,3).map(x=>Number(x)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);return v[0]*.2126+v[1]*.7152+v[2]*.0722;};const bg=l(getComputedStyle(e).backgroundColor);return [...e.querySelectorAll(".result-section-heading h2,.result-section-heading small")].map(x=>{const f=l(getComputedStyle(x).color);return(Math.max(bg,f)+.05)/(Math.min(bg,f)+.05);});});expect(Math.min(...contrast)).toBeGreaterThanOrEqual(4.5);
+    }
+    await table.locator('button[data-a="day"][data-b="day"]').click();await expect(page.getByLabel("所选柱位详情")).toContainText("传统配属：土（仅表字段，不裁定合化）");
+    if(direction===0&&process.env.COMPAT_CAPTURE){
+     for(const w of [390,1280]){await page.setViewportSize({width:w,height:844});await page.locator(".compat-pillar-section").evaluate(e=>e.scrollIntoView({block:"start",behavior:"instant"}));await page.screenshot({path:process.env.COMPAT_CAPTURE+`/after-${w}.png`});}
+    }
+    await page.getByRole("button",{name:/查看整张跨柱矩阵的古籍依据/}).click();
+    const evidence=page.locator('[data-compat-cross-evidence="true"]');await expect(evidence).toBeVisible();await expect(evidence).toContainText("夹具引文");
+    await expect(page.getByTestId("dual-layer-toggle")).toHaveAttribute("data-mode","public");expect(requests).toHaveLength(direction+1);await assertPublicClean(page);
+  }
+  expect(requests[0].input.person_a_birth_value).toBe(requests[1].input.person_b_birth_value);
+  expect(requests[0].input.person_b_birth_value).toBe(requests[1].input.person_a_birth_value);
+});
+test("compatibility incomplete matrix is not sixteen unhit claims; complete empty matrix is",async({page})=>{
+  let mode="missing";
+  await page.route("**/api/v1/ai/status",r=>r.fulfill({json:AI_STATUS_NOT_ENABLED}));
+  await page.route("**/api/v1/scenarios/public",r=>{
+    const d:any=compatResponse();
+    if(mode==="missing")delete d.result.cross_relation_matrix;
+    if(mode==="partial")d.result.person_b.pillars.pop();
+    if(mode==="empty")d.result.cross_relation_matrix={hits:[],summary:{core:0,day_context:0,supplemental:0,stem_five_combination:0,six_harmony:0,harm:0,clash:0},interpretation_allowed:false};
+    return r.fulfill({json:d});
+  });
+  await page.goto("/compatibility-structure");await page.getByRole("button",{name:"填入双人示例"}).click();
+  for(const next of ["missing","partial","empty"]){mode=next;await page.getByRole("button",{name:"生成双人结构"}).click();await expect(page.locator(".compat-result")).toBeVisible();
+    if(next!=="empty"){
+      await expect(page.locator(".compat-pillar-unavailable")).toContainText("不能将空白位置视为未命中");
+      await expect(page.getByRole("table",{name:"双方四柱逐柱对照"})).toHaveCount(0);
+      await expect(page.locator(".compat-matrix-summary")).toHaveCount(0);
+      if(next==="missing")await expect(page.getByTestId("core-interpretation")).toContainText("未提供跨柱命中数据");
+    }else{
+      await expect(page.locator(".compat-pillar-grid tbody button")).toHaveCount(16);expect(await page.locator(".compat-pillar-grid tbody button").allTextContents()).toEqual(Array(16).fill("未命中"));
+      await expect(page.getByLabel("所选柱位详情")).toContainText("不代表没有其他关系");
+    }
+  }
+});

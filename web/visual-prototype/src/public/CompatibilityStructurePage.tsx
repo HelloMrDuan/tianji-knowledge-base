@@ -20,6 +20,7 @@ import { joinSentences, oneUndecidedLine } from "./plainSummary";
 import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile, clearBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime, regionToTimezone, REGION_OPTIONS } from "./birthProfile";
 import "./compatibility-structure.css";
+import { CompatibilityPillarMatrix, completePillarMatrix } from "./CompatibilityPillarMatrix";
 
 const pillarNames: Record<string, string> = {
   year: "年柱", month: "月柱", day: "日柱", hour: "时柱",
@@ -439,6 +440,7 @@ export function CompatibilityStructurePage() {
   const cross = payload.xianchi_cross_matches || {};
   const crossMatrix = payload.cross_relation_matrix || {};
   const crossMatrixHits = Array.isArray(crossMatrix.hits) ? crossMatrix.hits : [];
+  const crossMatrixComplete = completePillarMatrix(crossMatrix,a.pillars,b.pillars);
   const matrix = Array.isArray(payload.relation_evidence_matrix) ? payload.relation_evidence_matrix : [];
   const evidence = result
     ? Object.entries(result.evidence).map(([id, value]) => evidenceLabel(id, value))
@@ -468,7 +470,7 @@ export function CompatibilityStructurePage() {
       ? `“从${resultNames.a}看${resultNames.b}为${relations.a_sees_b.ten_god}”的意思是：拿${resultNames.b}的日主（出生日的天干）对照${resultNames.a}的日主，按五行生克与阴阳定出一个十神名；反方向再算一次。这是两个日主之间的关系类别，不是缘分高低。`
       : null;
   const compatCoreHits =
-    `本次已审核的双方四柱交叉结构命中 ${crossMatrixHits.length} 处，双方日支关系命中 ${spouseRelations.length} 处。`;
+    crossMatrixComplete ? `本次已审核的双方四柱交叉结构命中 ${crossMatrixHits.length} 处，双方日支关系命中 ${spouseRelations.length} 处。` : crossMatrixHits.length ? `本次已返回双方四柱交叉结构命中 ${crossMatrixHits.length} 处，完整逐柱数据未提供。` : "本次未提供跨柱命中数据，不据此判断双方四柱关系。";
   const compatCoreHitsMeaning =
     `“命中”就是把双方四柱按已审核的固定规则（合、冲、害等）逐一对照后数出来的条数；双方日支关系也是两人日柱地支之间的这样一组对照。命中多少都不换算成缘分高低。`;
 
@@ -805,12 +807,15 @@ export function CompatibilityStructurePage() {
             </div>
           </section>
 
-          <section className="compat-section" data-report-section="跨柱关系矩阵">
+          <section className="compat-section compat-pillar-section" data-report-section="跨柱关系矩阵">
             <div className="result-section-heading">
               <div><span>四</span><h2>跨柱关系矩阵</h2></div>
               <small>日柱核心 · 日柱相关 · 其他辅助</small>
             </div>
-            <div className="compat-matrix-summary">
+            <CompatibilityPillarMatrix matrix={crossMatrix} personA={a.pillars} personB={b.pillars} names={resultNames}
+              hasAggregateEvidence={matrix.some(item=>item.id==="cross-pillar-relation-matrix")} />
+            {Array.isArray(crossMatrix.hits) && <>
+            {crossMatrixComplete && <div className="compat-matrix-summary">
               <span>日柱核心 <b>{crossMatrix.summary?.core || 0}</b></span>
               <span>日柱相关 <b>{crossMatrix.summary?.day_context || 0}</b></span>
               <span>其他辅助 <b>{crossMatrix.summary?.supplemental || 0}</b></span>
@@ -818,7 +823,7 @@ export function CompatibilityStructurePage() {
               <span>地支六合 <b>{crossMatrix.summary?.six_harmony || 0}</b></span>
               <span>六害 <b>{crossMatrix.summary?.harm || 0}</b></span>
               <span>六冲 <b>{crossMatrix.summary?.clash || 0}</b></span>
-            </div>
+            </div>}
             <div className="compat-matrix-groups">
               {[
                 { id: "core", title: "日柱核心", note: "双方日柱直接结构" },
@@ -843,11 +848,12 @@ export function CompatibilityStructurePage() {
                           <em>{values.join(" · ")}</em>
                         </div>
                       );
-                    }) : <p>当前没有已审核结构命中</p>}
+                    }) : <p>{crossMatrixComplete ? "当前没有已审核结构命中" : "本次未提供该层的完整对照"}</p>}
                   </article>
                 );
               })}
             </div>
+            </>}
           </section>
 
           {/* TJ-031.24 (R2): the relations section's natal-relations
@@ -1008,7 +1014,7 @@ export function CompatibilityStructurePage() {
           >
             <div className="compat-matrix">
               {matrix.map((item: any) => (
-                <article key={item.id}>
+                <article key={item.id} data-compat-cross-evidence={item.id === "cross-pillar-relation-matrix" ? "true" : undefined}>
                   <div>
                     <strong>{item.label}</strong>
                     <span className={item.status === "matched" ? "matched" : item.status === "observed" ? "observed" : ""}>
