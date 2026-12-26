@@ -147,20 +147,29 @@ test("解梦页清空按钮（深色表单内）仍浅色", async ({ page }) => 
   await expect(clear).toHaveCSS("color", "rgb(240, 214, 160)");
 });
 
-test("解梦查阅页浅色卡标题与表单 label 在夜景下深色可读", async ({ page }) => {
+test("梦象查阅页语义面板标题与 label 在双主题下可读", async ({ page }) => {
   await page.goto("/dream-culture");
-  for (const sel of [
-    ".dream-culture-form label",
-    ".dream-culture-aside h2",
-    ".dream-culture-aside .eyebrow",
-  ]) {
-    const el = page.locator(sel).first();
-    await expect(el).toBeVisible();
-    // 两张卡底色更透（约 55%），用更深一档的墨 #16241e（约 5.5:1）。
-    await expect(el).toHaveCSS("color", "rgb(22, 36, 30)");
-    await expectContrastAtLeast(page, el, 4.5, `/dream-culture ${sel}`);
+  for (const theme of ["night", "paper"] as const) {
+    await page.evaluate(t => localStorage.setItem("tianji.theme",t),theme);
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme",theme);
+    const night=theme==="night";
+    const panel=night?"rgb(16, 38, 46)":"rgb(255, 253, 246)";
+    await expect(page.locator(".dream-culture-form")).toHaveCSS("background-color",panel);
+    await expect(page.locator(".dream-culture-aside")).toHaveCSS("background-color",panel);
+    for (const sel of [".dream-culture-form label",".dream-culture-aside h2",".dream-culture-aside .eyebrow"]) {
+      const el = page.locator(sel).first();
+      await expect(el).toBeVisible();
+      // TJ-031.104: semantic panel in each theme; original contrast threshold retained.
+      const color=sel.endsWith(".eyebrow")?(night?"rgb(226, 187, 121)":"rgb(134, 97, 46)"):(night?"rgb(240, 214, 160)":"rgb(36, 56, 46)");
+      await expect(el).toHaveCSS("color",color);
+      await expectContrastAtLeast(page,el,4.5,`/dream-culture ${theme} ${sel}`);
+    }
+    await expect(page.locator(".dream-culture-form-bottom > span")).toContainText("内容仅用于本次查阅，不在本站保存");
+    await expect(page.locator(".dream-culture-aside")).toContainText("并非对个人未来的判断");
   }
   // 守卫：解梦页（深色表单）的同名 label 必须保持浅金。
+  await page.evaluate(()=>localStorage.setItem("tianji.theme","night"));
   await page.goto("/dream-interpret");
   const interpLabel = page.locator(".dream-interpret-form label").first();
   await expect(interpLabel).toBeVisible();

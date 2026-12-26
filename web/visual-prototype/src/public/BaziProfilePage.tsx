@@ -719,7 +719,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
         <h3>大运方向与交运区间，按哪种口径数？</h3>
         {sessionOnly && (
           <p className="bazi-dayun-session-note">
-            这是本次会话中保存的大运呈现（出生资料未变）。重新生成基础档案可刷新；修改出生资料后本呈现即失效。
+            这是本次会话中保存的大运呈现（出生资料未变）。{presentation.role?.traditional_role === "male" ? "本次传统男命口径；" : presentation.role?.traditional_role === "female" ? "本次传统女命口径；" : ""}重新生成基础档案可刷新，新计算仍需显式选择口径；修改出生资料后本呈现即失效。
           </p>
         )}
         <div className="bazi-dayun-switch" role="tablist" aria-label="大运口径切换">
@@ -799,7 +799,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               <button type="button" className="sample-fill" onClick={fillSample}>填入示例</button>
               <button type="button" className="sample-fill" onClick={() => {
                 // 独立保存：未知时刻也可保存本地资料（仅本地存储，不提交计算）
-                if (saveBirthProfile(profile)) {
+                if (saveBirthProfile(profile, true)) {
                   setInputError("");
                 } else {
                   const vr = validateBirthInput(profile);

@@ -208,8 +208,13 @@
 | TJ-031.97 | M7 | 桃花姻缘逐候选位置与证据关联 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/668；merge 1d1902ce8d18a6d6cb962d0b82b6e7ecfafe8b10；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/668/checks | 2026-12-26 | 原机84专项、3真实HTTP200、3候选1命中2未命中1无候选、3图；整体491项、14真HTTP200，CI35/35；合并树零差异，生产未动。 |
 | TJ-031.98 | M7 | 周易既有审定原典等值复用 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/668；merge 1d1902ce8d18a6d6cb962d0b82b6e7ecfafe8b10；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/668/checks | 2026-12-26 | 原机137专项、9真实HTTP200、18原典18动爻、3与六爻同源等值、3图；整体491项、14真HTTP200，CI35/35；合并树零差异，生产未动。 |
 
-| TJ-031.99 | M7 | 人生总览主题事实完整呈现 | 进行中 | dot/tianji-product-life-calendar-round-20261226；基线1d1902ce | 2026-12-26 | 独立候选615cb6b2；真Chrome12/12、Vite构建成功、合成守卫135项/2 HTTP200/14行20事实/6段/12布局/2年/2图；原机真HTTP待验。 |
-| TJ-031.100 | M7 | 周月日历自然周与星期对齐 | 进行中 | dot/tianji-product-life-calendar-round-20261226；基线1d1902ce | 2026-12-26 | 独立候选dbbb70db；真Chrome45/45、Vite构建成功、合成守卫411项/3 HTTP200/67日期/11自然周/18布局/3返回/3图；原机真HTTP待验。 |
+| TJ-031.99 | M7 | 人生总览主题事实完整呈现 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/669；merge c90c2f716eeed1f4ae8910e23b0e5c3456bb42fb；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/669/checks | 2026-12-26 | 原机153专项、2真HTTP200、2年14行38事实6区块12布局2截图。 修订HEAD 785e3cbb；累计5431项/5387通过/44设计跳过/0失败0错误，2038秒；原机29基础+615专项=644项、5真实HTTP200、5截图、154秒；AI/守卫零，独立快照锁端口及基线恢复通过，CI30工作流成功、31作业成功/3设计跳过，合并文件零差异；未部署。 |
+| TJ-031.100 | M7 | 周月日历自然周与星期对齐 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/669；merge c90c2f716eeed1f4ae8910e23b0e5c3456bb42fb；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/669/checks | 2026-12-26 | 原机462专项、3真HTTP200、3场景67日期11周18布局3返回3截图。 修订HEAD 785e3cbb；累计5431项/5387通过/44设计跳过/0失败0错误，2038秒；原机29基础+615专项=644项、5真实HTTP200、5截图、154秒；AI/守卫零，独立快照锁端口及基线恢复通过，CI30工作流成功、31作业成功/3设计跳过，合并文件零差异；未部署。 |
+
+| TJ-031.101 | M7 | 日运观察时刻与时辰事实查阅 | 进行中 | dot/tianji-product-daily-profile-dayun-entry-round-20261226；基线c90c2f71 | 2026-12-26 | 独立a323550b，22真Chromium、164公开回放检查、6 HTTP200、6时刻、16行、12布局、3截图。 待正式CI和原机真验。 |
+| TJ-031.102 | M7 | 跨标签资料显式保存版本保护 | 进行中 | dot/tianji-product-daily-profile-dayun-entry-round-20261226；基线c90c2f71 | 2026-12-26 | 独立e06c1b4b，64相关Chromium、160公开回放、10 HTTP200、10上下文/截图，守卫零。 待正式CI和原机真验。 |
+| TJ-031.103 | M7 | 流年返回所属大运的会话恢复 | 进行中 | dot/tianji-product-daily-profile-dayun-entry-round-20261226；基线c90c2f71 | 2026-12-26 | 独立be11e212，合计89不同用例，最终7/7；公开回放100检查、6 HTTP200、16行、2恢复、6布局、3截图。 待正式CI和原机真验。 |
+| TJ-031.104 | M7 | 三处移动端输入触控及梦象主题可读性 | 进行中 | dot/tianji-product-daily-profile-dayun-entry-round-20261226；基线c90c2f71 | 2026-12-26 | 修订0d0c8a3e，真实Chrome201/201、构建154模块、公开静态守卫202/18布局/36文本/60触点/3截图/零POST，全候选公开守卫626检查、22回放HTTP200、19截图；冻结修订已保留。 待正式CI和原机真验。 |
 
 ## 进度计算与正确读法
 
