@@ -1,0 +1,40 @@
+/* Inline, sticky report chapters in the existing paper / ink / gold theme.
+ * A closed index takes one short row; the expanded index scrolls internally.
+ * No fixed overlay or change to the mobile site navigation. */
+.report-navigator {
+  position: sticky;
+  top: 8px;
+  z-index: 12;
+  min-width: 0;
+  background: var(--panel, #fffdf6);
+  color: var(--panel-ink, #24382e);
+  border: 1px solid var(--panel-border, #dddcd1);
+  border-radius: 8px;
+  padding: 5px 7px;
+  margin: 0 0 14px;
+  box-shadow: 0 4px 16px #102a351a;
+}
+.report-navigator-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.report-navigator button { background: transparent; color: inherit; border: 1px solid transparent; font-size: 13px; min-height: 44px; border-radius: 5px; cursor: pointer; }
+.report-directory-toggle { display: flex; align-items: center; gap: 6px; flex: 1 1 116px; color: inherit; padding: 5px 8px; text-align: left; }
+.report-directory-toggle > span { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.report-directory-toggle small { margin-left: 7px; font-weight: 400; color: var(--panel-muted, #435d50); font-size: 11px; }
+.report-directory-toggle svg:last-child { margin-left: auto; flex: 0 0 auto; transition: transform 160ms ease; }
+.report-directory-toggle[aria-expanded="true"] svg:last-child { transform: rotate(90deg); }
+.report-quick-jump { padding: 6px 12px; border-color: var(--panel-border, #dddcd1) !important; }
+.report-navigator button:hover, .report-navigator button:focus-visible { border-color: var(--gold, #86612e); }
+.report-navigator-list:not([hidden]) { border-top: 1px solid var(--panel-border, #dddcd1); max-height: min(55dvh, 380px); overflow-y: auto; overscroll-behavior: contain; margin-top: 4px; padding: 5px 3px; }
+.report-navigator-list ol { display: grid; grid-template-columns: repeat(2,minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.report-navigator-list li { min-width: 0; }
+.report-navigator-list li button { display: flex; align-items: center; gap: 8px; text-align: left; padding: 6px 8px; width: 100%; line-height: 1.5; overflow-wrap: anywhere; }
+.report-navigator-list li span { color: var(--gold, #86612e); font-size: 11px; flex: 0 0 auto; }
+.report-navigator-list li svg { margin-left: auto; flex: 0 0 auto; }
+.dual-layer [data-report-section] { scroll-margin-top: 84px; }
+.dual-layer [data-report-section]:focus-visible { outline: 2px solid var(--gold, #86612e); outline-offset: 4px; }
+@media (max-width: 500px) { .report-navigator-list ol { grid-template-columns: minmax(0,1fr); } }
+@media (max-width: 260px) { .report-navigator-bar { gap: 2px; } .report-directory-toggle { flex-basis: 100%; } .report-quick-jump { flex: 1; padding: 5px 2px; } .dual-layer [data-report-section] { scroll-margin-top: 126px; } }
+
+/* Disclosure hint follows actual native expanded state, not the selected mode. */
+.dual-professional-hint .when-open,
+:is(.dual-professional,.dual-evidence) > details[open] > summary .when-closed { display: none; }
+:is(.dual-professional,.dual-evidence) > details[open] > summary .when-open { display: inline; }

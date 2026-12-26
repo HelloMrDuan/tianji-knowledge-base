@@ -654,7 +654,7 @@ export function CompatibilityStructurePage() {
             />
           )}
 
-          <div className="compat-people">
+          <div className="compat-people" data-report-section="双方四柱">
             {people.map((person) => (
               <section key={person.id}>
                 <div className="compat-person-head">
@@ -717,7 +717,7 @@ export function CompatibilityStructurePage() {
             ))}
           </div>
 
-          <section className="compat-section">
+          <section className="compat-section" data-report-section="双方日主互看十神">
             <div className="result-section-heading">
               <div><span>一</span><h2>双方日主互看十神</h2></div>
               <small>两个方向分别计算</small>
@@ -737,7 +737,7 @@ export function CompatibilityStructurePage() {
             </div>
           </section>
 
-          <section className="compat-section">
+          <section className="compat-section" data-report-section="已审核的双人关系结构">
             <div className="result-section-heading">
               <div><span>二</span><h2>已审核的双人关系结构</h2></div>
               <small>五合 · 六合 · 六害 · 六冲 · 原局三合 · 日支结构位</small>
@@ -771,7 +771,7 @@ export function CompatibilityStructurePage() {
             </p>
           </section>
 
-          <section className="compat-section">
+          <section className="compat-section" data-report-section="咸池目标交叉匹配">
             <div className="result-section-heading">
               <div><span>三</span><h2>咸池目标交叉匹配</h2></div>
               <small>只看固定查表是否相等</small>
@@ -805,7 +805,7 @@ export function CompatibilityStructurePage() {
             </div>
           </section>
 
-          <section className="compat-section">
+          <section className="compat-section" data-report-section="跨柱关系矩阵">
             <div className="result-section-heading">
               <div><span>四</span><h2>跨柱关系矩阵</h2></div>
               <small>日柱核心 · 日柱相关 · 其他辅助</small>

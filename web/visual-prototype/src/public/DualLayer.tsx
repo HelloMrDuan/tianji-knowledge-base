@@ -11,8 +11,9 @@
  *   <UndecidedNote> 自然中文，详情只在专业详解里展开。
  * - 本文件只管呈现层：不计算、不改口径、不碰后端与密封数据。
  */
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import "./dual-layer.css";
+import { ReportNavigator } from "./ReportNavigator";
 
 export type DualLayerMode = "public" | "pro";
 
@@ -38,6 +39,7 @@ export function useDualLayerMode() {
 }
 
 export function DualLayer({ children }: { children: ReactNode }) {
+  const layerRef = useRef<HTMLDivElement>(null);
   const [mode, setModeState] = useState<DualLayerMode>("public");
   useEffect(() => {
     try {
@@ -56,7 +58,8 @@ export function DualLayer({ children }: { children: ReactNode }) {
   }
   return (
     <DualLayerContext.Provider value={{ mode, setMode }}>
-      <div className="dual-layer" data-mode={mode}>
+      <div ref={layerRef} className="dual-layer" data-mode={mode}>
+        <ReportNavigator container={layerRef} />
         {children}
       </div>
     </DualLayerContext.Provider>
@@ -107,7 +110,7 @@ export function CoreInterpretation({
   children: ReactNode;
 }) {
   return (
-    <section className="dual-core" aria-label="核心解读" data-testid="core-interpretation">
+    <section className="dual-core" aria-label="核心解读" data-report-section="核心解读" data-report-kind="core" data-testid="core-interpretation">
       {eyebrow ? <span className="eyebrow">{eyebrow}</span> : null}
       <h2>{title}</h2>
       <div className="dual-core-body">{children}</div>
@@ -132,12 +135,12 @@ export function ProfessionalSection({
 }) {
   const { isPro } = useDualLayerMode();
   return (
-    <section className="dual-professional" aria-label={title} data-testid="professional-section">
+    <section className="dual-professional" aria-label={title} data-report-section={title} data-report-kind="detail" data-testid="professional-section">
       <details open={isPro}>
         <summary>
           <span className="dual-professional-title">{title}</span>
           <span className="dual-professional-summary">{summary}</span>
-          <span className="dual-professional-hint">{isPro ? "收起" : "展开查看"}</span>
+          <span className="dual-professional-hint" aria-hidden="true"><span className="when-closed">展开查看</span><span className="when-open">收起</span></span>
         </summary>
         <div className="dual-professional-body" id={id}>
           {children}
@@ -161,12 +164,12 @@ export function EvidenceSection({
 }) {
   const { isPro } = useDualLayerMode();
   return (
-    <section className="dual-evidence" aria-label={title} data-testid="evidence-section">
+    <section className="dual-evidence" aria-label={title} data-report-section={title} data-report-kind="evidence" data-testid="evidence-section">
       <details open={isPro}>
         <summary>
           <span className="dual-professional-title">{title}</span>
           <span className="dual-professional-summary">{summary}</span>
-          <span className="dual-professional-hint">{isPro ? "收起" : "展开查看"}</span>
+          <span className="dual-professional-hint" aria-hidden="true"><span className="when-closed">展开查看</span><span className="when-open">收起</span></span>
         </summary>
         <div className="dual-professional-body" id={id}>
           {children}

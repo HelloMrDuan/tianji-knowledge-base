@@ -1,3 +1,4 @@
+import { MOUNTAINS } from "./fengshuiPublic";
 export type DomainId =
   | "bazi"
   | "liuyao"
@@ -472,8 +473,20 @@ export const domainPages: DomainPage[] = [
     // TJ-031.8：原「测量对象（朝向/坐向）」select 从未进入请求、对
     // 结果零影响，已移除；改为在此如实说明结果同时给出两向。
     formNote:
-      "北为 0°，顺时针增加；请使用实际测量资料。结果同时给出本向山与对向，不区分朝向或坐向的填法。",
+      "北为 0°，顺时针增加。可按实测角度定位，或按山名查阅中心角与角界。结果同时给出本向山与对向；不作吉凶推断。",
     fields: [
+      {
+        id: "compassMode",
+        label: "查阅方式",
+        kind: "select",
+        options: ["按角度测量", "按山名查阅"],
+      },
+      {
+        id: "mountain",
+        label: "山名",
+        kind: "select",
+        options: MOUNTAINS,
+      },
       {
         id: "bearing",
         label: "测量角度（°）",
@@ -503,6 +516,8 @@ export const domainPages: DomainPage[] = [
       },
     ],
     sample: {
+      compassMode: "按角度测量",
+      mountain: "子",
       bearing: "180",
       school: "二十四山 · 方位定位",
       location: "客厅中心，朝门外",

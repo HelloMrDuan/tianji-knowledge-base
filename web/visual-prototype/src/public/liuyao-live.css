@@ -1,0 +1,21 @@
+.liuyao-input-facts { padding: 12px 14px; border: 1px solid var(--hair); border-radius: 6px; background: var(--entry-surface); color: var(--ink); margin-bottom: 16px; font-size: 13px; line-height: 1.8; }
+.liuyao-input-facts p { margin: 3px 0; overflow-wrap: anywhere; }
+.liuyao-professional-lines { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px,100%),1fr)); gap: 10px; }
+.liuyao-professional-lines article { min-width: 0; border: 1px solid var(--hair); border-radius: 5px; padding: 10px; color: var(--ink); background: var(--paper); overflow-wrap: anywhere; }
+.liuyao-professional-lines article p { margin: 4px 0; font-size: 12px; line-height: 1.8; }
+.liuyao-detail-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; align-items: center; }
+
+/* Keep actual long deterministic facts and source labels within the report,
+ * including a resized desktop viewport. Allow reading/wrapping, never clip. */
+.liuyao-live-report { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.liuyao-live-report .live-result-head > div,
+.liuyao-live-report .live-summary-grid article,
+.liuyao-live-report .live-line > *,
+.liuyao-live-report .live-evidence > div > strong,
+.liuyao-live-report .dual-professional-body,
+.liuyao-live-report .dual-evidence-body { min-width: 0; }
+.liuyao-live-report .live-evidence > div > span { flex-shrink: 0; }
+.liuyao-live-report .live-summary-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.liuyao-live-report .live-line { grid-template-columns: 44px 44px minmax(0, 1fr) 44px 34px 50px; }
+@media (max-width: 800px) { .liuyao-live-report .live-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 500px) { .liuyao-live-report .live-line { grid-template-columns: 39px 37px minmax(0, 1fr) 31px; } }

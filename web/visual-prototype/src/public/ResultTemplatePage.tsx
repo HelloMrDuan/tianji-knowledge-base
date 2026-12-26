@@ -1,3 +1,4 @@
+import { compassQuery, formatSector, type FengshuiInput } from "./fengshuiPublic";
 import { useEffect, useState } from "react";
 import { Icon } from "../shared/Icon";
 import { Link, useSearch } from "../shared/router";
@@ -69,7 +70,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
   let ziweiInput: { value: string; year_boundary: "lunar-new-year" } | null =
     null;
   let qimenInput: { value: string } | null = null;
-  let fengshuiInput: { degrees: number } | null = null;
+  let fengshuiInput: FengshuiInput | null = null;
   let paramError = "";
   if (page.id === "yijing" && search) {
     const bits = search.get("bits") || "";
@@ -111,18 +112,8 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
     }
   }
   if (page.id === "fengshui" && search) {
-    const raw = search.get("degrees") || "";
-    const degrees = Number(raw);
-    if (
-      raw === "" ||
-      !Number.isFinite(degrees) ||
-      degrees < 0 ||
-      degrees >= 360
-    ) {
-      paramError = "角度参数不完整，请返回录入页重新提交。";
-    } else {
-      fengshuiInput = { degrees };
-    }
+    fengshuiInput = compassQuery(search);
+    if (!fengshuiInput) paramError = "请仅提供一个有效角度或山名，返回录入页重新提交。";
   }
   const realMode =
     connected &&
@@ -144,7 +135,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
           ? executeZiwei(ziweiInput)
           : qimenInput
             ? executeQimen(qimenInput)
-            : executeFengshui(fengshuiInput as { degrees: number });
+            : executeFengshui(fengshuiInput as FengshuiInput);
     request
       .then((data) => {
         if (!cancelled) setResult(data);
@@ -263,7 +254,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
       if (field === "二十四山")
         return `${chart.mountain || "—"}（${chart.mountain_element || "—"}）`;
       if (field === "扇区边界")
-        return `按半开区间落 ${chart.mountain || "—"}山；绝对元运未接入生产`;
+        return `本向 ${chart.mountain || "—"}：${formatSector(chart.sector)}；对向 ${chart.opposite || "—"}：${formatSector(chart.opposite_sector)}。左闭右开；绝对元运未接入生产。`;
       return "";
     }
     if (field === "天地盘")
@@ -332,10 +323,10 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
           <Icon name="arrow" size={16} />
         </Link>
       </header>
-      {page.id === "yijing" && query && paramError && (
+      {(page.id === "yijing" || page.id === "fengshui") && query && paramError && (
         <p className="result-warning" role="alert">{paramError}</p>
       )}
-      {!realMode && !(page.id === "yijing" && query && paramError) && (
+      {!realMode && !((page.id === "yijing" || page.id === "fengshui") && query && paramError) && (
       <div className="preview-state-bar">
         <span>设计状态预览</span>
         <div role="group" aria-label="结果状态">
@@ -425,6 +416,11 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                   <DualLayerToggle />
                   <CoreInterpretation eyebrow="真实计算完成" title={coreHeadline()}>
                     {coreBody() ? <p>{coreBody()}</p> : null}
+                    {page.id === "fengshui" && <>
+                      <p>本向 {result.chart.mountain}：{formatSector(result.chart.sector)}</p>
+                      <p>对向 {result.chart.opposite}：{formatSector(result.chart.opposite_sector)}</p>
+                      <p>左闭右开：[ 包含起点，) 不含终点。</p>
+                    </>}
                     <p>先看核心结论，再按各栏核对盘面；详细推演过程见下方折叠区。</p>
                   </CoreInterpretation>
                   <ResultWarnings warnings={result.warnings} />

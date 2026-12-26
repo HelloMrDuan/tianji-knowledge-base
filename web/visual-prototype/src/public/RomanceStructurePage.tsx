@@ -334,7 +334,7 @@ export function RomanceStructurePage() {
             ids={["xianchi", "spouse_palace", "target_year_activation"]}
             heading="桃花结构 · 服务端呈现"
           />
-          <section className="romance-presentation-section" aria-label="桃花、配偶星与夫妻宫">
+          <section className="romance-presentation-section" aria-label="桃花、配偶星与夫妻宫" data-report-section="桃花、配偶星与夫妻宫">
             <div className="result-section-heading">
               <div><span>一</span><h2>桃花、配偶星与夫妻宫</h2></div>
               <small>结构事实 · 两套基准分别展示</small>
@@ -386,7 +386,7 @@ export function RomanceStructurePage() {
           </div>
 
           {spousePalace && (
-            <section className="romance-natal romance-spouse-palace" aria-label="日支与流年地支关系">
+            <section className="romance-natal romance-spouse-palace" aria-label="日支与流年地支关系" data-report-section="日支与流年地支关系">
               <div className="result-section-heading">
                 <div><span>宫</span><h2>日支（传统夫妻宫位置） × {targetYear} 流年</h2></div>
                 <small>成对规则 · 不作婚恋预测</small>
@@ -433,7 +433,7 @@ export function RomanceStructurePage() {
           )}
 
           {spousePairing && (
-            <section className="romance-natal romance-spouse-pairing" aria-label="配偶星候选位置与流年干支配对">
+            <section className="romance-natal romance-spouse-pairing" aria-label="配偶星候选位置与流年干支配对" data-report-section="配偶星候选位置与流年干支配对">
               <div className="result-section-heading">
                 <div><span>星</span><h2>配偶星候选位置 × {targetYear} 流年干支</h2></div>
                 <small>位置级配对 · 不作婚恋预测</small>
@@ -500,7 +500,7 @@ export function RomanceStructurePage() {
 
           </section>
 
-          <section className="romance-natal romance-presentation-section" aria-label="原局婚姻关系结构">
+          <section className="romance-natal romance-presentation-section" aria-label="原局婚姻关系结构" data-report-section="原局婚姻关系结构">
             <div className="result-section-heading">
               <div><span>二</span><h2>原局婚姻关系结构</h2></div>
               <small>四柱、日主与藏干 · 只陈述结构</small>
@@ -531,7 +531,7 @@ export function RomanceStructurePage() {
             </p>
           </section>
 
-          <section className="romance-natal romance-presentation-section" aria-label="流年联动与大运">
+          <section className="romance-natal romance-presentation-section" aria-label="流年联动与大运" data-report-section="流年联动与大运">
             <div className="result-section-heading">
               <div><span>三</span><h2>流年联动与大运</h2></div>
               <small>目标年结构联动 · 大运见八字命理页</small>

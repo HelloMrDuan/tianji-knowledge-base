@@ -666,3 +666,38 @@ test("life-overview: dayun heading does not claim current when handover is ambig
   await expect(currentBox).toContainText("可能处于交运前后");
   await expect(currentBox.locator("h4")).not.toHaveText("当前大运");
 });
+
+
+// TJ-031.88: only the live, selected life screen is represented in the directory.
+// The existing result fixture is replayed; no additional calculation is requested.
+test("life-overview chapter directory follows the selected screen without a new calculation", async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  const posts: Array<Record<string,any>>=[];
+  await installFixtures(page,posts);
+  await page.goto("/life-overview");
+  await page.getByRole("button", {name:"填入示例",exact:true}).click();
+  await page.locator(".life-submit").click();
+  const nav=page.getByRole("navigation",{name:"本报告章节导航"});
+  await expect(nav).toBeVisible();
+  const open=nav.getByRole("button",{name:/报告目录/});
+  await open.click();
+  await expect(nav.locator("ol")).toContainText("命盘概况");
+  await expect(nav.locator("ol")).not.toContainText("大运流年");
+  await open.click();
+  const count=posts.length;
+  // The overview's evidence lives inside its active screen, not as a
+  // top-level sibling. It remains reachable without switching modes.
+  await nav.getByRole("button",{name:"跳转到典籍或依据"}).click();
+  await expect(page.locator('[data-report-kind="evidence"]').first().locator(":scope > details")).toHaveJSProperty("open",true);
+  await expect.poll(()=>page.locator('[data-report-kind="evidence"]').first().evaluate(el=>el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(60);
+  await nav.getByRole("button",{name:"跳转到核心解读"}).click();
+  await page.getByRole("tab",{name:/③ 大运流年/}).click();
+  await open.click();
+  await expect(nav.locator("ol")).toContainText("大运流年");
+  await expect(nav.locator("ol")).not.toContainText("命盘概况");
+  await nav.locator("ol").getByRole("button",{name:/大运流年/}).click();
+  await expect(page.locator('[data-report-section="大运流年"]')).toBeVisible();
+  await expect.poll(()=>page.locator('[data-report-section="大运流年"]').evaluate(el=>el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(60);
+  expect(posts.length).toBe(count);
+  await expect(page.getByTestId("dual-layer-toggle")).toHaveAttribute("data-mode","public");
+});
