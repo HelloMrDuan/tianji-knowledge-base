@@ -533,3 +533,73 @@ test("yearly stepper clears a completed older-year error without auto-submitting
   expect(years).toEqual([2026]);
   await expect(page.getByRole("button", { name: /查看 2027 流年结构/ })).toBeEnabled();
 });
+
+// Synthetic two-tab ownership probe: an explicit local save in the second
+// tab must not be replaced by a late successful calculation in the first.
+for (const entry of [
+  { path: "/daily-structure", scenario: "daily", result: ".daily-result" },
+  { path: "/yearly-structure", scenario: "yearly", result: ".yearly-result" },
+]) {
+  for (const variant of ["unchanged-foreign", "edited-foreign", "edited-normal"] as const) {
+  test(`cross-tab birth save ownership: ${entry.scenario} ${variant}`, async ({ page, context }) => {
+    const settings = await context.newPage();
+    const storage = "tianji.profile.birth.v1";
+    const read = () => settings.evaluate((key) => JSON.parse(localStorage.getItem(key) || "null"), storage);
+    const apiCalls = await stubFortuneApis(page);
+    const secondCalls = await stubFortuneApis(settings);
+    let captured!: () => void;
+    let release!: () => void;
+    const requestCaptured = new Promise<void>(r => { captured = r; });
+    const released = new Promise<void>(r => { release = r; });
+    const posted: any[] = [];
+    await page.route("**/api/v1/scenarios/public", async route => {
+      const body = route.request().postDataJSON();
+      expect(body.scenario_id).toBe(entry.scenario);
+      posted.push(body.input);
+      captured();
+      await released;
+      await route.fulfill({ status: 200, json: FIXTURES[entry.scenario] });
+    });
+    try {
+      await settings.goto("/bazi-profile");
+      await settings.getByRole("button", { name: "填入示例", exact: true }).click();
+      await settings.getByRole("button", { name: "保存资料", exact: true }).click();
+      await expect.poll(read).toMatchObject({ year: 2000, month: 1, day: 7, time: "12:00" });
+      await page.goto(entry.path);
+      await expect(page.getByLabel("出生日期", { exact: true })).toHaveValue("2000-01-07");
+      if (entry.scenario === "yearly") {
+        await page.getByLabel("目标年份").fill("2026");
+      }
+      const edited = variant !== "unchanged-foreign";
+      if (edited) await page.getByLabel("出生日期", { exact: true }).fill("2000-01-08");
+      const response = page.waitForResponse(r => new URL(r.url()).pathname === "/api/v1/scenarios/public");
+      await page.locator('form button[type="submit"]').click();
+      await requestCaptured;
+      expect(posted).toHaveLength(1);
+      expect(posted[0].birth_value).toContain(edited ? "2000-01-08T12:00" : "2000-01-07T12:00");
+      if (variant !== "edited-normal") {
+        await settings.locator(".birth-date-row select").first().selectOption("2001");
+        await settings.getByRole("button", { name: "保存资料", exact: true }).click();
+        await expect.poll(read).toMatchObject({ year: 2001, month: 1, day: 7, time: "12:00" });
+      }
+      const newSaved = await read();
+      expect(secondCalls.filter(x => x.startsWith("POST "))).toEqual([]);
+      release();
+      expect((await response).status()).toBe(200);
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      await expect(page.locator(entry.result)).toBeVisible();
+      if (variant === "edited-normal") {
+        expect(await read()).toMatchObject({ year: 2000, month: 1, day: 8, time: "12:00" });
+      } else {
+        expect(await read()).toEqual(newSaved);
+      }
+      expect(posted).toHaveLength(1);
+      await assertOnlyStubbedCalls(apiCalls);
+    } finally {
+      release();
+      await settings.close();
+    }
+  });
+  }
+}
+

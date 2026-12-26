@@ -184,6 +184,7 @@
 | TJ-031.76 | M7 | 累计全量回归历史测试契约整改；仅三测试文件，保持业务算法、接口、裁定和AI边界。 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/653；merge 76becfcf3b427c2a5524383ba2673ed3f64000e2；https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51757572943 | 2026-12-26 | 正式 Head 原机全量370模块5424项、5380通过44预期跳过0失败0错误、2137秒、canonical SUCCESS/exit0，独立PIN/锁/双端口检验通过，CI4/4；实际合并 main 树一致，原机合并主线再跑同规模全量成功。仅三测试文件整改，不改业务算法；未主动部署。 |
 | TJ-031.77 | M7 | 八字真太阳时对照请求归属：经度、时区、基础档案更新使旧结果与异步请求失效。 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/654；merge 52d6843d8e870904bb6684526dbdabc7d8af9968；https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51788642565 | 2026-12-26 | 正式 head a71a6b2e 32/32 CI，原可信机基础29/29、专项71/71、7真实200与1预期422、独立快照锁端口核验通过；用户明确授权合并，已核对 main tree 与验收 head 完全一致。未主动部署生产。 |
 | TJ-031.78 | M7 | 流年连续切年请求归属：最新意图驱动真实请求，旧响应不得回退状态。 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/655；merge b8368151e2b3462c082f7f97bdbef531f20f8ee7；https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51871856231 | 2026-12-26 | 正式 #655 原机旧版四反例失败、新版四通过；真实基线29、流年专项78检查、5真实HTTP200，两次旧响应858/823ms未覆盖、共享年份跨页正确。正式 CI 32/32；外层首轮端口收尾阻断已保留，独立复核原快照、锁、端口、主线恢复和清理均通过，空间881MiB。用户授权合并、GitHub比对零文件差异，未主动部署或启用AI。 |
+| TJ-031.79 | M7 | 日运、流年计算的跨标签本机档案保存归属 | 进行中 | 开发分支 dot/tianji-cross-tab-profile-20261226；基线 8f23ebef | 2026-12-26 | 原可信机实际 Chromium 两例复现迟到计算导致另一标签明确保存的2001年档案被回退为2000年；捕获请求开始的档案记录，仅在原记录未变化时允许自动保存；两页使用请求时同一出生资料及地区，流年自动大运请求沿用当前计算快照。依赖锁定构建通过、六项受控用例已列入测试，新增六场景真实接口验收脚本；待精确CI及原机复验。其他场景另按实证处理，不改变命理及AI边界。 |
 
 ## 进度计算与正确读法
 

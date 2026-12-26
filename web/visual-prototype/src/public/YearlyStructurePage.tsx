@@ -19,7 +19,7 @@ import {
   type DayunMethod,
   type DayunPresentation,
 } from "./yearContext";
-import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
+import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly } from "./DualLayer";
 import { DayunEvidence, HowToRead, TimelineOverview, TraceFacts } from "./PresentationBlocks";
 import "./presentation-blocks.css";
@@ -133,8 +133,7 @@ export function YearlyStructurePage() {
   // The birth value sent by both the yearly request and the dayun
   // request below: the same saved-profile / form-edit rule, so the
   // two calls always describe the same birth data.
-  function birthApiValue() {
-    const currentProfile = readSavedBirthProfile();
+  function birthApiValue(currentProfile = readSavedBirthProfile()) {
     const initialSolar = toSolarDateString(currentProfile);
     if (date === initialSolar && time === currentProfile.time) {
       return toApiValue(currentProfile);
@@ -149,15 +148,15 @@ export function YearlyStructurePage() {
   // on this page and sent explicitly; the response is the public
   // dayun presentation only (result.dayun_presentation). Nothing is
   // read from the yearly response or from the session cache.
-  async function requestDayun(role: "male" | "female") {
+  async function requestDayun(role: "male" | "female", currentProfile = readSavedBirthProfile()) {
     const version = ++dayunVersion.current;
     setDayunLoading(true);
     setDayunError("");
     try {
       const response = await executeDayunScenario({
-        birth_value: birthApiValue(),
+        birth_value: birthApiValue(currentProfile),
         traditional_role: role,
-        birth_zone: toApiZone(readSavedBirthProfile()),
+        birth_zone: toApiZone(currentProfile),
       });
       if (version !== dayunVersion.current) return;
       const presentation = (response.result as any)?.dayun_presentation ?? null;
@@ -192,14 +191,16 @@ export function YearlyStructurePage() {
     setResult(null);
     try {
       if (!isValidTargetYear(year)) throw new Error("请选择 1901 至 2098 年的公历年份");
+      const canAutoSave = captureBirthProfileAutoSaveGuard();
+      const currentProfile = readSavedBirthProfile();
       const response = await executeYearlyScenario({
-        birth_value: birthApiValue(),
+        birth_value: birthApiValue(currentProfile),
         target_year: year,
-        birth_zone: toApiZone(readSavedBirthProfile()),
+        birth_zone: toApiZone(currentProfile),
       });
       if (version !== requestVersion.current) return;
       (() => {
-        const currentProfile = readSavedBirthProfile();
+        if (!canAutoSave()) return;
         const initialSolar = toSolarDateString(currentProfile);
         if (date === initialSolar && time === currentProfile.time) {
           return;
@@ -217,7 +218,7 @@ export function YearlyStructurePage() {
       // selected on this page and no presentation is loaded for the
       // current birth data, fetch it directly now, so the "所属大运"
       // section fills in without a visit to the bazi page.
-      if (dayunRole && !dayunPresentation) void requestDayun(dayunRole);
+      if (dayunRole && !dayunPresentation) void requestDayun(dayunRole, currentProfile);
     } catch (err) {
       if (version === requestVersion.current)
         setError(err instanceof Error ? err.message : "年度结构计算失败。");

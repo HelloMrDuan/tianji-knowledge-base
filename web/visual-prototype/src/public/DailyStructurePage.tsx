@@ -10,7 +10,7 @@ import { GlossaryTerm, HowToRead, TraceFacts } from "./PresentationBlocks";
 import { PILLAR_PLAIN_LABELS } from "./presentation";
 import "./presentation-blocks.css";
 import { joinSentences, dayMasterLine } from "./plainSummary";
-import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
+import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import "./daily-structure.css";
 
@@ -125,8 +125,7 @@ export function DailyStructurePage() {
     invalidateResult();
   }
 
-  function birthValue() {
-    const currentProfile = readSavedBirthProfile();
+  function birthValue(currentProfile = readSavedBirthProfile()) {
     const initialSolar = toSolarDateString(currentProfile);
     // 如果用户未修改日期，使用原始档案（含农历信息）；否则按阳历编辑处理
     if (birthDate === initialSolar && birthTime === currentProfile.time) {
@@ -145,18 +144,20 @@ export function DailyStructurePage() {
     setError("");
     setResult(null);
     try {
+      const canAutoSave = captureBirthProfileAutoSaveGuard();
+      const currentProfile = readSavedBirthProfile();
       const next = await executeDailyScenario({
-        birth_value: birthValue(),
+        birth_value: birthValue(currentProfile),
         target_date: targetDate,
         // 目标时辰可选：未指定时不传 target_hour，日期层按后端既有
         // 中午参考取样、时辰层未列；显式选择后交由后端按该时辰统一
         // 计算流年、流月与时辰层（子时后端拒判，不推导）。
         ...(targetHour === "" ? {} : {target_hour: Number(targetHour)}),
-        birth_zone: toApiZone(readSavedBirthProfile()),
+        birth_zone: toApiZone(currentProfile),
       });
       if (version !== requestVersion.current) return;
       (() => {
-        const currentProfile = readSavedBirthProfile();
+        if (!canAutoSave()) return;
         const initialSolar = toSolarDateString(currentProfile);
         if (birthDate === initialSolar && birthTime === currentProfile.time) {
           return; // 未修改，不覆写
