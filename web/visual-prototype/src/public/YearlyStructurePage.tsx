@@ -239,7 +239,11 @@ export function YearlyStructurePage() {
     if (!isValidTargetYear(next) || next === targetYear) return;
     setTargetYear(next);
     setSelectedYear(next);
-    if (result) await requestYearly(next);
+    // The result is deliberately cleared while a yearly request is in flight.
+    // A second step must still start a fresh request and invalidate the
+    // previous one, otherwise its late result writes back the old year.
+    if (result || loading) await requestYearly(next);
+    else setError("");
   }
 
   const annual = result?.result?.target_year || {};

@@ -403,3 +403,133 @@ test("yearly dual-layer (stubbed): core from recorded response, rule ids gated t
   await assertNoOverflowAt390(page);
   await assertOnlyStubbedCalls(apiCalls);
 });
+
+// TJ-031.78: deterministic Chromium request-ownership checks, not a
+// calculation oracle. For the additional years use a minimal synthetic
+// response with distinct display facts; no fabricated evidence is asserted.
+function stepperYearFixture(year: number) {
+  const response = structuredClone(FIXTURES.yearly);
+  const markers: Record<number, string> = { 2026: "丙午", 2027: "丁未", 2028: "戊申" };
+  const ganzhi = markers[year];
+  if (!ganzhi) throw new Error(`unexpected fixture year ${year}`);
+  if (year !== 2026) {
+    response.result.target_year = { ...response.result.target_year, year, ganzhi, stem: ganzhi[0], branch: ganzhi[1], stem_ten_god: year === 2027 ? "伤官" : "偏财" };
+    delete response.result.annual_branch_interactions;
+    response.rule_matches = [];
+    response.trace = [];
+    response.evidence = {};
+  }
+  return response;
+}
+
+for (const oldStatus of [200, 500]) {
+  test(`yearly stepper latest selection survives delayed ${oldStatus}`, async ({ page }) => {
+    await stubFortuneApis(page);
+    const years: number[] = [];
+    let oldCaptured!: () => void;
+    let releaseOld!: () => void;
+    const captured = new Promise<void>(resolve => { oldCaptured = resolve; });
+    const released = new Promise<void>(resolve => { releaseOld = resolve; });
+    await page.route("**/api/v1/scenarios/public", async route => {
+      const body = route.request().postDataJSON();
+      expect(body.scenario_id).toBe("yearly");
+      const year = body.input.target_year;
+      years.push(year);
+      if (year === 2027) {
+        oldCaptured();
+        await released;
+        await route.fulfill({ status: oldStatus, json: oldStatus === 200 ? stepperYearFixture(year) : { detail: "旧年份模拟失败" } });
+      } else await route.fulfill({ status: 200, json: stepperYearFixture(year) });
+    });
+    try {
+      await page.goto("/yearly-structure");
+      await page.getByRole("button", { name: "填入示例" }).click();
+      const year = page.getByLabel("目标年份");
+      await year.fill("2026");
+      await page.getByRole("button", { name: /查看 2026 流年结构/ }).click();
+      const result = page.locator(".yearly-result-head");
+      await expect(result).toContainText("2026 丙午");
+      const next = page.getByRole("button", { name: "下一年" });
+      await next.click();
+      await captured;
+      await expect(year).toHaveValue("2027");
+      await next.click();
+      await expect(year).toHaveValue("2028");
+      await expect.poll(() => years).toEqual([2026, 2027, 2028]);
+      await expect(result).toContainText("2028 戊申");
+      const stale = page.waitForResponse(r => new URL(r.url()).pathname === "/api/v1/scenarios/public" && r.request().postDataJSON()?.input?.target_year === 2027);
+      releaseOld();
+      await stale;
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      await expect(year).toHaveValue("2028");
+      await expect(result).toContainText("2028 戊申");
+      await expect(page.locator(".yearly-seal strong")).toHaveText("戊申");
+      await expect(page.locator(".yearly-entry .question-error")).toHaveCount(0);
+      expect(await page.evaluate(() => localStorage.getItem("tianji.scenario.target-year.v1"))).toBe("2028");
+    } finally { releaseOld(); }
+  });
+}
+
+test("yearly stepper starts a fresh report for initial pending calculation but remains draft-only before submission", async ({ page }) => {
+  await stubFortuneApis(page);
+  const years: number[] = [];
+  let oldCaptured!: () => void;
+  let releaseOld!: () => void;
+  const captured = new Promise<void>(resolve => { oldCaptured = resolve; });
+  const released = new Promise<void>(resolve => { releaseOld = resolve; });
+  await page.route("**/api/v1/scenarios/public", async route => {
+    const body = route.request().postDataJSON();
+    expect(body.scenario_id).toBe("yearly");
+    const year = body.input.target_year;
+    years.push(year);
+    if (year === 2027) {
+      oldCaptured();
+      await released;
+    }
+    await route.fulfill({ status: 200, json: stepperYearFixture(year) });
+  });
+  try {
+    await page.goto("/yearly-structure");
+    await page.getByRole("button", { name: "填入示例" }).click();
+    const year = page.getByLabel("目标年份");
+    await year.fill("2026");
+    const next = page.getByRole("button", { name: "下一年" });
+    await next.click();
+    await expect(year).toHaveValue("2027");
+    expect(years).toEqual([]);
+    await page.getByRole("button", { name: /查看 2027 流年结构/ }).click();
+    await captured;
+    await next.click();
+    await expect.poll(() => years).toEqual([2027, 2028]);
+    await expect(page.locator(".yearly-result-head")).toContainText("2028 戊申");
+    const stale = page.waitForResponse(r => new URL(r.url()).pathname === "/api/v1/scenarios/public" && r.request().postDataJSON()?.input?.target_year === 2027);
+    releaseOld();
+    await stale;
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(year).toHaveValue("2028");
+    await expect(page.locator(".yearly-result-head")).toContainText("2028 戊申");
+    expect(await page.evaluate(() => localStorage.getItem("tianji.scenario.target-year.v1"))).toBe("2028");
+  } finally { releaseOld(); }
+});
+
+test("yearly stepper clears a completed older-year error without auto-submitting a draft", async ({ page }) => {
+  await stubFortuneApis(page);
+  const years: number[] = [];
+  await page.route("**/api/v1/scenarios/public", async route => {
+    const year = route.request().postDataJSON().input.target_year;
+    years.push(year);
+    if (year === 2026) await route.fulfill({ status: 500, json: { detail: "旧年份模拟失败" } });
+    else await route.fulfill({ status: 200, json: stepperYearFixture(year) });
+  });
+  await page.goto("/yearly-structure");
+  await page.getByRole("button", { name: "填入示例" }).click();
+  const year = page.getByLabel("目标年份");
+  await year.fill("2026");
+  await page.getByRole("button", { name: /查看 2026 流年结构/ }).click();
+  await expect(page.locator(".yearly-entry .question-error")).toBeVisible();
+  await page.getByRole("button", { name: "下一年" }).click();
+  await expect(year).toHaveValue("2027");
+  await expect(page.locator(".yearly-entry .question-error")).toHaveCount(0);
+  expect(years).toEqual([2026]);
+  await expect(page.getByRole("button", { name: /查看 2027 流年结构/ })).toBeEnabled();
+});
