@@ -16,7 +16,7 @@ import {
 import "./presentation-blocks.css";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly } from "./DualLayer";
 import { xianchiMeaningLine, spousePalaceMeaningLine } from "./plainSummary";
-import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
+import { captureTargetYearAutoSaveGuard, readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
 import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import "./romance-structure.css";
@@ -95,6 +95,7 @@ export function RomanceStructurePage() {
     setResult(null);
     try {
       const canAutoSave = captureBirthProfileAutoSaveGuard();
+      const canSaveYear = captureTargetYearAutoSaveGuard();
       const currentProfile = readSavedBirthProfile();
       if (!isValidTargetYear(targetYear)) throw new Error("请选择 1901 至 2098 年的公历年份");
       const romanceInput: {
@@ -132,7 +133,7 @@ export function RomanceStructurePage() {
         }
         saveBirthProfile(fromSolarEdit(date, time, currentProfile.region, currentProfile));
       })();
-      saveTargetYear(targetYear);
+      if (canSaveYear()) saveTargetYear(targetYear);
       setResult(response);
       setSubmittedInput(romanceInput);
     } catch (err) {

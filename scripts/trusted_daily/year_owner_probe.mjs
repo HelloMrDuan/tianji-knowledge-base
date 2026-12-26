@@ -26,12 +26,13 @@ async function ai(tag){const r=await get(S);check(tag+'_ai_http',r.status===200)
 async function staticProof(){const local=await readFile(join(web,'dist/index.html')),html=local.toString('utf8');const actual=await get('/');check('static_root',actual.status===200&&actual.body.equals(local)&&!html.includes('/@vite/client'));const paths=[...new Set([...html.matchAll(/(?:src|href)=["'](\/assets\/[^"']+)["']/g)].map(m=>m[1]))];check('static_js_css',paths.some(x=>x.endsWith('.js'))&&paths.some(x=>x.endsWith('.css')));for(const p of paths){const r=await get(p);check('static_asset_'+paths.indexOf(p),r.status===200&&r.body.equals(await readFile(join(web,'dist',p.slice(1)))));}result.static_index_sha256=sha(local);}
 async function wait(id,pred,timeout=20000){const end=Date.now()+timeout;while(Date.now()<end){if(await pred()){check(id,true);return;}await new Promise(r=>setTimeout(r,50));}check(id,false);}
 const storage='tianji.profile.birth.v1';
-const cases=[
+const conflictCases=[
  {label:'yearly',path:'/yearly-structure',scenario:'yearly',result:'.yearly-result',extra:{target_year:2026},control:['目标年份','2026']},
  {label:'romance',path:'/romance-structure',scenario:'romance',result:'.romance-result',extra:{target_year:2026},control:['观察年份','2026']},
  {label:'career',path:'/career-wealth-structure',scenario:'career',result:'.career-result',extra:{target_year:2026},control:['观察年份','2026']},
  {label:'life',path:'/life-overview',scenario:'life',result:'.life-result',extra:{target_year:2026},control:['观察年份','2026']},
 ];
+const cases=[...conflictCases,...conflictCases.map(x=>({...x,label:x.label+"-normal",normal:true}))];
 async function runCase(entry){
  const {label,scenario}=entry,edited=false,birth_value='2000-01-07T12:00:00+08:00',birth_zone='Asia/Shanghai';
  const input={birth_value,birth_zone,...entry.extra};
@@ -55,16 +56,15 @@ async function runCase(entry){
   active=label+'_initial_save';await settings.goto(base+'/bazi-profile',{waitUntil:'domcontentloaded'});await settings.getByRole('button',{name:'填入示例',exact:true}).click();await settings.getByRole('button',{name:'保存资料',exact:true}).click();await wait(label+'_initial_saved',async()=>isProfile(await read(),2000,7));c('no_eager_post',records.length===0);
   await settings.goto(base+'/yearly-structure',{waitUntil:'domcontentloaded'});
   await settings.getByLabel('目标年份',{exact:true}).fill('2025');
-  await settings.getByLabel('目标年份',{exact:true}).fill('2026');
+  if(!entry.normal)await settings.getByLabel('目标年份',{exact:true}).fill('2026');
   const readYear=()=>settings.evaluate(()=>localStorage.getItem('tianji.scenario.target-year.v1'));
-  await wait(label+'_initial_year',async()=>await readYear()==='2026');
+  await wait(label+'_initial_year',async()=>await readYear()===(entry.normal?'2025':'2026'));
   await page.goto(base+entry.path,{waitUntil:'domcontentloaded'});
   const date=page.getByLabel('出生日期',{exact:true});c('initial_form',await date.inputValue()==='2000-01-07');await page.getByLabel(entry.control[0],{exact:true}).fill(entry.control[1]);
   await page.locator('form button[type="submit"]').first().click();
   await wait(label+'_old_response_held',()=>!!records[0]?.body&&!records[0].delivered);
   c('old_real_contract',records[0].status===200&&(records[0].body.scenario_id===scenario&&records[0].body.status==='production_limited'));
-  await settings.getByLabel('目标年份',{exact:true}).fill('2027');
-  await wait(label+'_explicit_year',async()=>await readYear()==='2027');
+  if(!entry.normal){await settings.getByLabel('目标年份',{exact:true}).fill('2027');await wait(label+'_explicit_year',async()=>await readYear()==='2027');}
   const snapshot=await read();
   c('no_new_post',records.length===1);
   cr.delay_ms=Date.now()-records[0].started;c('held_before_release',!records[0].delivered&&cr.delay_ms<27000);release();
@@ -72,7 +72,8 @@ async function runCase(entry){
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const report=page.locator(entry.result);await wait(label+'_report_visible',()=>report.isVisible());
   const after=await readYear();cr.outcome=after==='2027'?'preserved':after==='2026'?'overwritten':'unexpected';
-  c('classified_year',cr.outcome!=='unexpected');c('birth_record_unchanged',equal(await read(),snapshot));c('old_form_still_2026',await page.getByLabel(entry.control[0],{exact:true}).inputValue()==='2026');c('browser_http',result.browser_http.filter(x=>x[0]===label&&x[2]===200).length===requests.length);
+  c('expected_year',entry.normal?after==='2026':after==='2027');if(entry.normal)cr.outcome='saved-without-conflict';c('birth_record_unchanged',equal(await read(),snapshot));c('old_form_still_2026',await page.getByLabel(entry.control[0],{exact:true}).inputValue()==='2026');c('browser_http',result.browser_http.filter(x=>x[0]===label&&x[2]===200).length===requests.length);
+  if(!entry.normal){await settings.getByLabel('目标年份',{exact:true}).fill('2028');await wait(label+'_after_report_new_year',async()=>await readYear()==='2028');await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));c('completed_report_keeps_year',await page.getByLabel(entry.control[0],{exact:true}).inputValue()==='2026');}
   await report.scrollIntoViewIfNeeded();await page.screenshot({path:join(out,label+'.png'),animations:'disabled'});result.screenshots++;cr.success=true;
  }finally{release();try{await ctx?.close();}catch{}ctx=null;}
 }
@@ -82,7 +83,7 @@ try{
  await mkdir(out,{mode:0o700});check('fresh_directory',(await readdir(out)).length===0);initialized=true;await ai('before');await staticProof();
  const require=createRequire(join(web,'package.json'));const {chromium}=require('playwright');active='launch_chromium';browser=await chromium.launch({executablePath:process.env.PROTOTYPE_CHROMIUM,headless:true,args:['--no-sandbox','--disable-background-networking','--no-proxy-server','--mute-audio']});
  for(const entry of cases)await runCase(entry);
- await ai('after');check('exact_post_count',result.posts===4&&result.upstream===4);check('all_real_200',equal(result.http,Array(4).fill(200)));check('zero_guards',['external','unexpected','ai','ws','redirect','page_errors'].every(k=>result[k]===0));check('local_screenshots',result.screenshots===4);check('unique_check_ids',new Set(result.checks).size===result.checks.length);result.success=true;
+ await ai('after');check('exact_post_count',result.posts===8&&result.upstream===8);check('all_real_200',equal(result.http,Array(8).fill(200)));check('zero_guards',['external','unexpected','ai','ws','redirect','page_errors'].every(k=>result[k]===0));check('local_screenshots',result.screenshots===8);check('unique_check_ids',new Set(result.checks).size===result.checks.length);result.success=true;
 }catch(e){result.failure=active;result.failure_type=e?.name==='TimeoutError'?'timeout':'check_or_runtime';}
 finally{try{await ctx?.close();}catch{}try{await browser?.close();}catch{}}
 if(initialized)await writeFile(join(out,'summary.json'),JSON.stringify(result,null,2)+'\n',{mode:0o600,flag:'wx'});
