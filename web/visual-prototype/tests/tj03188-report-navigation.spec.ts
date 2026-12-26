@@ -1,0 +1,130 @@
+/** Real Chromium + existing public contract replays only. No live prediction
+ * or provider calls. The report directory navigates existing rendered UI. */
+import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { assertPublicModeClean } from "../src/public/plainSummary";
+
+const fixture=(name:string)=>JSON.parse(readFileSync(`tests/fixtures/${name}.json`,"utf8"));
+const cases = [
+  { id:"daily", path:"/daily-structure", chapter:"今日桃花结构" },
+  { id:"weekly", path:"/weekly-structure", chapter:"七日结构" },
+  { id:"monthly", path:"/monthly-structure", chapter:"月度日历结构" },
+  { id:"yearly", path:"/yearly-structure", chapter:"本次结构关系" },
+] as const;
+const aiOff={api_version:"v1",ai_enabled:false,vendor_available:false,vendors:[],message:"AI 解读尚未启用"};
+const navigation=(page:Page)=>page.getByRole("navigation",{name:"本报告章节导航"});
+const reportMode=(page:Page)=>page.getByTestId("dual-layer-toggle");
+async function stub(page:Page, scenario:unknown, domain?:unknown) {
+  const unhandled:string[]=[]; const posts:string[]=[];
+  await page.route("**/api/**",async route=>{
+    const url=new URL(route.request().url()).pathname;
+    if(url.endsWith("/ai/status"))return route.fulfill({status:200,json:aiOff});
+    if(url.endsWith("/scenarios/public")){posts.push(url);return route.fulfill({status:200,json:scenario});}
+    if(url.endsWith("/public/execute")&&domain){posts.push(url);return route.fulfill({status:200,json:domain});}
+    unhandled.push(url); await route.abort();
+  });return {posts,unhandled};
+}
+async function assertTargetVisible(page:Page, locator:ReturnType<Page["locator"]>) {
+  await expect(locator).toBeVisible();
+  await expect.poll(()=>locator.evaluate(el=>Math.round(el.getBoundingClientRect().top))).toBeGreaterThanOrEqual(60);
+  await expect.poll(()=>locator.evaluate(el=>Math.round(el.getBoundingClientRect().top))).toBeLessThan(page.viewportSize()!.height-100);
+  const rect=await navigation(page).boundingBox();
+  expect(rect).not.toBeNull();
+  expect(rect!.y).toBeGreaterThanOrEqual(0);
+  expect(rect!.y+rect!.height).toBeLessThan(page.viewportSize()!.height-60);
+}
+async function drill(page:Page, chapter:string) {
+  const nav=navigation(page);await expect(nav).toHaveCount(1);
+  const button=nav.getByRole("button",{name:/报告目录/});
+  await expect(button).toHaveAttribute("aria-expanded","false");
+  await button.focus();await page.keyboard.press("Enter");
+  await expect(button).toHaveAttribute("aria-expanded","true");
+  const menu=nav.locator("ol");
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole("button",{name:new RegExp(chapter)})).toBeVisible();
+  const listRect=await nav.locator(".report-navigator-list").boundingBox();
+  expect(listRect!.y+listRect!.height).toBeLessThanOrEqual(page.viewportSize()!.height-60);
+  await page.keyboard.press("Escape");await expect(button).toHaveAttribute("aria-expanded","false");await expect(button).toBeFocused();
+  await button.click();await menu.getByRole("button",{name:new RegExp(chapter)}).click();
+  await expect(button).toHaveAttribute("aria-expanded","false");
+  await assertTargetVisible(page,page.locator(`[data-report-section="${chapter}"]`).first());
+  await expect(reportMode(page)).toHaveAttribute("data-mode","public");
+  const evidence=nav.getByRole("button",{name:"跳转到典籍或依据",exact:true});
+  if(await evidence.count()){
+    await evidence.click();const target=page.locator("[data-report-kind=evidence]").first();
+    await expect(target.locator(":scope > details")).toHaveJSProperty("open",true);
+    await assertTargetVisible(page,target);
+    await expect(target.locator(".when-open")).toBeVisible();
+    await expect(reportMode(page)).toHaveAttribute("data-mode","public");
+  }
+  await nav.getByRole("button",{name:"跳转到核心解读"}).click();
+  await assertTargetVisible(page,page.getByTestId("core-interpretation"));
+  expect(assertPublicModeClean(await page.locator('.dual-layer').first().innerText())).toEqual([]);
+  await expect(reportMode(page)).toHaveAttribute("data-mode","public");
+}
+
+for(const item of cases){
+  test(`${item.id}: directory jumps to the real chapter and evidence without recalculation`,async({page})=>{
+    await page.setViewportSize({width:390,height:844});
+    const data=fixture(`dual-layer-fortune-${item.id}`);
+    const calls=await stub(page,data);
+    await page.goto(item.path);await expect(navigation(page)).toHaveCount(0);
+    const sample=page.getByRole("button",{name:"填入示例",exact:true});
+    if(await sample.count())await sample.click();
+    const date=page.locator('input[type=date]').first();if(!(await date.inputValue()))await date.fill('2000-01-07');
+    const time=page.locator('input[type=time]').first();if(!(await time.inputValue()))await time.fill('12:00');
+    if(item.id==='monthly')await page.locator('input[type=month]').first().fill('2026-10');
+    await page.locator('form button[type=submit]').first().click();
+    await expect(page.getByTestId("core-interpretation")).toBeVisible();
+    const requests=calls.posts.length;
+    await drill(page,item.chapter);
+    expect(calls.posts.length).toBe(requests);expect(calls.unhandled).toEqual([]);
+    expect(assertPublicModeClean(await page.locator('.dual-layer').first().innerText())).toEqual([]);
+  });
+}
+
+test("bazi: the evidence deep in a closed audit accordion can be read without switching to pro",async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await stub(page,fixture("tj0427-bazi-profile-scenario"),fixture("tj0427-bazi-profile-domain"));
+  await page.goto('/bazi-profile');await expect(navigation(page)).toHaveCount(0);
+  const selects=page.locator('form.bazi-input-card select');
+  for(const [i,v] of ['2024','2','11','16','27'].entries())await selects.nth(i).selectOption(v);
+  await page.getByRole('button',{name:'生成基础档案'}).click();
+  await expect(page.getByTestId('core-interpretation')).toBeVisible();
+  await expect(page.locator('.bazi-audit-details')).toHaveJSProperty('open',false);
+  await drill(page,"命盘概览与四柱");
+  await expect(page.locator('.bazi-audit-details')).toHaveJSProperty('open',true);
+  await expect(page.locator('.bazi-trace')).toHaveCount(0);
+  expect(assertPublicModeClean(await page.locator('.dual-layer').first().innerText())).toEqual([]);
+  await reportMode(page).getByRole('tab',{name:'专业详解'}).click();
+  await expect(reportMode(page)).toHaveAttribute('data-mode','pro');
+  await reportMode(page).getByRole('tab',{name:'大众解读'}).click();
+  await expect(page.locator('.bazi-audit-details')).toHaveJSProperty('open',false);
+  await expect(page.locator('.bazi-trace')).toHaveCount(0);
+});
+
+test("paper/360: chapter index is visible and bounded; visual mode remains paper",async({page})=>{
+  await page.setViewportSize({width:360,height:800});
+  await page.addInitScript(()=>localStorage.setItem("tianji.theme","paper"));
+  await stub(page,fixture('dual-layer-fortune-monthly'));
+  await page.goto('/monthly-structure');
+  await page.locator('input[type=date]').first().fill('2000-01-07');
+  await page.locator('input[type=time]').first().fill('12:00');
+  await page.locator('input[type=month]').first().fill('2026-10');
+  await page.locator('form button[type=submit]').first().click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','paper');
+  await drill(page,'月度日历结构');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test("static six-yao visual example keeps its sample label and navigates only existing sections",async({page})=>{
+  await page.setViewportSize({width:1440,height:1000});
+  await page.goto('/liuyao/result');await expect(page.getByText('静态视觉示例：时间与干支为展示资料，未进行真实排盘。')).toBeVisible();
+  await expect(navigation(page)).toBeVisible();
+  await navigation(page).getByRole('button',{name:/报告目录/}).click();
+  const buttons=navigation(page).locator('ol button');
+  expect(await buttons.count()).toBeGreaterThanOrEqual(2);
+  expect((await buttons.allTextContents()).some(t=>t.includes('核心解读'))).toBe(true);
+  await navigation(page).getByRole('button',{name:'跳转到核心解读'}).click();
+  await assertTargetVisible(page,page.getByTestId('core-interpretation'));
+});

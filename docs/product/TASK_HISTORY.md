@@ -667,6 +667,13 @@
 | E0524 | 2026-12-26 | TJ-031.85 | 进行中 | [B049] 成熟产品对标及22页三视口前后132图；双主题对比度、移动首字段位置、18入口快捷导航已本地实测，10新专项通过；原既有166首跑165通过1工件路径错误，隔离复验通过。 | dot/tianji-product-coverage-round-20261226 | 506d041fafa9727e4e9047462868e7f118eefbc0（基线） | 原机及正式CI待验，保留古风/原IA。 |
 | E0525 | 2026-12-26 | TJ-031.86 | 进行中 | [B049] 周易64卦前台原只能无动或单动，补多动爻真实输入与非法路径拒绝，本地2/2和4096纯变换独立对照通过；真实4HTTP待验。 | dot/tianji-product-coverage-round-20261226 | 506d041fafa9727e4e9047462868e7f118eefbc0（基线） | 待正式CI、原机；不新增占断。 |
 
+| E0526 | 2026-12-26 | TJ-031.84 | 已合并 | [B050] 正式Head原机299专项、42真HTTP200（36经审单匹配、6未审/否定弃判），全部公开Golden短引、C级、出处及输入span一致；唯一索引名初轮失败保留，诊断36真HTTP后修正，复验通过。AI、外联和guard零。 32/32 CI、原机163秒、独立复核通过，主线文件零差异。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/664 | d49d97a18bef519ab954ffc99fcf559e71e41dd4 | https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51914148983 |
+| E0527 | 2026-12-26 | TJ-031.85 | 已合并 | [B050] 22路由×3视口前后132张真实截图，10项新浏览器专项、既有166首跑165/1工件错误隔离复验通过；合并正式CI与原机业务基准通过。保留古风原IA，非整体结果体验完成。 32/32 CI、原机163秒、独立复核通过，主线文件零差异。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/664 | d49d97a18bef519ab954ffc99fcf559e71e41dd4 | https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51914149160 |
+| E0528 | 2026-12-26 | TJ-031.86 | 已合并 | [B050] 理论输入448→4096，独立纯变换4096/4096；原机56专项、4真HTTP200、2掩码、6错误链接无请求，两截图；无占断晋级。 32/32 CI、原机163秒、独立复核通过，主线文件零差异。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/664 | d49d97a18bef519ab954ffc99fcf559e71e41dd4 | https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51914149162 |
+| E0529 | 2026-12-26 | TJ-031.87 | 进行中 | [B050] 旧专业六爻手输入实际0请求、下页固定乾卦示例；新候选复用生活问占真实引擎与报告，日期爻值绑定与错链拒绝、本地6/6，原机6真实HTTP待验。 | dot/tianji-product-report-round-20261226 | d49d97a18bef519ab954ffc99fcf559e71e41dd4（基线） | 待正式CI与原机专项验收；未主动部署。 |
+| E0530 | 2026-12-26 | TJ-031.88 | 进行中 | [B050] 23路公开合成报告真实浏览器回放；专业月运/八字多屏，接入实际存在的报告章节目录与折叠层跳转；专项8/8，正式组合CI原机待验。 | dot/tianji-product-report-round-20261226 | d49d97a18bef519ab954ffc99fcf559e71e41dd4（基线） | 待正式CI与原机专项验收；未主动部署。 |
+| E0531 | 2026-12-26 | TJ-031.89 | 进行中 | [B050] 原风水API/页面只当前山、对向；复用已审24项事实，按山查角、半开角界/对向、原算法冻结不动；公共合成3/3及前端1/1，32真200与3预期422待验。 | dot/tianji-product-report-round-20261226 | d49d97a18bef519ab954ffc99fcf559e71e41dd4（基线） | 待正式CI与原机专项验收；未主动部署。 |
+
 ## 怎样追加下一条
 
 1. 先确认选中的 `TJ-xxx.y` 真正达到了它在 WBS 中的验收条件。没有就仍记进行中、阻塞或 CI 待验，不造完成。

@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel,ConfigDict,Field,StrictBool,StrictStr
 from starlette.concurrency import run_in_threadpool
 from .engine import execute,PROVIDERS
+from .fengshui_public import compass_inputs,compass_facts
 from .resolver import EvidenceResolver
 from .runtime_catalog import RuntimeUnavailable
 from .explanation import ExplanationService,ExplanationFailure
@@ -1388,8 +1389,13 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
         if 'research' in request.input:
             raise HTTPException(422,detail={'code':'invalid_input'})
         try:
-            raw=await run_in_threadpool(execute,request.domain,dict(request.input),
+            inputs=dict(request.input)
+            if request.domain=='fengshui':
+                inputs=await run_in_threadpool(compass_inputs,inputs)
+            raw=await run_in_threadpool(execute,request.domain,inputs,
                                         request.variant,allow_research=False)
+            if request.domain=='fengshui':
+                raw={**raw,'result':await run_in_threadpool(compass_facts,raw['result'])}
         except RuntimeUnavailable:raise
         except (ValueError,TypeError) as error:
             raise HTTPException(422,detail={'code':'invalid_input','message':str(error)}) from error

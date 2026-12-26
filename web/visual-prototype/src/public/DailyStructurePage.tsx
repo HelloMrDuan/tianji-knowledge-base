@@ -565,7 +565,7 @@ export function DailyStructurePage() {
           </ProfessionalSection>
 
           <div className="daily-double">
-            <section className="daily-section">
+            <section className="daily-section" data-report-section="今日桃花结构">
               <div className="result-section-heading">
                 <div><span>一</span><h2>今日桃花结构</h2></div>
                 <small>{hitCount} 个基准命中</small>

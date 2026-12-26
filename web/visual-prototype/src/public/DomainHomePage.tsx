@@ -1,3 +1,4 @@
+import { MOUNTAINS, formatSector } from "./fengshuiPublic";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { Icon } from "../shared/Icon";
@@ -12,11 +13,14 @@ import {
   ApiError,
   executeFengshui,
   executeLiuren,
+  executeLiuyao,
   executeQimen,
   executeYijing,
   executeZiwei,
 } from "./api";
 import type { ExecuteResponse } from "./api";
+import { makeLiuyaoInput, liuyaoDetailHref, readLiuyaoDetail } from "./liuyaoInput";
+import { LiuyaoLiveReport } from "./LiuyaoLiveReport";
 import {
   formatLunarMonth,
   lunarToSolar,
@@ -342,6 +346,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
   } | null>(null);
   const result = completed?.data ?? null;
   const resultHref = completed?.href ?? "";
+  const liuyaoSubmitted = page.id === "liuyao" && resultHref ? readLiuyaoDetail(resultHref.split("?")[1] || "") : null;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [linesOpen, setLinesOpen] = useState(false);
@@ -355,6 +360,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
     setLoading(false);
   }
   const connected =
+    page.id === "liuyao" ||
     page.id === "yijing" ||
     page.id === "liuren" ||
     page.id === "ziwei" ||
@@ -371,7 +377,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (page.id === "liuyao" && lines.some((value) => !value)) {
+    if (page.id === "liuyao" && (lines.length !== 6 || lines.some((value) => !/^[6789]$/.test(value)))) {
       setError("请录入初爻到上爻的全部六个爻值。");
       setLinesOpen(true);
       return;
@@ -381,8 +387,6 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
         .filter((field) => field.id !== "leapMonth" || values.calendar === "农历")
         .filter((field) => field.fixedValue || values[field.id])
         .map((field) => [field.label, field.fixedValue || values[field.id]]);
-      if (page.id === "liuyao")
-        entries.push(["爻值（初爻 → 上爻）", lines.join(" · ")]);
       setSummary(entries);
       setError("");
       return;
@@ -397,7 +401,15 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
     // including the converted solar date for lunar-calendar Ziwei input.
     let href: string;
     let request: Promise<ExecuteResponse>;
-    if (page.id === "yijing") {
+    if (page.id === "liuyao") {
+      const input = makeLiuyaoInput(values.date, values.time, lines);
+      if (!input) {
+        setError("请检查起卦日期、北京时间以及初爻至上爻的全部六个爻值。");
+        return;
+      }
+      href = liuyaoDetailHref(input);
+      request = executeLiuyao(input);
+    } else if (page.id === "yijing") {
       const bits = YIJING_HEXAGRAM_BITS[values.hexagram];
       if (!bits) {
         setError("请选择一个六十四卦。");
@@ -441,7 +453,15 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
       href = `/qimen/result?value=${encodeURIComponent(value)}`;
       request = executeQimen({ value });
     } else {
-      // fengshui: bearing in degrees.
+      // Mountain name resolves on the existing reviewed server-side compass.
+      if (values.compassMode === "按山名查阅") {
+        if (!MOUNTAINS.includes(values.mountain)) {
+          setError("请选择二十四山中的山名。");
+          return;
+        }
+        href = `/fengshui/result?mountain=${encodeURIComponent(values.mountain)}`;
+        request = executeFengshui({ mountain: values.mountain });
+      } else {
       const degrees = Number(values.bearing);
       if (!values.bearing || !Number.isFinite(degrees) || degrees < 0 || degrees >= 360) {
         setError("请填写 0 至 359.99 之间的测量角度。");
@@ -449,6 +469,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
       }
       href = `/fengshui/result?degrees=${encodeURIComponent(degrees)}`;
       request = executeFengshui({ degrees });
+      }
     }
     setLoading(true);
     try {
@@ -533,7 +554,10 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
               {page.fields
                 .filter(
                   (field) =>
-                    field.id !== "leapMonth" || values.calendar === "农历",
+                    (field.id !== "leapMonth" || values.calendar === "农历") &&
+                    (page.id !== "fengshui" ||
+                      ((field.id !== "mountain" || values.compassMode === "按山名查阅") &&
+                       (field.id !== "bearing" || values.compassMode !== "按山名查阅"))),
                 )
                 .map((field) => (
                   <Field
@@ -591,7 +615,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                             ),
                           );
                           setSummary(null);
-                          setError("");
+                          invalidateResult();
                         }}
                       >
                         <option value="">请选择</option>
@@ -666,6 +690,18 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
             <p className="entry-status" role="status">
               正在计算……
             </p>
+          )}
+          {result && page.id === "liuyao" && liuyaoSubmitted && (
+            <div>
+              <LiuyaoLiveReport result={result}
+                input={liuyaoSubmitted}
+                question={values.subject || ""}
+                professional />
+              <div className="liuyao-detail-actions">
+                <Link href={resultHref} className="text-action">查看完整结果页<Icon name="arrow" size={16} /></Link>
+                <small>结果链接仅含起卦时间与爻值，不含阅读备注。</small>
+              </div>
+            </div>
           )}
           {result && page.id === "yijing" && (
             <DualLayer>
@@ -1058,7 +1094,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
               </div>
               <CoreInterpretation eyebrow="真实计算 · 仅方位结构" title="风水 · 本次测向结果">
                 <p className="dual-core-lead">
-                  测量角度 {result.chart.degrees ?? "—"}° · 二十四山{" "}
+                  定位角度 {result.chart.degrees ?? "—"}° · 二十四山{" "}
                   {result.chart.mountain || "—"}（
                   {result.chart.mountain_element || "—"}）。
                 </p>
@@ -1067,6 +1103,9 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                   {result.chart.trigram_element || "—"}） · 对向{" "}
                   {result.chart.opposite || "—"}。
                 </p>
+                <p>本向角界：{formatSector(result.chart.sector)}</p>
+                <p>对向角界：{formatSector(result.chart.opposite_sector)}</p>
+                <p>左闭右开：[ 包含起点，) 不含终点。</p>
                 <p>{TOOL_CORE_EXPLAIN.fengshui}</p>
                 <p>仅方位结构，不作吉凶推断。</p>
               </CoreInterpretation>
@@ -1180,7 +1219,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
           返回全部工具
           <Icon name="arrow" size={16} />
         </Link>
-        <p>资料仅存在当前页面，不上传、不写入历史记录。</p>
+        <p>{page.id === "liuyao" ? "仅起卦时间与爻值发送到本次排盘接口；备注不发送、不写入结果链接或历史。" : "资料仅存在当前页面，不上传、不写入历史记录。"}</p>
       </div>
     </div>
   );

@@ -417,7 +417,7 @@ export function YearlyStructurePage() {
           evidence block. The backend year-layer facts (current
           period location + Li Chun boundary row) come from the
           yearly result itself. */}
-      <section className="yearly-dayun-location" aria-label="所属大运">
+      <section className="yearly-dayun-location" aria-label="所属大运" data-report-section="所属大运">
         <span className="eyebrow">所属大运 · {dayunMethodLabels[dayunMethod]}口径</span>
         <div className="yearly-dayun-switch" role="tablist" aria-label="传统大运口径">
           {(["sanming", "shenfeng"] as const).map((method) => (
@@ -677,7 +677,7 @@ export function YearlyStructurePage() {
             </TechnicalOnly>
           </ProfessionalSection>
 
-          <section className="yearly-rule">
+          <section className="yearly-rule" data-report-section="本次结构关系">
             <div className="result-section-heading">
               <div><span>一</span><h2>本次结构关系</h2></div>
             </div>

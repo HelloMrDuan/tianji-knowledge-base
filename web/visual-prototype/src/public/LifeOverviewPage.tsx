@@ -1265,7 +1265,7 @@ export function LifeOverviewPage() {
           </div>
 
           {screen === "overview" && (
-            <section className="slice-life-screen" aria-label="命盘概况">
+            <section className="slice-life-screen" aria-label="命盘概况" data-report-section="命盘概况">
           {lifePresentation && <LifePresentationPanel presentation={lifePresentation} />}
           <div className="life-highlights">
             {highlights.map((item: any) => (
@@ -1443,7 +1443,7 @@ export function LifeOverviewPage() {
           )}
 
           {screen === "strength" && (
-            <section className="slice-life-screen" aria-label="旺衰与喜用">
+            <section className="slice-life-screen" aria-label="旺衰与喜用" data-report-section="旺衰与喜用">
               <div className="slice-layer-head">
                 <span className="eyebrow">第二屏</span>
                 <h2>旺衰与喜用</h2>
@@ -1497,7 +1497,7 @@ export function LifeOverviewPage() {
           )}
 
           {screen === "dayun" && (
-            <section className="slice-life-screen" aria-label="大运流年">
+            <section className="slice-life-screen" aria-label="大运流年" data-report-section="大运流年">
               <div className="slice-layer-head">
                 <span className="eyebrow">第三屏</span>
                 <h2>大运流年</h2>
@@ -1621,7 +1621,7 @@ export function LifeOverviewPage() {
           )}
 
           {screen === "career" && (
-            <section className="slice-life-screen" aria-label="事业财运">
+            <section className="slice-life-screen" aria-label="事业财运" data-report-section="事业财运">
               <div className="slice-layer-head">
                 <span className="eyebrow">第四屏</span>
                 <h2>事业财运</h2>
@@ -1705,7 +1705,7 @@ export function LifeOverviewPage() {
           )}
 
           {screen === "romance" && (
-            <section className="slice-life-screen" aria-label="桃花姻缘">
+            <section className="slice-life-screen" aria-label="桃花姻缘" data-report-section="桃花姻缘">
               <div className="slice-layer-head">
                 <span className="eyebrow">第五屏</span>
                 <h2>桃花姻缘</h2>

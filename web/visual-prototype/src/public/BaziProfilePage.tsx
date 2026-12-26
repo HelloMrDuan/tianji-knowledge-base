@@ -713,7 +713,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
         })()
       : null;
     return (
-      <section className="bazi-dayun-presentation" aria-label="大运方向与交运区间">
+      <section className="bazi-dayun-presentation" aria-label="大运方向与交运区间" data-report-section="大运方向与交运区间">
         <span className="eyebrow">大运时间轴 · 两口径分立呈现</span>
         <h3>大运方向与交运区间，按哪种口径数？</h3>
         {sessionOnly && (
@@ -1211,7 +1211,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
           })()}
 
           {/* TJ-031.22：可视化——四柱卡片原样保留，移到分类分析之后。 */}
-          <section className="bazi-overview" aria-label="命盘概览">
+          <section className="bazi-overview" aria-label="命盘概览" data-report-section="命盘概览与四柱">
             <span className="eyebrow">命盘概览</span>
           <header className="bazi-result-head">
             <div>
