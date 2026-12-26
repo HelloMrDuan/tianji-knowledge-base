@@ -752,6 +752,9 @@
 | E0591 | 2026-12-27 | TJ-031.118 | 已合并 | [B065] 八字390首输入458、空白提交1063，已填989；200%缩放触控宽78/93且完整说明键盘可展开；原未知时刻、清除确认及隐私不变。 精确c2c3730原机395+29基线、5真实HTTP200、6本地拒、24布局、240触控、4真图，123秒、min591/final856MiB；旧132过10失败复现修复后197/197、CI30/30、独立快照锁端口恢复、合并树零差；未部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/678 | 099ed6aa1f8a255aaf669854c3d681c61d28f88f | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/678/checks |
 | E0592 | 2026-12-27 | TJ-031.119 | 已合并 | [B065] 紫微、奇门、六壬390首输入455/478/455，提交970/793/770；保持禁用口径、日期校验和实际请求。 精确c2c3730原机395+29基线、5真实HTTP200、6本地拒、24布局、240触控、4真图，123秒、min591/final856MiB；旧132过10失败复现修复后197/197、CI30/30、独立快照锁端口恢复、合并树零差；未部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/678 | 099ed6aa1f8a255aaf669854c3d681c61d28f88f | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/678/checks |
 
+| E0593 | 2026-12-27 | TJ-031.120 | 已合并 | [B066] 九法12真实执行、48基础事实、9可选条件、6涉害比较行逐值相同；特殊返吟按本次实际返回，未增算法。 精确5044a9b原机336+29基线、12真实HTTP200、2真图，114秒、min588/final851MiB；AI/外联守卫零，原快照锁端口独立恢复，完整CI30/30，合并树零差，未部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/679 | a2fde7fd3f40d205201812f97b0bec787a7057eb | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/679/checks |
+| E0594 | 2026-12-27 | TJ-031.121 | 已合并 | [B066] 本次选择规则和实际C级短引完整绑定，12真实短引逐字、来源及截取标记一致；非合成24行，不新增来源或个人命断。 精确5044a9b原机336+29基线、12真实HTTP200、2真图，114秒、min588/final851MiB；AI/外联守卫零，原快照锁端口独立恢复，完整CI30/30，合并树零差，未部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/679 | a2fde7fd3f40d205201812f97b0bec787a7057eb | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/679/checks |
+
 ## 怎样追加下一条
 
 1. 先确认选中的 `TJ-xxx.y` 真正达到了它在 WBS 中的验收条件。没有就仍记进行中、阻塞或 CI 待验，不造完成。
