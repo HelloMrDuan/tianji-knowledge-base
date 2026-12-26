@@ -674,6 +674,13 @@
 | E0530 | 2026-12-26 | TJ-031.88 | 进行中 | [B050] 23路公开合成报告真实浏览器回放；专业月运/八字多屏，接入实际存在的报告章节目录与折叠层跳转；专项8/8，正式组合CI原机待验。 | dot/tianji-product-report-round-20261226 | d49d97a18bef519ab954ffc99fcf559e71e41dd4（基线） | 待正式CI与原机专项验收；未主动部署。 |
 | E0531 | 2026-12-26 | TJ-031.89 | 进行中 | [B050] 原风水API/页面只当前山、对向；复用已审24项事实，按山查角、半开角界/对向、原算法冻结不动；公共合成3/3及前端1/1，32真200与3预期422待验。 | dot/tianji-product-report-round-20261226 | d49d97a18bef519ab954ffc99fcf559e71e41dd4（基线） | 待正式CI与原机专项验收；未主动部署。 |
 
+| E0532 | 2026-12-26 | TJ-031.87 | 已合并 | [B051] 原机72项、6真HTTP200、两组同盘三链、2截图；旧宽度标签误导，原机三宽度零溢出、分步准确定位时间输入模糊选择器，独立反例及精确选择器修复后全过。 最终Head eb45d86d 原机总29基础+435专项，45真POST（42×200、3预期422），151秒；快照、锁、端口独立核验，CI33/33，合并主线文件零差异；生产未动，无AI。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/665 | 507f2b3a9983f5021ae5a6b597195b383a91ee7c | https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51918476370 |
+| E0533 | 2026-12-26 | TJ-031.88 | 已合并 | [B051] 原机105项、4真HTTP200、八字事业人生三类报告真实目录、证据与章节定位、3截图、不重复计算。 最终Head eb45d86d 原机总29基础+435专项，45真POST（42×200、3预期422），151秒；快照、锁、端口独立核验，CI33/33，合并主线文件零差异；生产未动，无AI。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/665 | 507f2b3a9983f5021ae5a6b597195b383a91ee7c | https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51918476566 |
+| E0534 | 2026-12-26 | TJ-031.89 | 已合并 | [B051] 原机258项、24山6边界、32真HTTP200及3预期422、1截图；原山/对向算法及未裁定绝对元运不变。 最终Head eb45d86d 原机总29基础+435专项，45真POST（42×200、3预期422），151秒；快照、锁、端口独立核验，CI33/33，合并主线文件零差异；生产未动，无AI。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/665 | 507f2b3a9983f5021ae5a6b597195b383a91ee7c | https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51918476520 |
+| E0535 | 2026-12-26 | TJ-031.90 | 进行中 | [B051] 独立候选a33e0661，旧历史月误跳今天真实反例；本地Chromium26/26，TS/Vite过，原机6真HTTP待验。 | dot/tianji-product-calendar-palaces-round-20261226 | 507f2b3a9983f5021ae5a6b597195b383a91ee7c（基线） | 待正式CI和原机实测；不改现有算法或未决裁定。 |
+| E0536 | 2026-12-26 | TJ-031.91 | 进行中 | [B051] 独立候选5f7ab14e，旧页3串星曜难查；本地Chromium15/15、公开投影4/4，原机4真HTTP待验。 | dot/tianji-product-calendar-palaces-round-20261226 | 507f2b3a9983f5021ae5a6b597195b383a91ee7c（基线） | 待正式CI和原机实测；不改现有算法或未决裁定。 |
+| E0537 | 2026-12-26 | TJ-031.92 | 进行中 | [B051] 独立候选f971a561，旧首页不呈现天地盘实际复现；本地Chromium15/15、公开投影4/4，原机4真HTTP待验。 | dot/tianji-product-calendar-palaces-round-20261226 | 507f2b3a9983f5021ae5a6b597195b383a91ee7c（基线） | 待正式CI和原机实测；不改现有算法或未决裁定。 |
+
 ## 怎样追加下一条
 
 1. 先确认选中的 `TJ-xxx.y` 真正达到了它在 WBS 中的验收条件。没有就仍记进行中、阻塞或 CI 待验，不造完成。

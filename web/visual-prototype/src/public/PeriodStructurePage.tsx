@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Icon } from "../shared/Icon";
-import { Link } from "../shared/router";
+import { Link, useSearch } from "../shared/router";
+import { dailyHref, periodHref, readNavigationDate, validNavigationDate } from "./periodNavigation";
+import "./period-navigation.css";
 import {
   executeMonthlyScenario,
   executeWeeklyScenario,
@@ -71,12 +73,17 @@ function beijingToday() {
 type PeriodMode = "weekly" | "monthly";
 
 export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
+  const search = useSearch();
+  return <PeriodStructureContent key={mode + search} mode={mode} search={search} />;
+}
+function PeriodStructureContent({ mode, search }: { mode: PeriodMode; search: string }) {
+  const navigation = readNavigationDate(search);
   const saved = useMemo(readSavedBirthProfile, []);
   const today = useMemo(beijingToday, []);
   const [birthDate, setBirthDate] = useState(() => toSolarDateString(saved));
   const [birthTime, setBirthTime] = useState(saved.time);
-  const [anchorDate, setAnchorDate] = useState(today);
-  const [targetMonth, setTargetMonth] = useState(today.slice(0, 7));
+  const [anchorDate, setAnchorDate] = useState(navigation.date || (navigation.invalid ? "" : today));
+  const [targetMonth, setTargetMonth] = useState(navigation.date ? navigation.date.slice(0, 7) : navigation.invalid ? "" : today.slice(0, 7));
   const [result, setResult] = useState<ScenarioExecuteResponse | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -238,6 +245,8 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
         </div>
       </section>
 
+      {navigation.invalid && <p className="period-navigation-notice" role="status">链接日期无效，请手动选择有效日期后再查看。</p>}
+      {navigation.date && <p className="period-navigation-notice">已定位至所选日期所在的{isWeekly ? "自然周" : "公历月"}，核对出生资料后查看。</p>}
       <section className="period-entry">
         <form onSubmit={submit}>
           <div className="period-entry-head">
@@ -390,10 +399,10 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
           </section>
           </ProfessionalSection>
 
-          <section className="period-section" data-report-section={isWeekly ? "七日结构" : "月度日历结构"}>
+          <section className="period-section period-calendar" data-report-section={isWeekly ? "七日结构" : "月度日历结构"}>
             <div className="result-section-heading">
               <div><span>一</span><h2>{isWeekly ? "七日结构" : "月度日历结构"}</h2></div>
-              <small>金色标记 = 咸池查表命中日</small>
+              <small>金色标记 = 咸池查表命中日；选日期继续查看日结构</small>
             </div>
             <div className={isWeekly ? "period-days weekly" : "period-days monthly"}>
               {days.map((item: any) => (
@@ -411,6 +420,7 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
                   )}
                   {item.xianchi_hit_count > 0 && <b>咸池 {item.xianchi_hit_count}</b>}
                   {item.branch_interactions?.hits?.length > 0 && <b>冲合害 {item.branch_interactions.hits.length}</b>}
+                  {validNavigationDate(item.date) && <Link className="period-day-drill" href={dailyHref(item.date, mode)} aria-label={`查看 ${item.date} 日结构`}>查看日结构 <Icon name="chevron" size={14} /></Link>}
                 </article>
               ))}
             </div>
@@ -609,9 +619,9 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
               <p>出生资料继续复用，不需要每次重新填写。</p>
             </div>
             <div>
-              <Link href="/daily-structure">今日</Link>
-              <Link href="/weekly-structure">本周</Link>
-              <Link href="/monthly-structure">本月</Link>
+              <Link href="/daily-structure">今日（当前日期）</Link>
+              <Link href={validNavigationDate(isWeekly ? anchorDate : targetMonth + "-01") ? periodHref(isWeekly ? anchorDate : targetMonth + "-01", "weekly") : "/weekly-structure"}>所在周</Link>
+              <Link href={validNavigationDate(isWeekly ? anchorDate : targetMonth + "-01") ? periodHref(isWeekly ? anchorDate : targetMonth + "-01", "monthly") : "/monthly-structure"}>所在月</Link>
               <Link href="/yearly-structure">流年</Link>
             </div>
           </section>
