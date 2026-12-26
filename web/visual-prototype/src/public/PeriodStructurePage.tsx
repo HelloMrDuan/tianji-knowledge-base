@@ -4,6 +4,7 @@ import { Icon } from "../shared/Icon";
 import { Link, useSearch } from "../shared/router";
 import { dailyHref, periodHref, readNavigationDate, validNavigationDate } from "./periodNavigation";
 import "./period-navigation.css";
+import { layoutPeriodCalendar, weekdayNames } from "./periodCalendar";
 import {
   executeMonthlyScenario,
   executeWeeklyScenario,
@@ -159,6 +160,7 @@ function PeriodStructureContent({ mode, search }: { mode: PeriodMode; search: st
   const payload = result?.result || {};
   const period = isWeekly ? payload.week || {} : payload.month || {};
   const days = Array.isArray(period.days) ? period.days : [];
+  const calendar = layoutPeriodCalendar<any>(mode, period, days);
   const summary = payload.summary || {};
   const counts = summary.structure_group_counts || {};
   const xianchiDates = Array.isArray(summary.xianchi_hit_dates) ? summary.xianchi_hit_dates : [];
@@ -404,10 +406,25 @@ function PeriodStructureContent({ mode, search }: { mode: PeriodMode; search: st
               <div><span>一</span><h2>{isWeekly ? "七日结构" : "月度日历结构"}</h2></div>
               <small>金色标记 = 咸池查表命中日；选日期继续查看日结构</small>
             </div>
-            <div className={isWeekly ? "period-days weekly" : "period-days monthly"}>
-              {days.map((item: any) => (
-                <article key={item.date} className={hitSet.has(item.date) ? "xianchi-hit" : ""}>
-                  <small>{item.date.slice(5)}</small>
+            {!calendar ? (
+              <p className="period-calendar-missing" role="status">返回日期不完整或不一致，无法安全排列日历。请重新查看；不补造日结构。</p>
+            ) : (
+              <>
+                <p className="period-calendar-caption">按北京时间公历、周一至周日排列。仅显示本次返回的日结构；空位无本次日期数据。</p>
+                {calendar.actualCount !== calendar.expectedCount && (
+                  <p className="period-calendar-missing" role="status">本周期返回 {calendar.actualCount}/{calendar.expectedCount} 日，仅显示实际返回日期，缺失日不补造。</p>
+                )}
+                <div className={isWeekly ? "period-days weekly" : "period-days monthly"}>
+                  <div className="period-weekday-heading" aria-hidden="true">
+                    {weekdayNames.map(day => <span key={day}>{day}</span>)}
+                  </div>
+                  {calendar.weeks.map(week => (
+                    <div className="period-week-row" key={week.index} data-week-index={week.index}>
+                      <h3>{isWeekly ? "本周" : `第 ${week.index + 1} 周`} · {week.first.slice(5)} 至 {week.last.slice(5)}</h3>
+                      <div className="period-week-grid">
+                        {week.slots.map((item, column) => item ? (
+                <article key={item.date} data-period-date={item.date} data-weekday={weekdayNames[column]} className={hitSet.has(item.date) ? "xianchi-hit" : ""}>
+                  <small className="period-card-date">{item.date.slice(5)} <span>{weekdayNames[column]}</span></small>
                   <strong>{item.ganzhi}</strong>
                   <span>{item.stem_ten_god}</span>
                   <em>{item.structure_group_label || "—"}</em>
@@ -422,8 +439,13 @@ function PeriodStructureContent({ mode, search }: { mode: PeriodMode; search: st
                   {item.branch_interactions?.hits?.length > 0 && <b>冲合害 {item.branch_interactions.hits.length}</b>}
                   {validNavigationDate(item.date) && <Link className="period-day-drill" href={dailyHref(item.date, mode)} aria-label={`查看 ${item.date} 日结构`}>查看日结构 <Icon name="chevron" size={14} /></Link>}
                 </article>
-              ))}
-            </div>
+                        ) : <div className="period-calendar-blank" key={"blank-" + column} aria-hidden="true">—</div>)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </section>
 
           {xianchiDates.length > 0 && (
