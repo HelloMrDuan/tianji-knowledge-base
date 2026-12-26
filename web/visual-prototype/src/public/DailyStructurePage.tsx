@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { ConsumerResultSummary } from "./ConsumerResultSummary";
 import { Icon } from "../shared/Icon";
-import { Link } from "../shared/router";
+import { Link, useSearch } from "../shared/router";
+import { periodHref, readNavigationDate, validNavigationDate } from "./periodNavigation";
+import "./period-navigation.css";
 import { executeDailyScenario, type ScenarioExecuteResponse } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly } from "./DualLayer";
@@ -96,11 +98,16 @@ function displayEvidence(id: string, source: Record<string, any>) {
 }
 
 export function DailyStructurePage() {
+  const search = useSearch();
+  return <DailyStructureContent key={search} search={search} />;
+}
+function DailyStructureContent({ search }: { search: string }) {
+  const navigation = readNavigationDate(search, true);
   const saved = useMemo(readSavedBirthProfile, []);
   const today = useMemo(beijingToday, []);
   const [birthDate, setBirthDate] = useState(() => toSolarDateString(saved));
   const [birthTime, setBirthTime] = useState(saved.time);
-  const [targetDate, setTargetDate] = useState(today);
+  const [targetDate, setTargetDate] = useState(navigation.date || (navigation.invalid ? "" : today));
   // 目标时辰可选，默认不指定（""）：未指定时不传 target_hour，
   // 日期层按后端既有中午参考取样、时辰层未列。
   const [targetHour, setTargetHour] = useState("");
@@ -120,7 +127,7 @@ export function DailyStructurePage() {
   function fillSample() {
     setBirthDate("2000-01-07");
     setBirthTime("12:00");
-    setTargetDate(today);
+    setTargetDate(navigation.date || today);
     setTargetHour("");
     invalidateResult();
   }
@@ -255,8 +262,8 @@ export function DailyStructurePage() {
 
       <section className="daily-hero">
         <div>
-          <span className="eyebrow">每日回访入口 · 今日结构</span>
-          <h1>今天的运势，有什么可看的？</h1>
+          <span className="eyebrow">{targetDate === today ? "每日回访入口 · 今日结构" : "指定日期 · 日结构"}</span>
+          <h1>{targetDate === today ? "今天的运势，有什么可看的？" : "这一天的运势，有什么可看的？"}</h1>
           <p>
             如果你已经做过“人生总览”，出生资料会自动带入。这里每天只更新目标日干支、
             当日天干十神、两套咸池查表，以及当日地支与出生四柱的已审冲合害结构。
@@ -269,6 +276,11 @@ export function DailyStructurePage() {
         </div>
       </section>
 
+      {navigation.invalid && <p className="period-navigation-notice" role="status">链接日期无效，请手动选择有效日期后再查看。</p>}
+      {navigation.origin && navigation.date && <div className="period-navigation-notice">
+        <span>正在查看 {navigation.date} 的日结构。请核对出生资料后计算，目标时辰默认不指定。</span>
+        <Link href={periodHref(navigation.date, navigation.origin)}>{navigation.origin === "weekly" ? "返回这一周" : "返回这一月"}</Link>
+      </div>}
       <section className="daily-entry">
         <form onSubmit={submit}>
           <div className="daily-entry-head">
@@ -610,6 +622,10 @@ export function DailyStructurePage() {
               <p>这才是网站的每日回访入口；遇到具体事情时，再转到一事占问。</p>
             </div>
             <div>
+              {validNavigationDate(targetDate) && <>
+                <Link className="button period-cross-link" href={periodHref(targetDate, "weekly")}>查看这一周</Link>
+                <Link className="button period-cross-link" href={periodHref(targetDate, "monthly")}>查看这一月</Link>
+              </>}
               <Link className="button outlined" href="/life-overview">返回人生总览</Link>
               <Link className="button primary" href="/ask">有事就问 <Icon name="arrow" size={16} /></Link>
             </div>
