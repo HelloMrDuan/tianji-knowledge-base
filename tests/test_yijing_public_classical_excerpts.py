@@ -44,15 +44,41 @@ class PublicYijingExcerptTests(unittest.TestCase):
                     self.assertEqual([row['line'] for row in public['original']['moving_line_texts']],sorted(mask))
                     self.assertFalse(public['personal_prediction']);self.assertEqual(reply.json()['explanation_status'],'disabled')
 
-    def test_missing_or_invalid_corpus_refuses_without_a_partial_chart(self):
+    def test_optional_source_failure_withholds_all_excerpts_but_keeps_valid_structure(self):
+        from tianji_kb.api import response_for
+        from tianji_kb.public_projection import project_execution
         payload={'domain':'yijing','mode':'production','input':{'bits':'111111','changing_lines':[1]},'explain':False}
+        chart={'original':{'number':1,'binary':'111111'},'change':{'number':44,'binary':'011111'},
+               'opposite':{'number':2},'inverse':{'number':1},'nuclear':{'number':1},'nuclear_scope':'合成结构'}
+        source=raw('yijing',chart)
+        baseline=project_execution(response_for(source).model_dump())
         with TestClient(create_app()) as client:
-            with patch('tianji_kb.api.execute',return_value=raw('yijing',{'original':{'number':1},'change':{'number':2}})):
-                for side_effect in [FileNotFoundError('do not reveal path'),ValueError('do not reveal corpus'),KeyError('private')]:
-                    with patch('tianji_kb.operations.liuyao_chart._reviewed_zhouyi_core',side_effect=side_effect):
-                        result=client.post('/api/v1/public/execute',json=payload)
-                    self.assertEqual(result.status_code,503);self.assertEqual(result.json(),{'detail':{'code':'runtime_unavailable','message':'Reviewed Zhouyi excerpts unavailable'}})
-                    self.assertNotIn('chart',result.json())
+            with patch('tianji_kb.api.execute',return_value=source):
+                for error in [FileNotFoundError, ValueError, KeyError, AttributeError, PermissionError, TypeError]:
+                    with self.subTest(error=error.__name__),patch('tianji_kb.operations.liuyao_chart._reviewed_zhouyi_core',side_effect=error('do not reveal source')):
+                        reply=client.post('/api/v1/public/execute',json=payload)
+                    self.assertEqual(reply.status_code,200)
+                    data=reply.json();self.assertNotIn('zhouyi_classic',data['chart'])
+                    self.assertIn('本次未返回可核验原典',data['limitations'][-1]);self.assertNotIn('do not reveal source',reply.text)
+                    self.assertEqual(data['limitations'][:-1],baseline['limitations'])
+                    self.assertEqual({k:v for k,v in data.items() if k!='limitations'},
+                                     {k:v for k,v in baseline.items() if k!='limitations'})
+
+    def test_actual_execution_integrity_refusal_does_not_degrade_to_success(self):
+        from tianji_kb.runtime_catalog import RuntimeUnavailable
+        payload={'domain':'yijing','mode':'production','input':{'bits':'111111','changing_lines':[1]},'explain':False}
+        with TestClient(create_app()) as client,patch('tianji_kb.api.execute',side_effect=RuntimeUnavailable('runtime refused')),patch('tianji_kb.operations.liuyao_chart._reviewed_zhouyi_core') as load:
+            response=client.post('/api/v1/public/execute',json=payload)
+            self.assertEqual(response.status_code,503);self.assertEqual(response.json()['detail']['code'],'runtime_unavailable');load.assert_not_called()
+        # Exercise the real execute -> EvidenceResolver -> load_catalog chain
+        # with an explicit integrity denial, without constructing a sealed runtime.
+        with TestClient(create_app()) as client,patch('tianji_kb.runtime_catalog.load_catalog',side_effect=RuntimeUnavailable('catalog integrity refused')),patch('tianji_kb.operations.liuyao_chart._reviewed_zhouyi_core') as load:
+            rejected=client.post('/api/v1/public/execute',json=payload)
+            self.assertEqual(rejected.status_code,503);self.assertEqual(rejected.json()['detail']['message'],'catalog integrity refused');load.assert_not_called()
+        # Even if an explicit integrity refusal is raised by the optional
+        # source selection itself, it must not be swallowed as ValueError.
+        with TestClient(create_app()) as client,patch('tianji_kb.api.execute',return_value=raw('yijing',{'original':{'number':1},'change':{'number':44}})),patch('tianji_kb.operations.liuyao_chart._reviewed_zhouyi_core',side_effect=RuntimeUnavailable('runtime refused')):
+            self.assertEqual(client.post('/api/v1/public/execute',json=payload).status_code,503)
 
     def test_research_explain_and_invalid_structure_refuse_before_selector(self):
         with TestClient(create_app()) as client,patch('tianji_kb.operations.liuyao_chart._reviewed_zhouyi_core') as load,patch('tianji_kb.api.execute',side_effect=ValueError('invalid')):

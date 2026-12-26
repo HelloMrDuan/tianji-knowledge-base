@@ -17,7 +17,7 @@ export function YijingClassicalExcerpts({ chart, moving }: { chart: Record<strin
     rows.every((row: any, i: number) => row?.line === moving[i] && Number.isInteger(row.line) && row.line >= 1 && row.line <= 6 && text(row.position) && text(row.text));
   return <section className="yijing-classical-excerpts" aria-label="周易原典查阅">
     <h3>周易原典查阅</h3><p>仅原文摘录，不作占断；未登记的用九、用六取用规则不在这里选用。</p>
-    {!good ? <p role="status">本次原典摘录未完整返回或与所算卦爻不一致，暂不展示原文。</p> : <>
+    {!good ? <p role="status">本次未返回可核验原典，或原典摘录与所算卦爻不一致，暂不展示原文；已计算的卦象结构仍可查阅。</p> : <>
       <div className="yijing-classic-columns">
         <article data-part="original"><h4>本卦 · 第{original.number}卦 · {original.name}</h4><strong>卦辞</strong><blockquote data-original-judgment>{original.judgment}</blockquote><strong>象辞</strong><blockquote data-original-image>{original.image}</blockquote></article>
         <article data-part="changed"><h4>变卦 · 第{changed.number}卦 · {changed.name}</h4><strong>卦辞</strong><blockquote data-changed-judgment>{changed.judgment}</blockquote><p>变卦只是本次动爻翻转的结果。</p></article>

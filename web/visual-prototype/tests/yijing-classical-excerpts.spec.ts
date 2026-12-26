@@ -21,5 +21,5 @@ test("public excerpt renders exact returned text and moving positions on both ro
 });
 test("missing or mismatched excerpts refuse any partially visible text",async({page})=>{
  let kind="missing";await page.route("**/api/v1/public/execute",r=>{const body=fixture([1],kind==="wrong") as any;if(kind==="missing")delete body.chart.zhouyi_classic;if(kind==="special")body.chart.zhouyi_classic.original.special_use={text:"不应显示"};if(kind==="row")body.chart.zhouyi_classic.original.moving_line_texts[0].line=2;return r.fulfill({json:body});});
- for(kind of ["missing","wrong","special","row"]){await page.goto("/yijing/result?bits=111111&changing_lines=1");const pane=page.getByRole("region",{name:"周易原典查阅"});await expect(pane).toContainText("暂不展示原文");await expect(pane.locator("blockquote")).toHaveCount(0);await expect(page.locator('.template-chart')).toContainText('合成本卦');}
+ for(kind of ["missing","wrong","special","row"]){await page.goto("/yijing/result?bits=111111&changing_lines=1");const pane=page.getByRole("region",{name:"周易原典查阅"});await expect(pane).toContainText("本次未返回可核验原典");await expect(pane).toContainText("暂不展示原文");await expect(pane.locator("blockquote")).toHaveCount(0);await expect(page.locator('.template-chart')).toContainText('合成本卦');}
 });

@@ -1406,9 +1406,19 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
                         _classical_reading, raw['result']['original'],
                         raw['result']['change'], sorted(inputs.get('changing_lines', [])),
                         include_special_use=False)
-                except (FileNotFoundError, KeyError, ValueError, TypeError):
-                    raise RuntimeUnavailable('Reviewed Zhouyi excerpts unavailable') from None
-                raw={**raw,'result':{**raw['result'],'zhouyi_classic':excerpts}}
+                except RuntimeUnavailable:
+                    # An explicit integrity refusal is never downgraded.
+                    raise
+                except (OSError, KeyError, ValueError, TypeError, AttributeError):
+                    # The reviewed structure already executed successfully.
+                    # Withhold optional excerpts on known I/O/shape errors,
+                    # but keep the original structural response intact. Never
+                    # include an exception/path or substitute unreviewed text.
+                    raw={**raw,'result':{k:v for k,v in raw['result'].items()
+                                         if k!='zhouyi_classic'},
+                         'unresolved':[*raw['unresolved'],'本次未返回可核验原典；仅展示已计算的卦象结构。']}
+                else:
+                    raw={**raw,'result':{**raw['result'],'zhouyi_classic':excerpts}}
         except RuntimeUnavailable:raise
         except (ValueError,TypeError) as error:
             raise HTTPException(422,detail={'code':'invalid_input','message':str(error)}) from error
