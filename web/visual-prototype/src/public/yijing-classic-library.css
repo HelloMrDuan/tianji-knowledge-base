@@ -1,0 +1,33 @@
+/* Independent cultural reading panel uses the shared paper/night tokens. */
+.yijing-study {
+  margin: 28px 0; padding: 24px; min-width: 0; scroll-margin-top: 80px;
+  background: var(--panel); color: var(--panel-ink); border: 1px solid var(--panel-border);
+  border-radius: 12px; overflow-wrap: anywhere;
+}
+.yijing-study h2, .yijing-study h3, .yijing-study h4, .yijing-study h5 { margin: 8px 0; color: var(--panel-ink); }
+.yijing-study p { margin: 8px 0; color: var(--panel-muted); line-height: 1.7; }
+.yijing-study .eyebrow { color: var(--panel-muted); }
+.yijing-study-form { display: flex; gap: 12px; align-items: flex-end; margin: 20px 0 12px; flex-wrap: wrap; }
+.yijing-study-form label { display: grid; gap: 6px; width: min(100%, 300px); color: var(--panel-ink); }
+.yijing-study-form select {
+  min-height: 44px; width: 100%; padding: 8px 12px; font: inherit; border-radius: 4px;
+  background: var(--panel); border: 1px solid var(--panel-border); color: var(--panel-ink);
+}
+.yijing-study-form button { min-height: 44px; }
+.yijing-study-form button:disabled { opacity: .65; cursor: not-allowed; }
+.yijing-study-message [role="alert"] { color: var(--panel-ink); font-weight: 600; }
+.yijing-study article > header { border-bottom: 1px solid var(--panel-border); margin-bottom: 16px; padding-bottom: 12px; }
+.yijing-study-texts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.yijing-study-texts section, .yijing-study-lines li { min-width: 0; padding: 12px; border: 1px solid var(--panel-border); border-radius: 8px; }
+.yijing-study blockquote {
+  margin: 10px 0; padding-left: 12px; border-left: 2px solid var(--gold);
+  color: var(--panel-ink); white-space: pre-wrap; line-height: 1.8;
+}
+.yijing-study-lines { list-style: none; margin: 12px 0 18px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.yijing-study-note { font-size: 13px; border-top: 1px solid var(--panel-border); padding-top: 8px; }
+.yijing-study-jump { display: inline-flex; min-height: 44px; align-items: center; text-decoration: underline; text-underline-offset: 4px; color: var(--ink); }
+@media (max-width: 680px) {
+  .yijing-study { padding: 16px; }
+  .yijing-study-texts, .yijing-study-lines { grid-template-columns: minmax(0, 1fr); }
+  .yijing-study-form label, .yijing-study-form button { width: 100%; }
+}

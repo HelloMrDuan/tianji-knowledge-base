@@ -725,6 +725,11 @@
 | E0573 | 2026-12-26 | TJ-031.108 | 已合并 | [B058] 原机134专项、2真实HTTP200、6跳转6触点6布局3有档3空4柱、2图。 正式HEAD 8d2055de，原机29基础+7950专项=7979检查、12真实HTTP200、19截图、157秒；最低582 MiB/最终845 MiB，AI/守卫零，独立快照锁端口清洁恢复PASS，CI30工作流成功、31作业成功3设计跳过，合并主线文件零差异；未部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/672 | 507e4d1a89ca6ad6b3bfe7a87aaf2d95174a475c | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/672/checks |
 | E0574 | 2026-12-26 | TJ-031.109 | 已合并 | [B058] 原机569专项、3真实HTTP200、60组48原局行48流年行32空48在场24依据、1有角色2无角色6图；历史模拟夹具补真实字段，保留正向和新负例，正式真实Chromium8/8。 正式HEAD 8d2055de，原机29基础+7950专项=7979检查、12真实HTTP200、19截图、157秒；最低582 MiB/最终845 MiB，AI/守卫零，独立快照锁端口清洁恢复PASS，CI30工作流成功、31作业成功3设计跳过，合并主线文件零差异；未部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/672 | 507e4d1a89ca6ad6b3bfe7a87aaf2d95174a475c | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/672/checks |
 
+
+| E0575 | 2026-12-26 | TJ-031.110 | 进行中 | [B059] 五专业详情由示意优先调整为真实结果、精确提交参数与可区分的预览/失败。独立f6effd18，22路66图基线及受控30组布局验证；核心纵坐标1029–1115降至630–658，保留其他事实和主题。 | dot/round2-presentation-content-candidate | d65dac36c2f49286b40cbca74615d3f2f01b5b82（基线） | 组合CI及真实原机待验，不部署。 |
+| E0576 | 2026-12-26 | TJ-031.111 | 进行中 | [B059] 紫微十二宫按实返地支固定四边盘、移动完整列表可切换，星曜及选宫事实不重算；独立f6effd18，公共专项候选，正式组合待真。 | dot/round2-presentation-content-candidate | d65dac36c2f49286b40cbca74615d3f2f01b5b82（基线） | 保持已审规则和安星年，待CI与真实原机。 |
+| E0577 | 2026-12-26 | TJ-031.112 | 进行中 | [B059] 复用现有正式同源周易结构端点独立单卦原典索引，64个可选择项、六爻原文与卦象辞；6b0848e3合成HTTP及浏览器1115检查/64真实本地200，旧研究禁区保持，未称密封。 | dot/round2-presentation-content-candidate | d65dac36c2f49286b40cbca74615d3f2f01b5b82（基线） | 待正式CI、可信原机真实64卦逐项验收，生产不动。 |
+
 ## 怎样追加下一条
 
 1. 先确认选中的 `TJ-xxx.y` 真正达到了它在 WBS 中的验收条件。没有就仍记进行中、阻塞或 CI 待验，不造完成。

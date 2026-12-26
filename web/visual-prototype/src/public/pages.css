@@ -320,3 +320,80 @@
     padding: 44px 16px;
   }
 }
+
+/* Actual professional detail pages are report-first, not the two-column
+ * template demo. Color by theme tokens so night mode does not inherit pale
+ * legacy cards with light text. Keep the no-parameter preview distinct. */
+.template-result .result-basic,
+.template-result .template-chart,
+.template-result .result-placeholder,
+.template-result .preview-state-bar {
+  background: var(--panel);
+  color: var(--panel-ink);
+  border-color: var(--panel-border);
+}
+.template-result .result-section-heading h2,
+.template-result .basic-grid strong,
+.template-result .template-state h3,
+.template-result .result-field-slots h3 { color: var(--panel-ink); }
+.template-result .result-section-heading > small,
+.template-result .basic-grid span,
+.template-result .template-state p,
+.template-result .result-field-slots p,
+.template-result .result-placeholder p { color: var(--panel-muted); }
+.template-result .result-section-heading > div > span,
+.template-result .result-field-slots span { color: var(--gold); }
+.template-result .result-field-slots > div {
+  background: var(--panel);
+  color: var(--panel-ink);
+  border: 1px solid var(--panel-border);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.template-result .template-state p.result-warning,
+.template-result .template-state p.detail-request-error {
+  background: var(--panel);
+  color: var(--panel-ink);
+  padding: 8px 11px;
+  border: 1px solid var(--panel-border);
+  border-left: 3px solid var(--gold);
+  border-radius: 4px;
+}
+.template-result .preview-state-bar button { color: var(--panel-ink); border-color: var(--panel-border); }
+.template-result .preview-state-bar button[aria-pressed="true"] { background: var(--panel-ink); color: var(--panel); }
+.template-result--detail .domain-heading { padding-block: 20px; }
+.template-result--detail .domain-heading > .button { min-height: 44px; flex-shrink: 0; }
+.template-result--detail .result-basic { padding: 14px 18px; margin-bottom: 12px; }
+.template-result--detail .result-basic .result-section-heading { margin-bottom: 8px; }
+.template-result--detail .template-chart { padding: 18px; margin-bottom: 14px; }
+.template-result--detail .template-chart .result-section-heading { margin-bottom: 10px; }
+.template-chart-body--detail {
+  grid-template-columns: minmax(0,1fr);
+  gap: 0;
+  align-items: start;
+  min-height: 0;
+}
+.template-chart-body--detail > .template-state { min-width: 0; border-top: 0; padding-top: 0; }
+.submitted-details { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(215px,100%),1fr)); gap: 8px 16px; margin: 0 0 10px; padding: 0 0 10px; border-bottom: 1px solid var(--panel-border); }
+.submitted-details > div { min-width:0; }
+.submitted-details dt { font-size: 12px; color: var(--panel-muted); margin-bottom: 3px; }
+.submitted-details dd { margin: 0; font-size: 14px; font-weight: 600; color: var(--panel-ink); overflow-wrap:anywhere; font-variant-numeric: tabular-nums; }
+.template-result--detail .basic-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px 12px; }
+.template-result--detail .basic-grid > div { min-width:0; overflow-wrap:anywhere; }
+.template-result--detail .result-field-slots { grid-template-columns: repeat(auto-fit,minmax(min(190px,100%),1fr)); gap: 8px; }
+@media (max-width: 700px) {
+  .template-result--detail .domain-heading { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items: start; padding-block: 14px; }
+  .template-result--detail .domain-heading > .domain-seal { display:none; }
+  .template-result--detail .domain-heading h1 { font-size: 22px; letter-spacing:0; margin:4px 0; }
+  .template-result--detail .domain-heading p { font-size:12px; line-height:1.5; }
+  .template-result--detail .domain-heading .eyebrow { font-size:10px; }
+  .template-result--detail .domain-heading > .button { padding-inline:10px; font-size:13px; }
+  .template-result--detail .result-basic { padding:12px; }
+  .template-result--detail .template-chart { padding:12px; }
+  .template-chart-body--detail > .template-state { border-top:0; padding-top:0; }
+  .template-result--detail .basic-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .template-result--detail .submitted-details { grid-template-columns:minmax(0,1fr); gap:5px 8px; margin-bottom:7px; padding-bottom:7px; }
+  .template-result--detail .submitted-details dt { display:inline; margin-right:8px; }
+  .template-result--detail .submitted-details dd { display:inline; font-size:13px; }
+  .template-result--detail .result-field-slots { grid-template-columns: minmax(0, 1fr); }
+}
