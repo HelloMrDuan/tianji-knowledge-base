@@ -390,7 +390,7 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
           </section>
           </ProfessionalSection>
 
-          <section className="period-section">
+          <section className="period-section" data-report-section={isWeekly ? "七日结构" : "月度日历结构"}>
             <div className="result-section-heading">
               <div><span>一</span><h2>{isWeekly ? "七日结构" : "月度日历结构"}</h2></div>
               <small>金色标记 = 咸池查表命中日</small>
@@ -417,7 +417,7 @@ export function PeriodStructurePage({ mode }: { mode: PeriodMode }) {
           </section>
 
           {xianchiDates.length > 0 && (
-            <section className="period-section">
+            <section className="period-section" data-report-section="咸池结构命中日期">
               <div className="result-section-heading">
                 <div><span>二</span><h2>咸池结构命中日期</h2></div>
               </div>

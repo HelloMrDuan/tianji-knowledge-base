@@ -841,7 +841,7 @@ function renderCareerPlainPresentation(props: {
     "地支刑：刑表已登记为研究级事实（来源：《三命通会》卷二《论三刑》），效力未裁定，不评估、不作刑相关结论。",
   ]);
   return (
-    <section className="career-layer career-plain" aria-label="白话解读">
+    <section className="career-layer career-plain" aria-label="白话解读" data-report-section="白话解读">
       <div className="slice-layer-head">
         <span className="eyebrow">白话解读</span>
         <h2>四句话：能说的先说，不能说的明说</h2>
@@ -1389,7 +1389,7 @@ export function CareerWealthStructurePage() {
             <span className="career-limited">结构内测</span>
           </header>
 
-          <section className="career-layer" aria-label="命局基础">
+          <section className="career-layer" aria-label="命局基础" data-report-section="命局基础">
             <div className="slice-layer-head">
               <span className="eyebrow">第一层</span>
               <h2>命局基础</h2>
@@ -1587,7 +1587,7 @@ export function CareerWealthStructurePage() {
             );
           })()}
 
-          <section className="career-layer" aria-label="大运时间线">
+          <section className="career-layer" aria-label="大运时间线" data-report-section="大运时间线">
             <div className="slice-layer-head">
               <span className="eyebrow">第二层</span>
               <h2>大运时间线</h2>
@@ -1662,7 +1662,7 @@ export function CareerWealthStructurePage() {
           </ProfessionalSection>
           </section>
 
-          <section className="career-layer" aria-label="指定流年">
+          <section className="career-layer" aria-label="指定流年" data-report-section="指定流年">
             <div className="slice-layer-head">
               <span className="eyebrow">第三层</span>
               <h2>指定流年</h2>
