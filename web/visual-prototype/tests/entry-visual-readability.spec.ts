@@ -74,3 +74,37 @@ for (const theme of ['night','paper']) for (const width of [360,390,1280]) {
     expect(posts).toBe(0);expect(errors).toBe(0);
   });
 }
+
+for (const theme of ['night','paper']) for (const width of [180,195]) {
+  test(`Bazi local actions reflow at 200% phone zoom ${theme}/${width}`, async ({page}) => {
+    await page.setViewportSize({width,height:420});
+    await page.addInitScript(t=>localStorage.setItem('tianji.theme',t),theme);
+    let posts=0;
+    await page.route('**/api/**',r=>{
+      if(r.request().method()==='POST')posts++;
+      return r.request().url().endsWith('/api/v1/ai/status')?r.fulfill({json:{ai_enabled:false}}):r.abort();
+    });
+    await page.goto('/bazi-profile');
+    const actionNames=['填入示例','保存资料','清除本机资料','清除全部本机资料'];
+    const check = async (b: Locator) => {
+      await expect(b).toBeVisible();
+      await target(b);
+      expect(await b.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    };
+    for(const name of actionNames) await check(page.getByRole('button',{name,exact:true}));
+    await page.getByRole('button',{name:'填入示例',exact:true}).click();
+    await page.getByRole('button',{name:'保存资料',exact:true}).click();
+    const stored=await page.evaluate(()=>localStorage.getItem('tianji.profile.birth.v1'));
+    expect(stored).not.toBeNull();
+    const clear=page.getByRole('button',{name:'清除全部本机资料',exact:true});
+    await clear.focus();
+    await page.keyboard.press('Enter');
+    const confirm=page.getByRole('group',{name:'确认清除全部本机资料'});
+    await expect(confirm).toContainText('只影响本浏览器');
+    for(const b of await confirm.getByRole('button').all()) await check(b);
+    await page.getByRole('button',{name:'取消',exact:true}).click();
+    expect(await page.evaluate(()=>localStorage.getItem('tianji.profile.birth.v1'))).toBe(stored);
+    expect(posts).toBe(0);
+  });
+}

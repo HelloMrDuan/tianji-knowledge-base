@@ -172,3 +172,18 @@ html[data-theme="night"] .entry-diagram {
   .public-app .bazi-input-card .birth-input-user { margin: 6px 0 16px; gap: 8px; }
   .public-app .bazi-input-card .birth-calendar-tabs button { min-height: 44px; padding: 8px; }
 }
+
+/* At 200% phone zoom the two-column action labels cannot fit. Reflow them
+ * without reducing the type, clipping labels, or removing any operation. */
+@media (max-width: 300px) {
+  .public-app .bazi-card-heading .bazi-profile-actions { grid-template-columns: minmax(0,1fr); }
+  .public-app .bazi-clear-all-confirm .bazi-profile-actions { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; }
+  .public-app .bazi-input-card .bazi-profile-actions .sample-fill {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
