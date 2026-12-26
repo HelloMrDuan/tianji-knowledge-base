@@ -37,6 +37,7 @@ import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfi
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import "./career-wealth-structure.css";
 import "./career-group-evidence.css";
+import { CareerCrossLayerRelations } from "./CareerCrossLayerRelations";
 
 const groupOrder = ["wealth", "authority", "output", "resource", "peers"];
 const groupGlyph: Record<string, string> = {
@@ -1584,6 +1585,8 @@ export function CareerWealthStructurePage() {
               </ProfessionalSection>
             );
           })()}
+
+          <CareerCrossLayerRelations presentation={payload.career_presentation} />
 
           {/* TJ-031.24 (R2): the 12 linkage conditional conclusions,
               verbatim from career_presentation. Some reasons name the

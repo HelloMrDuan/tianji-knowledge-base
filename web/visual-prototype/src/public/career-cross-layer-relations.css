@@ -1,0 +1,14 @@
+/* Opaque paper cards in both report themes; only local scope. */
+.public-app .career-cross-layer {min-width:0;margin:18px 0;padding:16px;border:1px solid #bec9b4;border-radius:7px;background:#f7f6ec;color:#284a35;overflow-wrap:anywhere;}
+.public-app .career-cross-layer h3 {margin:0 0 8px;color:#254d37;font-size:18px;}
+.public-app .career-cross-layer p {margin:8px 0;color:#435849;font-size:13px;line-height:1.7;}
+.public-app .career-cross-layer details,.public-app .career-cross-layer-invalid {min-width:0;margin:8px 0;background:#fffdf7;border:1px solid #cbd4c6;border-radius:5px;color:#284a35;}
+.public-app .career-cross-layer-invalid {padding:10px;}
+.public-app .career-cross-layer summary {display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;align-items:center;min-height:44px;padding:8px 12px;cursor:pointer;font-size:14px;font-weight:600;scroll-margin-top:84px;scroll-margin-bottom:84px;}
+.public-app .career-cross-layer summary::after {content:"＋";}
+.public-app .career-cross-layer details[open] summary::after {content:"－";}
+.public-app .career-cross-layer details>p {margin:8px 12px;}
+.public-app .career-cross-layer ol {list-style:none;padding:0 10px;margin:0 0 10px;display:grid;gap:7px;}
+.public-app .career-cross-layer li {padding:10px;border-radius:5px;background:#eaf0e4;color:#284a35;min-width:0;}
+.public-app .career-cross-layer li div {display:flex;flex-wrap:wrap;gap:5px 12px;margin:6px 0;}
+.public-app .career-cross-layer li span {font-size:13px;min-width:0;}
