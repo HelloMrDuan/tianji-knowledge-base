@@ -771,12 +771,16 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
       <section className="bazi-profile-hero">
         <div>
           <span className="eyebrow">八字 · 真实确定性结构</span>
-          <h1>先把四柱看清，再谈后面的事。</h1>
-          <p>
-            当前正式能力只计算四柱、日主、十神与藏干，并把规则和典籍依据一起返回。
+          <h1>八字基础档案</h1>
+          <p className="bazi-hero-brief">填写出生资料，查看四柱、日主、十神、藏干及依据。未裁定的断语不会提前生成。</p>
+          <details className="bazi-hero-scope">
+            <summary>计算范围与传统口径说明</summary>
+            <p>
+            先把四柱看清，再谈后面的事。当前正式能力只计算四柱、日主、十神与藏干，并把规则和典籍依据一起返回。
             已可核验月支藏干、通根候选和透藏位置；已注册的大运方向与交运区间可在下方按传统口径查看（须先选择传统口径）；
-            但通用旺衰与完整喜用神结论仍未完成证据裁定，因此这里不会提前生成断语。
-          </p>
+            但通用旺衰与完整喜用神结论仍未完成证据裁定，因此这里不会提前生成断语。真太阳时对照可在下方结果区按出生地经度计算（研究入口，不改变公开排盘）；晚子时变体尚未开放。
+            </p>
+          </details>
         </div>
         <div className="bazi-scope-card">
           <strong>现在真实可用</strong>
@@ -795,33 +799,10 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
               <span className="eyebrow">一 · 出生资料</span>
               <h2>公历出生时间</h2>
             </div>
-            <div className="bazi-profile-actions">
+            <div className="bazi-profile-sample">
               <button type="button" className="sample-fill" onClick={fillSample}>填入示例</button>
-              <button type="button" className="sample-fill" onClick={() => {
-                // 独立保存：未知时刻也可保存本地资料（仅本地存储，不提交计算）
-                if (saveBirthProfile(profile, true)) {
-                  setInputError("");
-                } else {
-                  const vr = validateBirthInput(profile);
-                  setInputError(vr.ok ? "保存失败" : (vr as { message: string }).message);
-                }
-              }}>保存资料</button>
-              <button type="button" className="sample-fill" onClick={() => { invalidateResult(); clearBirthProfile(); setProfile({ calendarType: "solar", year: 0, month: 0, day: 0, isLeapMonth: false, time: "", timeUnknown: false, region: "中国大陆" }); setInputError(""); }}>清除本机资料</button>
-              <button type="button" className="sample-fill" onClick={startClearAll}>清除全部本机资料</button>
             </div>
           </div>
-
-          {confirmClearAll && (
-            <div className="bazi-clear-all-confirm" role="group" aria-label="确认清除全部本机资料">
-              <p>{clearAllPreview.length > 0 ? `将清除本机保存的：${clearAllPreview.join("、")}。` : "本机未保存任何天机资料。"}</p>
-              <p>此操作只影响本浏览器，不影响其他设备；清除后主题、收藏、音乐与解读模式偏好恢复默认。</p>
-              <div className="bazi-profile-actions">
-                <button type="button" className="sample-fill" onClick={doClearAll}>确认清除</button>
-                <button type="button" className="sample-fill" onClick={() => setConfirmClearAll(false)}>取消</button>
-              </div>
-            </div>
-          )}
-          {clearAllNote && <p className="bazi-clear-all-note" role="status">{clearAllNote}</p>}
 
           <BirthInputFields
             value={profile}
@@ -846,7 +827,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
 
           <div className="bazi-input-note">
             <Icon name="shield" size={16} />
-            <span>计算成功后出生资料仅保存在本浏览器以便其他场景复用，可随时清除。真太阳时对照可在下方结果区按出生地经度计算（研究入口，不改变公开排盘）；晚子时变体尚未开放。</span>
+            <span>计算成功后出生资料仅保存在本浏览器以便其他场景复用，可随时清除。</span>
           </div>
 
           <button className="button primary bazi-submit" type="submit" disabled={loading}>
@@ -854,6 +835,34 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
             {!loading && <Icon name="arrow" size={18} />}
           </button>
           {error && <p className="question-error" role="alert">{error}</p>}
+          <div className="bazi-profile-local">
+            <h3>本机资料管理</h3>
+            <div className="bazi-profile-actions">
+              <button type="button" className="sample-fill" onClick={() => {
+                // 独立保存：未知时刻也可保存本地资料（仅本地存储，不提交计算）
+                if (saveBirthProfile(profile, true)) {
+                  setInputError("");
+                } else {
+                  const vr = validateBirthInput(profile);
+                  setInputError(vr.ok ? "保存失败" : (vr as { message: string }).message);
+                }
+              }}>保存资料</button>
+              <button type="button" className="sample-fill" onClick={() => { invalidateResult(); clearBirthProfile(); setProfile({ calendarType: "solar", year: 0, month: 0, day: 0, isLeapMonth: false, time: "", timeUnknown: false, region: "中国大陆" }); setInputError(""); }}>清除本机资料</button>
+              <button type="button" className="sample-fill" onClick={startClearAll}>清除全部本机资料</button>
+            </div>
+          {confirmClearAll && (
+            <div className="bazi-clear-all-confirm" role="group" aria-label="确认清除全部本机资料">
+              <p>{clearAllPreview.length > 0 ? `将清除本机保存的：${clearAllPreview.join("、")}。` : "本机未保存任何天机资料。"}</p>
+              <p>此操作只影响本浏览器，不影响其他设备；清除后主题、收藏、音乐与解读模式偏好恢复默认。</p>
+              <div className="bazi-profile-actions">
+                <button type="button" className="sample-fill" onClick={doClearAll}>确认清除</button>
+                <button type="button" className="sample-fill" onClick={() => setConfirmClearAll(false)}>取消</button>
+              </div>
+            </div>
+          )}
+          {clearAllNote && <p className="bazi-clear-all-note" role="status">{clearAllNote}</p>}
+
+          </div>
         </form>
 
         <aside className="bazi-boundary-card">

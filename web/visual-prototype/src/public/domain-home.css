@@ -986,3 +986,30 @@
  .domain-liuyao .entry-status{margin-top:8px;line-height:1.5;}
 }
 @media(max-width:339px){.domain-liuyao .entry-fields,.domain-liuyao .line-entry ol{grid-template-columns:minmax(0,1fr)}.domain-liuyao .entry-panel-heading{flex-wrap:wrap;}}
+
+/* Compact time/birth inputs for the three professional chart entry routes.
+   Retain all original fields (including disabled unsupported controls). */
+.domain-home:is(.domain-ziwei,.domain-qimen,.domain-liuren) .entry-workspace .entry-field :is(input,select,textarea){color:#27483a}
+.domain-home:is(.domain-ziwei,.domain-qimen,.domain-liuren) .entry-workspace .entry-field select:disabled{color:#59695e;background:#edf0e7;opacity:1}
+.domain-home:is(.domain-ziwei,.domain-qimen,.domain-liuren) .entry-workspace :is(input,select,textarea):focus-visible{outline:2px solid #315741;outline-offset:2px}
+@media(max-width:760px){
+ .domain-home:is(.domain-ziwei,.domain-qimen,.domain-liuren) .domain-switcher{padding-bottom:6px}
+ .domain-home:is(.domain-ziwei,.domain-qimen,.domain-liuren) .domain-heading{padding:10px 0;gap:8px}
+ .domain-home:is(.domain-ziwei,.domain-qimen,.domain-liuren) .domain-heading h1{font-size:22px;line-height:1.4;letter-spacing:0;margin:4px 0 6px}
+ .domain-home:is(.domain-ziwei,.domain-qimen,.domain-liuren) .domain-heading p{line-height:1.55}
+ .domain-home:is(.domain-ziwei,.domain-qimen,.domain-liuren) .entry-workspace{padding:12px 14px}
+ .domain-home:is(.domain-ziwei,.domain-qimen,.domain-liuren) .entry-panel-heading{padding-bottom:8px;margin-bottom:12px}
+ .domain-home:is(.domain-ziwei,.domain-qimen,.domain-liuren) .entry-panel-heading h2{font-size:20px;margin:4px 0}
+ .domain-home:is(.domain-ziwei,.domain-qimen,.domain-liuren) .entry-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px}
+ .domain-home:is(.domain-ziwei,.domain-qimen,.domain-liuren) .entry-field label{margin-bottom:4px;font-size:13px;line-height:1.4}
+ .domain-home:is(.domain-ziwei,.domain-qimen,.domain-liuren) .entry-field small{margin-top:5px;line-height:1.5}
+ .domain-home:is(.domain-ziwei,.domain-qimen,.domain-liuren) .entry-field :is(input,select){padding-inline:5px}
+ .domain-home:is(.domain-ziwei,.domain-qimen,.domain-liuren) .entry-submit-row{margin-top:14px;gap:12px}
+ .domain-home:is(.domain-ziwei,.domain-qimen,.domain-liuren) .entry-submit-row .primary{flex:1;padding-inline:12px}
+ .domain-ziwei .entry-field:has(#field-calendar){grid-column:1/-1}
+ .domain-ziwei .entry-field:has(#field-timezone){grid-column:1/-1}
+ .domain-ziwei .entry-field:has(#field-leapMonth){grid-column:1/-1}
+}
+@media(max-width:260px){
+ .domain-home:is(.domain-ziwei,.domain-qimen,.domain-liuren) .entry-fields{grid-template-columns:minmax(0,1fr)}
+}

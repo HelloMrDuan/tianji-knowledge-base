@@ -267,3 +267,38 @@
 .bazi-profile-page .dual-professional .qb-presentation dl div{grid-template-columns:minmax(0,9em) minmax(0,1fr)}
 .bazi-profile-page .dual-professional .qb-presentation dt,.bazi-profile-page .dual-professional .qb-presentation dd{min-width:0}
 @media(max-width:640px){.bazi-profile-page .dual-professional .qb-presentation dl div{grid-template-columns:minmax(0,1fr)}}
+
+/* Input-first archive. All storage and calculation actions remain actual form
+   controls, and the original explanation remains accessible in a disclosure. */
+.bazi-profile-page .bazi-hero-scope summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#315741;font-size:13px;font-weight:600}
+.bazi-profile-page .bazi-hero-scope summary::before{content:"＋";margin-right:6px}
+.bazi-profile-page .bazi-hero-scope[open] summary::before{content:"−"}
+.bazi-profile-page .bazi-hero-scope summary:focus-visible{outline:2px solid #315741;outline-offset:2px}
+.bazi-profile-page .bazi-input-card :is(select,.birth-calendar-tabs button,.time-unknown-check,.bazi-profile-actions .sample-fill,.bazi-submit){min-height:44px}
+.bazi-profile-page .bazi-input-card .birth-note{color:#4e6457}
+@media(max-width:760px){
+ .public-app .bazi-profile-page .bazi-scope-card{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 6px;padding:6px 0 0;font-size:12px}
+ .public-app .bazi-profile-page .bazi-scope-card :is(strong,small){grid-column:1/-1;margin:0}
+ .public-app .bazi-profile-page .bazi-card-heading h2{margin:4px 0 6px}
+ .public-app .bazi-profile-page .bazi-profile-workspace{padding:12px 0}
+ .public-app .bazi-profile-page .bazi-profile-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .public-app .bazi-profile-page .bazi-profile-actions .sample-fill{width:auto;min-width:0;margin:0;white-space:normal;justify-content:center;line-height:1.3}
+ .public-app .bazi-profile-page .birth-date-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .public-app .bazi-profile-page .birth-date-row label{min-width:0}
+ .public-app .bazi-profile-page .birth-date-row select{width:100%;min-width:0;padding-inline:5px}
+ .public-app .bazi-profile-page .birth-date-row .leap-month-check{grid-column:1/-1;min-height:44px}
+ .public-app .bazi-profile-page .time-selects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .public-app .bazi-profile-page .time-selects select{width:100%;min-width:0}
+ .public-app .bazi-profile-page .bazi-dayun-role{margin-top:8px}
+ .public-app .bazi-profile-page .bazi-input-note{margin:8px 0 10px}
+}
+.bazi-profile-page .bazi-profile-sample .sample-fill{min-height:44px;margin:0}
+.bazi-profile-page .bazi-profile-local{border-top:1px solid #d7dccf;margin-top:14px;padding-top:10px}
+.bazi-profile-page .bazi-profile-local h3{font-size:13px;color:#456c4e;margin:0 0 8px;font-weight:600}
+.bazi-profile-page .bazi-profile-local .bazi-profile-actions{justify-content:flex-start}
+@media(max-width:760px){
+ .public-app .bazi-profile-page .bazi-card-heading{display:flex;align-items:center;gap:8px}
+ .public-app .bazi-profile-page .bazi-profile-sample .sample-fill{width:auto;white-space:nowrap}
+ .public-app .bazi-profile-page .bazi-profile-local .bazi-profile-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .public-app .bazi-profile-page .bazi-hero-scope summary{min-height:44px}
+}
