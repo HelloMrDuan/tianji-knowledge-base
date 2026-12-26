@@ -228,8 +228,18 @@
 | TJ-031.112 | M7 | 周易六十四卦独立原典索引 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/674；merge 8d6fecffb5ea73cb1a1cec1336a0b3aef8f3d0a0；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/674/checks | 2026-12-26 | 真实原机1115检查、64真实HTTP200、64卦128卦象辞384爻辞实际同源逐项等值，2图；非占断。 正式HEAD 993e8b76；原机29+419+1115=1563检查、74 HTTP200、13图、133秒；最低598/最终861MiB，AI/守卫零、独立快照锁端口基线恢复通过，CI30工作流成功；实际合并树零差异，生产未动。首趟磁盘保护停止已留证，归档旧可恢复公开副本后同门槛重跑。 |
 
 
-| TJ-031.113 | M7 | 梦林玄解首批公版来源逐条审定与密封登记 | 进行中 | dot/menglin-admission-b061（候选） | 2026-12-26 | 用户23:04逐条准入授权，公版哈佛两分册、C级同谱系，独立原影复核及源精确门禁9/9；候选dbb9a211，先在独立新快照验证，正式入库尚未完成。 |
-| TJ-031.114 | M7 | 梦象首批三窄场景文化查阅 | 进行中 | dot/menglin-admission-b061（候选） | 2026-12-26 | 候选37输入两API 74实际隔离HTTP200，原文C级/输入span/拒判；旧18全原机回归及真实密封待验，18→21仅候选。 |
+| TJ-031.113 | M7 | 梦林玄解首批公版来源逐条审定与密封登记 | 进行中 | dot/menglin-admission-b061（候选，续B067） | 2026-12-27 | 独立隔离241文件、旧18对象未改，8段生成验证成功；两分册C级同谱系，来源103→105，C97→99/D6不变。初次累计历史见证越界1错误，实际定点复现旧失败新通过，完整新候选待跑；正式私有准入未切换。 |
+| TJ-031.114 | M7 | 梦象首批三窄场景文化查阅 | 进行中 | dot/menglin-admission-b061（候选，续B067） | 2026-12-27 | 隔离实际原机a2e6267：470+29检查，72真HTTP，42旧18与新增3匹配、30严格拒、8图，AI与守卫零、独立原新快照完整；最终整合后的精确候选全量再验，不标记正式可用。 |
+| TJ-031.115 | M7 | 一事占问移动录入效率 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/677；merge f15b2180cb8edfd147e51faca7751c317293371a；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/677/checks | 2026-12-27 | 一事占问390px首输入398、提交1245；实际六爻3路径等值、空缺拒绝、隐私不变。 精确652bc8d原机417+29基线、4真实HTTP200、4本地拒、18布局、252触控、3真图，min582/final845MiB；原外层重复类别误判保留，独立严格校验真实回执全部通过，CI30/30、快照锁端口与合并树无差，生产未动。 |
+| TJ-031.116 | M7 | 缘分合盘移动双人录入效率 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/677；merge f15b2180cb8edfd147e51faca7751c317293371a；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/677/checks | 2026-12-27 | 合盘390首输入448、提交1323，示例前移370；A本机档案复用、B不持久、实测矩阵16。 精确652bc8d原机417+29基线、4真实HTTP200、4本地拒、18布局、252触控、3真图，min582/final845MiB；原外层重复类别误判保留，独立严格校验真实回执全部通过，CI30/30、快照锁端口与合并树无差，生产未动。 |
+| TJ-031.117 | M7 | 专业六爻移动表单及逐次起卦入口 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/677；merge f15b2180cb8edfd147e51faca7751c317293371a；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/677/checks | 2026-12-27 | 专业六爻390首输入430、提交1016，实际双向入口及主动重填，不传私人备注。 精确652bc8d原机417+29基线、4真实HTTP200、4本地拒、18布局、252触控、3真图，min582/final845MiB；原外层重复类别误判保留，独立严格校验真实回执全部通过，CI30/30、快照锁端口与合并树无差，生产未动。 |
+
+
+| TJ-031.118 | M7 | 八字档案实际录入与本机资料管理 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/678；merge 099ed6aa1f8a255aaf669854c3d681c61d28f88f；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/678/checks | 2026-12-27 | 八字390首输入458、空白提交1063，已填989；200%缩放触控宽78/93且完整说明键盘可展开；原未知时刻、清除确认及隐私不变。 精确c2c3730原机395+29基线、5真实HTTP200、6本地拒、24布局、240触控、4真图，123秒、min591/final856MiB；旧132过10失败复现修复后197/197、CI30/30、独立快照锁端口恢复、合并树零差；未部署。 |
+| TJ-031.119 | M7 | 紫微奇门六壬专业时间录入布局 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/678；merge 099ed6aa1f8a255aaf669854c3d681c61d28f88f；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/678/checks | 2026-12-27 | 紫微、奇门、六壬390首输入455/478/455，提交970/793/770；保持禁用口径、日期校验和实际请求。 精确c2c3730原机395+29基线、5真实HTTP200、6本地拒、24布局、240触控、4真图，123秒、min591/final856MiB；旧132过10失败复现修复后197/197、CI30/30、独立快照锁端口恢复、合并树零差；未部署。 |
+
+| TJ-031.120 | M7 | 六壬九宗门取传条件与候选深度 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/679；merge a2fde7fd3f40d205201812f97b0bec787a7057eb；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/679/checks | 2026-12-27 | 九法12真实执行、48基础事实、9可选条件、6涉害比较行逐值相同；特殊返吟按本次实际返回，未增算法。 精确5044a9b原机336+29基线、12真实HTTP200、2真图，114秒、min588/final851MiB；AI/外联守卫零，原快照锁端口独立恢复，完整CI30/30，合并树零差，未部署。 |
+| TJ-031.121 | M7 | 六壬本次选法专属古籍证据 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/679；merge a2fde7fd3f40d205201812f97b0bec787a7057eb；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/679/checks | 2026-12-27 | 本次选择规则和实际C级短引完整绑定，12真实短引逐字、来源及截取标记一致；非合成24行，不新增来源或个人命断。 精确5044a9b原机336+29基线、12真实HTTP200、2真图，114秒、min588/final851MiB；AI/外联守卫零，原快照锁端口独立恢复，完整CI30/30，合并树零差，未部署。 |
 
 ## 进度计算与正确读法
 

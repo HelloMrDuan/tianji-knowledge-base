@@ -39,8 +39,23 @@ for (const theme of ['night','paper']) for (const width of [360,390,1280]) {
       expect(form.y).toBe(side.y); expect(side.x).toBeGreaterThan(form.x);
     }
     await target(first);
-    await expect(page.locator('.bazi-profile-hero p')).toContainText('不会提前生成断语');
+    const brief=page.locator('.bazi-hero-brief'),scope=page.locator('.bazi-hero-scope');
+    await expect(brief).toBeVisible();
+    await expect(brief).toContainText('不会提前生成断语');
+    expect(await contrast(brief)).toBeGreaterThanOrEqual(4.5);
+    await expect(page.locator('.bazi-scope-card')).toBeVisible();
     await expect(page.locator('.bazi-scope-card')).toContainText('现在真实可用');
+    // The full previously visible explanation is now a real disclosure,
+    // not deleted or replaced by a less demanding assertion.
+    const summary=scope.locator('summary'),full=scope.locator('p');
+    await expect(summary).toBeVisible(); await target(summary);
+    expect(await contrast(summary)).toBeGreaterThanOrEqual(4.5);
+    await expect(full).not.toBeVisible();
+    await summary.focus(); await page.keyboard.press('Enter');
+    await expect(full).toBeVisible();
+    for(const phrase of ['月支藏干','通根候选','透藏位置','须先选择传统口径','完整喜用神结论仍未完成证据裁定','不会提前生成断语','晚子时变体尚未开放'])await expect(full).toContainText(phrase);
+    expect(await contrast(full)).toBeGreaterThanOrEqual(4.5);
+    await page.keyboard.press('Enter'); await expect(full).not.toBeVisible();
     for(const name of ['填入示例','保存资料','清除本机资料','清除全部本机资料']){
       const b=page.getByRole('button',{name,exact:true});await expect(b).toBeVisible();await target(b);
     }
@@ -93,6 +108,16 @@ for (const theme of ['night','paper']) for (const width of [180,195]) {
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     };
     for(const name of actionNames) await check(page.getByRole('button',{name,exact:true}));
+    // The compact date/time layout must likewise reflow at extreme zoom.
+    const form=page.locator('.bazi-input-card');
+    for(const field of await form.locator('button,select,.time-unknown-check').all()){
+      await expect(field).toBeVisible();await target(field);
+    }
+    const summary=page.locator('.bazi-hero-scope summary');
+    await target(summary);await summary.focus();await page.keyboard.press('Enter');
+    await expect(page.locator('.bazi-hero-scope p')).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await page.keyboard.press('Enter');
     await page.getByRole('button',{name:'填入示例',exact:true}).click();
     await page.getByRole('button',{name:'保存资料',exact:true}).click();
     const stored=await page.evaluate(()=>localStorage.getItem('tianji.profile.birth.v1'));

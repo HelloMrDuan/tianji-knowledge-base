@@ -508,12 +508,16 @@ export function CompatibilityStructurePage() {
         <div>
           <span className="eyebrow">双人合盘 · 结构内测</span>
           <h1>把两个人放在同一张结构图里看。</h1>
-          <p>
-            当前比较双方真实四柱、双方日主互看十神、日主五合、日支六合/六害/六冲、传统配偶宫结构位，
-            并把双方四柱之间已审核的合/冲/害命中分层展示。下方同时并列双方已批准的有限呈现
-            （旺衰局部形态、寅月真格、调候病药）与各自首运；合盘本身不作推断。
-            你也可以主动开启传统配偶星观察，但系统不会替你推断口径。
-          </p>
+          <p>录入两份出生资料，查看双方真实四柱与已审核的结构关系；不作推断、不打分。</p>
+          <details className="compat-intro-details">
+            <summary>查看合盘的具体范围</summary>
+            <p>
+              当前比较双方真实四柱、双方日主互看十神、日主五合、日支六合/六害/六冲、传统配偶宫结构位，
+              并把双方四柱之间已审核的合/冲/害命中分层展示。下方同时并列双方已批准的有限呈现
+              （旺衰局部形态、寅月真格、调候病药）与各自首运；合盘本身不作推断。
+              你也可以主动开启传统配偶星观察，但系统不会替你推断口径。
+            </p>
+          </details>
         </div>
         <div className="compat-mark" aria-hidden="true">
           <strong>合</strong>
@@ -528,7 +532,10 @@ export function CompatibilityStructurePage() {
           { side: "B", name: bName, setName: setBName, date: bDate, setDate: setBDate, time: bTime, setTime: setBTime, role: bRole, setRole: setBRole, saved: false, region: bRegion, setRegion: setBRegion, isLunar: false },
         ].map((person) => (
           <section className="compat-person-input" key={person.side}>
-            <span className="eyebrow">{person.side} · {person.saved ? "已带入我的资料" : "出生资料"}</span>
+            <header className="compat-person-entry-head">
+              <span className="eyebrow">{person.side} · {person.saved ? "已带入我的资料" : "出生资料"}</span>
+              {person.side === "A" && <button type="button" className="sample-fill" onClick={fillSample}>填入双人示例</button>}
+            </header>
             <label>
               <span>显示称呼</span>
               <input value={person.name} onChange={(e) => { invalidateResult(); person.setName(e.target.value); }} maxLength={12} />
@@ -553,7 +560,10 @@ export function CompatibilityStructurePage() {
                 </select>
               </label>
             ) : (
-              <p className="birth-note">出生地区：{person.region}{person.isLunar ? "（当前显示的是换算后公历）" : ""}</p>
+              <div className="compat-profile-region">
+                <p className="birth-note">出生地区：{person.region}{person.isLunar ? "（当前显示的是换算后公历）" : ""}</p>
+                <Link className="compat-profile-link" href="/bazi-profile">我的出生档案（切换后未保存资料需重填）</Link>
+              </div>
             )}
             <label>
               <span>传统配偶星观察口径（可选）</span>
@@ -570,7 +580,6 @@ export function CompatibilityStructurePage() {
           对方出生资料仅用于本次合盘计算，不会保存到本机浏览器。请确保已获得对方知情同意。资料将提交至后端进行结构计算，服务端留存以实际部署策略为准。
         </p>
         <div className="compat-submit-wrap">
-          <button type="button" className="sample-fill" onClick={fillSample}>填入双人示例</button>
           <button className="button primary" type="submit" disabled={loading}>
             {loading ? "正在合盘…" : "生成双人结构"}
             {!loading && <Icon name="arrow" size={18} />}

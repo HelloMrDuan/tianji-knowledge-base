@@ -735,8 +735,28 @@
 | E0580 | 2026-12-26 | TJ-031.112 | 已合并 | [B060] 真实原机1115检查、64真实HTTP200、64卦128卦象辞384爻辞实际同源逐项等值，2图；非占断。 正式HEAD 993e8b76；原机29+419+1115=1563检查、74 HTTP200、13图、133秒；最低598/最终861MiB，AI/守卫零、独立快照锁端口基线恢复通过，CI30工作流成功；实际合并树零差异，生产未动。首趟磁盘保护停止已留证，归档旧可恢复公开副本后同门槛重跑。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/674 | 8d6fecffb5ea73cb1a1cec1336a0b3aef8f3d0a0 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/674/checks |
 
 
-| E0581 | 2026-12-26 | TJ-031.113 | 进行中 | [B061] 用户23:04批准梦林玄解公版逐条审定，独立哈佛两分册固定原影与许可、C级同谱系，精确来源登记103→105、C97→99、D6保留；dbb9a211源门禁9/9，旧快照独立受控迁移待实际执行。 | dot/menglin-admission-b061 | 2b3da11b6904aece7838b071ac0dc3442ebedc7d（基线） | 新私有知识不进公开仓，实际密封验收及正式入库待完成，不部署。 |
-| E0582 | 2026-12-26 | TJ-031.114 | 进行中 | [B061] 桥跨大河、古会试、本人婚礼受贺三窄场景，逐条动作原典与C级短引、否定/转述/第三人/错主题严格；独立候选37输入×两API 74HTTP200（隔离候选语料），旧18未改，实际完整库两路径与原机浏览器待测。 | dot/menglin-admission-b061 | 2b3da11b6904aece7838b071ac0dc3442ebedc7d（基线） | 未完成正式真实验收，不宣称正式增量或个人预测。 |
+| E0581 | 2026-12-27 | TJ-031.115 | 进行中 | [B062] 一事占问首屏输入及真实六爻三途径不变，手机首输入549→398、提交1801→1245；候选a062615，合成回放及公开Chromium通过，待真实密封。 | dot/compact-input-b062 | 2b3da11b6904aece7838b071ac0dc3442ebedc7d（基线） | 原机后续免费窗口真实验收，不部署。 |
+| E0582 | 2026-12-27 | TJ-031.116 | 进行中 | [B062] 合盘双人示例、时间录入及手机紧凑排序，示例1704→370且原隐私/保存契约不变；首输入448、提交1323，公开正反候选a062615。 | dot/compact-input-b062 | 2b3da11b6904aece7838b071ac0dc3442ebedc7d（基线） | 待CI与真实原机。 |
+| E0583 | 2026-12-27 | TJ-031.117 | 进行中 | [B062] 专业六爻表单保留时区、事项可选与六爻，移动首输入430、提交1016，独立跳转逐次起卦明确需重填；36组双主题布局、公开55项回归通过。 | dot/compact-input-b062 | 2b3da11b6904aece7838b071ac0dc3442ebedc7d（基线） | 与梦林知识候选并行独立，不依赖新增源；真实原机待验。 |
+
+
+| E0584 | 2026-12-27 | TJ-031.118 | 进行中 | [B063] 八字真实表单前移、原说明可查，本机资料独立保存清除/确认，未知时刻及请求拒绝保护。390首输入604→458，空白提交1246→1063；独立0eb2484候选61/61公开真实Chromium，不冒称密封。 | dot/professional-input-b063 | 652bc8d34ec165e34c090dc2f47a35eab89e13c5（前驱候选） | 待前驱正式合并及同一最终HEAD真实原机、CI。 |
+| E0585 | 2026-12-27 | TJ-031.119 | 进行中 | [B063] 专业紫微/奇门/六壬日期时间输入紧凑、禁用口径留存，紫微闰月与另两备注不外传、真实清空。390提交970/793/770、48组前后几何、零横溢，公开61/61；待正式真实API。 | dot/professional-input-b063 | 652bc8d34ec165e34c090dc2f47a35eab89e13c5（前驱候选） | 不改变算法、既有源或生产。 |
+
+| E0586 | 2026-12-27 | TJ-031.120 | 进行中 | [B064] 六壬九宗门实际选法、返吟分支与候选对照，复用正式结构；15种脏字段拒显，6/6实际公开Chromium，12HTTP合成引擎验证。 | dot/liuren-selection-b064 | 2ba4f425700522029ee00f6961cc047ba37f46f1（前驱候选） | 待前驱合并与原机正式实际验收。 |
+| E0587 | 2026-12-27 | TJ-031.121 | 进行中 | [B064] 本次实际规则专属证据精确绑定，10坏证链拒引，24合成短引文本等值；不扩展古籍来源、命断、AI或生产。 | dot/liuren-selection-b064 | 2ba4f425700522029ee00f6961cc047ba37f46f1（前驱候选） | 待同一正式候选真实12HTTP及全部CI。 |
+
+| E0588 | 2026-12-27 | TJ-031.115 | 已合并 | [B065] 一事占问390px首输入398、提交1245；实际六爻3路径等值、空缺拒绝、隐私不变。 精确652bc8d原机417+29基线、4真实HTTP200、4本地拒、18布局、252触控、3真图，min582/final845MiB；原外层重复类别误判保留，独立严格校验真实回执全部通过，CI30/30、快照锁端口与合并树无差，生产未动。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/677 | f15b2180cb8edfd147e51faca7751c317293371a | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/677/checks |
+| E0589 | 2026-12-27 | TJ-031.116 | 已合并 | [B065] 合盘390首输入448、提交1323，示例前移370；A本机档案复用、B不持久、实测矩阵16。 精确652bc8d原机417+29基线、4真实HTTP200、4本地拒、18布局、252触控、3真图，min582/final845MiB；原外层重复类别误判保留，独立严格校验真实回执全部通过，CI30/30、快照锁端口与合并树无差，生产未动。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/677 | f15b2180cb8edfd147e51faca7751c317293371a | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/677/checks |
+| E0590 | 2026-12-27 | TJ-031.117 | 已合并 | [B065] 专业六爻390首输入430、提交1016，实际双向入口及主动重填，不传私人备注。 精确652bc8d原机417+29基线、4真实HTTP200、4本地拒、18布局、252触控、3真图，min582/final845MiB；原外层重复类别误判保留，独立严格校验真实回执全部通过，CI30/30、快照锁端口与合并树无差，生产未动。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/677 | f15b2180cb8edfd147e51faca7751c317293371a | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/677/checks |
+| E0591 | 2026-12-27 | TJ-031.118 | 已合并 | [B065] 八字390首输入458、空白提交1063，已填989；200%缩放触控宽78/93且完整说明键盘可展开；原未知时刻、清除确认及隐私不变。 精确c2c3730原机395+29基线、5真实HTTP200、6本地拒、24布局、240触控、4真图，123秒、min591/final856MiB；旧132过10失败复现修复后197/197、CI30/30、独立快照锁端口恢复、合并树零差；未部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/678 | 099ed6aa1f8a255aaf669854c3d681c61d28f88f | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/678/checks |
+| E0592 | 2026-12-27 | TJ-031.119 | 已合并 | [B065] 紫微、奇门、六壬390首输入455/478/455，提交970/793/770；保持禁用口径、日期校验和实际请求。 精确c2c3730原机395+29基线、5真实HTTP200、6本地拒、24布局、240触控、4真图，123秒、min591/final856MiB；旧132过10失败复现修复后197/197、CI30/30、独立快照锁端口恢复、合并树零差；未部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/678 | 099ed6aa1f8a255aaf669854c3d681c61d28f88f | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/678/checks |
+
+| E0593 | 2026-12-27 | TJ-031.120 | 已合并 | [B066] 九法12真实执行、48基础事实、9可选条件、6涉害比较行逐值相同；特殊返吟按本次实际返回，未增算法。 精确5044a9b原机336+29基线、12真实HTTP200、2真图，114秒、min588/final851MiB；AI/外联守卫零，原快照锁端口独立恢复，完整CI30/30，合并树零差，未部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/679 | a2fde7fd3f40d205201812f97b0bec787a7057eb | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/679/checks |
+| E0594 | 2026-12-27 | TJ-031.121 | 已合并 | [B066] 本次选择规则和实际C级短引完整绑定，12真实短引逐字、来源及截取标记一致；非合成24行，不新增来源或个人命断。 精确5044a9b原机336+29基线、12真实HTTP200、2真图，114秒、min588/final851MiB；AI/外联守卫零，原快照锁端口独立恢复，完整CI30/30，合并树零差，未部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/679 | a2fde7fd3f40d205201812f97b0bec787a7057eb | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/679/checks |
+
+| E0595 | 2026-12-27 | TJ-031.113 | 进行中 | [B067] 承接B061用户明确批准的梦林玄解两分册逐条审定，追加独立C级同谱系3窄条，旧239→241文件，旧18对象不变，8段构建/校核通过。原机5300 unittest首次1历史审源KeyError保留，修正a2e6267实际同一新快照复现旧失败新通过，未改知识快照。 | dot/menglin-admission-b061 | 85e9b61bba399cb91ca8b26ae8c57abd636add08（公开关账前驱候选） | 原机精确整合累计待验；正式私有数据未公开、生产未动。 |
+| E0596 | 2026-12-27 | TJ-031.114 | 进行中 | [B067] 前候选a2e6267原机真实470+29检查、72HTTP200、42旧18与新3匹配30拒绝、8图、零外联、AI关闭，旧新快照独立恢复。此批整合公开三四轮及六壬改进后须精确全量及两入口，未称正式入库。 | dot/menglin-admission-b061 | 85e9b61bba399cb91ca8b26ae8c57abd636add08（公开关账前驱候选） | 新来源只限用户授权文化原典、非个人预测、不写当前未密封目标。 |
 
 ## 怎样追加下一条
 
