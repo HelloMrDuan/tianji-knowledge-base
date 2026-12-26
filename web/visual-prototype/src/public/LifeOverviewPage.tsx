@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { executeLifeScenario, executeBaziProfileScenario, type ScenarioExecuteResponse } from "./api";
+import { CareerCrossLayerRelations } from "./CareerCrossLayerRelations";
 import { AiInterpretationSection } from "./AiInterpretationSection";
 import {
   ConclusionCard,
@@ -993,6 +994,26 @@ export function LifeOverviewPage() {
   // the backend serves it. Absent until the scenario wiring lands;
   // the page falls back to the existing envelope rendering.
   const lifePresentation = (payload.life_presentation ?? null) as any;
+  // Only the same public life report's validated sibling theme, never a
+  // separate career calculation or a research-only combination block.
+  const lifeCareerTheme = lifePresentation?.themes?.career;
+  const ownIdentity = lifePresentation?.unified;
+  const careerIdentity = !lifeCareerTheme ? "missing" : (
+    lifePresentation.variant === "life-presentation-v1" &&
+    lifePresentation.public_enabled === true && lifePresentation.ai_enabled === false &&
+    lifePresentation.interpretation_allowed === false && ownIdentity?.four_source_consistent === true &&
+    ownIdentity.target_year === targetYear && ownIdentity.target_year_ganzhi === yearTarget.ganzhi &&
+    ownIdentity.traditional_role === (dayunRole || null) &&
+    Array.isArray(ownIdentity.pillars) && ownIdentity.pillars.length === 4 && pillars.length === 4 &&
+    ownIdentity.pillars.every((value: unknown, index: number) =>
+      typeof value === "string" && value === pillars[index]?.ganzhi) &&
+    ownIdentity.day_master?.stem === profile.day_master?.stem &&
+    lifeCareerTheme.variant === "career-presentation-v1" && lifeCareerTheme.public_enabled === true &&
+    lifeCareerTheme.ai_enabled === false && lifeCareerTheme.target_year === targetYear &&
+    lifeCareerTheme.day_master === ownIdentity.day_master?.stem &&
+    lifeCareerTheme.month_branch === pillars[1]?.branch?.value
+  ) ? "matched" : "invalid";
+
   // 天干五行分布只统计四柱天干自带的五行字段（后端原字段），地支五
   // 行不在本呈现内；只作位置统计，不据此判断旺衰。
   const stemElementCounts = pillars.reduce((acc: Record<string, number>, item: any) => {
@@ -1743,6 +1764,13 @@ export function LifeOverviewPage() {
               </details>
             )}
           </section>
+            {careerIdentity === "invalid" ? (
+              <section className="career-cross-layer" aria-label="跨层结构关系查阅">
+                <h3>跨层结构关系查阅</h3>
+                <p role="status">本次事业主题与总览身份不一致，不展示跨层关系明细。</p>
+              </section>
+            ) : <CareerCrossLayerRelations key={targetYear}
+              presentation={careerIdentity === "matched" ? lifeCareerTheme : null} />}
             </section>
           )}
 
