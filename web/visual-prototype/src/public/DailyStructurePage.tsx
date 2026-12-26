@@ -15,6 +15,7 @@ import { joinSentences, dayMasterLine } from "./plainSummary";
 import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import "./daily-structure.css";
+import { DailyObservationContext, HourNatalComparisons } from "./DailyObservationContext";
 
 
 function beijingToday() {
@@ -361,6 +362,7 @@ function DailyStructureContent({ search }: { search: string }) {
           <DualLayerToggle />
           <CoreInterpretation eyebrow="今日运势" title={`${target.ganzhi || "—"} · ${target.date || targetDate}`}>
             <p className="dual-core-lead">{dailyCoreLead}</p>
+            <DailyObservationContext day={target} flowYear={flowYearLinkage?.flow_year} flowMonth={flowMonthLinkage} hourLayer={hourLayer} />
             {dailyCorePoints.map((line, index) => <p key={index}>{line}</p>)}
             {/* TJ-031.24 (R2): natal pillars, with palace labels — the
                 chart the day's branches are checked against. */}
@@ -553,6 +555,7 @@ function DailyStructureContent({ search }: { search: string }) {
                     <p>时支与日支：{branchHitsText(hourLayer.branch_pair_hits?.day)}</p>
                     <p>时支与流年支：{branchHitsText(hourLayer.branch_pair_hits?.flow_year)}</p>
                     <p>时支与流月支：{hourLayer.branch_pair_hits?.flow_month ? branchHitsText(hourLayer.branch_pair_hits.flow_month) : "流月未确定，本项未列。"}</p>
+                    <HourNatalComparisons day={target} flowYear={flowYearLinkage?.flow_year} natal={natal} hourLayer={hourLayer} evidence={evidenceById} />
                     <p>{hourLayer.note || ""}</p>
                   </>
                 ) : hourLayer?.status === "uncertain_zi_hour" ? (
