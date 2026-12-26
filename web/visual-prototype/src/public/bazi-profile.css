@@ -259,3 +259,11 @@
 .bazi-audit-view .bazi-result-columns{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}
 .bazi-audit-view .bazi-result-columns > *{min-width:0;overflow-wrap:anywhere}
 @media(max-width:820px){.bazi-audit-view .bazi-result-columns{grid-template-columns:minmax(0,1fr)}}
+
+/* Server presentation prose and fact identifiers can be wider than the
+ * professional panel. Wrap the full text, without clipping or changing facts. */
+.bazi-profile-page .dual-professional .qb-presentation{min-width:0;overflow-wrap:anywhere}
+.bazi-profile-page .dual-professional .qb-presentation dl{grid-template-columns:minmax(0,1fr)}
+.bazi-profile-page .dual-professional .qb-presentation dl div{grid-template-columns:minmax(0,9em) minmax(0,1fr)}
+.bazi-profile-page .dual-professional .qb-presentation dt,.bazi-profile-page .dual-professional .qb-presentation dd{min-width:0}
+@media(max-width:640px){.bazi-profile-page .dual-professional .qb-presentation dl div{grid-template-columns:minmax(0,1fr)}}

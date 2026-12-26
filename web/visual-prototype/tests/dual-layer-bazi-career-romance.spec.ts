@@ -811,3 +811,46 @@ for(const theme of ["night","paper"]){
   expect(requests).toHaveLength(2);expect(interpretCalls).toEqual([]);
  });
 }
+
+for(const theme of ["night","paper"]){
+ test(`bazi professional presentation wraps long server facts without clipping (${theme})`,async({page})=>{
+  const scenario=loadFixture("tj0427-bazi-profile-scenario.json");
+  const section=scenario.result.profile_presentation.sections.find((s:any)=>s.id==="five_elements");
+  const other=scenario.result.profile_presentation.sections.find((s:any)=>s.id==="strength");
+  const longToken="verified_source_reference_token_with_a_long_uninterrupted_identifier_for_professional_reading";
+  const longLabel="专业依据"+longToken, longValue="核验值"+longToken, longLine="原文："+longToken;
+  section.facts=[{label:longLabel,value:longValue}];
+  other.facts={"核验事实":longValue};
+  other.lines.push(longLine);
+  const requests:any[]=[];const interpretCalls=await stubAiNotEnabled(page);
+  await page.addInitScript(name=>localStorage.setItem("tianji.theme",name),theme);
+  await page.route("**/api/v1/public/execute",r=>{requests.push(r.request().postDataJSON());return r.fulfill({json:BAZI_RESEARCH_DOMAIN});});
+  await page.route("**/api/v1/scenarios/public",r=>{requests.push(r.request().postDataJSON());return r.fulfill({json:scenario});});
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/bazi-profile");await page.getByRole("button",{name:"填入示例"}).click();await page.getByRole("button",{name:"生成基础档案"}).click();
+  const core=page.getByTestId("core-interpretation"),quick=core.getByRole("table",{name:"四柱基础速览"});
+  const qb=page.locator(".bazi-profile-page .dual-professional .qb-presentation");
+  await expect(quick).toBeVisible();await expect.poll(()=>requests.length).toBe(2);
+  await expect(qb).toHaveCount(0);
+  await page.getByTestId("dual-layer-toggle").getByRole("tab",{name:"专业详解"}).click();
+  await expect(qb).toBeVisible();
+  for(const width of [360,390,1280]){
+   await page.setViewportSize({width,height:844});
+   await core.evaluate(e=>e.scrollIntoView({block:"start",behavior:"instant"}));
+   await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))));
+   const box=await quick.boundingBox();expect(box).not.toBeNull();
+   expect(box!.x).toBeGreaterThanOrEqual(0);expect(box!.x+box!.width).toBeLessThanOrEqual(width);
+   expect(box!.y).toBeGreaterThanOrEqual(84);expect(box!.y+box!.height).toBeLessThanOrEqual(844-(width<761?62:0));
+   expect(await page.evaluate(()=>({document:document.documentElement.scrollWidth,body:document.body.scrollWidth}))).toEqual({document:width,body:width});
+   const checks=[qb.locator("dt").filter({hasText:longLabel}),qb.locator("dd").filter({hasText:longValue}),qb.getByText(longLine,{exact:true}),qb.getByText("核验事实："+longValue,{exact:true})];
+   for(const content of checks){
+    await expect(content).toBeVisible();
+    expect(await content.evaluate(e=>e.scrollWidth<=e.clientWidth&&getComputedStyle(e).overflow!=="hidden")).toBe(true);
+   }
+   expect(await qb.evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
+   await expect(quick.locator("thead th")).toHaveCount(5);
+   await expect(page.locator(".bazi-pillars article")).toHaveCount(4);
+  }
+  expect(requests).toHaveLength(2);expect(interpretCalls).toEqual([]);
+ });
+}
