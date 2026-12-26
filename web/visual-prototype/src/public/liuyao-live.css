@@ -81,3 +81,12 @@
   color: var(--panel-ink);
   border-color: var(--panel-border);
 }
+/* theme.css is loaded after component sheets; its :is(...,.eyebrow) gives
+ * the form override equal specificity even for h2. Explicitly restrict this
+ * stronger override to the nested real report, never the form's own headings. */
+html[data-theme="night"] .entry-workspace .liuyao-live-report :is(.dual-core,.live-section,.question-classical-report) :is(h2,h3,h4) {
+  color: var(--panel-ink);
+}
+html[data-theme="night"] .entry-workspace .liuyao-live-report .question-classical-report header .eyebrow {
+  color: var(--gold);
+}
