@@ -99,6 +99,17 @@ class TestB014PublicGate(unittest.TestCase):
     def test_qimen_projection_strips_private_keys_and_preserves_scope(self):
         chart = {
             'dun': '阴', 'bureau': 7, 'yuan': '上元',
+            'solar_term': '秋分', 'day_ganzhi': '庚戌',
+            'hour_ganzhi': '辛巳', 'futou_branch': '酉',
+            'calendar': {
+                'local_datetime': '2026-10-03T09:30:00+08:00',
+                'solar_term_started_at': '2026-09-23 08:05:14+08:00',
+                'solar_term': '秋分', 'day_ganzhi': '庚戌',
+                'hour_ganzhi': '辛巳', 'day_boundary': 'midnight',
+                'calendar_provider': 'lunar-python==1.4.8',
+            },
+            'chief_star_origin': '6', 'chief_star_palace': '4',
+            'chief_door_raw': '8', 'chief_door_palace': '8',
             'chief_star': {'name': '天心', 'names': ['天心'],
                            'origin': '6', 'palace': '4'},
             'chief_door': {'name': '开门', 'palace': '8'},
@@ -121,6 +132,13 @@ class TestB014PublicGate(unittest.TestCase):
         self.assertEqual(out['chart']['chief_star']['name'], '天心')
         self.assertEqual(out['chart']['chief_door']['name'], '开门')
         self.assertEqual(out['chart']['star_positions']['天蓬'], '9')
+        # Display-only field projection: preserve the exact incoming fixture
+        # strings (including local offset/separator) and raw vs actual palaces.
+        for key in ('calendar', 'solar_term', 'day_ganzhi', 'hour_ganzhi',
+                    'futou_branch', 'chief_star_origin', 'chief_star_palace',
+                    'chief_door_raw', 'chief_door_palace', 'chief_star',
+                    'chief_door'):
+            self.assertEqual(out['chart'][key], chart[key])
         # The super-intercalation exclusion survives verbatim in scope.
         self.assertEqual(out['chart']['scope'], chart['scope'])
         self.assertIn('不含置闰', out['chart']['scope'])

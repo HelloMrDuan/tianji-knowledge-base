@@ -1,0 +1,20 @@
+.qimen-returned-facts{min-width:0;margin:14px 0;padding:14px;border:1px solid var(--panel-border);border-radius:6px;background:var(--panel);color:var(--panel-ink);overflow-wrap:anywhere}
+.qimen-returned-facts h3{margin:0 0 8px;font-size:18px}
+.qimen-returned-facts h4{margin:14px 0 6px;font-size:14px;font-weight:600}
+.qimen-palace-explorer .qimen-returned-facts p{margin:6px 0;color:var(--panel-ink);font-size:13px;line-height:1.65}
+.qimen-returned-facts .qimen-fact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.qimen-returned-facts .qimen-fact-grid>div{display:block;min-width:0;padding:8px;border:1px solid var(--panel-border);border-radius:4px}
+.qimen-returned-facts .qimen-fact-grid dt{color:var(--panel-muted);font-size:12px;line-height:1.5}
+.qimen-returned-facts .qimen-fact-grid dd{display:block;margin:4px 0 0;color:var(--panel-ink);font-size:14px;line-height:1.5;font-weight:600;overflow-wrap:anywhere}
+.qimen-returned-facts .qimen-fact-grid small{display:block;margin-top:3px;color:var(--panel-muted);font-size:11px;line-height:1.55}
+.qimen-returned-facts .qimen-fact-unavailable dd{font-weight:400;font-size:12px}
+.qimen-palace-explorer .qimen-returned-facts .qimen-destination-note{border-left:2px solid var(--gold);padding-left:8px;font-weight:600}
+@media(max-width:420px){
+ .qimen-returned-facts{padding:10px}
+ .qimen-returned-facts .qimen-fact-grid{gap:6px}
+ .qimen-returned-facts .qimen-fact-grid>div:has([data-qimen-fact="local_datetime"],[data-qimen-fact="solar_term_started_at"]){grid-column:1/-1}
+}
+@media(max-width:280px){.qimen-returned-facts .qimen-fact-grid{grid-template-columns:minmax(0,1fr)}}
+/* The home form's global night-theme rule assumes all nested headings live
+   on a light card. This result section has its own dark semantic panel. */
+html[data-theme="night"] .public-app .qimen-palace-explorer .qimen-returned-facts :is(h3,h4){color:var(--panel-ink)}
