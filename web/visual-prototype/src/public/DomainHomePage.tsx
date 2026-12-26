@@ -12,11 +12,14 @@ import {
   ApiError,
   executeFengshui,
   executeLiuren,
+  executeLiuyao,
   executeQimen,
   executeYijing,
   executeZiwei,
 } from "./api";
 import type { ExecuteResponse } from "./api";
+import { makeLiuyaoInput, liuyaoDetailHref, readLiuyaoDetail } from "./liuyaoInput";
+import { LiuyaoLiveReport } from "./LiuyaoLiveReport";
 import {
   formatLunarMonth,
   lunarToSolar,
@@ -342,6 +345,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
   } | null>(null);
   const result = completed?.data ?? null;
   const resultHref = completed?.href ?? "";
+  const liuyaoSubmitted = page.id === "liuyao" && resultHref ? readLiuyaoDetail(resultHref.split("?")[1] || "") : null;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [linesOpen, setLinesOpen] = useState(false);
@@ -355,6 +359,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
     setLoading(false);
   }
   const connected =
+    page.id === "liuyao" ||
     page.id === "yijing" ||
     page.id === "liuren" ||
     page.id === "ziwei" ||
@@ -371,7 +376,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
   }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (page.id === "liuyao" && lines.some((value) => !value)) {
+    if (page.id === "liuyao" && (lines.length !== 6 || lines.some((value) => !/^[6789]$/.test(value)))) {
       setError("请录入初爻到上爻的全部六个爻值。");
       setLinesOpen(true);
       return;
@@ -381,8 +386,6 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
         .filter((field) => field.id !== "leapMonth" || values.calendar === "农历")
         .filter((field) => field.fixedValue || values[field.id])
         .map((field) => [field.label, field.fixedValue || values[field.id]]);
-      if (page.id === "liuyao")
-        entries.push(["爻值（初爻 → 上爻）", lines.join(" · ")]);
       setSummary(entries);
       setError("");
       return;
@@ -397,7 +400,15 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
     // including the converted solar date for lunar-calendar Ziwei input.
     let href: string;
     let request: Promise<ExecuteResponse>;
-    if (page.id === "yijing") {
+    if (page.id === "liuyao") {
+      const input = makeLiuyaoInput(values.date, values.time, lines);
+      if (!input) {
+        setError("请检查起卦日期、北京时间以及初爻至上爻的全部六个爻值。");
+        return;
+      }
+      href = liuyaoDetailHref(input);
+      request = executeLiuyao(input);
+    } else if (page.id === "yijing") {
       const bits = YIJING_HEXAGRAM_BITS[values.hexagram];
       if (!bits) {
         setError("请选择一个六十四卦。");
@@ -591,7 +602,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                             ),
                           );
                           setSummary(null);
-                          setError("");
+                          invalidateResult();
                         }}
                       >
                         <option value="">请选择</option>
@@ -666,6 +677,18 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
             <p className="entry-status" role="status">
               正在计算……
             </p>
+          )}
+          {result && page.id === "liuyao" && liuyaoSubmitted && (
+            <div>
+              <LiuyaoLiveReport result={result}
+                input={liuyaoSubmitted}
+                question={values.subject || ""}
+                professional />
+              <div className="liuyao-detail-actions">
+                <Link href={resultHref} className="text-action">查看完整结果页<Icon name="arrow" size={16} /></Link>
+                <small>结果链接仅含起卦时间与爻值，不含阅读备注。</small>
+              </div>
+            </div>
           )}
           {result && page.id === "yijing" && (
             <DualLayer>
@@ -1180,7 +1203,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
           返回全部工具
           <Icon name="arrow" size={16} />
         </Link>
-        <p>资料仅存在当前页面，不上传、不写入历史记录。</p>
+        <p>{page.id === "liuyao" ? "仅起卦时间与爻值发送到本次排盘接口；备注不发送、不写入结果链接或历史。" : "资料仅存在当前页面，不上传、不写入历史记录。"}</p>
       </div>
     </div>
   );

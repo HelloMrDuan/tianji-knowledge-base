@@ -1,7 +1,10 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Dialog } from "../shared/Dialog";
 import { Icon } from "../shared/Icon";
-import { Link } from "../shared/router";
+import { Link, useSearch } from "../shared/router";
+import { executeLiuyao, type ExecuteResponse } from "./api";
+import { readLiuyaoDetail } from "./liuyaoInput";
+import { LiuyaoLiveReport } from "./LiuyaoLiveReport";
 import {
   CoreInterpretation,
   DualLayer,
@@ -41,7 +44,45 @@ function SectionTitle({
     </div>
   );
 }
-export function LiuyaoResultPage({
+export function LiuyaoResultPage(props: { favorite: boolean; onToggleFavorite: () => void }) {
+  const query = useSearch();
+  // No parameters means the explicitly labelled historic visual example only.
+  // Any supplied malformed query fails closed rather than falling through to it.
+  return query ? <LiuyaoLiveDetail key={query} query={query} /> : <LiuyaoSamplePage {...props} />;
+}
+
+function LiuyaoLiveDetail({ query }: { query: string }) {
+  const input = readLiuyaoDetail(query);
+  const [result, setResult] = useState<ExecuteResponse | null>(null);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    if (!input) return;
+    let cancelled = false;
+    setResult(null);
+    setError("");
+    executeLiuyao(input).then(data => {
+      if (!cancelled) setResult(data);
+    }).catch(err => {
+      if (!cancelled) setError(err instanceof Error ? err.message : "排盘请求失败，请稍后重试。");
+    });
+    return () => { cancelled = true; };
+    // The parent key remounts when the exact query changes.
+  }, [query, retry]);
+  return (
+    <div className="question-page">
+      <div className="breadcrumb"><Link href="/liuyao">专业六爻</Link><Icon name="chevron" size={12} /><span>真实结果</span></div>
+      <h1>六爻 · 本次排盘</h1>
+      {!input ? <p className="question-error" role="alert">六爻结果参数不完整或无效，请返回录入页。未进行排盘。</p>
+        : error ? <><p className="question-error" role="alert">{error}</p><button type="button" className="button outlined" onClick={() => setRetry(v => v + 1)}>重新计算</button></>
+        : result ? <LiuyaoLiveReport result={result} input={input} professional />
+        : <p role="status">正在请求真实六爻排盘…</p>}
+      <div className="liuyao-detail-actions"><Link href="/liuyao" className="button outlined">返回专业录入</Link></div>
+    </div>
+  );
+}
+
+function LiuyaoSamplePage({
   favorite,
   onToggleFavorite,
 }: {
