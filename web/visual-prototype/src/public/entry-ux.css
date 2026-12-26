@@ -1,0 +1,154 @@
+/* Shared entry readability. Keep the approved paper/ink/gold visual vocabulary;
+ * opaque paper avoids muddy gray form cards over the night background. Only
+ * initial workspaces, not calculated result/evidence cards or dream views. */
+.public-app :is(.daily-entry, .period-entry, .yearly-entry, .romance-entry,
+  .career-entry, .life-entry) > :is(form, aside),
+.public-app :is(.bazi-input-card, .bazi-boundary-card, .compat-person-input, .question-form-card) {
+  background-color: #fcfaf4;
+  border-color: #d8ddcf;
+  color: #24382e;
+  color-scheme: light;
+}
+.public-app :is(.daily-entry, .period-entry, .yearly-entry, .romance-entry,
+  .career-entry, .life-entry) > aside :is(p, li),
+.public-app :is(.bazi-boundary-card) :is(p, li),
+.public-app :is(.daily-entry-note, .period-entry-note, .yearly-entry-note,
+  .romance-entry-note, .career-entry-note, .life-entry-note,
+  .bazi-input-note, .compat-privacy-notice, .compat-person-input > label > small,
+  .question-field small, .question-help, .question-zone,
+  .coin-casting-progress small) {
+  color: #435d50;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.public-app .birth-input-user select {
+  background: #fffdf8;
+  color: #27483a;
+  color-scheme: light;
+  min-height: 44px;
+}
+.public-app :is(.daily-entry, .period-entry, .yearly-entry, .romance-entry,
+  .career-entry, .life-entry, .bazi-input-card, .compat-person-input, .question-form-card)
+  :is(input:not([type="checkbox"]), select) {
+  color-scheme: light;
+}
+html[data-theme="night"] .public-app :is(.daily-empty, .period-empty, .yearly-empty,
+  .romance-empty, .career-empty, .life-empty, .bazi-empty, .compat-empty, .question-empty) {
+  color: #b9c4c2;
+}
+html[data-theme="night"] .public-app :is(.daily-empty, .period-empty, .yearly-empty,
+  .romance-empty, .career-empty, .life-empty, .bazi-empty, .compat-empty, .question-empty) > span {
+  color: #e2bb79;
+}
+/* Professional tools: input fields on paper, explanations on deep ink, and
+ * the selected tool is dark-on-gold rather than white-on-light-gold. */
+html[data-theme="night"] .domain-home { --entry-muted: #b9c4c2; }
+html[data-theme="night"] .domain-switcher a[aria-current="page"],
+html[data-theme="night"] .domain-switcher a:hover {
+  color: #173f36;
+  background-color: #f0d6a0;
+}
+.public-app .domain-switcher a { min-height: 44px; }
+html[data-theme="night"] .entry-workspace {
+  --entry-muted: #435d50;
+  color: #24382e;
+  color-scheme: light;
+}
+html[data-theme="night"] .entry-workspace :is(input, select, textarea) {
+  color: #27483a;
+  color-scheme: light;
+}
+html[data-theme="night"] .entry-diagram {
+  --ink: #173f36;
+  --gold: #86612e;
+  --entry-muted: #435d50;
+  background-color: #fcfaf4;
+  color: #173f36;
+  border-color: #d8ddcf;
+}
+/* Keep all original hero content and distinctive marks; on phones the marks
+ * are short captions rather than a second large block above the form. */
+@media (max-width: 640px) {
+  .public-app :is(.daily-hero,.period-hero,.yearly-hero,.romance-hero,.career-hero,
+    .life-hero,.compat-hero,.question-hero,.bazi-profile-hero) {
+    min-height: 0;
+    padding: 18px;
+    gap: 12px;
+  }
+  .public-app :is(.daily-hero,.period-hero,.yearly-hero,.romance-hero,.career-hero,
+    .life-hero,.compat-hero,.question-hero,.bazi-profile-hero) h1 {
+    font-size: 25px;
+    line-height: 1.4;
+    letter-spacing: 1px;
+    margin: 6px 0 8px;
+  }
+  .public-app :is(.daily-hero,.period-hero,.yearly-hero,.romance-hero,.career-hero,
+    .life-hero,.compat-hero,.question-hero,.bazi-profile-hero) p {
+    font-size: 13px;
+    line-height: 1.75;
+  }
+  .public-app :is(.daily-date-mark,.period-mark,.yearly-seal,.romance-mark,.career-mark,.life-seal,.compat-mark) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-self: start;
+    gap: 7px;
+    width: auto;
+    height: auto;
+    padding: 4px 10px;
+    border-radius: 4px;
+  }
+  .public-app :is(.daily-date-mark,.period-mark,.yearly-seal,.romance-mark,.career-mark,.life-seal,.compat-mark) :is(strong,span,small) {
+    font-size: 12px;
+    margin: 0;
+    letter-spacing: 0;
+    color: #725a34;
+  }
+  .public-app :is(.daily-date-mark,.period-mark,.yearly-seal,.life-seal,.compat-mark) strong,
+  .public-app :is(.romance-mark,.career-mark) span { font-size: 19px; }
+  .public-app .life-hero-proof { margin-top: 12px; }
+  .public-app :is(.bazi-scope-card,.question-boundary) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px 12px;
+    padding: 10px 0 0;
+    border-left: 0;
+    border-top: 1px solid #cdd4c5;
+    min-width: 0;
+  }
+  .public-app :is(.bazi-scope-card,.question-boundary) strong { width: 100%; margin: 0; }
+  .public-app .bazi-scope-card small { width: 100%; color: #435d50; }
+}
+/* Mobile scene chooser: one direct route from every page, keeps the homepage
+ * and its four priorities intact. Native dialog gives modal focus/ESC behavior. */
+.scene-navigator {
+  background: var(--panel, #fffdf6);
+  color: var(--panel-ink, #24382e);
+  border: 1px solid var(--panel-border, #dddcd1);
+  max-height: min(92dvh, 760px);
+}
+.scene-navigator > header { border-bottom-color: var(--panel-border, #dddcd1); }
+.scene-navigator .dialog-body { padding: 16px; max-height: min(calc(92dvh - 75px), 685px); overscroll-behavior: contain; }
+.scene-navigator nav section + section { margin-top: 19px; }
+.scene-navigator h3 { font-size: 16px; margin: 0 0 9px; }
+.scene-navigator-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.scene-navigator-grid a {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border: 1px solid var(--panel-border, #dddcd1);
+  border-radius: 5px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.scene-navigator-grid a svg { margin-left: auto; flex: 0 0 auto; }
+.scene-navigator-glyph { font-family: "Noto Serif CJK SC", serif; color: var(--gold); flex: 0 0 auto; }
+.scene-navigator-grid a[aria-current="page"] { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); font-weight: 600; }
+.scene-navigator-grid a:hover { border-color: var(--gold); }
+.scene-navigator .icon-button { flex: 0 0 44px; }
+@media (max-width: 300px) { .scene-navigator-grid { grid-template-columns: minmax(0,1fr); } }

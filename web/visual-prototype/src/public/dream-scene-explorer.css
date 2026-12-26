@@ -1,0 +1,6 @@
+.dream-scene-filters { display: flex; align-items: end; flex-wrap: wrap; gap: 10px 16px; margin: 0 0 16px; color: var(--ink); }
+.dream-scene-filters label { display: grid; gap: 5px; flex: 1 1 124px; min-width: 0; font-size: 13px; }
+.dream-scene-filters select, .dream-scene-filters input { box-sizing: border-box; width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--hair); color: var(--ink); background: var(--paper); border-radius: 5px; font: inherit; }
+.dream-scene-filters select:focus-visible, .dream-scene-filters input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.dream-scene-filters span, .dream-scene-no-results { font-size: 13px; color: var(--ink-soft); line-height: 1.8; }
+.dream-culture-layout, .dream-interpret-layout { margin-bottom: 24px; }

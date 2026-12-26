@@ -132,7 +132,7 @@ export function HomePage() {
             <span className="eyebrow">更多传统工具 · 进阶入口</span>
             <h2>专业排盘</h2>
           </div>
-          <span className="quiet-label">退到第二层，不再占据首页主入口</span>
+          <span className="quiet-label">七种传统推演工具，按需查看</span>
         </div>
         <div className="tool-grid">
           {domainPages.map((tool, index) => (

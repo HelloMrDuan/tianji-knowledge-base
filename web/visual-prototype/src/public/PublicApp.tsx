@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Icon } from "../shared/Icon";
 import { Link, NoticeContext, usePath } from "../shared/router";
 import { HomePage } from "./HomePage";
@@ -25,6 +25,8 @@ import { useTheme } from "./theme";
 import { onLocalDataCleared } from "./localData";
 import "./public.css";
 import "./theme.css";
+import "./entry-ux.css";
+import { SceneNavigator, isScenePath } from "./SceneNavigator";
 
 const favoriteKey = "tianji.product.favorite";
 function initialFavorite() {
@@ -41,6 +43,9 @@ export function PublicApp() {
   const resultPage = domainPages.find((item) => path === `/${item.id}/result`);
   const [favorite, setFavorite] = useState(initialFavorite);
   const [notice, setNotice] = useState("");
+  const [sceneMenuOpen, setSceneMenuOpen] = useState(false);
+  const closeSceneMenu = useCallback(() => setSceneMenuOpen(false), []);
+  useEffect(() => closeSceneMenu(), [path, closeSceneMenu]);
   const [theme, setTheme, resetThemeSilently] = useTheme(); // TJ-008.6 双主题：深青夜景默认
 
   // One listener covers EVERY mounted scene, including compatibility and result screens.
@@ -191,19 +196,22 @@ export function PublicApp() {
         </footer>
 
         <nav className="mobile-bottom-nav" aria-label="移动导航">
-          <Link href="/" className={path === "/" ? "active" : ""}>
+          <Link href="/" className={path === "/" ? "active" : ""} aria-current={path === "/" ? "page" : undefined}>
             <Icon name="grid" size={20} /><span>首页</span>
           </Link>
-          <Link href="/ask" className={path === "/ask" ? "active" : ""}>
-            <Icon name="layers" size={20} /><span>占问</span>
-          </Link>
-          <Link href="/history" className={path === "/history" ? "active" : ""}>
+          <button type="button" className={isScenePath(path) ? "active" : ""}
+            aria-haspopup="dialog" aria-expanded={sceneMenuOpen} onClick={() => setSceneMenuOpen(true)}>
+            <Icon name="layers" size={20} /><span>场景</span>
+          </button>
+          <Link href="/history" className={path === "/history" ? "active" : ""} aria-current={path === "/history" ? "page" : undefined}>
             <Icon name="clock" size={20} /><span>历史</span>
           </Link>
-          <Link href="/favorites" className={path === "/favorites" ? "active" : ""}>
+          <Link href="/favorites" className={path === "/favorites" ? "active" : ""} aria-current={path === "/favorites" ? "page" : undefined}>
             <Icon name="star" size={20} /><span>收藏</span>
           </Link>
         </nav>
+
+        {sceneMenuOpen && <SceneNavigator path={path} onClose={closeSceneMenu} />}
 
         {notice && <div className="public-toast" role="status">{notice}</div>}
       </div>
