@@ -19,3 +19,51 @@
 .liuyao-live-report .live-line { grid-template-columns: 44px 44px minmax(0, 1fr) 44px 34px 50px; }
 @media (max-width: 800px) { .liuyao-live-report .live-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 500px) { .liuyao-live-report .live-line { grid-template-columns: 39px 37px minmax(0, 1fr) 31px; } }
+
+/* TJ-031.107: shared calculated Liuyao report (life inquiry and professional
+ * entry/detail). Older question.css paper backgrounds overrode semantic
+ * dual-layer panels, leaving night text pale gold on pale paper. Scope only
+ * to the calculated report; static examples, forms and other domains remain. */
+.live-result.liuyao-live-report :is(.dual-core,.dual-professional,.dual-evidence,.live-section,.question-classical-report) {
+  background: var(--panel);
+  color: var(--panel-ink);
+  border-color: var(--panel-border);
+}
+.liuyao-live-report :is(.live-summary-grid,.live-summary-grid article,.live-line,.live-lines,.live-rule,.live-evidence,
+  .dual-professional-body ol li,.question-moving-classics) { border-color: var(--panel-border); }
+.liuyao-live-report .live-summary-grid article,
+.liuyao-live-report .question-classic-grid article,
+.liuyao-live-report .question-moving-classics blockquote {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--hair);
+}
+.liuyao-live-report .live-line.moving,
+.liuyao-live-report .question-classic-grid blockquote {
+  background: var(--entry-surface, var(--paper));
+  color: var(--panel-ink);
+}
+.liuyao-live-report :is(.live-section,.question-classical-report) :is(h2,h3,h4,strong,blockquote p) {
+  color: var(--panel-ink);
+}
+.liuyao-live-report :is(.live-result-head p,.live-summary-grid small,.live-summary-grid span,
+  .live-rule p,.live-muted,.live-evidence small,.dual-professional-body ol li,
+  .question-classical-report header small,.question-classic-grid article>small,
+  .question-moving-classics>p,.question-classical-limit) { color: var(--ink-soft); }
+.liuyao-live-report :is(.live-evidence>div>span,.dual-professional-body ol li span,
+  .question-classical-report header .eyebrow,.question-classic-grid article>span,
+  .question-moving-classics blockquote strong,.live-section .result-section-heading span) { color: var(--gold); }
+.liuyao-live-report :is(.live-evidence strong,.live-evidence blockquote,.question-classic-grid blockquote,
+  .live-section .result-section-heading small) { color: var(--panel-ink); }
+.liuyao-live-report :is(.live-warning,.live-limit) {
+  background: var(--panel);
+  color: var(--panel-ink);
+  border: 1px solid var(--panel-border);
+}
+/* Other scenario CSS sets a white card on shared live-evidence. This report's
+ * nested quotation card must match its own semantic text, in both themes. */
+.live-result.liuyao-live-report .dual-evidence .live-evidence {
+  background: var(--panel);
+  color: var(--panel-ink);
+  border-color: var(--panel-border);
+}

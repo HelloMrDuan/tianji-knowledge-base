@@ -548,3 +548,59 @@ test("all four pages: toggle switches public/pro and core stays visible at 768px
   await expect(page.locator(".dual-layer")).toHaveAttribute("data-mode", "public");
   await expect(page.getByTestId("core-interpretation")).toBeVisible();
 });
+
+// TJ-031.107: use the same existing LIUYAO_EXECUTE public response on the
+// actual life and parameterized professional report, not a visual sample.
+for (const route of ["/ask","/liuyao/result"]) {
+ test(`shared Liuyao report has readable calculated facts and evidence in both themes ${route}`, async ({page})=>{
+  test.setTimeout(90000);
+  await stubAiStatusOff(page);
+  const calls:any[]=[];
+  await page.route("**/api/v1/public/execute",r=>{calls.push(r.request().postDataJSON());return r.fulfill({json:LIUYAO_EXECUTE});});
+  const date="2000-01-07",time="12:00",value=date+"T"+time+":00+08:00",values=[9,7,7,7,7,7];
+  if(route==="/ask"){
+   await page.goto(route);await page.locator(".question-workspace textarea").fill("公开合成测试事项");
+   await page.getByLabel("起卦日期",{exact:true}).fill(date);await page.getByLabel("起卦时间",{exact:true}).fill(time);
+   for(const [i,n] of ["初爻","二爻","三爻","四爻","五爻","上爻"].entries())await page.getByLabel(n+"结果",{exact:true}).selectOption(String(values[i]));
+   await page.getByRole("button",{name:"开始推演"}).click();
+  }else{
+   await page.goto(route+"?"+new URLSearchParams({value,yao_values:values.join(",")}));
+  }
+  const report=page.locator(".liuyao-live-report");
+  await expect(report).toBeVisible();await expect(report.getByTestId("core-interpretation")).toContainText("乾为天");await expect(report.getByTestId("core-interpretation")).toContainText("天风姤");
+  expect(calls).toHaveLength(1);expect(calls[0].input).toEqual({value,yao_values:values});
+  const switcher=page.getByRole("button",{name:/切换为(米白宣纸|深青夜景)主题/}),toggle=report.getByTestId("dual-layer-toggle");
+  const modeText=new Map<string,string>();
+  const selectors=[".dual-core h2",".dual-core-body p",".dual-professional-title",".dual-professional-summary",".dual-professional-hint",".live-summary-grid strong",".live-summary-grid small",".live-summary-grid span",".live-lines .live-line > span",".live-lines .live-line > strong",".live-section h2",".live-evidence strong",".live-evidence blockquote",".live-evidence>div>span",".live-rule strong",".live-rule p",".live-muted",".dual-professional-body ol li",".dual-professional-body ol li span",".live-limit",".live-warning",".live-result-head p",".question-classical-report header .eyebrow",".question-classical-report header small",".question-classic-grid article>span",".question-classic-grid h4",".question-classic-grid strong",".question-classic-grid blockquote",".question-classic-grid article>small",".question-moving-classics blockquote strong",".question-moving-classics blockquote p",".question-moving-classics>p",".question-classical-limit"];
+  for(const theme of ["night","paper"]){
+   if(await page.locator("html").getAttribute("data-theme")!==theme)await switcher.click();
+   await expect(page.locator("html")).toHaveAttribute("data-theme",theme);
+   for(const mode of ["public","pro"]){
+    await toggle.getByRole("tab",{name:mode==="public"?"大众解读":"专业详解",exact:true}).click();await expect(toggle).toHaveAttribute("data-mode",mode);
+    for(const width of [360,390,1280]){
+     await page.setViewportSize({width,height:width===360?800:844});
+     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+     const data=await report.evaluate((el,selectors)=>{
+      const parse=(s:string)=>s.match(/[\d.]+/g)!.map(Number);
+      const lum=(a:number[])=>a.slice(0,3).map(v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((v,c,i)=>v+c*[.2126,.7152,.0722][i],0);
+      return selectors.flatMap(sel=>[...el.querySelectorAll(sel)].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&e.textContent?.trim()}).map(e=>{
+       const stack:number[][]=[];let p:Element|null=e;let opaque=false;
+       while(p){const c=parse(getComputedStyle(p).backgroundColor);stack.push(c);if((c[3]??1)===1){opaque=true;break;}p=p.parentElement;}
+       let bg=[255,255,255];for(const c of stack.reverse()){const a=c[3]??1;bg=bg.map((v,i)=>v*(1-a)+c[i]*a);}
+       const a=lum(bg),b=lum(parse(getComputedStyle(e).color));return {sel,ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),opaque};
+      }));
+     },selectors);
+     expect(data.filter(x=>x.sel===".dual-core-body p").length).toBeGreaterThanOrEqual(3);
+     expect(data.some(x=>x.sel===".live-lines .live-line > strong")).toBe(true);
+     if(mode==="pro"){expect(data.some(x=>x.sel===".live-evidence blockquote")).toBe(true);expect(data.some(x=>x.sel===".question-classic-grid blockquote")).toBe(true);}
+     for(const m of data)expect(m.ratio,`${route} ${theme} ${mode} ${width} ${m.sel}`).toBeGreaterThanOrEqual(4.5);
+     await expect(report.getByTestId("core-interpretation")).toContainText("乾为天");
+     // Same text regardless of theme and viewport; mode visibility remains the contract.
+     const key=mode+"-"+width,text=await report.innerText();
+     if(modeText.has(key))expect(text).toBe(modeText.get(key));else modeText.set(key,text);
+     expect(calls).toHaveLength(1);
+    }
+   }
+  }
+ });
+}
