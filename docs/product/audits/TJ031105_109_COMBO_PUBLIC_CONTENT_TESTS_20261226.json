@@ -1,0 +1,36 @@
+{
+  "scope": "public Chromium fixture regression, not sealed backend acceptance",
+  "tested_head": "29401da99756d1e882cd4674a744356e5eaa4a46",
+  "tested_tree": "09a705a353f2433b6d417d47417d332b8fa4017a",
+  "interrupted_run": {
+    "selected_specs": 26,
+    "planned": 377,
+    "confirmed_passed_before_cloud_reset": 80,
+    "completed": false,
+    "remaining": "unknown",
+    "reason": "cloud offline; exec-server transport disconnected; recovery timed out after 45s; workspace and results removed"
+  },
+  "recovered_exact_build": {
+    "success": true,
+    "typescript_vite_exit": 0,
+    "chromium": "158.0.8127.0",
+    "same_assets_as_before_reset": true
+  },
+  "targeted_group1": {
+    "specs": [
+      "tests/compatibility-natal-relations.spec.ts",
+      "tests/dual-layer-compat-life.spec.ts",
+      "tests/tj-quality-presentation.spec.ts",
+      "tests/dual-layer-bazi-career-romance.spec.ts",
+      "tests/tj031109-romance-reviewed.spec.ts"
+    ],
+    "passed": 100,
+    "failed": 0,
+    "skipped": 0,
+    "retries": 0,
+    "workers": 2,
+    "elapsed": "1.6m",
+    "exit": 0,
+    "notes": "Previously observed React list key warning; no failed assertion."
+  }
+}
