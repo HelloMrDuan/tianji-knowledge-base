@@ -15,22 +15,7 @@ import {
 import { joinSentences } from "./plainSummary";
 import "./dream-interpret.css";
 
-// Reviewed scene examples. The sentences are the same vetted examples
-// used by the traditional lookup page: each one matches exactly one
-// reviewed scene when submitted. Choosing one only fills the input;
-// the normal reviewed API call happens after the user submits.
-const REVIEWED_EXAMPLES = [
-  { label: "蛇咬", symbol: "蛇", glyph: "巳", hint: "被蛇咬住手", example: "我梦见一条蛇咬住我的手" },
-  { label: "入水", symbol: "水", glyph: "水", hint: "身处水中自在", example: "我梦见我在水里感到很自在" },
-  { label: "火中", symbol: "火", glyph: "火", hint: "自己站在火里", example: "我梦见我站在火里" },
-  { label: "飞天", symbol: "飞翔", glyph: "云", hint: "飞向天空", example: "我梦见我飞向天空" },
-  { label: "坠井", symbol: "坠落", glyph: "井", hint: "掉进井里", example: "我梦见我掉进井里" },
-  { label: "乘龙", symbol: "龙", glyph: "龙", hint: "骑龙进入水中", example: "我梦见我骑着一条龙进入河里" },
-  { label: "游鱼", symbol: "鱼", glyph: "鱼", hint: "群鱼游水", example: "我梦见一群鱼在水里游" },
-  { label: "新屋", symbol: "房屋", glyph: "舍", hint: "自家房屋翻修", example: "我梦见我家的房子正在翻修" },
-  { label: "兄弟", symbol: "家人", glyph: "人", hint: "兄弟相打", example: "我梦见我的两个兄弟在打架" },
-  { label: "拾钱", symbol: "钱财", glyph: "财", hint: "捡到钱币", example: "我梦见我捡到了钱" },
-] as const;
+import { DREAM_SCENE_EXAMPLES, DreamSceneExplorer } from "./DreamSceneExplorer";
 
 export function DreamInterpretPage() {
   const [dream, setDream] = useState("");
@@ -100,9 +85,9 @@ export function DreamInterpretPage() {
     }
   }
 
-  const matchedSymbols = result ? result.symbols.map((s) => s.symbol) : [];
-  const exploreExamples = REVIEWED_EXAMPLES.filter(
-    (item) => !matchedSymbols.includes(item.symbol),
+  const matchedScenes = result ? result.symbols.map((s) => s.scene) : [];
+  const exploreExamples = DREAM_SCENE_EXAMPLES.filter(
+    (item) => !matchedScenes.includes(item.scene),
   );
   const distinctSources = result
     ? Array.from(new Map(result.symbols.map((s) => [s.source_title, s])).values())
@@ -126,30 +111,13 @@ export function DreamInterpretPage() {
       <section className="dream-interpret-examples" aria-label="常见梦象快捷入口">
         <div className="dream-interpret-examples-head">
           <div>
-            <span className="eyebrow">常见梦象 · 一点即填</span>
+            <span className="eyebrow">{DREAM_SCENE_EXAMPLES.length} 种已审具体场景 · 一点即填</span>
             <h2>从一个具体梦境开始</h2>
           </div>
           <p>选一项填入描述，点击“解读梦境”才会请求真实知识库；示例本身不是解释。</p>
         </div>
-        <div className="dream-interpret-examples-grid">
-          {REVIEWED_EXAMPLES.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              className="dream-interpret-example-item"
-              aria-label={`填入${item.label}梦境示例`}
-              aria-pressed={dream === item.example}
-              onClick={() => changeDream(item.example)}
-            >
-              <span className="dream-interpret-example-glyph" aria-hidden="true">{item.glyph}</span>
-              <span className="dream-interpret-example-copy">
-                <strong>{item.label}</strong>
-                <small>{item.hint}</small>
-              </span>
-              <span className="dream-interpret-example-arrow" aria-hidden="true">↗</span>
-            </button>
-          ))}
-        </div>
+        <DreamSceneExplorer prefix="dream-interpret-example" dream={dream} onSelect={changeDream} />
+        <p>分类仅供查找，类型并未覆盖全部梦境；只在具体场景匹配后返回审核条目。</p>
       </section>
 
       <section className="dream-interpret-layout">

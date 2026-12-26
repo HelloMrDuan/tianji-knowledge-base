@@ -16,7 +16,7 @@ import { test, expect } from "@playwright/test";
 
 const MATRIX_ORDER = ["被追", "故人", "考试", "结婚", "怀孕", "工作", "死亡"];
 
-test("dream matrix lists seven categories in WBS order, each unreviewed", async ({
+test("dream matrix lists seven categories in WBS order, with honest coverage", async ({
   page,
 }) => {
   await page.goto("/dream-culture");
@@ -28,8 +28,13 @@ test("dream matrix lists seven categories in WBS order, each unreviewed", async 
   for (let index = 0; index < MATRIX_ORDER.length; index += 1) {
     const item = items.nth(index);
     await expect(item).toContainText(MATRIX_ORDER[index]);
-    await expect(item).toContainText("未审核");
-    await expect(item).toContainText("无精确动作原典，不产解释");
+    if (index === 6) {
+      await expect(item).toContainText("部分已审核");
+      await expect(item).toContainText("其他场景尚缺");
+    } else {
+      await expect(item).toContainText("未审核");
+      await expect(item).toContainText("无精确动作原典，不产解释");
+    }
   }
 });
 
