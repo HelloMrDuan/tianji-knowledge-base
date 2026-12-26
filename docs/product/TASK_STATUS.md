@@ -222,6 +222,11 @@
 | TJ-031.108 | M7 | 专业八字直达真实共用排盘 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/672；merge 507e4d1a89ca6ad6b3bfe7a87aaf2d95174a475c；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/672/checks | 2026-12-26 | 原机134专项、2真实HTTP200、6跳转6触点6布局3有档3空4柱、2图。 正式HEAD 8d2055de，原机29基础+7950专项=7979检查、12真实HTTP200、19截图、157秒；最低582 MiB/最终845 MiB，AI/守卫零，独立快照锁端口清洁恢复PASS，CI30工作流成功、31作业成功3设计跳过，合并主线文件零差异；未部署。 |
 | TJ-031.109 | M7 | 桃花姻缘原局流年既审结构查阅 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/672；merge 507e4d1a89ca6ad6b3bfe7a87aaf2d95174a475c；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/672/checks | 2026-12-26 | 原机569专项、3真实HTTP200、60组48原局行48流年行32空48在场24依据、1有角色2无角色6图；历史模拟夹具补真实字段，保留正向和新负例，正式真实Chromium8/8。 正式HEAD 8d2055de，原机29基础+7950专项=7979检查、12真实HTTP200、19截图、157秒；最低582 MiB/最终845 MiB，AI/守卫零，独立快照锁端口清洁恢复PASS，CI30工作流成功、31作业成功3设计跳过，合并主线文件零差异；未部署。 |
 
+
+| TJ-031.110 | M7 | 五专业真实结果展示优先 | 进行中 | dot/round2-presentation-content-candidate（候选） | 2026-12-26 | 精确独立候选 f6effd18；基线22路径×3视口66图，五专业详情30组受控回放，核心首屏1029–1115px→630–658px；去掉固定示例、真实提交参数显示。组合待公开CI与原机实测。 |
+| TJ-031.111 | M7 | 紫微固定地支十二宫盘面和列表 | 进行中 | dot/round2-presentation-content-candidate（候选） | 2026-12-26 | 同真实返回固定地支方位、列表/盘面与选宫；公开Chromium专项候选已过，独立最终重跑中；待真实密封验证。 |
+| TJ-031.112 | M7 | 周易六十四卦独立原典索引 | 进行中 | dot/round2-presentation-content-candidate（候选） | 2026-12-26 | 独立候选 6b0848e3；合成FastAPI HTTP+Chromium 1115检查、64 HTTP200、128摘要384爻同源等值，公开6/6；待实际原机密封，保持既有源及占断边界。 |
+
 ## 进度计算与正确读法
 
 - **完成**仅计 `已合并` 或经真实部署验收的 `已部署验收`；`进行中`、`CI待验`、`阻塞` 均不计完成。

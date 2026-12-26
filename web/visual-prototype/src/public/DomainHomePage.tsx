@@ -2,6 +2,7 @@ import { LiurenPlateExplorer } from "./LiurenPlateExplorer";
 import { QimenPalaceExplorer } from "./QimenPalaceExplorer";
 import { ZiweiPalaceExplorer } from "./ZiweiPalaceExplorer";
 import { YijingClassicalExcerpts } from "./YijingClassicalExcerpts";
+import { YijingClassicLibrary } from "./YijingClassicLibrary";
 import { MOUNTAINS, formatSector } from "./fengshuiPublic";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
@@ -534,6 +535,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
           </span>
           <h1>{page.title}</h1>
           <p>{page.introduction}</p>
+          {page.id === "yijing" && <a className="yijing-study-jump" href="#yijing-study">按卦名查阅原典 →</a>}
         </div>
         <span className="entry-number">
           0{domainPages.indexOf(page) + 1}
@@ -1208,6 +1210,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
           </Link>
         </aside>
       </div>
+      {page.id === "yijing" && <YijingClassicLibrary />}
       <section className="entry-guide">
         <div>
           <span className="eyebrow">开始之前</span>

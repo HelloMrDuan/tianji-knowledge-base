@@ -14,3 +14,22 @@
 .ziwei-palace-source blockquote {margin:12px 0;padding-left:12px;border-left:2px solid var(--gold)}
 @media(max-width:800px){.ziwei-palace-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.ziwei-palace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* For wide containers use the fixed branch perimeter. A narrow container
+ * defaults to the fully readable list; the explicitly chosen chart remains
+ * horizontally scrollable within its own region, never the document. */
+.ziwei-palace-views { display:flex; gap:8px; margin:10px 0; }
+.ziwei-palace-views button { min-height:44px; padding:6px 14px; border:1px solid var(--panel-border); border-radius:5px; color:var(--panel-ink); background:var(--panel); font:inherit; font-size:13px; cursor:pointer; }
+.ziwei-palace-views button[aria-pressed="true"] { color:var(--panel); background:var(--panel-ink); border-color:var(--panel-ink); font-weight:600; }
+.ziwei-palace-views button:focus-visible,.ziwei-palace-scroll:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+.ziwei-palace-scroll{min-width:0;max-width:100%;}
+.ziwei-palace-scroll--chart{overflow-x:auto;overscroll-behavior-x:contain;padding:2px;}
+.ziwei-palace-grid--chart{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(4,minmax(112px,auto));min-width:565px;margin:0;}
+.ziwei-palace-grid--list{min-width:0;}
+.ziwei-palace-cell { min-height:44px; }
+.ziwei-palace-center{grid-column:2/4;grid-row:2/4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:var(--panel);border:1px solid var(--panel-border);border-radius:6px;padding:16px;color:var(--panel-ink);}
+.ziwei-palace-center strong{font-size:20px;}
+.ziwei-palace-center span{font-size:14px;}
+.ziwei-palace-center small,.ziwei-chart-hint{color:var(--panel-muted);font-size:12px;line-height:1.6;}
+@media(max-width:800px){.ziwei-palace-grid--chart{grid-template-columns:repeat(4,minmax(0,1fr))}.ziwei-palace-grid--list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.ziwei-palace-grid--chart{grid-template-columns:repeat(4,minmax(0,1fr))}.ziwei-palace-grid--list{grid-template-columns:repeat(2,minmax(0,1fr))}}

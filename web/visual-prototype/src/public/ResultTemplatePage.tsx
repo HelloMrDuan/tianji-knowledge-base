@@ -14,7 +14,7 @@ import {
   lessonText,
   ResultWarnings,
 } from "./DomainHomePage";
-import type { DomainPage } from "./domainPages";
+import { YIJING_HEXAGRAM_BITS, type DomainPage } from "./domainPages";
 import {
   ApiError,
   executeFengshui,
@@ -126,6 +126,10 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
       ziweiInput !== null ||
       qimenInput !== null ||
       fengshuiInput !== null);
+  // An explicitly requested detail must not look like an interactive design
+  // preview if its parameters are incomplete, or while a request is pending.
+  const detailMode = connected && query.length > 0;
+  const previewMode = !detailMode;
   const [result, setResult] = useState<ExecuteResponse | null>(null);
   const [fetchError, setFetchError] = useState(paramError);
   useEffect(() => {
@@ -159,6 +163,28 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Describe the very same parsed input used by the execute request. Never
+  // derive an additional chart or echo an arbitrary QR/query string as a date.
+  // An actual timestamp retains its timezone offset; lunar Ziwei data here is
+  // the converted solar input, not a new assertion about the birth calendar.
+  const submitted: Array<[string, string]> = [];
+  let submittedOffset = "待核对";
+  const lineLabels = ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"];
+  if (yijingInput) {
+    submitted.push(["所选本卦", Object.entries(YIJING_HEXAGRAM_BITS).find(([, bits]) => bits === yijingInput!.bits)?.[0] || "—"]);
+    submitted.push(["动爻（初爻至上爻）", yijingInput.changing_lines.map(n => lineLabels[n - 1]).join("、") || "无动爻"]);
+  } else if (ziweiInput || qimenInput || liurenInput) {
+    const value = (ziweiInput || qimenInput || liurenInput)!.value;
+    // Valid ISO datetime syntax only. A direct malformed URL is sent to the
+    // existing backend validation, never echoed into the user-facing summary.
+    const readable = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:[+-]\d{2}:\d{2}|Z)$/.test(value);
+    submitted.push([ziweiInput ? "公历提交时刻" : "提交占时", readable ? value.replace("T", " ") : "时间格式待核对"]);
+    if (readable) submittedOffset = value.endsWith("Z") ? "UTC+00:00" : `UTC${value.slice(-6)}`;
+    if (ziweiInput) submitted.push(["年界", "春节安星年"]);
+  } else if (fengshuiInput) {
+    submitted.push("degrees" in fengshuiInput ? ["提交测量角度", `${fengshuiInput.degrees}°`] : ["所选山名", fengshuiInput.mountain]);
+  }
+  const statusText = result ? "已计算" : detailMode && fetchError ? (realMode ? "计算失败" : "资料无效") : realMode ? "计算中" : "尚未提交";
   // 真实模式下的字段槽位：只填后端实际返回的结构；贵人与天将一栏
   // 填后端返回的限界声明本身，绝不虚构天将排布。
   function slotValue(field: string): string {
@@ -309,28 +335,25 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
     return [explain, rest].filter(Boolean).join("");
   }
   return (
-    <div className="template-result">
+    <div className={"template-result" + (detailMode ? " template-result--detail" : "")}>
       <div className="breadcrumb">
         <Link href={"/" + page.id}>{page.name}</Link>
         <Icon name="chevron" size={12} />
-        <span>结果页设计</span>
+        <span>{detailMode ? "排盘结果" : "结果页设计"}</span>
       </div>
       <header className="domain-heading">
         <div className="domain-seal">{page.glyph}</div>
         <div>
           <span className="eyebrow">{page.en} · RESULT</span>
-          <h1>{page.name} · 结果工作台</h1>
-          <p>结构、解释与依据分层阅读，每一步都可回溯。</p>
+          <h1>{page.name} · {detailMode ? "排盘结果" : "结果工作台"}</h1>
+          <p>{detailMode ? "先核对本次资料，再查阅结构与依据。" : "结构、解释与依据分层阅读，每一步都可回溯。"}</p>
         </div>
         <Link className="button outlined" href={"/" + page.id}>
           重新录入
           <Icon name="arrow" size={16} />
         </Link>
       </header>
-      {(page.id === "yijing" || page.id === "fengshui") && query && paramError && (
-        <p className="result-warning" role="alert">{paramError}</p>
-      )}
-      {!realMode && !((page.id === "yijing" || page.id === "fengshui") && query && paramError) && (
+      {previewMode && (
       <div className="preview-state-bar">
         <span>设计状态预览</span>
         <div role="group" aria-label="结果状态">
@@ -360,18 +383,13 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                 <h2>基础信息</h2>
               </div>
             </div>
+            {detailMode && submitted.length > 0 && <dl className="submitted-details" aria-label="本次提交资料">
+              {submitted.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl>}
             <div className="basic-grid">
               <div>
                 <span>资料状态</span>
-                <strong>
-                  {realMode && result
-                    ? "已计算"
-                    : realMode && fetchError
-                      ? "计算失败"
-                      : realMode
-                        ? "计算中"
-                        : "尚未提交"}
-                </strong>
+                <strong>{statusText}</strong>
               </div>
               <div>
                 <span>采用口径</span>
@@ -381,24 +399,16 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
               </div>
               <div>
                 <span>
-                  {page.fields.some((field) => field.id === "timezone")
-                    ? "固定时区"
-                    : "输入资料"}
+                  {detailMode && (ziweiInput || qimenInput || liurenInput) ? "提交时差" : detailMode ? "资料类型" : page.fields.some((field) => field.id === "timezone") ? "固定时区" : "输入资料"}
                 </span>
                 <strong>
-                  {page.fields.some((field) => field.id === "timezone")
-                    ? "北京时间（UTC+8）"
-                    : "待核对"}
+                  {detailMode && (ziweiInput || qimenInput || liurenInput) ? submittedOffset : detailMode ? (yijingInput ? "卦象与动爻" : fengshuiInput ? "方位参数" : "待核对") : page.fields.some((field) => field.id === "timezone") ? "北京时间（UTC+8）" : "待核对"}
                 </strong>
               </div>
               <div>
                 <span>服务连接</span>
                 <strong>
-                  {realMode && result
-                    ? "真实后端"
-                    : realMode
-                      ? "真实后端请求中"
-                      : "设计预览"}
+                  {realMode && result ? "真实后端" : detailMode && fetchError ? (realMode ? "请求未取得结果" : "未发出请求") : realMode ? "真实后端请求中" : "设计预览"}
                 </strong>
               </div>
             </div>
@@ -410,11 +420,11 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                 <h2>{title}</h2>
               </div>
               <small>
-                {realMode ? "真实计算结果" : "固定结构图 · 非计算结果"}
+                {result ? "真实计算结果" : detailMode ? statusText : "固定结构图 · 非计算结果"}
               </small>
             </div>
-            <div className="template-chart-body">
-              <Diagram page={page} />
+            <div className={"template-chart-body" + (detailMode ? " template-chart-body--detail" : "")}>
+              {previewMode && <Diagram page={page} />}
               {realMode && result ? (
                 <div className="template-state" role="status">
                   <DualLayerToggle />
@@ -437,7 +447,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                     <Icon name="arrow" size={16} />
                   </Link>
                 </div>
-              ) : realMode ? (
+              ) : detailMode ? (
                 <div className="template-state" role="status">
                   <span className="eyebrow">
                     {fetchError ? "暂未取得结果" : "正在计算"}
@@ -445,6 +455,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                   <h3>
                     {fetchError ? "计算未完成，请保留原始资料" : "等待计算结果"}
                   </h3>
+                  {fetchError && <p className="detail-request-error" role="alert">{fetchError}</p>}
                   <p>
                     {fetchError
                       ? "失败时不展示旧盘面或生成替代结论。可返回录入页重新核对。"
@@ -506,7 +517,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                   <p>
                     {realMode && result
                       ? slotValue(field)
-                      : realMode && fetchError
+                      : detailMode && fetchError
                         ? "计算失败，未生成结果"
                         : realMode
                           ? "正在计算……"
@@ -532,7 +543,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                   <span>{number}</span>
                   <h2>{name}</h2>
                 </div>
-                <small>待接入</small>
+                <small>{result && number === "三" ? "已返回" : detailMode && fetchError ? "未生成" : "待接入"}</small>
               </div>
               <p>
                 {realMode && result && number === "三"
