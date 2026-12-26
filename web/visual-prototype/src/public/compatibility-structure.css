@@ -82,3 +82,38 @@
 .compat-dayun-switch button.active{background:#edf2e8;border-color:#b9c4ae}
 .compat-boundary{background:#f7f3ea}
 @media(max-width:850px){.compat-person-presentations{grid-template-columns:1fr}}
+
+/* Compact A/B entry without changing either person's values, optional role
+ * controls, consent message, local profile semantics, or submit handler. */
+.compat-intro-details { color:#24382e; }
+.compat-intro-details > summary { min-height:44px; display:flex; align-items:center; gap:8px; cursor:pointer; font-size:14px; font-weight:600; color:#315741; }
+.compat-intro-details > summary::before { content:'▸';color:#86612e; }
+.compat-intro-details[open] > summary::before {content:'▾';}
+.compat-intro-details > summary:focus-visible,.compat-profile-link:focus-visible { outline:2px solid #315741;outline-offset:2px; }
+.compat-person-entry-head { display:flex; align-items:center; gap:8px; justify-content:space-between; min-width:0; }
+.compat-person-entry-head > .eyebrow { min-width:0; overflow-wrap:anywhere; }
+.compat-person-entry-head > .sample-fill { min-height:44px; flex-shrink:0; }
+.compat-person-input > .compat-profile-region { display:block; }
+.compat-profile-region .birth-note { margin:7px 0 0; }
+.compat-profile-link { display:flex;align-items:center;min-height:44px;color:#315741;text-decoration:underline;text-underline-offset:3px;font-size:13px;line-height:1.45; }
+.compat-person-input :is(input,select) { min-height:44px; }
+.compat-privacy-notice { grid-column:1/-1; }
+@media(max-width:640px){
+ .public-app .compat-page{padding-top:6px;}
+ .public-app .compat-page .compat-hero{min-height:0;margin-top:6px;padding:11px 14px;gap:5px;}
+ .public-app .compat-page .compat-hero h1 {font-size:22px;line-height:1.35;letter-spacing:0;margin:4px 0 6px;}
+ .public-app .compat-page .compat-hero p {font-size:13px;line-height:1.55;}
+ .compat-input {padding:8px 0;gap:10px;}
+ .compat-person-input{padding:12px 14px;}
+ .compat-person-input>label{margin:8px 0;}
+ .compat-person-input>div:not(.compat-profile-region){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+ .compat-person-input label span{font-size:13px;margin-bottom:4px;}
+ .compat-person-input :is(input,select){min-height:44px;min-width:0;font-size:16px;padding:6px;}
+ .public-app .compat-person-input>label>small{font-size:13px;line-height:1.5;margin-top:4px;}
+ .compat-profile-region .birth-note{margin:7px 0 0;line-height:1.5;font-size:13px;}
+ .compat-privacy-notice{margin:0;line-height:1.5;}
+ .compat-submit-wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+ .compat-submit-wrap>.button.primary{grid-column:1/-1;min-height:44px;}
+ .compat-submit-wrap button{min-height:44px;min-width:0;white-space:normal;}
+}
+@media(max-width:339px){.compat-person-input>div:not(.compat-profile-region),.compat-submit-wrap{grid-template-columns:minmax(0,1fr);}.compat-person-entry-head{align-items:flex-start;flex-wrap:wrap;}}

@@ -68,3 +68,48 @@
 .question-moving-classics blockquote p{font:14px/1.9 "Noto Serif CJK SC",serif;color:#405d49;margin:6px 0 0}
 .question-moving-classics>p,.question-classical-limit{font-size:11px;color:#748677;line-height:1.8}
 @media(max-width:640px){.question-classical-report{padding:16px 13px}.question-classic-grid{grid-template-columns:1fr}.question-classical-report header h3{font-size:18px}}
+
+/* Input-first layout: keep the actual question, six line actions and privacy
+ * text visible; detailed context is a native keyboard-accessible disclosure. */
+.question-entry-guide { min-width:0; max-width:320px; color:#24382e; }
+.question-entry-guide > summary { min-height:44px; display:flex; align-items:center; gap:8px; color:#315741; font-weight:600; font-size:14px; cursor:pointer; border:1px solid #cdd4c5; border-radius:5px; padding:7px 10px; }
+.question-entry-guide > summary::before { content:'▸'; color:#86612e; }
+.question-entry-guide[open] > summary::before { content:'▾'; }
+.question-entry-guide > p { margin:10px 0; font-size:13px; line-height:1.7; }
+.question-entry-guide .question-boundary { min-width:0; border-left:0; padding:8px 0 0; border-top:1px solid #cdd4c5; }
+.question-hero .question-entry-guide > summary:focus-visible,.question-professional-link:focus-visible { outline:2px solid #315741; outline-offset:2px; }
+.question-professional-link { display:flex; min-height:44px; align-items:center; padding:6px 0; color:#315741; text-decoration:underline; text-underline-offset:3px; font-size:13px; line-height:1.5; }
+.question-workspace .question-field input,.question-workspace .yao-input-list select,.question-workspace .coin-casting-actions button { min-height:44px; }
+@media (max-width:640px) {
+  .public-app .question-page{padding-top:6px;}
+  .public-app .question-page .question-hero{margin-top:6px;padding:11px 14px;gap:7px;}
+  .public-app .question-page .question-hero h1{font-size:22px;line-height:1.35;letter-spacing:0;margin:4px 0 6px;}
+  .public-app .question-page .question-hero p{font-size:13px;line-height:1.55;}
+  .question-entry-guide { max-width:100%; }
+  .question-workspace { padding:8px 0;gap:10px; }
+  .question-form-card { padding:12px 14px; }
+  .question-form-card .result-section-heading { margin-bottom:8px; }
+  .question-field { margin-bottom:8px; }
+  .question-field textarea { min-height:76px; padding:8px 10px; }
+  .question-time-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
+  .question-time-grid input { min-width:0; padding-inline:6px; font-size:16px; }
+  .public-app .question-page :is(.question-field small,.question-help,.question-zone,.coin-casting-progress small) { font-size:13px;line-height:1.5; }
+  .question-zone { margin:3px 0 0; }
+  .question-card-title { display:block; }
+  .question-help { margin:0 0 8px; }
+  .coin-casting { padding:10px; margin:8px 0 12px; }
+  .coin-casting-progress{grid-template-columns:auto minmax(48px,1fr);gap:5px 8px;}
+  .coin-casting-progress>div{grid-column:2;}
+  .coin-casting-progress small{grid-column:1/-1;margin:0;}
+  .coin-casting-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px;}
+  .coin-casting-actions .button{width:100%;margin:0;padding:7px 5px;min-height:44px;min-width:0;font-size:14px;white-space:normal;}
+  .coin-casting-actions .button.primary{grid-column:1/-1;}
+  .yao-input-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .yao-input-list label{grid-template-columns:auto minmax(0,1fr);gap:4px 8px;min-width:0;min-height:44px;padding:7px;border:1px solid #d8ddcf;border-radius:5px;}
+  .yao-input-list .mini-yao{width:45px;max-width:100%;justify-self:end;}
+  .yao-input-list .yao-cast-value{grid-column:1/-1;}
+  .yao-input-list select{padding:6px;min-height:44px;font-size:16px;}
+  .yao-cast-value small{overflow-wrap:anywhere;font-size:12px;}
+  .question-submit{margin-top:12px;min-height:44px;}
+}
+@media(max-width:339px){.question-time-grid,.yao-input-list,.coin-casting-actions{grid-template-columns:minmax(0,1fr);}.coin-casting-progress{grid-template-columns:minmax(0,1fr)}.coin-casting-progress>div{grid-column:1}.question-entry-guide>summary{overflow-wrap:anywhere;}}

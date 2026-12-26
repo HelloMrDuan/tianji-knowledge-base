@@ -670,6 +670,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                   ? "已接入真实计算；结果仅为卦象 / 盘面结构，不作吉凶推断。"
                   : "当前为设计预览，仅展示输入摘要；不生成真实盘面。"}
             </p>
+            {page.id === "liuyao" && <Link className="liuyao-inquiry-link" href="/ask">前往一事占问，可逐次起卦（切换后需重新填写）</Link>}
           </form>
           {summary && (
             <section

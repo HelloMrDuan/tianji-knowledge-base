@@ -141,15 +141,19 @@ export function QuestionPage() {
         <div>
           <span className="eyebrow">一事占问 · 六爻先行版</span>
           <h1>心里有一件事，就从这一件事问起。</h1>
+          <p>先写问题，再完成六爻；只展示已审核的结构与依据，不预设答案。</p>
+        </div>
+        <details className="question-entry-guide">
+          <summary>当前范围与起卦说明</summary>
           <p>先写下这一件事，再从初爻到上爻掷六次铜钱。系统只把六次实际起卦结果交给已审核的六爻引擎，生成本卦、变卦和经典依据；不预设答案。</p>
-        </div>
-        <div className="question-boundary">
-          <strong>当前边界</strong>
-          <span>真实排盘</span>
-          <span>真实 RuleMatch</span>
-          <span>真实 Evidence</span>
-          <span>AI 解读关闭</span>
-        </div>
+          <div className="question-boundary">
+            <strong>当前边界</strong>
+            <span>真实排盘</span>
+            <span>已审核规则匹配</span>
+            <span>可追溯依据</span>
+            <span>AI 解读关闭</span>
+          </div>
+        </details>
       </section>
 
       <form className="question-workspace" onSubmit={submit}>
@@ -234,6 +238,7 @@ export function QuestionPage() {
           </button>
           {completed !== 6 && <p className="question-help">六爻未完成：还差 {6 - completed} 爻，完成后才能进行排盘。</p>}
           {error && <div className="question-error" role="alert">{error}</div>}
+          <Link className="question-professional-link" href="/liuyao">前往专业六爻录入（切换后需重新填写）</Link>
         </section>
       </form>
 
