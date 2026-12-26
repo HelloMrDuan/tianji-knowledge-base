@@ -49,7 +49,7 @@ test("real trusted runtime: professional home, parameterized result, and life in
   expect(first.chart.original.binary).toBe(bits);expect(first.chart.changed.binary).toBe(changed);expect(first.chart.lines.map((row:any)=>row.value)).toEqual(e.values);expect(first.chart.zhouyi_classic.scope).toBe("verbatim_classical_excerpts_only");expect(first.chart.zhouyi_classic.original.judgment).toBeTruthy();expect(first.chart.palace.shi).toBeGreaterThan(0);expect(first.chart.palace.ying).toBeGreaterThan(0);expect(first.explanation_status).toBe("disabled");
   const report=page.getByLabel("六爻真实计算结果");await expect(report).toContainText(first.chart.original.name);await expect(report).toContainText(first.chart.changed.name);await expect(report.getByLabel("本次排盘输入")).toContainText(e.values.join(" · "));await expect(report.locator("#liuyao-line-details article")).toHaveCount(6);
   w=wait();await page.getByRole("link",{name:"查看完整结果页"}).click();r=await w;expect(r.status()).toBe(200);expect(r.request().postDataJSON()).toEqual(expected);expect((await r.json()).chart).toEqual(first.chart);await expect(report).toContainText(first.chart.original.name);
-  await page.goto("/ask");await page.locator(".question-workspace textarea").fill("虚构测试事项");await page.getByLabel("起卦日期").fill(e.date);await page.getByLabel("起卦时间").fill(e.time);for(let i=0;i<6;i++)await page.getByLabel(labels[i]+"结果").selectOption(String(e.values[i]));w=wait();await page.getByRole("button",{name:"开始推演"}).click();r=await w;expect(r.status()).toBe(200);expect(r.request().postDataJSON()).toEqual(expected);expect((await r.json()).chart).toEqual(first.chart);await expect(page.locator(".live-result")).toContainText(first.chart.original.name);
+  await page.goto("/ask");await page.locator(".question-workspace textarea").fill("虚构测试事项");await page.getByLabel("起卦日期",{exact:true}).fill(e.date);await page.getByLabel("起卦时间",{exact:true}).fill(e.time);for(let i=0;i<6;i++)await page.getByLabel(labels[i]+"结果",{exact:true}).selectOption(String(e.values[i]));w=wait();await page.getByRole("button",{name:"开始推演"}).click();r=await w;expect(r.status()).toBe(200);expect(r.request().postDataJSON()).toEqual(expected);expect((await r.json()).chart).toEqual(first.chart);await expect(page.locator(".live-result")).toContainText(first.chart.original.name);
  }
 });
 
@@ -77,4 +77,21 @@ test("professional detail contains long reviewed payload fields at narrow and de
  await expect(report.locator(".live-rule")).toContainText(token);
  await expect(report.locator(".live-evidence strong")).toHaveText(token);
  await expect(report.locator(".live-limit")).toContainText(token);
+});
+
+test("life inquiry exact date/time controls preserve privacy note and submit six values",async({page})=>{
+ const requests:any[]=[];
+ await page.route("**"+EXEC,r=>{const body=r.request().postDataJSON();requests.push(body);return r.fulfill({json:fixture(body.input.yao_values)});});
+ await page.route("**/api/v1/ai/status",r=>r.fulfill({json:{ai_enabled:false,vendor_available:false,vendors:[]}}));
+ await page.goto("/ask");
+ await page.locator(".question-workspace textarea").fill("合成测试事项");
+ // The textarea help also contains 起卦时间; only the exact label identifies the real control.
+ await expect(page.getByLabel("起卦时间")).toHaveCount(2);
+ await expect(page.getByLabel("起卦时间",{exact:true})).toHaveAttribute("type","time");
+ await page.getByLabel("起卦日期",{exact:true}).fill("2000-01-07");
+ await page.getByLabel("起卦时间",{exact:true}).fill("12:00");
+ for(let i=0;i<6;i++)await page.getByLabel(labels[i]+"结果",{exact:true}).selectOption(String(VALUES[i]));
+ await page.getByRole("button",{name:"开始推演",exact:true}).click();
+ await expect(page.locator(".live-result")).toBeVisible();
+ expect(requests).toEqual([ref()]);
 });
