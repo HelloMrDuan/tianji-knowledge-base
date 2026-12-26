@@ -8,6 +8,47 @@ import "./question.css";
 import "./liuyao-live.css";
 
 const labels = ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"];
+type ReturnedPalace = { palace:string; element:string; sequence:string; shi:number; ying:number };
+type ReturnedLine = Record<string,unknown> & { position:number };
+const isObject = (v:unknown):v is Record<string,unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
+const isPosition = (v:unknown):v is number => typeof v==="number" && Number.isInteger(v) && v>=1 && v<=6;
+const oneOf = (v:unknown,values:readonly string[]):v is string => typeof v==="string" && values.includes(v);
+function validPalace(v:unknown):ReturnedPalace|null {
+  if(!isObject(v)||!oneOf(v.palace,[..."乾坎艮震巽离坤兑"])||!oneOf(v.element,[..."木火土金水"])||
+    !oneOf(v.sequence,["本宫","一世","二世","三世","四世","五世","游魂","归魂"])||
+    !isPosition(v.shi)||!isPosition(v.ying)||v.shi===v.ying)return null;
+  return {palace:v.palace,element:v.element,sequence:v.sequence,shi:v.shi,ying:v.ying};
+}
+function returnedLines(v:unknown):ReturnedLine[]|null {
+  if(!Array.isArray(v)||v.length!==6||!v.every(row=>isObject(row)&&isPosition(row.position))||
+    new Set(v.map(row=>row.position)).size!==6)return null;
+  return [...v].sort((a,b)=>a.position-b.position);
+}
+function returnedMotion(v:unknown, lines:ReturnedLine[]|null):number[]|null {
+  if(!Array.isArray(v)||!v.every(isPosition)||new Set(v).size!==v.length||
+    !lines||lines.some(row=>typeof row.moving!=="boolean"||row.moving!==v.includes(row.position)))return null;
+  // Validate the supplied mask against supplied boolean facts. Do not derive it.
+  return [...v].sort((a,b)=>a-b);
+}
+function returnedEmpty(v:unknown):string[]|null {
+  return Array.isArray(v)&&v.length===2&&v.every(x=>oneOf(x,[..."子丑寅卯辰巳午未申酉戌亥"]))&&new Set(v).size===2?v:null;
+}
+const factText = (v:unknown) => typeof v==="string"&&v.trim()?v:"未返回";
+const flagText = (v:unknown,yes:string,no:string,missing:string) => v===true?yes:v===false?no:missing;
+function PalaceCard({side,name,palace}:{side:"original"|"changed";name:string;palace:ReturnedPalace|null}) {
+  const label=side==="original"?"本卦":"变卦";
+  return <article data-palace-side={side}>
+    <small>{label}</small><h4>{name}</h4>
+    {palace?<dl>
+      <div><dt>所属宫</dt><dd data-palace-field="palace">{palace.palace}</dd></div>
+      <div><dt>宫五行</dt><dd data-palace-field="element">{palace.element}</dd></div>
+      <div><dt>八宫位序</dt><dd data-palace-field="sequence">{palace.sequence}</dd></div>
+      <div><dt>世爻</dt><dd data-palace-field="shi" data-position={palace.shi}>{labels[palace.shi-1]}</dd></div>
+      <div><dt>应爻</dt><dd data-palace-field="ying" data-position={palace.ying}>{labels[palace.ying-1]}</dd></div>
+    </dl>:<p role="status">本次{label}归宫资料未完整返回，不补算。</p>}
+  </article>;
+}
+
 function displayEvidence(evidence: Record<string, any>) {
   // Display only actual reviewed short excerpts, never opaque IDs or invented text.
   const title = evidence.classic_title || evidence.title || evidence.source_title;
@@ -26,7 +67,9 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
   const chart = result.chart || {};
   const original = chart.original || {};
   const changed = chart.changed || {};
-  const palace = chart.palace || {};
+  const validEnvelope = result.domain==="liuyao" && result.variant==="jingfang-eight-palaces-v1" && result.mode==="production" && result.deterministic===true && result.explanation_status==="disabled";
+  const palace = validEnvelope ? validPalace(chart.palace) : null;
+  const changedPalace = validEnvelope ? validPalace(chart.changed_palace) : null;
   const classic = chart.zhouyi_classic;
   const movingTexts: Array<{ line: number; position: string; text: string }> =
     Array.isArray(classic?.original?.moving_line_texts) ? classic.original.moving_line_texts : [];
@@ -34,15 +77,16 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
     classic?.original?.special_use && typeof classic.original.special_use.text === "string"
       ? classic.original.special_use
       : undefined;
-  const lines = Array.isArray(chart.lines) ? chart.lines : [];
+  const validatedLines = returnedLines(chart.lines);
+  const lines = validatedLines || [];
   // Core interpretation: plain-Chinese facts only, composed from the
   // executed chart. The question text is page context only and never
   // enters the computation; the technical chart variant lives in
   // <TechnicalOnly> below and never shows in public mode.
   const originalName = original.name || (original.number ? `第 ${original.number} 卦` : "—");
   const changedName = changed.name || (changed.number ? `第 ${changed.number} 卦` : "—");
-  const changingLines = Array.isArray(chart.changing_lines) ? chart.changing_lines : [];
-  const emptyBranches = Array.isArray(chart.empty_branches) ? chart.empty_branches : [];
+  const changingLines = returnedMotion(chart.changing_lines, validatedLines);
+  const emptyBranches = returnedEmpty(chart.empty_branches);
   const evidenceCount = result
     ? Object.values(result.evidence).filter((row) => displayEvidence(row)).length
     : 0;
@@ -64,7 +108,7 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
             <p>起卦时间（北京时间）：{input.value.slice(0, 16).replace("T", " ")}</p>
             <p>爻值（初爻至上爻）：{input.yao_values.join(" · ")}</p>
             {result.calendar?.month_ganzhi && <p>后端历法：月柱 {result.calendar.month_ganzhi} · 日柱 {result.calendar.day_ganzhi || "未返回"}</p>}
-            {[1, 2, 3, 4, 5, 6].includes(palace.shi) && [1, 2, 3, 4, 5, 6].includes(palace.ying) && <p>世爻 {labels[palace.shi - 1]} · 应爻 {labels[palace.ying - 1]}</p>}
+            {palace && <p>世爻 {labels[palace.shi - 1]} · 应爻 {labels[palace.ying - 1]}</p>}
           </section>}
           <CoreInterpretation title="核心解读">
             <p className="dual-core-lead">{`本次起卦，本卦为${originalName}，变卦为${changedName}。`}</p>
@@ -73,11 +117,11 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
                 original.lower && original.upper
                   ? `本卦${originalName}，${original.lower}下 · ${original.upper}上；`
                   : null,
-                palace.palace ? `所属${palace.palace}宫${palace.element ? `，五行${palace.element}` : ""}。` : null,
-                changingLines.length > 0
+                palace ? `所属${palace.palace}宫，五行${palace.element}。` : null,
+                changingLines === null ? "本次动爻资料未完整返回或不一致。" : changingLines.length > 0
                   ? `动爻为${changingLines.join("、")}，自下而上计数。`
                   : "本次六爻均为静爻，无动爻。",
-                emptyBranches.length > 0 ? `旬空为${emptyBranches.join("、")}。` : null,
+                emptyBranches ? `旬空为${emptyBranches.join("、")}。` : "本次旬空地支资料未完整返回。",
               ])}
             </p>
             <p>本卦是六次起卦直接得到的卦，变卦是动爻翻转后得到的卦；动爻是六爻中发生变化的那一爻，变卦由此次动爻翻转计算，不代表未来事件已经注定。所属宫是本卦在京房八宫中的归属，旬空是本次排盘中被标为空亡的地支；这两项只标示盘面结构，不等同于吉凶结论。</p>
@@ -127,7 +171,7 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
                     <strong>{labels[item.line - 1]} · {item.position}</strong>
                     <p>{item.text}</p>
                   </blockquote>
-                )) : <p>本次六爻均为静爻，无动爻原文需要单独摘录；仍可查阅本卦卦辞与象辞。</p>}
+                )) : <p>{changingLines !== null && changingLines.length === 0 ? "本次六爻均为静爻，无动爻原文需要单独摘录；仍可查阅本卦卦辞与象辞。" : "本次未返回可查阅的动爻原文，不据此判断是否有动爻。"}</p>}
                 {specialUse && (
                   <blockquote>
                     <strong>六爻皆动 · {specialUse.position}</strong>
@@ -147,23 +191,35 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
           >
             <div className="live-summary-grid">
               <article><small>本卦</small><strong>{original.name || original.number || "—"}</strong><span>{original.lower || "—"}下 · {original.upper || "—"}上</span></article>
-              <article><small>所属宫</small><strong>{palace.palace || "—"}宫</strong><span>{palace.sequence || "—"} · 五行 {palace.element || "—"}</span></article>
-              <article><small>动爻</small><strong>{changingLines.join("、") || "无"}</strong><span>自下而上计数</span></article>
-              <article><small>旬空</small><strong>{emptyBranches.join("、") || "—"}</strong><span>由后端历法计算</span></article>
+              <article><small>所属宫</small><strong>{palace ? palace.palace+"宫" : "未完整返回"}</strong><span>{palace ? palace.sequence+" · 五行 "+palace.element : "不补算归宫"}</span></article>
+              <article><small>动爻</small><strong>{changingLines === null ? "未完整返回" : changingLines.join("、") || "无"}</strong><span>自下而上计数</span></article>
+              <article><small>旬空</small><strong>{emptyBranches ? emptyBranches.join("、") : "未完整返回"}</strong><span>由后端历法计算</span></article>
             </div>
           </ProfessionalSection>
 
+          <section className="liuyao-palace-comparison" aria-label="本变两卦归宫与世应">
+            <h3>本卦与变卦 · 归宫与世应</h3>
+            <div className="liuyao-palace-grid">
+              <PalaceCard side="original" name={originalName} palace={palace}/>
+              <PalaceCard side="changed" name={changedName} palace={changedPalace}/>
+            </div>
+            <p>两卦归宫、位序及世应均按本次后端原值显示。逐爻盘面中的世应仍指本卦；变爻六亲仍相对本卦宫，不因展示变卦归宫而改换口径。仅为盘面结构，不作吉凶判断。</p>
+          </section>
           <div className="live-section">
-            <div className="result-section-heading"><div><span>三</span><h2>六爻盘面</h2></div><small>自下而上</small></div>
+            <div className="result-section-heading"><div><span>三</span><h2>六爻盘面</h2></div><small>初爻在下，上爻在上</small></div>
             <div className="live-lines">
-              {[...lines].reverse().map((line: any) => (
-                <div key={line.position} className={line.moving ? "live-line moving" : "live-line"}>
-                  <span>{labels[(line.position || 1) - 1]}</span>
-                  <span>{line.spirit || "—"}</span>
-                  <strong>{line.relative || "—"} · {line.najia || "—"}</strong>
-                  <span>{line.element || "—"}</span>
-                  <span>{line.moving ? "动" : "静"}</span>
-                  <span>{line.empty ? "空" : line.month_break ? "月破" : "—"}</span>
+              {!validatedLines && <p role="status">本次六爻位置资料未完整返回或不一致，不补画盘面。</p>}
+              {[...lines].reverse().map(line => (
+                <div key={line.position} data-live-line={line.position} className={line.moving === true ? "live-line moving" : "live-line"}>
+                  <span>{labels[line.position - 1]}</span>
+                  <span>{factText(line.spirit)}</span>
+                  <strong>{factText(line.relative)} · {factText(line.najia)}</strong>
+                  <span>{factText(line.element)}</span>
+                  <span className="liuyao-compact-motion" data-line-motion>{flagText(line.moving,"动","静","动静未返回")}</span>
+                  <div className="liuyao-compact-flags">
+                    <span data-line-empty>{flagText(line.empty,"旬空","不在旬空","旬空未返回")}</span>
+                    <span data-line-break>{flagText(line.month_break,"月破","非月破","月破未返回")}</span>
+                  </div>
                 </div>
               ))}
             </div>
@@ -171,12 +227,13 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
 
           {professional && <ProfessionalSection id="liuyao-line-details" title="逐爻完整结构" summary="自下而上核对爻值、六神、纳甲、六亲、动变、世应、旬空与月破。">
             <div className="liuyao-professional-lines">
-              {lines.map((line: any) => <article key={line.position} data-line={line.position}>
-                <strong>{labels[line.position - 1]} · {line.value ?? "未返回"} · {line.moving === true ? "动" : line.moving === false ? "静" : "未返回"}{line.position === palace.shi ? " · 世" : ""}{line.position === palace.ying ? " · 应" : ""}</strong>
-                {[6,7,8,9].includes(line.value) && <p className="liuyao-motion">本爻 {line.value === 7 || line.value === 9 ? "阳" : "阴"} → 变爻 {line.value === 6 || line.value === 7 ? "阳" : "阴"}</p>}
-                <p>本爻：{line.najia || "—"} · {line.relative || "—"} · {line.spirit || "—"} · {line.element || "—"}</p>
-                <p>变爻纳甲：{line.changed_najia || "—"} · 相对本卦宫六亲：{line.changed_relative_to_original_palace || "—"}</p>
-                <p>{line.empty === true ? "旬空" : line.empty === false ? "不在旬空" : "旬空未返回"} · {line.month_break === true ? "月破" : line.month_break === false ? "非月破" : "月破未返回"}</p>
+              {!validatedLines && <p role="status">本次六爻资料未完整返回，不补算逐爻结构。</p>}
+              {lines.map(line => <article key={line.position} data-line={line.position}>
+                <strong>{labels[line.position - 1]} · {typeof line.value==="number"&&[6,7,8,9].includes(line.value)?line.value:"未返回"} · {line.moving === true ? "动" : line.moving === false ? "静" : "未返回"}{line.position === palace?.shi ? " · 世" : ""}{line.position === palace?.ying ? " · 应" : ""}</strong>
+                {typeof line.value==="number" && [6,7,8,9].includes(line.value) && <p className="liuyao-motion">本爻 {line.value === 7 || line.value === 9 ? "阳" : "阴"} → 变爻 {line.value === 6 || line.value === 7 ? "阳" : "阴"}</p>}
+                <p>本爻：{factText(line.najia)} · {factText(line.relative)} · {factText(line.spirit)} · {factText(line.element)}</p>
+                <p>变爻纳甲：{factText(line.changed_najia)} · 相对本卦宫六亲：{factText(line.changed_relative_to_original_palace)}</p>
+                <p><span data-detail-empty>{flagText(line.empty,"旬空","不在旬空","旬空未返回")}</span> · <span data-detail-break>{flagText(line.month_break,"月破","非月破","月破未返回")}</span></p>
               </article>)}
             </div>
           </ProfessionalSection>}
