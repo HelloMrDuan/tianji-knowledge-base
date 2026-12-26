@@ -1,3 +1,4 @@
+import { ZiweiPalaceExplorer } from "./ZiweiPalaceExplorer";
 import { MOUNTAINS, formatSector } from "./fengshuiPublic";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
@@ -272,7 +273,7 @@ export const TOOL_CORE_EXPLAIN: Record<string, string> = {
   liuren:
     "月将由本次占时的节气定出；三传是按取传法依次取出的三个传，初传、中传、末传按顺序排列。",
   ziwei:
-    "命宫与身宫是十二宫中的两个宫位；安星就是把各星曜按宫位落到对应的地支上，命宫干支标出命宫所在的地支。",
+    "命宫与身宫是十二宫中的定位标记，可能位于同一宫；安星就是把各星曜按宫位落到对应的地支上，命宫干支标出命宫所在的地支。",
   qimen:
     "值符是本局的主星，值使是本局的主门；局数与元标出本次起局所用的局法。",
   fengshui:
@@ -885,6 +886,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                 <p>{TOOL_CORE_EXPLAIN.ziwei}</p>
                 <p>仅安星结构，不作吉凶推断。</p>
               </CoreInterpretation>
+              <ZiweiPalaceExplorer result={result} />
               <ProfessionalSection
                 id="ziwei-chart"
                 title="完整星盘"

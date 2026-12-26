@@ -1,0 +1,16 @@
+/* Isolated public Ziwei fact presentation. All chart rows are returned facts. */
+.ziwei-palace-explorer { min-width:0; max-width:100%; margin:18px 0; color:var(--panel-ink); overflow-wrap:anywhere; }
+.ziwei-palace-intro h3 {font-size:19px;margin:0 0 8px}
+.ziwei-palace-intro p,.ziwei-palace-detail p,.ziwei-palace-source p {font-size:13px;line-height:1.7;margin:6px 0}
+.ziwei-palace-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.ziwei-palace-cell {min-width:0;display:flex;flex-direction:column;gap:5px;text-align:left;border:1px solid var(--panel-border);background:var(--panel);color:var(--panel-ink);border-radius:6px;padding:10px;line-height:1.5;cursor:pointer;font-size:12px;overflow-wrap:anywhere}
+.ziwei-palace-cell strong {font-size:14px}
+.ziwei-palace-cell[aria-pressed="true"] {outline:2px solid var(--gold);outline-offset:-2px}
+.ziwei-palace-cell:focus-visible {outline:2px solid var(--gold);outline-offset:2px}
+.ziwei-palace-tags {font-weight:600;color:var(--panel-ink)}
+.ziwei-palace-detail,.ziwei-palace-source {border:1px solid var(--panel-border);border-radius:6px;padding:12px;margin:12px 0;background:var(--panel)}
+.ziwei-palace-detail h4 {margin:0 0 6px}
+.ziwei-palace-source summary {cursor:pointer}
+.ziwei-palace-source blockquote {margin:12px 0;padding-left:12px;border-left:2px solid var(--gold)}
+@media(max-width:800px){.ziwei-palace-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.ziwei-palace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
