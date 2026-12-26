@@ -940,3 +940,17 @@
     padding: 14px;
   }
 }
+
+/* TJ-031.108: the professional Bazi landing page links to the single
+ * reviewed calculation form rather than collecting throwaway birth data. */
+.bazi-professional-handoff { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; min-width: 0; }
+.bazi-professional-handoff h2 { margin: 0; font-size: 24px; line-height: 1.4; }
+.bazi-professional-handoff p { margin: 0; color: #435d50; font-size: 14px; line-height: 1.75; }
+.bazi-professional-cta { min-height: 44px; min-width: 44px; margin: 4px 0; }
+.bazi-professional-cta:focus-visible { outline: 3px solid #86612e; outline-offset: 3px; }
+.bazi-professional-handoff .bazi-professional-note { font-size: 13px; }
+@media(max-width: 640px) {
+ .bazi-professional-handoff { gap: 8px; }
+ .bazi-professional-handoff h2 { font-size: 21px; }
+ .bazi-professional-cta { width: 100%; justify-content: center; }
+}

@@ -216,6 +216,12 @@
 | TJ-031.103 | M7 | 流年返回所属大运的会话恢复 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/670；merge 207340c53a648e51f75b969146ba6bb538e7eb02；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/670/checks | 2026-12-26 | 原机100专项、6真实HTTP200、2恢复16行6布局、2新标签为空1错档案拒绝3图；初次实际两POST因有限发布不匹配失败，后严格纠正测试且保留原规则。 正式HEAD a444140e，原机29基础+628专项=657检查、22真实HTTP200、19截图、203秒；最低595 MiB/最终856 MiB，AI/守卫零，独立快照锁端口清洁恢复PASS，30PR工作流成功，34作业31成功3设计跳过，合并主线文件零差异；未部署。 |
 | TJ-031.104 | M7 | 三处移动端输入触控及梦象主题可读性 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/670；merge 207340c53a648e51f75b969146ba6bb538e7eb02；https://github.com/HelloMrDuan/tianji-knowledge-base/pull/670/checks | 2026-12-26 | 原机202专项、18布局4手机首字段2桌面36对比最低6.54、60触点3图、零POST；180/195px公开真实浏览器回归通过。 正式HEAD a444140e，原机29基础+628专项=657检查、22真实HTTP200、19截图、203秒；最低595 MiB/最终856 MiB，AI/守卫零，独立快照锁端口清洁恢复PASS，30PR工作流成功，34作业31成功3设计跳过，合并主线文件零差异；未部署。 |
 
+| TJ-031.105 | M7 | 合盘双方原局关系分组查阅 | 进行中 | dot/tianji-product-final-five-round-20261226；基线1ef5ba17 | 2026-12-26 | 独立3f7c27ff，公开49/49、496回放检查/2模拟HTTP200。 待正式CI和原机真实后端。 |
+| TJ-031.106 | M7 | 事业财运三范围结构逐项查阅 | 进行中 | dot/tianji-product-final-five-round-20261226；基线1ef5ba17 | 2026-12-26 | 独立aec66399，43/43与公开12/12，509回放检查/2模拟HTTP200。 待正式CI和原机真实后端。 |
+| TJ-031.107 | M7 | 一事占问与专业六爻真实结果主题可读性 | 进行中 | dot/tianji-product-final-five-round-20261226；基线1ef5ba17 | 2026-12-26 | 独立0dd78892，50/50，3350回放检查/3模拟HTTP200/3138次文字对比最低5.08。 待正式CI和原机真实后端。 |
+| TJ-031.108 | M7 | 专业八字直达真实共用排盘 | 进行中 | dot/tianji-product-final-five-round-20261226；基线1ef5ba17 | 2026-12-26 | 独立d05c16c1，修订控制194/194，134回放检查/2模拟HTTP200；另16项旧历史全站失败在基线一致复现且单独保留。 待正式CI和原机真实后端。 |
+| TJ-031.109 | M7 | 桃花姻缘原局流年既审结构查阅 | 进行中 | dot/tianji-product-final-five-round-20261226；基线1ef5ba17 | 2026-12-26 | 独立69a3ab06，前序74/74最终影响23/23，545回放检查/3模拟HTTP200，公开27通过1密封设计跳过。 待正式CI和原机真实后端。 |
+
 ## 进度计算与正确读法
 
 - **完成**仅计 `已合并` 或经真实部署验收的 `已部署验收`；`进行中`、`CI待验`、`阻塞` 均不计完成。

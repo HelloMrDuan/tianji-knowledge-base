@@ -542,6 +542,17 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
       </header>
       <div className="entry-layout">
         <section className="entry-workspace">
+          {page.id === "bazi" ? (
+            <div className="bazi-professional-handoff">
+              <span className="eyebrow">一 · 共用正式排盘</span>
+              <h2>进入八字基础档案</h2>
+              <p>专业八字与生活场景的八字基础档案使用同一套已接入的真实排盘。只需在八字基础档案填写一次出生资料，再按大众解读或专业详解查阅结果。</p>
+              <Link className="button primary bazi-professional-cta" href="/bazi-profile">
+                进入真实八字排盘 <Icon name="arrow" size={18} />
+              </Link>
+              <p className="bazi-professional-note">已有本机出生资料可继续使用；进入页面不会自动计算。四柱、日主、十神与藏干为当前正式能力，未裁定结论不提前生成。</p>
+            </div>
+          ) : <>
           <div className="entry-panel-heading">
             <div>
               <span className="eyebrow">一 · 准备资料</span>
@@ -653,9 +664,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
             </div>
             <p className="entry-status">
               <Icon name="shield" size={15} />
-              {page.id === "bazi"
-                ? "八字基础档案已接入真实计算；此专业首页仍只做资料说明。"
-                : connected
+              {connected
                   ? "已接入真实计算；结果仅为卦象 / 盘面结构，不作吉凶推断。"
                   : "当前为设计预览，仅展示输入摘要；不生成真实盘面。"}
             </p>
@@ -680,10 +689,8 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                 ))}
               </dl>
               <p>以上是你在当前页面填写的资料。真实计算与解读服务尚未接入。</p>
-              <Link href={page.id === "bazi" ? "/bazi-profile" : "/" + page.id + "/result"} className="text-action">
-                {page.id === "bazi"
-                  ? "进入真实八字基础档案"
-                  : page.id === "liuyao"
+              <Link href={"/" + page.id + "/result"} className="text-action">
+                {page.id === "liuyao"
                     ? "另外查看固定六爻样例"
                     : "查看结果页设计"}
                 <Icon name="arrow" size={16} />
@@ -1161,6 +1168,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
             </section>
             </DualLayer>
           )}
+          </>}
         </section>
         <aside className="entry-aside">
           <div className="entry-diagram">
@@ -1191,7 +1199,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
             </strong>
             <p>
               {page.id === "bazi"
-                ? "真实 API · 四柱 / 十神 / 藏干 / Evidence"
+                ? "共用正式排盘 · 四柱 / 十神 / 藏干 / 典籍依据"
                 : page.id === "liuyao"
                   ? "完整固定视觉示例"
                   : "查看布局与等待、失败状态"}

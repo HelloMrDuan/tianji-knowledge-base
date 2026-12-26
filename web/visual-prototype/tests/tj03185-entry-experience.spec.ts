@@ -68,9 +68,16 @@ for (const theme of ["night", "paper"] as const) for (const width of [1440,390,3
         const active=page.locator('.domain-switcher a[aria-current="page"]');
         await expect(active).toBeVisible();
         expect(await contrast(active), `${path} active switcher contrast`).toBeGreaterThanOrEqual(4.5);
-        const field=page.locator('.entry-workspace :is(input:not([type=checkbox]),select,textarea):visible').first();
-        await expect(field).toBeVisible();
-        expect(await contrast(field), `${path} first form input contrast`).toBeGreaterThanOrEqual(4.5);
+        if(path==="/bazi"){
+          const cta=page.locator(".bazi-professional-cta");
+          await expect(cta).toBeVisible();await expect(cta).toHaveAttribute("href","/bazi-profile");
+          expect(await contrast(cta),`${path} shared calculation CTA contrast`).toBeGreaterThanOrEqual(4.5);
+          await expect(page.locator(".entry-workspace form")).toHaveCount(0);
+        }else{
+          const field=page.locator('.entry-workspace :is(input:not([type=checkbox]),select,textarea):visible').first();
+          await expect(field).toBeVisible();
+          expect(await contrast(field), `${path} first form input contrast`).toBeGreaterThanOrEqual(4.5);
+        }
       }
       if (width <=390) {
         if (mobileFieldMaxY[path]) {
