@@ -754,6 +754,7 @@
 
 | E0593 | 2026-12-27 | TJ-031.120 | 已合并 | [B066] 九法12真实执行、48基础事实、9可选条件、6涉害比较行逐值相同；特殊返吟按本次实际返回，未增算法。 精确5044a9b原机336+29基线、12真实HTTP200、2真图，114秒、min588/final851MiB；AI/外联守卫零，原快照锁端口独立恢复，完整CI30/30，合并树零差，未部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/679 | a2fde7fd3f40d205201812f97b0bec787a7057eb | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/679/checks |
 | E0594 | 2026-12-27 | TJ-031.121 | 已合并 | [B066] 本次选择规则和实际C级短引完整绑定，12真实短引逐字、来源及截取标记一致；非合成24行，不新增来源或个人命断。 精确5044a9b原机336+29基线、12真实HTTP200、2真图，114秒、min588/final851MiB；AI/外联守卫零，原快照锁端口独立恢复，完整CI30/30，合并树零差，未部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/679 | a2fde7fd3f40d205201812f97b0bec787a7057eb | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/679/checks |
+| E0595 | 2026-12-27 | TJ-031.122 | CI待验 | 公开候选构建通过，生产静态 Chromium 11/11 加专业入口 4/4，FastAPI 投影 1/1；合成守卫 9 个 HTTP 200，90 宫字段、162 爻状态，3 张合成界面图。候选公开 CI 29/30，唯一未通过为原子台账；补录后须固定新 HEAD 重跑公开 CI，并以原可信验收机确认真实盘及双旗标，未执行真实密封验收、未合并和未部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/682 | d6791dd300d6ab8c4c18779e2066be043efabbaa | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/682/checks |
 
 ## 怎样追加下一条
 
