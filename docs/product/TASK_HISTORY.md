@@ -652,6 +652,7 @@
 | E0510 | 2026-12-26 | TJ-031.74 | 已合并 | [B044] 正式 Head 原机紫微129专项检查、12 HTTP200/2预期422、96宫位/112主星、真实年界核对、独立锁与双端口复核通过；固定候选六爻869专项、8真实POST另有实证；正式公开26/26、CI4/4。已合并未主动部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/651 | 9c482d49b2bfb2defd298d187c08247b008115ae | https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51706815206 |
 | E0511 | 2026-12-26 | TJ-031.75 | 已合并 | [B044] 正式 Head 大六壬密封12/12、720组合及11金标准、完整应用29检查2HTTP200、独立清理通过，CI4/4。其单独累计全量2失败5错误保留，不宣称该Head全量通过；后继 #653 整改、正式全量成功，依链获授权后已合并。未主动部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/652 | 4ec65d641ba432ffa6f1fd2d7a66879bb8235875 | https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51736220547 |
 | E0512 | 2026-12-26 | TJ-031.76 | 已合并 | [B044] 正式 Head 原机全量370模块5424项、5380通过44预期跳过0失败0错误、2137秒、canonical SUCCESS/exit0，独立PIN/锁/双端口检验通过，CI4/4；实际合并 main 树一致，原机合并主线再跑同规模全量成功。仅三测试文件整改，不改业务算法；未主动部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/653 | 76becfcf3b427c2a5524383ba2673ed3f64000e2 | https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51757572943 |
+| E0513 | 2026-12-26 | TJ-031.79 | 进行中 | 原可信机首次两测试均因年选择控件定位超时未到业务断言，保留日志。纠正为实际日期选择器后，精确 main 真 Chromium 日运/流年两例均在完整本机档案断言失败（期望2001，收到2000），3.2/4.3秒，无重试，已确认真实前端缺陷。引入请求开始本机记录守卫及稳定出生资料，保留显式保存、正常单标签自动保存与已计算报告；补六项合成控制回放，锁定依赖构建通过，新增六真实接口场景验收脚本并通过语法/非loopback拒绝；不改命理计算或AI，正式候选待CI、原机复验。 | dot/tianji-cross-tab-profile-20261226 | 8f23ebef138177c865e6f73a743ea24ce1d74a17（基线非本任务合并SHA） | 待正式CI与原可信机实际复验。 |
 
 ## 怎样追加下一条
 

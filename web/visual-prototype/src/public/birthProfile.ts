@@ -247,6 +247,24 @@ export function readSavedBirthProfile(): BirthProfile {
   }
 }
 
+/**
+ * A calculation may finish after another tab explicitly saved a different
+ * birth profile. Capture the exact local record before sending the request;
+ * only allow that request to persist its draft if the record is unchanged.
+ * Storage unavailable is fail-closed for automatic saves, not explicit saves.
+ */
+export function captureBirthProfileAutoSaveGuard(): () => boolean {
+  try {
+    const atRequest = localStorage.getItem(KEY);
+    return () => {
+      try { return localStorage.getItem(KEY) === atRequest; }
+      catch { return false; }
+    };
+  } catch {
+    return () => false;
+  }
+}
+
 /** 保存本地资料 */
 export function saveBirthProfile(profile: BirthProfile): boolean {
   if (!validateBirthInput(profile).ok) return false;
