@@ -758,6 +758,7 @@
 | E0596 | 2026-12-27 | TJ-031.123 | CI待验 | 原公开候选独立历法等值6/6、投影合同4/4，Chromium 46/46及构建通过；页面为公开受控回放，不是密封真实盘。原候选公开CI29/30，唯一未通过为原子台账。叠加六爻候选后须固定新HEAD重跑公开CI；原可信机真实盘、秒边界及寄坤例待验，未合并、未部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/683 | 02bbef4d20493ad05fed68f8fad42d16887b047b | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/683/checks |
 | E0597 | 2026-12-27 | TJ-031.122 | 已合并 | [B070] 精确 c10ed7c 原可信机415+29检查、9真实HTTP200、3样本、90宫字段、162爻态、3双标记、3真图；115秒、min599/final862MiB。AI关闭、外联等守卫零，旧正式与隔离梦林快照不变，端口锁与物理基准独立恢复。完整CI30/30、候选与合并树零文件差，未部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/682 | 59752b4f46de7d4781d819bf4812a4cc5126714a | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/682/checks |
 | E0598 | 2026-12-27 | TJ-031.123 | 已合并 | [B070] 精确 edfbdbc 原可信机929+29检查、10真实HTTP200、720真返回字段、60布局、10真图；118秒、min593/final857MiB。05:30寄宫前5→实2、交节秒与午夜界均通过；AI/外联守卫零，双快照、基准59752b及端口锁独立恢复。首次wrapper树绑定错误安全拒绝(0HTTP)，保留失败记录；同HEAD更正wrapper全通过，产品源未改变。完整CI30/30、候选与合并树零文件差，未部署。 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/683 | 3fffc3e2919ee5fd5f0626b7f8c7090e2a5f772b | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/683/checks |
+| E0599 | 2026-12-27 | TJ-031.124 | 进行中 | 精确公开候选 71852bbe2cd88815ce8d75338f245102174a282e；旧真实 Chromium 缺 region 反例失败，修复后总览/合盘/异步大运综合25/25，新增角色缺失与截断后专项8/8；TS/Vite166模块；合成静态守卫128检查/3HTTP200/6范围/16行34成员/12布局/3图，AI前后关闭，守卫零。公开夹具为受控合成，非密封计算；原可信机3次真实 life HTTP、完整CI、正式PR及合并待验，生产未动。 | — | 71852bbe2cd88815ce8d75338f245102174a282e | — |
 
 ## 怎样追加下一条
 
