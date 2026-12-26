@@ -349,7 +349,10 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
   const [clearAllNote, setClearAllNote] = useState("");
   const requestVersion = useRef(0);
 
-  useEffect(() => () => { requestVersion.current += 1; }, []);
+  useEffect(() => () => {
+    requestVersion.current += 1;
+    trueSolarRequestVersion.current += 1;
+  }, []);
 
   // TJ-0422 phase 2 slice A: stay in sync with session-shared dayun
   // state (timeline selection, method tab, stored presentation).
@@ -375,9 +378,19 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
     setInputError("");
   }), []);
 
+  // The research comparison belongs to the exact birth, longitude, and
+  // timezone request. Editing any input or regenerating the base chart
+  // invalidates both finished and still-pending comparisons immediately.
+  function invalidateTrueSolar() {
+    trueSolarRequestVersion.current += 1;
+    setTrueSolarResult(null);
+    setTrueSolarLoading(false);
+    setTrueSolarError("");
+  }
+
   function invalidateResult() {
     requestVersion.current += 1;
-    trueSolarRequestVersion.current += 1;
+    invalidateTrueSolar();
     setResult(null);
     setXiyong(null);
     setDayun(null);
@@ -388,9 +401,6 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
     setStrengthLoadError(false);
     setError("");
     setLoading(false);
-    setTrueSolarResult(null);
-    setTrueSolarLoading(false);
-    setTrueSolarError("");
     // TJ-0422 phase 2 slice A: the birth input changed, so the
     // session-shared dayun presentation is stale and must not survive.
     setDayunPresentation(null, null);
@@ -439,6 +449,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
     }
     setInputError("");
     const version = ++requestVersion.current;
+    invalidateTrueSolar();
     setLoading(true);
     setError("");
     setResult(null);
@@ -1300,7 +1311,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
                   step="any"
                   placeholder="如 116.4"
                   value={trueSolarLongitude}
-                  onChange={(e) => setTrueSolarLongitude(e.target.value)}
+                  onChange={(e) => { invalidateTrueSolar(); setTrueSolarLongitude(e.target.value); }}
                   required
                 />
               </label>
@@ -1309,7 +1320,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
                 <select
                   id="bazi-true-solar-tz"
                   value={trueSolarTzName}
-                  onChange={(e) => setTrueSolarTzName(e.target.value)}
+                  onChange={(e) => { invalidateTrueSolar(); setTrueSolarTzName(e.target.value); }}
                 >
                   {TRUE_SOLAR_TIMEZONES.map((zone) => (
                     <option key={zone.value || "default"} value={zone.value}>{zone.label}</option>
