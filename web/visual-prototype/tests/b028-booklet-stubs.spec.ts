@@ -384,3 +384,68 @@ test("TJ-025.1 life page shows four sources on one birth and one year, deduped",
   await expect(result).toContainText("不推断吉凶");
   await expect(result).not.toContainText("分数");
 });
+
+// TJ-031.97: public Golden CASE_A shape (not a real invocation), synthetic
+// citation text. The backend is still responsible for every hit and rule.
+function romancePositionFixture(){
+ const d:any=romancePairingStub(2026),x=d.result.spouse_star_year_pairing;
+ d.result.natal.pillars=[{name:"year",ganzhi:"丁卯",stem:{value:"丁"},branch:{value:"卯",hidden_stems:[{stem:"乙",ten_god:"偏财"}]}},{name:"month",ganzhi:"癸丑",stem:{value:"癸"},branch:{value:"丑",hidden_stems:[]}},{name:"day",ganzhi:"辛酉",stem:{value:"辛"},branch:{value:"酉",hidden_stems:[]}},{name:"hour",ganzhi:"甲午",stem:{value:"甲",ten_god:"正财"},branch:{value:"午",hidden_stems:[]}}];
+ x.traditional_role="male";x.candidate_ten_gods=["正财","偏财"];x.candidate_positions={visible:[{pillar:"hour",stem:"甲",ten_god:"正财"}],hidden:[{pillar:"year",branch:"卯",stem:"乙",ten_god:"偏财"}]};x.pairs_checked=2;
+ x.pairings=[{position_kind:"visible",pillar:"hour",branch:"午",stem:"甲",ten_god:"正财",relation:"same_branch",rule_id:null,evidence_ids:["E01"]}];
+ d.evidence={E01:{classic_title:"合成引用",original_text:"合成文本：已审位置关系原文测试。",evidence_level:"C"}};
+ return d;
+}
+test("romance candidate positions show mixed hit/no-hit individually and exact bound excerpt",async({page})=>{
+ const calls:any[]=[];const d=romancePositionFixture();
+ await page.route("**/api/v1/scenarios/public",r=>{calls.push(r.request().postDataJSON());return r.fulfill({json:d});});
+ await page.route("**/api/v1/ai/status",r=>r.fulfill({json:{api_version:"v1",ai_enabled:false,vendor_available:false,vendors:[],message:"AI 未启用"}}));
+ await page.goto("/romance-structure");await page.getByRole("button",{name:"填入示例"}).click();await page.getByLabel("观察年份").fill("2026");await page.getByLabel("传统配偶星口径（可选）").selectOption("male");await page.getByRole("button",{name:"查看桃花结构"}).click();
+ const section=page.getByLabel("配偶星候选位置与流年干支配对"),hit=section.locator('[data-position-kind="visible"][data-pillar="hour"]'),no=section.locator('[data-position-kind="hidden"][data-pillar="year"]');
+ await expect(section.locator("[data-position-key]")).toHaveCount(2);await expect(hit).toContainText("时柱显干 甲（正财）");await expect(hit.locator("[data-relation]")).toHaveCount(1);await expect(hit.locator('[data-relation="same_branch"]')).toContainText("原局地支 午 ↔ 流年地支 午");
+ await expect(no).toContainText("年柱藏干 乙（偏财）");await expect(no.locator(".romance-position-nohit")).toContainText("本位置未命中已审配对");await expect(no.locator("[data-relation],details")).toHaveCount(0);
+ for(const view of ["public","pro"]){
+  if(view==="pro")await page.getByTestId("dual-layer-toggle").getByRole("tab",{name:"专业详解",exact:true}).click();
+  for(const width of [360,390,1280]){
+   await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+   const details=hit.locator("details"),summary=details.locator("summary");expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+   await summary.evaluate(e=>e.scrollIntoView({block:"center",behavior:"instant"}));await summary.click();await expect(details.locator("blockquote")).toContainText("合成引用 · C");await expect(details.locator("blockquote")).toContainText("合成文本：已审位置关系原文测试。");await expect(no).not.toContainText("合成文本");
+   if(view==="public"&&width!==360&&process.env.ROMANCE_CAPTURE){
+    await section.evaluate(e=>e.scrollIntoView({block:"start",behavior:"instant"}));await page.screenshot({path:process.env.ROMANCE_CAPTURE+`/after-${width}.png`});
+   }
+   await summary.evaluate(e=>e.scrollIntoView({block:"center",behavior:"instant"}));await summary.click();await expect(details).toHaveJSProperty("open",false);
+  }
+ }
+ expect(calls).toHaveLength(1);expect(calls[0].input.traditional_role).toBe("male");
+ await expect(page.getByLabel("原局婚姻关系结构")).toBeVisible();await expect(section).toContainText("不判断婚期、正缘、吉凶");
+});
+test("romance candidate grouping distinguishes zero, no-hit and inconsistent data",async({page})=>{
+ const modes=["none","nohit","bad-count","bad-branch","unknown-position","duplicate","wrong-role","bad-flow","same-pillar"];
+ let mode=modes[0],requests=0;
+ await page.route("**/api/v1/ai/status",r=>r.fulfill({json:{api_version:"v1",ai_enabled:false,vendor_available:false,vendors:[],message:"AI 未启用"}}));
+ await page.route("**/api/v1/scenarios/public",r=>{
+  requests++;const d=romancePositionFixture(),x=d.result.spouse_star_year_pairing;
+  if(mode==="none"){x.candidate_positions={visible:[],hidden:[]};x.pairs_checked=0;x.pairings=[];x.pairing_state="no_candidates";}
+  if(mode==="nohit"){x.candidate_positions.visible=[];x.pairs_checked=1;x.pairings=[];x.pairing_state="no_pair_hits";}
+  if(mode==="bad-count")x.pairs_checked=3;
+  if(mode==="bad-branch")x.pairings[0].branch="卯";
+  if(mode==="unknown-position")x.pairings[0].pillar="month";
+  if(mode==="duplicate")x.pairings.push({...x.pairings[0]});
+  if(mode==="wrong-role")x.traditional_role="female";
+  if(mode==="bad-flow")x.target_year.ganzhi="丁未";
+  if(mode==="same-pillar"){
+   // Synthetic contract shape: two same-pillar positions distinguished
+   // by the returned visible/hidden layer, not a new relation algorithm.
+   d.result.natal.pillars[3]={name:"hour",ganzhi:"甲寅",stem:{value:"甲",ten_god:"正财"},branch:{value:"寅",hidden_stems:[{stem:"甲",ten_god:"正财"}]}};
+   x.candidate_positions.hidden=[{pillar:"hour",branch:"寅",stem:"甲",ten_god:"正财"}];
+   x.pairings=[];x.pairing_state="no_pair_hits";
+  }
+  return r.fulfill({json:d});
+ });
+ await page.goto("/romance-structure");await page.getByRole("button",{name:"填入示例"}).click();await page.getByLabel("观察年份").fill("2026");await page.getByLabel("传统配偶星口径（可选）").selectOption("male");
+ for(const m of modes){mode=m;await page.getByRole("button",{name:"查看桃花结构"}).click();const section=page.getByLabel("配偶星候选位置与流年干支配对");await expect(section).toBeVisible();
+  if(m==="none"){await expect(section.locator(".romance-position-empty")).toContainText("未见候选十神位置");await expect(section.locator("[data-position-key]")).toHaveCount(0);}
+  else if(m==="nohit"||m==="same-pillar"){await expect(section.locator(".romance-position-nohit")).toHaveCount(m==="nohit"?1:2);await expect(section.locator("[data-relation]")).toHaveCount(0);if(m==="same-pillar"){await expect(section.locator('[data-pillar="hour"][data-position-kind="visible"]')).toHaveCount(1);await expect(section.locator('[data-pillar="hour"][data-position-kind="hidden"]')).toHaveCount(1);}}
+  else{await expect(section.getByRole("note")).toContainText("暂不判断任何位置是否命中");await expect(section.locator("[data-position-key],.romance-position-nohit")).toHaveCount(0);await expect(page.getByLabel("流年联动与大运")).toContainText("本次配对数据未能完整核对");}
+ }
+ expect(requests).toBe(modes.length);
+});
