@@ -622,11 +622,64 @@ function cleanLifeThemeLine(line: string): string {
     .replace(/\bconflict\b/g, "冲突");
 }
 
+// These are the public text/fact fields projected by the existing
+// sibling builders. Never expand research-only sections or dump content:
+// their specialist pages preserve the research boundary and richer layout.
+const expandableLifeSections = {
+  bazi: new Set(["five_elements", "strength", "pattern", "xiyong", "dayun"]),
+  romance: new Set(["peach_blossom_spouse_star_palace", "natal_marriage_structure", "dayun_liunian_linkage", "fact_linkage"]),
+};
+
+function LifeThemeSection({ themeKey, section }: { themeKey: string; section: any }) {
+  const validLines: string[] = Array.isArray(section.lines)
+    ? section.lines.filter((v: unknown): v is string => typeof v === "string" && !!v.trim())
+    : [];
+  const facts: Array<{label: string; value: string | number}> = Array.isArray(section.facts)
+    ? section.facts.filter((v: any) => v && typeof v.label === "string" && v.label.trim()
+      && ((typeof v.value === "string" && v.value.trim()) || typeof v.value === "number"))
+    : [];
+  const expandable = (themeKey === "bazi" && expandableLifeSections.bazi.has(section.id)
+      && section.research_reference == null)
+    || (themeKey === "romance" && expandableLifeSections.romance.has(section.id));
+  const previewLines = validLines.slice(0, 2), previewFacts = facts.slice(0, 3);
+  const extraLines = validLines.slice(2), extraFacts = facts.slice(3);
+  const extraCount = extraLines.length + extraFacts.length;
+  const renderLine = (line: string, i: number) => <p data-life-theme-line={i} key={"line-" + i}>{cleanLifeThemeLine(line)}</p>;
+  const renderFact = (fact: {label: string; value: string | number}, i: number) => (
+    <p data-life-theme-fact={i} key={"fact-" + i}>{fact.label}：{typeof fact.value === "string" ? cleanLifeThemeLine(fact.value) : fact.value}</p>
+  );
+  return (
+    <div className="life-theme-section" data-life-theme-section={section.id}>
+      <strong>{section.title}</strong>
+      {typeof section.status === "string" && lifeThemeStatusLabels[section.status] && (
+        <span>{lifeThemeStatusLabels[section.status]}</span>
+      )}
+      {expandable && themeKey === "romance" && typeof section.summary === "string" && section.summary.trim() && (
+        <p className="life-theme-section-summary">{cleanLifeThemeLine(section.summary)}</p>
+      )}
+      {previewLines.map(renderLine)}
+      {previewFacts.map(renderFact)}
+      {expandable && extraCount > 0 && (
+        <details className="life-theme-extra">
+          <summary>查看其余 {extraCount} 项（共 {validLines.length + facts.length} 项）</summary>
+          <div>
+            {extraLines.map((line, i) => renderLine(line, i + 2))}
+            {extraFacts.map((fact, i) => renderFact(fact, i + 3))}
+          </div>
+        </details>
+      )}
+      {!expandable && themeKey === "bazi" && extraCount > 0 && (
+        <p className="life-theme-research-boundary">本总览只显示摘要；研究参考与专业边界请在八字详批中查阅。</p>
+      )}
+    </div>
+  );
+}
+
 function lifeThemeSummary(key: string, theme: any) {
   if (!theme || typeof theme !== "object") return null;
   if (theme.status === "not_presented" || theme.status === "not_applicable") {
     return (
-      <article key={key}>
+      <article key={key} data-life-theme={key}>
         <h4>{lifeThemeTitles[key] || key}</h4>
         <p>{theme.reason || "未呈现。"}</p>
       </article>
@@ -634,21 +687,10 @@ function lifeThemeSummary(key: string, theme: any) {
   }
   const sections = Array.isArray(theme.sections) ? theme.sections : [];
   return (
-    <article key={key}>
+    <article key={key} data-life-theme={key}>
       <h4>{lifeThemeTitles[key] || key}</h4>
-      {sections.map((section: any) => (
-        <div key={section.id}>
-          <strong>{section.title}</strong>
-          {typeof section.status === "string" && lifeThemeStatusLabels[section.status] && (
-            <span>{lifeThemeStatusLabels[section.status]}</span>
-          )}
-          {Array.isArray(section.lines) && section.lines.slice(0, 2).map((line: string, i: number) => (
-            <p key={i}>{cleanLifeThemeLine(line)}</p>
-          ))}
-          {Array.isArray(section.facts) && section.facts.slice(0, 3).map((fact: any, i: number) => (
-            <p key={i}>{fact.label}：{typeof fact.value === "string" ? cleanLifeThemeLine(fact.value) : fact.value}</p>
-          ))}
-        </div>
+      {sections.filter((section: any) => section && typeof section.id === "string").map((section: any) => (
+        <LifeThemeSection key={section.id} themeKey={key} section={section} />
       ))}
     </article>
   );
@@ -1266,7 +1308,7 @@ export function LifeOverviewPage() {
 
           {screen === "overview" && (
             <section className="slice-life-screen" aria-label="命盘概况" data-report-section="命盘概况">
-          {lifePresentation && <LifePresentationPanel presentation={lifePresentation} />}
+          {lifePresentation && <LifePresentationPanel key={lifePresentation.unified?.target_year ?? targetYear} presentation={lifePresentation} />}
           <div className="life-highlights">
             {highlights.map((item: any) => (
               <article key={item.id}>
