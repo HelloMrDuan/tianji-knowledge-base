@@ -52,3 +52,29 @@ test("real trusted runtime: professional home, parameterized result, and life in
   await page.goto("/ask");await page.locator(".question-workspace textarea").fill("虚构测试事项");await page.getByLabel("起卦日期").fill(e.date);await page.getByLabel("起卦时间").fill(e.time);for(let i=0;i<6;i++)await page.getByLabel(labels[i]+"结果").selectOption(String(e.values[i]));w=wait();await page.getByRole("button",{name:"开始推演"}).click();r=await w;expect(r.status()).toBe(200);expect(r.request().postDataJSON()).toEqual(expected);expect((await r.json()).chart).toEqual(first.chart);await expect(page.locator(".live-result")).toContainText(first.chart.original.name);
  }
 });
+
+test("professional detail contains long reviewed payload fields at narrow and desktop widths", async ({page}) => {
+ const payload=fixture(VALUES) as any;
+ const token="synthetic_long_reference_"+"x".repeat(1400);
+ payload.chart.zhouyi_classic={scope:"verbatim_classical_excerpts_only",title:"合成典籍标题",original:{number:2,judgment:"合成卦辞",moving_line_texts:[{line:1,position:"初六",text:"合成爻辞"}]},changed:{number:24,judgment:"合成变卦辞"}};
+ payload.rule_matches=[{rule_id:token,description:token}];
+ payload.trace=[{rule_id:token,operation:"合成"}];
+ payload.evidence={synthetic:{classic_title:token,original_text:token,evidence_level:"C"}};
+ payload.limitations=["合成限制："+token];
+ await page.route("**"+EXEC,r=>r.fulfill({status:200,json:payload}));
+ await page.route("**/api/v1/ai/status",r=>r.fulfill({status:200,json:{ai_enabled:false,vendor_available:false,vendors:[]}}));
+ await page.setViewportSize({width:390,height:844});await page.goto(href());
+ const report=page.getByLabel("六爻真实计算结果");await expect(report).toBeVisible();
+ for(const mode of ["大众解读","专业详解"]){
+  await report.getByRole("tab",{name:mode,exact:true}).click();
+  for(const width of [360,390,1280]){
+   await page.setViewportSize({width,height:844});
+   const geo=await page.evaluate(()=>({screen:innerWidth,document:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll(".live-result *")].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&e.getBoundingClientRect().height>0).slice(0,12).map(e=>({tag:e.tagName,class:e.className,rect:Math.round(e.getBoundingClientRect().right)}))}));
+   console.log("Liuyao layout geometry",mode,JSON.stringify(geo));
+   expect(geo.document).toBeLessThanOrEqual(width);
+  }
+ }
+ await expect(report.locator(".live-rule")).toContainText(token);
+ await expect(report.locator(".live-evidence strong")).toHaveText(token);
+ await expect(report.locator(".live-limit")).toContainText(token);
+});

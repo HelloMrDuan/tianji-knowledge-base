@@ -208,8 +208,14 @@ class FrontendRenderContractTests(unittest.TestCase):
         # labels relation kinds instead of dumping raw keys.
         self.assertIn("FACT_HIDDEN_KEYS.has(key)", text)
         question = (root / "QuestionPage.tsx").read_text(encoding="utf-8")
-        self.assertIn("stringifyFacts", question)
+        report = (root / "LiuyaoLiveReport.tsx").read_text(encoding="utf-8")
+        self.assertIn('import { LiuyaoLiveReport } from "./LiuyaoLiveReport"', question)
+        self.assertIn("<LiuyaoLiveReport", question)
+        self.assertIn("result={result}", question)
+        self.assertIn('import { stringifyFacts } from "./presentation"', report)
+        self.assertIn("stringifyFacts(Object.fromEntries(", report)
         self.assertNotIn("`${key}: ${String(value)}`", question)
+        self.assertNotIn("`${key}: ${String(value)}`", report)
 
 
 if __name__ == "__main__":

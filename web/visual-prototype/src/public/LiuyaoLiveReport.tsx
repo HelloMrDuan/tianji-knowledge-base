@@ -48,7 +48,7 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
     : 0;
 
   return (
-        <section className="live-result" aria-label={professional ? "六爻真实计算结果" : undefined}>
+        <section className="live-result liuyao-live-report" aria-label={professional ? "六爻真实计算结果" : undefined}>
           <DualLayer>
           <DualLayerToggle />
           <div className="live-result-head">
