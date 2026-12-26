@@ -20,6 +20,7 @@ import { captureTargetYearAutoSaveGuard, readSavedTargetYear, saveTargetYear, is
 import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import "./romance-structure.css";
+import { readRomancePositions, RomancePositionPairs } from "./RomancePositionPairs";
 
 const relationNames: Record<string, string> = {
   six_harmony: "六合",
@@ -155,9 +156,7 @@ export function RomanceStructurePage() {
   const spousePalace = payload.spouse_palace_year_relations;
   const spouseRelations: Array<any> = Array.isArray(spousePalace?.relations) ? spousePalace.relations : [];
   const spousePairing = payload.spouse_star_year_pairing;
-  const pairingRows: Array<any> = Array.isArray(spousePairing?.pairings) ? spousePairing.pairings : [];
-  const pairingVisible: Array<any> = Array.isArray(spousePairing?.candidate_positions?.visible) ? spousePairing.candidate_positions.visible : [];
-  const pairingHidden: Array<any> = Array.isArray(spousePairing?.candidate_positions?.hidden) ? spousePairing.candidate_positions.hidden : [];
+  const positionReport = readRomancePositions(spousePairing,pillars,role,targetYear,flowYear);
   const evidence = result
     ? Object.entries(result.evidence).map(([id, value]) => displayEvidence(id, value))
         .filter((item): item is NonNullable<typeof item> => item !== null)
@@ -438,62 +437,14 @@ export function RomanceStructurePage() {
                 <div><span>星</span><h2>配偶星候选位置 × {targetYear} 流年干支</h2></div>
                 <small>位置级配对 · 不作婚恋预测</small>
               </div>
-              <p>
-                传统口径候选十神：{(spousePairing.candidate_ten_gods || []).join("、")}。
-                显干候选 {pairingVisible.length} 处、藏干候选 {pairingHidden.length} 处，共核对 {spousePairing.pairs_checked} 个候选位置；
-                流年干支 <strong>{spousePairing.target_year?.ganzhi}</strong>。
-              </p>
-              {(pairingVisible.length > 0 || pairingHidden.length > 0) && (
-                <p className="romance-candidate-overview">
-                  候选位置总览：
-                  {pairingVisible.length > 0 && (
-                    <>显干 {pairingVisible.map((row: any) => `${pillarNames[row.pillar] || row.pillar} ${row.stem}（${row.ten_god}）`).join("、")}</>
-                  )}
-                  {pairingVisible.length > 0 && pairingHidden.length > 0 && "；"}
-                  {pairingHidden.length > 0 && (
-                    <>藏干 {pairingHidden.map((row: any) => `${pillarNames[row.pillar] || row.pillar} ${row.stem}（${row.ten_god}）`).join("、")}</>
-                  )}
-                  。未配对的位置也一并列出，不代表缺失。
+              {positionReport ? <>
+                <p>
+                  传统口径候选十神：{spousePairing.candidate_ten_gods.join("、")}。
+                  显干候选 {positionReport.visibleCount} 处、藏干候选 {positionReport.hiddenCount} 处，共核对 {positionReport.positions.length} 个候选位置；
+                  流年干支 <strong>{positionReport.target.ganzhi}</strong>。
                 </p>
-              )}
-              {pairingRows.length ? (
-                <div className="romance-spouse-hits">
-                  {pairingRows.map((item, index) => {
-                    const linked = Array.isArray(item.evidence_ids)
-                      ? item.evidence_ids.map((id: string) => evidenceById.get(id))
-                          .filter((ref: any) => ref !== undefined)
-                      : [];
-                    return (
-                      <article key={item.relation + "-" + item.pillar + "-" + item.stem + "-" + index}>
-                        <strong>{relationNames[item.relation] || item.relation}</strong>
-                        <span>
-                          {pillarNames[item.pillar] || item.pillar}
-                          {item.position_kind === "hidden" ? "藏干" : "显干"} {item.stem}（{item.ten_god}）
-                          ↔ 流年 {item.relation === "same_stem" ? spousePairing.target_year?.stem : spousePairing.target_year?.branch}
-                        </span>
-                        {item.relation === "six_harmony" && typeof item.traditional_result_element === "string" && item.traditional_result_element && (
-                          <small>传统合化结果五行：{item.traditional_result_element}（合化效力未评估）</small>
-                        )}
-                        {linked.length ? (
-                          <details>
-                            <summary>查看对应古籍短引（{linked.length}）</summary>
-                            {linked.map((ref: any) => (
-                              <blockquote key={ref.id}>
-                                <b>{ref.title} · {ref.grade}</b>
-                                <p>{ref.quote}{ref.excerpt ? "（节选）" : ""}</p>
-                              </blockquote>
-                            ))}
-                          </details>
-                        ) : <p className="romance-source-missing">缺少可核验的短引，不追加推断。</p>}
-                      </article>
-                    );
-                  })}
-                </div>
-              ) : spousePairing.pairing_state === "no_candidates" ? (
-                <p>所选传统口径下，原局显干与藏干中未见候选十神位置。</p>
-              ) : (
-                <p>候选位置与流年干支未见天干、地支同一性，也未命中已审六合、六害、六冲。</p>
-              )}
+                <RomancePositionPairs data={positionReport} evidenceById={evidenceById} />
+              </> : <p role="note" className="romance-position-unavailable">本次候选位置与配对数据未完整返回或无法核对，暂不判断任何位置是否命中。</p>}
               <p className="romance-spouse-boundary">{spousePairing.limitations}</p>
             </section>
           )}
@@ -544,7 +495,7 @@ export function RomanceStructurePage() {
               <div><dt>咸池目标年激活</dt><dd>两个基准中命中 {Number(activation.year_branch_basis?.matched === true) + Number(activation.day_branch_basis?.matched === true)} 项</dd></div>
               <div><dt>夫妻宫 × 流年</dt><dd>{spouseRelations.length ? spouseRelations.map((item: any) => `${relationNames[item.relation_type] || item.relation_type}（${item.natal_branch} ↔ ${item.flow_branch}${typeof item.traditional_result_element === "string" && item.traditional_result_element ? `；传统合化结果五行：${item.traditional_result_element}，合化效力未评估` : ""}）`).join("、") : "未命中已审六合、六冲、六害"}</dd></div>
               {spousePairing && (
-                <div><dt>配偶星 × 流年</dt><dd>{pairingRows.length ? `命中 ${pairingRows.length} 处配对` : spousePairing.pairing_state === "no_candidates" ? "所选传统口径下未见候选十神位置" : "未见配对命中"}</dd></div>
+                <div><dt>配偶星 × 流年</dt><dd>{!positionReport ? "本次配对数据未能完整核对" : positionReport.pairCount ? `命中 ${positionReport.pairCount} 项配对事实` : positionReport.positions.length === 0 ? "所选传统口径下未见候选十神位置" : "已审配对均未命中"}</dd></div>
               )}
               <div><dt>流年边界口径</dt><dd>{typeof flowYear.year_boundary === "string" && flowYear.year_boundary.trim() ? flowYear.year_boundary : "太阳年；参考日固定为 7 月 1 日，以稳定选取年度地支。"}</dd></div>
             </dl>

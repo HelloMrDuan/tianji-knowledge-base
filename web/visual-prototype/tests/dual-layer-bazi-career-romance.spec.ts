@@ -703,3 +703,69 @@ test("career group evidence never renders incomplete, unreviewed or non-C bound 
     await expect(card).not.toContainText("可核验C级");
  }
 });
+
+// TJ-031.96: actual browser form + response-shaped public fixture. The
+// miniature four-column table is a transcription, not a calculation.
+for(const width of [360,390,1280]){
+ test(`bazi ${width}: compact first-screen standard chart matches full cards and raw fixture in both modes`,async({page})=>{
+  const requests:any[]=[];const interpretCalls=await stubAiNotEnabled(page);
+  await page.setViewportSize({width,height:844});
+  await page.route("**/api/v1/public/execute",r=>{requests.push(r.request().postDataJSON());return r.fulfill({json:BAZI_STRONG_DOMAIN});});
+  await page.route("**/api/v1/scenarios/public",r=>{requests.push(r.request().postDataJSON());return r.fulfill({json:BAZI_STRONG_SCENARIO});});
+  await page.goto("/bazi-profile");await expect(page.getByRole("table",{name:"四柱基础速览"})).toHaveCount(0);
+  await page.getByRole("button",{name:"填入示例"}).click();await page.getByRole("button",{name:"生成基础档案"}).click();
+  const core=page.getByTestId("core-interpretation"),quick=core.getByRole("table",{name:"四柱基础速览"}),full=page.locator(".bazi-pillars");
+  await expect(quick).toBeVisible();await expect(full.locator("article")).toHaveCount(4);await expect.poll(()=>requests.length).toBe(2);
+  expect(requests[0].input.value).toBe("2000-01-07T12:00:00+08:00");expect(requests[1].input.value).toBe(requests[0].input.value);expect(requests[1].input.zone).toBe(requests[0].input.zone);
+  for(const mode of ["public","pro"]){
+   if(mode==="pro")await page.getByTestId("dual-layer-toggle").getByRole("tab",{name:"专业详解"}).click();
+   await expect(page.getByTestId("dual-layer-toggle")).toHaveAttribute("data-mode",mode);
+   await core.evaluate(e=>e.scrollIntoView({block:"start",behavior:"instant"}));await page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
+   const geometry=await quick.boundingBox();expect(geometry).not.toBeNull();expect(geometry!.x).toBeGreaterThanOrEqual(0);expect(geometry!.x+geometry!.width).toBeLessThanOrEqual(width);
+   expect(geometry!.y).toBeGreaterThanOrEqual(84);expect(geometry!.y+geometry!.height).toBeLessThanOrEqual(844-(width<761?62:0));
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+   expect(await quick.locator("thead th").count()).toBe(5);await expect(quick.locator("thead th.overview-day")).toHaveCount(1);await expect(quick.locator("thead th.overview-day")).toContainText("日柱");
+   for(const [i,p] of BAZI_STRONG_DOMAIN.chart.pillars.entries()){
+      const card=full.locator("article").nth(i);await expect(quick.locator("thead th").nth(i+1).locator("b")).toHaveText(p.ganzhi);
+      await expect(card.locator(":scope > strong")).toHaveText(p.ganzhi);
+      for(const [fact,val,sel] of [["stem",p.stem.value,".bazi-stem b"],["ten-god",p.stem.ten_god,".bazi-stem em"],["branch",p.branch.value,".bazi-branch b"]]){
+        await expect(quick.locator(`[data-pillar="${p.name}"][data-fact="${fact}"]`)).toHaveText(val);
+        await expect(card.locator(sel)).toHaveText(val);
+      }
+      const h=quick.locator(`[data-pillar="${p.name}"][data-fact="hidden"] .overview-hidden-pair`);
+      await expect(h).toHaveCount(p.branch.hidden_stems.length);
+      await expect(card.locator(".bazi-branch > div > span")).toHaveCount(p.branch.hidden_stems.length);
+      for(const [j,item] of p.branch.hidden_stems.entries()){
+        await expect(h.nth(j).locator("b")).toHaveText(item.stem);
+        await expect(h.nth(j).locator(":scope > span")).toHaveText(item.ten_god);
+        await expect(card.locator(".bazi-branch > div > span").nth(j)).toHaveText(item.stem+item.ten_god);
+      }
+   }
+   await expect(core.locator(".bazi-pillar-overview")).not.toContainText(/纳音|神煞|空亡/);
+   expect(requests).toHaveLength(2);expect(interpretCalls).toEqual([]);
+   if(width!==360&&process.env.BAZI_CAPTURE)await page.screenshot({path:process.env.BAZI_CAPTURE+`/${mode}-after-${width}.png`});
+  }
+ });
+}
+test("bazi overview marks absent raw fields instead of deriving them, preserving detailed cards",async({page})=>{
+ const mystery:any=JSON.parse(JSON.stringify(BAZI_STRONG_DOMAIN));
+ delete mystery.chart.pillars[0].stem.value;
+ delete mystery.chart.pillars[1].stem.ten_god;
+ delete mystery.chart.pillars[2].branch.value;
+ delete mystery.chart.pillars[3].branch.hidden_stems;
+ delete mystery.chart.pillars[2].branch.hidden_stems[0].ten_god;
+ const requests:any[]=[];await stubAiNotEnabled(page);
+ await page.route("**/api/v1/public/execute",r=>{requests.push(r.request().postDataJSON());return r.fulfill({json:mystery});});
+ await page.route("**/api/v1/scenarios/public",r=>{requests.push(r.request().postDataJSON());return r.fulfill({json:BAZI_STRONG_SCENARIO});});
+ await submitBazi(page);const quick=page.getByRole("table",{name:"四柱基础速览"});
+ for(const [pillar,fact] of [["year","stem"],["month","ten-god"],["day","branch"],["hour","hidden"]]){
+  await expect(quick.locator(`[data-pillar="${pillar}"][data-fact="${fact}"]`)).toHaveText("—");
+ }
+ await expect(quick.locator('[data-pillar="day"][data-fact="hidden"] .overview-hidden-pair').first().locator(":scope > span")).toHaveText("—");
+ await expect(page.locator(".bazi-pillars article").nth(0).locator(".bazi-stem b")).toHaveText("");
+ await expect(page.locator(".bazi-pillars article").nth(1).locator(".bazi-stem em")).toHaveText("");
+ await expect(page.locator(".bazi-pillars article").nth(2).locator(".bazi-branch b")).toHaveText("");
+ await expect(page.locator(".bazi-pillars article").nth(3).locator(".bazi-branch > div > span")).toHaveCount(0);
+ await expect(page.locator(".bazi-pillar-overview-note")).toContainText("本次未提供");
+ expect(requests).toHaveLength(2);
+});

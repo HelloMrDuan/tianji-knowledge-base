@@ -1,6 +1,7 @@
 import { LiurenPlateExplorer } from "./LiurenPlateExplorer";
 import { QimenPalaceExplorer } from "./QimenPalaceExplorer";
 import { ZiweiPalaceExplorer } from "./ZiweiPalaceExplorer";
+import { YijingClassicalExcerpts } from "./YijingClassicalExcerpts";
 import { compassQuery, formatSector, type FengshuiInput } from "./fengshuiPublic";
 import { useEffect, useState } from "react";
 import { Icon } from "../shared/Icon";
@@ -429,6 +430,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                   {page.id === "ziwei" && <ZiweiPalaceExplorer result={result} />}
                   {page.id === "qimen" && <QimenPalaceExplorer result={result} />}
                   {page.id === "liuren" && <LiurenPlateExplorer result={result} />}
+                  {page.id === "yijing" && yijingInput && <YijingClassicalExcerpts chart={result.chart} moving={yijingInput.changing_lines} />}
                   <ResultWarnings warnings={result.warnings} />
                   <Link className="text-action" href={"/" + page.id}>
                     前往资料录入
