@@ -1,0 +1,20 @@
+.qimen-palace-explorer {min-width:0;max-width:100%;margin:18px 0;color:var(--panel-ink);overflow-wrap:anywhere}
+.qimen-palace-explorer h3 {margin:0 0 8px;font-size:19px}
+.qimen-palace-explorer p {margin:6px 0;font-size:13px;line-height:1.7}
+.qimen-palace-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.qimen-palace-cell {min-width:0;display:flex;flex-direction:column;gap:3px;color:var(--panel-ink);background:var(--panel);border:1px solid var(--panel-border);border-radius:6px;padding:9px;text-align:left;cursor:pointer;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.qimen-palace-cell strong {font-size:14px}
+.qimen-palace-cell[aria-pressed="true"]{outline:2px solid var(--gold);outline-offset:-2px}
+.qimen-palace-cell:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.qimen-palace-marker {font-weight:600}
+.qimen-palace-detail,.qimen-palace-source {border:1px solid var(--panel-border);background:var(--panel);border-radius:6px;padding:12px;margin:12px 0}
+.qimen-palace-detail h4 {margin:0 0 8px}
+.qimen-palace-detail>div {display:flex;gap:8px 18px;flex-wrap:wrap;font-size:13px}
+.qimen-palace-source summary{cursor:pointer}
+.qimen-palace-source blockquote{margin:12px 0;border-left:2px solid var(--gold);padding-left:12px}
+@media(max-width:420px){.qimen-palace-grid{gap:4px}.qimen-palace-cell{padding:6px;font-size:11px}.qimen-palace-cell strong{font-size:12px}}
+/* Explicit panel text tokens prevent surrounding entry-summary muted colors
+ * from becoming low-contrast on the dark report panels. */
+.qimen-palace-explorer .qimen-palace-detail p,
+.qimen-palace-explorer .qimen-palace-source p,
+.qimen-palace-explorer .qimen-palace-source blockquote {color:var(--panel-ink)}

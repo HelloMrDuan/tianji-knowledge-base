@@ -1,0 +1,13 @@
+.period-navigation-notice { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; border:1px solid var(--panel-border); border-radius:6px; padding:9px 13px; margin:14px 0 0; color:var(--panel-ink); background:var(--panel); font-size:13px; overflow-wrap:anywhere; }
+.period-navigation-notice a { display:inline-flex; align-items:center; min-height:44px; padding:0 12px; border:1px solid var(--panel-border); border-radius:5px; color:inherit; }
+.period-days article { display:flex; flex-direction:column; min-width:0; }
+.period-days .period-day-drill { display:flex; align-items:center; justify-content:space-between; gap:3px; color:#274d38; border-top:1px solid #d5dbd1; font-size:12px; line-height:1.35; min-height:44px; padding:4px 0; margin-top:auto; overflow-wrap:anywhere; }
+.period-day-drill svg { flex:0 0 auto; }
+.period-day-drill:hover, .period-day-drill:focus-visible { color:#143b2a; text-decoration:underline; }
+.period-cross-link { color:var(--panel-ink); background:var(--panel); border:1px solid var(--panel-border); }
+/* A real report's calendar must remain readable in the night theme. Keep
+ * day cards on their existing opaque paper, but use the theme's own
+ * background and ink for the surrounding title and explanatory legend. */
+.public-app .period-calendar { background:var(--panel); border-color:var(--panel-border); color:var(--panel-ink); }
+.public-app .period-calendar .result-section-heading h2 { color:var(--panel-ink); }
+.public-app .period-calendar .result-section-heading small { color:var(--panel-muted); }

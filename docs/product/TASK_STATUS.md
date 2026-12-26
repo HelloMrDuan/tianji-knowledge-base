@@ -193,9 +193,12 @@
 | TJ-031.85 | M7 | 成熟产品对标与11生活7专业入口体验改进 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/664；merge d49d97a18bef519ab954ffc99fcf559e71e41dd4；https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51914149160 | 2026-12-26 | 22路由×3视口前后132张真实截图，10项新浏览器专项、既有166首跑165/1工件错误隔离复验通过；合并正式CI与原机业务基准通过。保留古风原IA，非整体结果体验完成。 正式32/32 CI，原机独立快照/锁/端口通过，合并主线文件零差异，未主动部署。 |
 | TJ-031.86 | M7 | 周易专业多动爻真实输入接线 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/664；merge d49d97a18bef519ab954ffc99fcf559e71e41dd4；https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51914149162 | 2026-12-26 | 理论输入448→4096，独立纯变换4096/4096；原机56专项、4真HTTP200、2掩码、6错误链接无请求，两截图；无占断晋级。 正式32/32 CI，原机独立快照/锁/端口通过，合并主线文件零差异，未主动部署。 |
 
-| TJ-031.87 | M7 | 专业六爻真实排盘与详情接线 | 进行中 | dot/tianji-product-report-round-20261226；基线d49d97a1 | 2026-12-26 | 旧版实际输入六爻0 POST并跳固定示例；恢复独立候选6/6实际Chromium及构建通过；首页/详情/生活6真HTTP待正式原机验收。 |
-| TJ-031.88 | M7 | 长报告真实章节直达和模式联动 | 进行中 | dot/tianji-product-report-round-20261226；基线d49d97a1 | 2026-12-26 | 23/23公开合成报告契约真实浏览器回放，新专项8/8；实际章节、两层折叠、模式更新等，组合CI及原机真实报告验收待做。 |
-| TJ-031.89 | M7 | 二十四山真实角界及名称查阅 | 进行中 | dot/tianji-product-report-round-20261226；基线d49d97a1 | 2026-12-26 | 原公开接口仅山与对向；复用已审24记录，单测3/3、前端Chromium1/1、TS/Vite通过，32真HTTP200及3预期422等待正式原机。 |
+| TJ-031.87 | M7 | 专业六爻真实排盘与详情接线 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/665；merge 507f2b3a9983f5021ae5a6b597195b383a91ee7c；https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51918476370 | 2026-12-26 | 原机72项、6真HTTP200、两组同盘三链、2截图；旧宽度标签误导，原机三宽度零溢出、分步准确定位时间输入模糊选择器，独立反例及精确选择器修复后全过。 最终Head eb45d86d 原机总29基础+435专项，45真POST（42×200、3预期422），151秒；快照、锁、端口独立核验，CI33/33，合并主线文件零差异；生产未动，无AI。 |
+| TJ-031.88 | M7 | 长报告真实章节直达和模式联动 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/665；merge 507f2b3a9983f5021ae5a6b597195b383a91ee7c；https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51918476566 | 2026-12-26 | 原机105项、4真HTTP200、八字事业人生三类报告真实目录、证据与章节定位、3截图、不重复计算。 最终Head eb45d86d 原机总29基础+435专项，45真POST（42×200、3预期422），151秒；快照、锁、端口独立核验，CI33/33，合并主线文件零差异；生产未动，无AI。 |
+| TJ-031.89 | M7 | 二十四山真实角界及名称查阅 | 已合并 | https://github.com/HelloMrDuan/tianji-knowledge-base/pull/665；merge 507f2b3a9983f5021ae5a6b597195b383a91ee7c；https://github.com/HelloMrDuan/tianji-knowledge-base/actions/runs/51918476520 | 2026-12-26 | 原机258项、24山6边界、32真HTTP200及3预期422、1截图；原山/对向算法及未裁定绝对元运不变。 最终Head eb45d86d 原机总29基础+435专项，45真POST（42×200、3预期422），151秒；快照、锁、端口独立核验，CI33/33，合并主线文件零差异；生产未动，无AI。 |
+| TJ-031.90 | M7 | 周月历具体日结构与原周期返回 | 进行中 | dot/tianji-product-calendar-palaces-round-20261226；基线507f2b3a | 2026-12-26 | 独立候选a33e0661，旧历史月误跳今天真实反例；本地Chromium26/26，TS/Vite过，原机6真HTTP待验。 |
+| TJ-031.91 | M7 | 紫微十二宫实际安星查阅 | 进行中 | dot/tianji-product-calendar-palaces-round-20261226；基线507f2b3a | 2026-12-26 | 独立候选5f7ab14e，旧页3串星曜难查；本地Chromium15/15、公开投影4/4，原机4真HTTP待验。 |
+| TJ-031.92 | M7 | 奇门九宫天地盘实际查阅 | 进行中 | dot/tianji-product-calendar-palaces-round-20261226；基线507f2b3a | 2026-12-26 | 独立候选f971a561，旧首页不呈现天地盘实际复现；本地Chromium15/15、公开投影4/4，原机4真HTTP待验。 |
 
 ## 进度计算与正确读法
 
