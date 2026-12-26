@@ -1,0 +1,25 @@
+/* These existing structure cards stay opaque paper in both themes. Keep the
+ * original garden-gold palette, but use sufficiently dark paper ink for
+ * small group names, counts, locations and reviewed explanations. */
+.public-app .career-groups > article { min-width:0; }
+.public-app .career-group-title small { color:#365943;font-size:13px;font-weight:600; }
+.public-app .career-group-title strong { color:#495b4e;font-size:12px; }
+.public-app .career-group-title > div { min-width:0;overflow-wrap:anywhere; }
+.public-app .career-counts { color:#495b4e;font-size:12px; }
+.public-app .career-counts b { color:#31533f; }
+.public-app .career-occurrences span,.public-app .career-occurrences em { color:#495b4e;font-size:11px;overflow-wrap:anywhere;min-width:0; }
+.public-app .career-occurrences i { color:#70562c; }
+.public-app .career-groups .career-interpretation > p { color:#435849!important;font-size:13px!important;overflow-wrap:anywhere; }
+.public-app .career-groups .career-interpretation > small { color:#526456;font-size:12px; }
+.career-group-citations { margin-top:9px;border:1px solid #cbd4c6;border-radius:5px;background:#fffdf7;color:#284a35;overflow-wrap:anywhere; }
+.career-group-citations summary { display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:44px;padding:6px 9px;cursor:pointer;font-size:12px;font-weight:600;list-style:none; }
+.career-group-citations summary::-webkit-details-marker { display:none; }
+.career-group-citations summary::after { content:"＋";flex:none; }
+.career-group-citations[open] summary::after { content:"－"; }
+.public-app .career-groups .career-group-citations > p { margin:6px 9px 8px;color:#435849;font-size:12px;line-height:1.7; }
+.career-group-citations blockquote { margin:9px;padding:8px;border-left:2px solid #819d82;background:#f2f4eb;color:#304d3b; }
+.career-group-citations blockquote strong { display:block;font-size:12px;font-weight:600; }
+.public-app .career-groups .career-group-citations blockquote p { color:#304d3b;margin:4px 0 0;line-height:1.8;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere; }
+/* Keyboard/native scroll-to-focus must land below the sticky report index
+ * and above the small-screen site navigation. */
+.career-group-citations summary { scroll-margin-top:84px;scroll-margin-bottom:84px; }

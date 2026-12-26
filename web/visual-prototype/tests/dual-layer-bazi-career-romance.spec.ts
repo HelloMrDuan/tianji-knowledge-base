@@ -621,3 +621,85 @@ test.describe("career/romance collapsed sections (fix #2)", () => {
     expect(proVisible.length).toBeGreaterThan(publicVisible.length);
   });
 });
+
+// TJ-031.95: source binding and disclosure use the actual public response
+// fields. Distinct public synthetic quotes intentionally test isolation.
+test("career five groups open only their bound reviewed C-level quotes, across both views and themes",async({page})=>{
+  test.setTimeout(120000);
+  const calls:any[]=[];const interpretCalls=await stubAiNotEnabled(page);
+  const data:any=JSON.parse(JSON.stringify(CAREER_STUB));
+  data.evidence={unrelated:{classic_title:"合成全局来源",original_text:"只在全局出现",evidence_level:"C"},nonC:{classic_title:"不是C级",original_text:"非C级不进入分组短引",evidence_level:"D"},blank:{classic_title:"空白文本",original_text:" ",evidence_level:"C"}};
+  const ids=["wealth","authority","output","resource","peers"];
+  data.result.interpretation_cards=ids.map((id,index)=>{
+    data.evidence[id]={classic_title:"合成来源 "+index,original_text:"合成原文 "+index,evidence_level:"C",original_text_excerpt:index===0};
+    const group=data.result.structure_groups[id];
+    return {group_id:id,label:group.label,five_element_relation:"合成关系",traditional_structure_definition:"合成释义 "+index,observation:"合成位置说明 "+index,evidence_ids:index===0?[id,id,"missing","blank","nonC"]:[id],interpretation_level:"reviewed_structural_relation_only",personal_prediction:false};
+  });
+  await page.route("**/api/v1/scenarios/public",async r=>{calls.push(r.request().postDataJSON());return r.fulfill({json:data});});
+  await page.setViewportSize({width:390,height:844});await submitCareer(page);
+  const panel=page.locator(".career-groups");await expect(panel.locator(":scope > article")).toHaveCount(5);
+  expect(calls).toHaveLength(1);
+  for(const theme of ["night","paper"]){
+    if(theme==="paper")await page.locator(".theme-toggle").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme",theme);
+    for(const view of ["事业视角","财运视角"]){
+      await page.getByRole("tab",{name:view,exact:true}).click();
+      await expect(panel.locator(":scope > article").first()).toHaveAttribute("data-career-group",view==="事业视角"?"authority":"wealth");
+      for(let i=0;i<ids.length;i++){
+        const card=panel.locator(`[data-career-group="${ids[i]}"]`),details=card.locator(".career-group-citations");
+        await expect(card).toContainText("合成释义 "+i);
+        await expect(details).toHaveJSProperty("open",false);
+        await expect(details.locator("blockquote")).toBeHidden();
+        const summary=details.locator("summary");await expect(summary).toContainText("查阅本组原典依据（1）");
+        expect((await summary.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+        await summary.evaluate(e=>e.scrollIntoView({block:"center",behavior:"instant"}));
+        await summary.click();await expect(details).toHaveJSProperty("open",true);
+        const quote=details.locator("blockquote");await expect(quote).toHaveCount(1);
+        await expect(quote.locator("strong")).toHaveText("合成来源 "+i+" · C级");
+        await expect(quote.locator("p")).toHaveText("合成原文 "+i+(i===0?"（节选）":""));
+        if(i===0)await expect(details).toContainText("另有 3 条未返回可核验公开 C 级短引");
+        await expect(details).not.toContainText("只在全局出现");await expect(details).not.toContainText("非C级不进入分组短引");
+        if(theme==="night"&&view==="财运视角"&&i===0&&process.env.CAREER_CAPTURE){
+          await card.evaluate(e=>e.scrollIntoView({block:"start",behavior:"instant"}));await page.screenshot({path:process.env.CAREER_CAPTURE+"/after-390.png"});
+        }
+        await summary.evaluate(e=>e.scrollIntoView({block:"center",behavior:"instant"}));
+        await summary.click();await expect(details).toHaveJSProperty("open",false);
+      }
+      expect(calls).toHaveLength(1);expect(interpretCalls).toEqual([]);
+    }
+    for(const width of [360,390,1280]){
+      await page.setViewportSize({width,height:844});
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+      const contrasts=await panel.evaluate(root=>{
+       const rgb=(color:string)=>color.match(/\d+(?:\.\d+)?/g)!.slice(0,3).map(Number);
+       const l=(channels:number[])=>{const c=channels.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return c[0]*.2126+c[1]*.7152+c[2]*.0722;};
+       const ratio=(a:number[],b:number[])=>{const [x,y]=[l(a),l(b)].sort((x,y)=>y-x);return(x+.05)/(y+.05);};
+       return [...root.querySelectorAll<HTMLElement>(":scope > article")].flatMap(card=>{
+         const bg=getComputedStyle(card);const colors=bg.backgroundImage.includes("gradient")?Array.from(bg.backgroundImage.matchAll(/rgb\([^)]+\)/g)).map(x=>rgb(x[0])):[rgb(bg.backgroundColor)];
+         return [...card.querySelectorAll<HTMLElement>(".career-group-title small,.career-group-title strong,.career-counts span,.career-counts b,.career-occurrences span,.career-occurrences em,.career-interpretation > p,.career-interpretation > small")].flatMap(e=>colors.map(c=>ratio(rgb(getComputedStyle(e).color),c)));
+       });
+      });
+      expect(contrasts.length).toBeGreaterThan(20);expect(Math.min(...contrasts)).toBeGreaterThanOrEqual(4.5);
+    }
+    await page.setViewportSize({width:390,height:844});
+  }
+  // Original global evidence remains independently reachable, even if not
+  // linked to any of these group cards.
+  await page.getByLabel("典籍依据",{exact:true}).locator("summary").first().click();
+  await page.getByRole("button",{name:/合成全局来源/}).click();await expect(page.getByText("只在全局出现",{exact:true})).toBeVisible();
+  expect(calls).toHaveLength(1);
+});
+test("career group evidence never renders incomplete, unreviewed or non-C bound text",async({page})=>{
+ const data:any=JSON.parse(JSON.stringify(CAREER_STUB));data.evidence={x:{classic_title:"非C测试",original_text:"不能作为局部C级证据",evidence_level:"D"},y:{classic_title:"空短引",original_text:"",evidence_level:"C"},z:{classic_title:"合成证据",original_text:"可核验C级",evidence_level:"C"}};
+ data.result.interpretation_cards=[
+   {group_id:"wealth",label:"财星",traditional_structure_definition:"测试释义",observation:"测试位置",evidence_ids:["missing","x","y"],interpretation_level:"reviewed_structural_relation_only",personal_prediction:false},
+   {group_id:"authority",label:"官杀",traditional_structure_definition:"未审测试",observation:"测试位置",evidence_ids:["z"],interpretation_level:"research_only",personal_prediction:false},
+   {group_id:"output",label:"食伤",traditional_structure_definition:"未审测试",observation:"测试位置",evidence_ids:["z"],interpretation_level:"reviewed_structural_relation_only",personal_prediction:true}
+ ];
+ await stubAiNotEnabled(page);await page.route("**/api/v1/scenarios/public",r=>r.fulfill({json:data}));await submitCareer(page);
+ for(const id of ["wealth","authority","output"]){
+    const card=page.locator(`[data-career-group="${id}"]`);await expect(card.locator(".career-group-citations")).toHaveCount(0);
+    await expect(card.locator(".career-group-source-unavailable")).toContainText("未返回本组可核验的公开 C 级短引");
+    await expect(card).not.toContainText("可核验C级");
+ }
+});
