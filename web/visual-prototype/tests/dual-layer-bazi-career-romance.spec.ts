@@ -363,20 +363,20 @@ const ROMANCE_STUB = {
       day_master: { stem: "戊", element: "土" },
       pillars: [
         { name: "year", ganzhi: "庚辰", stem: { value: "庚", ten_god: "食神" }, branch: { value: "辰", hidden_stems: [] } },
-        { name: "month", ganzhi: "己卯", stem: { value: "己", ten_god: "劫财" }, branch: { value: "卯", hidden_stems: [] } },
+        { name: "month", ganzhi: "己酉", stem: { value: "己", ten_god: "劫财" }, branch: { value: "酉", hidden_stems: [] } },
         { name: "day", ganzhi: "戊寅", stem: { value: "戊", ten_god: "比肩" }, branch: { value: "寅", hidden_stems: [] } },
         { name: "hour", ganzhi: "癸亥", stem: { value: "癸", ten_god: "正财" }, branch: { value: "亥", hidden_stems: [] } },
       ],
     },
     xianchi: {
       targets: { year_branch: "酉", day_branch: "卯" },
-      natal_matches: [{ basis: "year_branch", pillar: "month" }],
+      natal_matches: [{ basis: "year_branch", pillar: "month", target_branch: "酉" }],
     },
     target_year_activation: {
-      year_branch_basis: { matched: true },
-      day_branch_basis: { matched: false },
+      year_branch_basis: { target_branch: "酉", target_year_branch: "午", matched: false },
+      day_branch_basis: { target_branch: "卯", target_year_branch: "午", matched: false },
     },
-    target_year: { ganzhi: "丙午", branch: "午" },
+    target_year: { year: 2026, ganzhi: "丙午", stem: "丙", branch: "午" },
     spouse_palace_year_relations: {
       natal_day_branch: "寅",
       target_year_branch: "午",

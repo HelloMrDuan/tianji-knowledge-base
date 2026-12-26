@@ -1,0 +1,940 @@
+{
+  "flow_x_natal": {
+    "total": 4,
+    "carried": 4,
+    "rows": [
+      {
+        "id": "R045",
+        "scope": "flow_x_natal",
+        "period_index": null,
+        "side_a": {
+          "layer": "flow_year",
+          "stem": "丙",
+          "branch": "午",
+          "stem_ten_god": "伤官",
+          "stem_element": "火"
+        },
+        "side_b": {
+          "layer": "natal",
+          "stem": "甲",
+          "branch": "辰",
+          "stem_ten_god": "劫财",
+          "stem_element": "木",
+          "pillar": "year"
+        },
+        "kind": "stem_five_element",
+        "detail": {
+          "stems": [
+            "丙",
+            "甲"
+          ],
+          "same_stem": false,
+          "elements": [
+            "火",
+            "木"
+          ],
+          "direction_from_a_to_b": "generated_by",
+          "ten_gods": [
+            "伤官",
+            "劫财"
+          ]
+        },
+        "conditions": [
+          {
+            "id": "both_sides_attested",
+            "statement": "双方天干与五行均由已审输入与 foundations 常量给出",
+            "status": "satisfied"
+          },
+          {
+            "id": "generating_controlling_effect",
+            "statement": "生克方向事实不等于效力：生扶克泄耗的实际效力未裁定（整体强弱未判）",
+            "status": "cannot_judge"
+          }
+        ],
+        "effect": {
+          "verdict": null,
+          "status": "abstain",
+          "reason": "无已审跨层效力规则：原局＋大运＋流年跨规则调用与流年用神均阻塞；结构事实本身不推效力，故拒判。"
+        }
+      },
+      {
+        "id": "R046",
+        "scope": "flow_x_natal",
+        "period_index": null,
+        "side_a": {
+          "layer": "flow_year",
+          "stem": "丙",
+          "branch": "午",
+          "stem_ten_god": "伤官",
+          "stem_element": "火"
+        },
+        "side_b": {
+          "layer": "natal",
+          "stem": "丙",
+          "branch": "寅",
+          "stem_ten_god": "伤官",
+          "stem_element": "火",
+          "pillar": "month"
+        },
+        "kind": "stem_five_element",
+        "detail": {
+          "stems": [
+            "丙",
+            "丙"
+          ],
+          "same_stem": true,
+          "elements": [
+            "火",
+            "火"
+          ],
+          "direction_from_a_to_b": "same",
+          "ten_gods": [
+            "伤官",
+            "伤官"
+          ]
+        },
+        "conditions": [
+          {
+            "id": "both_sides_attested",
+            "statement": "双方天干与五行均由已审输入与 foundations 常量给出",
+            "status": "satisfied"
+          },
+          {
+            "id": "generating_controlling_effect",
+            "statement": "生克方向事实不等于效力：生扶克泄耗的实际效力未裁定（整体强弱未判）",
+            "status": "cannot_judge"
+          }
+        ],
+        "effect": {
+          "verdict": null,
+          "status": "abstain",
+          "reason": "无已审跨层效力规则：原局＋大运＋流年跨规则调用与流年用神均阻塞；结构事实本身不推效力，故拒判。"
+        }
+      },
+      {
+        "id": "R047",
+        "scope": "flow_x_natal",
+        "period_index": null,
+        "side_a": {
+          "layer": "flow_year",
+          "stem": "丙",
+          "branch": "午",
+          "stem_ten_god": "伤官",
+          "stem_element": "火"
+        },
+        "side_b": {
+          "layer": "natal",
+          "stem": "乙",
+          "branch": "巳",
+          "stem_ten_god": "日主",
+          "stem_element": "木",
+          "pillar": "day"
+        },
+        "kind": "stem_five_element",
+        "detail": {
+          "stems": [
+            "丙",
+            "乙"
+          ],
+          "same_stem": false,
+          "elements": [
+            "火",
+            "木"
+          ],
+          "direction_from_a_to_b": "generated_by",
+          "ten_gods": [
+            "伤官",
+            "日主"
+          ]
+        },
+        "conditions": [
+          {
+            "id": "both_sides_attested",
+            "statement": "双方天干与五行均由已审输入与 foundations 常量给出",
+            "status": "satisfied"
+          },
+          {
+            "id": "generating_controlling_effect",
+            "statement": "生克方向事实不等于效力：生扶克泄耗的实际效力未裁定（整体强弱未判）",
+            "status": "cannot_judge"
+          }
+        ],
+        "effect": {
+          "verdict": null,
+          "status": "abstain",
+          "reason": "无已审跨层效力规则：原局＋大运＋流年跨规则调用与流年用神均阻塞；结构事实本身不推效力，故拒判。"
+        }
+      },
+      {
+        "id": "R048",
+        "scope": "flow_x_natal",
+        "period_index": null,
+        "side_a": {
+          "layer": "flow_year",
+          "stem": "丙",
+          "branch": "午",
+          "stem_ten_god": "伤官",
+          "stem_element": "火"
+        },
+        "side_b": {
+          "layer": "natal",
+          "stem": "甲",
+          "branch": "申",
+          "stem_ten_god": "劫财",
+          "stem_element": "木",
+          "pillar": "hour"
+        },
+        "kind": "stem_five_element",
+        "detail": {
+          "stems": [
+            "丙",
+            "甲"
+          ],
+          "same_stem": false,
+          "elements": [
+            "火",
+            "木"
+          ],
+          "direction_from_a_to_b": "generated_by",
+          "ten_gods": [
+            "伤官",
+            "劫财"
+          ]
+        },
+        "conditions": [
+          {
+            "id": "both_sides_attested",
+            "statement": "双方天干与五行均由已审输入与 foundations 常量给出",
+            "status": "satisfied"
+          },
+          {
+            "id": "generating_controlling_effect",
+            "statement": "生克方向事实不等于效力：生扶克泄耗的实际效力未裁定（整体强弱未判）",
+            "status": "cannot_judge"
+          }
+        ],
+        "effect": {
+          "verdict": null,
+          "status": "abstain",
+          "reason": "无已审跨层效力规则：原局＋大运＋流年跨规则调用与流年用神均阻塞；结构事实本身不推效力，故拒判。"
+        }
+      }
+    ]
+  },
+  "dayun_x_flow": {
+    "total": 10,
+    "carried": 10,
+    "rows": [
+      {
+        "id": "R049",
+        "scope": "dayun_x_flow",
+        "period_index": 1,
+        "side_a": {
+          "layer": "dayun",
+          "stem": "丁",
+          "branch": "卯",
+          "stem_ten_god": "食神",
+          "stem_element": "火",
+          "period_index": 1
+        },
+        "side_b": {
+          "layer": "flow_year",
+          "stem": "丙",
+          "branch": "午",
+          "stem_ten_god": "伤官",
+          "stem_element": "火"
+        },
+        "kind": "stem_five_element",
+        "detail": {
+          "stems": [
+            "丁",
+            "丙"
+          ],
+          "same_stem": false,
+          "elements": [
+            "火",
+            "火"
+          ],
+          "direction_from_a_to_b": "same",
+          "ten_gods": [
+            "食神",
+            "伤官"
+          ]
+        },
+        "conditions": [
+          {
+            "id": "both_sides_attested",
+            "statement": "双方天干与五行均由已审输入与 foundations 常量给出",
+            "status": "satisfied"
+          },
+          {
+            "id": "generating_controlling_effect",
+            "statement": "生克方向事实不等于效力：生扶克泄耗的实际效力未裁定（整体强弱未判）",
+            "status": "cannot_judge"
+          },
+          {
+            "id": "period_year_mapping",
+            "statement": "未指定当期运：流年落在哪一运未确定，本关系按逐运列举，不指定当期",
+            "status": "cannot_judge"
+          }
+        ],
+        "effect": {
+          "verdict": null,
+          "status": "abstain",
+          "reason": "无已审跨层效力规则：原局＋大运＋流年跨规则调用与流年用神均阻塞；结构事实本身不推效力，故拒判。"
+        }
+      },
+      {
+        "id": "R050",
+        "scope": "dayun_x_flow",
+        "period_index": 2,
+        "side_a": {
+          "layer": "dayun",
+          "stem": "戊",
+          "branch": "辰",
+          "stem_ten_god": "正财",
+          "stem_element": "土",
+          "period_index": 2
+        },
+        "side_b": {
+          "layer": "flow_year",
+          "stem": "丙",
+          "branch": "午",
+          "stem_ten_god": "伤官",
+          "stem_element": "火"
+        },
+        "kind": "stem_five_element",
+        "detail": {
+          "stems": [
+            "戊",
+            "丙"
+          ],
+          "same_stem": false,
+          "elements": [
+            "土",
+            "火"
+          ],
+          "direction_from_a_to_b": "generated_by",
+          "ten_gods": [
+            "正财",
+            "伤官"
+          ]
+        },
+        "conditions": [
+          {
+            "id": "both_sides_attested",
+            "statement": "双方天干与五行均由已审输入与 foundations 常量给出",
+            "status": "satisfied"
+          },
+          {
+            "id": "generating_controlling_effect",
+            "statement": "生克方向事实不等于效力：生扶克泄耗的实际效力未裁定（整体强弱未判）",
+            "status": "cannot_judge"
+          },
+          {
+            "id": "period_year_mapping",
+            "statement": "未指定当期运：流年落在哪一运未确定，本关系按逐运列举，不指定当期",
+            "status": "cannot_judge"
+          }
+        ],
+        "effect": {
+          "verdict": null,
+          "status": "abstain",
+          "reason": "无已审跨层效力规则：原局＋大运＋流年跨规则调用与流年用神均阻塞；结构事实本身不推效力，故拒判。"
+        }
+      },
+      {
+        "id": "R051",
+        "scope": "dayun_x_flow",
+        "period_index": 3,
+        "side_a": {
+          "layer": "dayun",
+          "stem": "己",
+          "branch": "巳",
+          "stem_ten_god": "偏财",
+          "stem_element": "土",
+          "period_index": 3
+        },
+        "side_b": {
+          "layer": "flow_year",
+          "stem": "丙",
+          "branch": "午",
+          "stem_ten_god": "伤官",
+          "stem_element": "火"
+        },
+        "kind": "stem_five_element",
+        "detail": {
+          "stems": [
+            "己",
+            "丙"
+          ],
+          "same_stem": false,
+          "elements": [
+            "土",
+            "火"
+          ],
+          "direction_from_a_to_b": "generated_by",
+          "ten_gods": [
+            "偏财",
+            "伤官"
+          ]
+        },
+        "conditions": [
+          {
+            "id": "both_sides_attested",
+            "statement": "双方天干与五行均由已审输入与 foundations 常量给出",
+            "status": "satisfied"
+          },
+          {
+            "id": "generating_controlling_effect",
+            "statement": "生克方向事实不等于效力：生扶克泄耗的实际效力未裁定（整体强弱未判）",
+            "status": "cannot_judge"
+          },
+          {
+            "id": "period_year_mapping",
+            "statement": "未指定当期运：流年落在哪一运未确定，本关系按逐运列举，不指定当期",
+            "status": "cannot_judge"
+          }
+        ],
+        "effect": {
+          "verdict": null,
+          "status": "abstain",
+          "reason": "无已审跨层效力规则：原局＋大运＋流年跨规则调用与流年用神均阻塞；结构事实本身不推效力，故拒判。"
+        }
+      },
+      {
+        "id": "R052",
+        "scope": "dayun_x_flow",
+        "period_index": 4,
+        "side_a": {
+          "layer": "dayun",
+          "stem": "庚",
+          "branch": "午",
+          "stem_ten_god": "正官",
+          "stem_element": "金",
+          "period_index": 4
+        },
+        "side_b": {
+          "layer": "flow_year",
+          "stem": "丙",
+          "branch": "午",
+          "stem_ten_god": "伤官",
+          "stem_element": "火"
+        },
+        "kind": "stem_five_element",
+        "detail": {
+          "stems": [
+            "庚",
+            "丙"
+          ],
+          "same_stem": false,
+          "elements": [
+            "金",
+            "火"
+          ],
+          "direction_from_a_to_b": "controlled_by",
+          "ten_gods": [
+            "正官",
+            "伤官"
+          ]
+        },
+        "conditions": [
+          {
+            "id": "both_sides_attested",
+            "statement": "双方天干与五行均由已审输入与 foundations 常量给出",
+            "status": "satisfied"
+          },
+          {
+            "id": "generating_controlling_effect",
+            "statement": "生克方向事实不等于效力：生扶克泄耗的实际效力未裁定（整体强弱未判）",
+            "status": "cannot_judge"
+          },
+          {
+            "id": "period_year_mapping",
+            "statement": "未指定当期运：流年落在哪一运未确定，本关系按逐运列举，不指定当期",
+            "status": "cannot_judge"
+          }
+        ],
+        "effect": {
+          "verdict": null,
+          "status": "abstain",
+          "reason": "无已审跨层效力规则：原局＋大运＋流年跨规则调用与流年用神均阻塞；结构事实本身不推效力，故拒判。"
+        }
+      },
+      {
+        "id": "R053",
+        "scope": "dayun_x_flow",
+        "period_index": 5,
+        "side_a": {
+          "layer": "dayun",
+          "stem": "辛",
+          "branch": "未",
+          "stem_ten_god": "七杀",
+          "stem_element": "金",
+          "period_index": 5
+        },
+        "side_b": {
+          "layer": "flow_year",
+          "stem": "丙",
+          "branch": "午",
+          "stem_ten_god": "伤官",
+          "stem_element": "火"
+        },
+        "kind": "stem_five_combination",
+        "detail": {
+          "stems": [
+            "辛",
+            "丙"
+          ],
+          "traditional_result_element": "水"
+        },
+        "conditions": [
+          {
+            "id": "both_sides_attested",
+            "statement": "双方天干均由已审输入给出",
+            "status": "satisfied"
+          },
+          {
+            "id": "combination_transformation",
+            "statement": "五合配对成立，但合化是否成立未裁定：化气成立需另行审定的合化规则",
+            "status": "cannot_judge"
+          },
+          {
+            "id": "period_year_mapping",
+            "statement": "未指定当期运：流年落在哪一运未确定，本关系按逐运列举，不指定当期",
+            "status": "cannot_judge"
+          }
+        ],
+        "effect": {
+          "verdict": null,
+          "status": "abstain",
+          "reason": "无已审跨层效力规则：原局＋大运＋流年跨规则调用与流年用神均阻塞；结构事实本身不推效力，故拒判。合化未裁定亦不得据合推效力。"
+        }
+      },
+      {
+        "id": "R054",
+        "scope": "dayun_x_flow",
+        "period_index": 5,
+        "side_a": {
+          "layer": "dayun",
+          "stem": "辛",
+          "branch": "未",
+          "stem_ten_god": "七杀",
+          "stem_element": "金",
+          "period_index": 5
+        },
+        "side_b": {
+          "layer": "flow_year",
+          "stem": "丙",
+          "branch": "午",
+          "stem_ten_god": "伤官",
+          "stem_element": "火"
+        },
+        "kind": "stem_five_element",
+        "detail": {
+          "stems": [
+            "辛",
+            "丙"
+          ],
+          "same_stem": false,
+          "elements": [
+            "金",
+            "火"
+          ],
+          "direction_from_a_to_b": "controlled_by",
+          "ten_gods": [
+            "七杀",
+            "伤官"
+          ]
+        },
+        "conditions": [
+          {
+            "id": "both_sides_attested",
+            "statement": "双方天干与五行均由已审输入与 foundations 常量给出",
+            "status": "satisfied"
+          },
+          {
+            "id": "generating_controlling_effect",
+            "statement": "生克方向事实不等于效力：生扶克泄耗的实际效力未裁定（整体强弱未判）",
+            "status": "cannot_judge"
+          },
+          {
+            "id": "period_year_mapping",
+            "statement": "未指定当期运：流年落在哪一运未确定，本关系按逐运列举，不指定当期",
+            "status": "cannot_judge"
+          }
+        ],
+        "effect": {
+          "verdict": null,
+          "status": "abstain",
+          "reason": "无已审跨层效力规则：原局＋大运＋流年跨规则调用与流年用神均阻塞；结构事实本身不推效力，故拒判。"
+        }
+      },
+      {
+        "id": "R055",
+        "scope": "dayun_x_flow",
+        "period_index": 5,
+        "side_a": {
+          "layer": "dayun",
+          "stem": "辛",
+          "branch": "未",
+          "stem_ten_god": "七杀",
+          "stem_element": "金",
+          "period_index": 5
+        },
+        "side_b": {
+          "layer": "flow_year",
+          "stem": "丙",
+          "branch": "午",
+          "stem_ten_god": "伤官",
+          "stem_element": "火"
+        },
+        "kind": "branch_six_harmony",
+        "detail": {
+          "branches": [
+            "未",
+            "午"
+          ],
+          "same_branch": false,
+          "elements": [
+            "土",
+            "火"
+          ],
+          "direction_from_a_to_b": "generated_by",
+          "traditional_result_element": "火/土(有争议)"
+        },
+        "conditions": [
+          {
+            "id": "both_sides_attested",
+            "statement": "双方地支均由已审输入给出",
+            "status": "satisfied"
+          },
+          {
+            "id": "combination_transformation",
+            "statement": "六合配对成立，但合化是否成立未裁定：化气成立需另行审定的合化规则",
+            "status": "cannot_judge"
+          },
+          {
+            "id": "period_year_mapping",
+            "statement": "未指定当期运：流年落在哪一运未确定，本关系按逐运列举，不指定当期",
+            "status": "cannot_judge"
+          }
+        ],
+        "effect": {
+          "verdict": null,
+          "status": "abstain",
+          "reason": "无已审跨层效力规则：原局＋大运＋流年跨规则调用与流年用神均阻塞；结构事实本身不推效力，故拒判。"
+        }
+      },
+      {
+        "id": "R056",
+        "scope": "dayun_x_flow",
+        "period_index": 6,
+        "side_a": {
+          "layer": "dayun",
+          "stem": "壬",
+          "branch": "申",
+          "stem_ten_god": "正印",
+          "stem_element": "水",
+          "period_index": 6
+        },
+        "side_b": {
+          "layer": "flow_year",
+          "stem": "丙",
+          "branch": "午",
+          "stem_ten_god": "伤官",
+          "stem_element": "火"
+        },
+        "kind": "stem_five_element",
+        "detail": {
+          "stems": [
+            "壬",
+            "丙"
+          ],
+          "same_stem": false,
+          "elements": [
+            "水",
+            "火"
+          ],
+          "direction_from_a_to_b": "controls",
+          "ten_gods": [
+            "正印",
+            "伤官"
+          ]
+        },
+        "conditions": [
+          {
+            "id": "both_sides_attested",
+            "statement": "双方天干与五行均由已审输入与 foundations 常量给出",
+            "status": "satisfied"
+          },
+          {
+            "id": "generating_controlling_effect",
+            "statement": "生克方向事实不等于效力：生扶克泄耗的实际效力未裁定（整体强弱未判）",
+            "status": "cannot_judge"
+          },
+          {
+            "id": "period_year_mapping",
+            "statement": "未指定当期运：流年落在哪一运未确定，本关系按逐运列举，不指定当期",
+            "status": "cannot_judge"
+          }
+        ],
+        "effect": {
+          "verdict": null,
+          "status": "abstain",
+          "reason": "无已审跨层效力规则：原局＋大运＋流年跨规则调用与流年用神均阻塞；结构事实本身不推效力，故拒判。"
+        }
+      },
+      {
+        "id": "R057",
+        "scope": "dayun_x_flow",
+        "period_index": 7,
+        "side_a": {
+          "layer": "dayun",
+          "stem": "癸",
+          "branch": "酉",
+          "stem_ten_god": "偏印",
+          "stem_element": "水",
+          "period_index": 7
+        },
+        "side_b": {
+          "layer": "flow_year",
+          "stem": "丙",
+          "branch": "午",
+          "stem_ten_god": "伤官",
+          "stem_element": "火"
+        },
+        "kind": "stem_five_element",
+        "detail": {
+          "stems": [
+            "癸",
+            "丙"
+          ],
+          "same_stem": false,
+          "elements": [
+            "水",
+            "火"
+          ],
+          "direction_from_a_to_b": "controls",
+          "ten_gods": [
+            "偏印",
+            "伤官"
+          ]
+        },
+        "conditions": [
+          {
+            "id": "both_sides_attested",
+            "statement": "双方天干与五行均由已审输入与 foundations 常量给出",
+            "status": "satisfied"
+          },
+          {
+            "id": "generating_controlling_effect",
+            "statement": "生克方向事实不等于效力：生扶克泄耗的实际效力未裁定（整体强弱未判）",
+            "status": "cannot_judge"
+          },
+          {
+            "id": "period_year_mapping",
+            "statement": "未指定当期运：流年落在哪一运未确定，本关系按逐运列举，不指定当期",
+            "status": "cannot_judge"
+          }
+        ],
+        "effect": {
+          "verdict": null,
+          "status": "abstain",
+          "reason": "无已审跨层效力规则：原局＋大运＋流年跨规则调用与流年用神均阻塞；结构事实本身不推效力，故拒判。"
+        }
+      },
+      {
+        "id": "R058",
+        "scope": "dayun_x_flow",
+        "period_index": 8,
+        "side_a": {
+          "layer": "dayun",
+          "stem": "甲",
+          "branch": "戌",
+          "stem_ten_god": "劫财",
+          "stem_element": "木",
+          "period_index": 8
+        },
+        "side_b": {
+          "layer": "flow_year",
+          "stem": "丙",
+          "branch": "午",
+          "stem_ten_god": "伤官",
+          "stem_element": "火"
+        },
+        "kind": "stem_five_element",
+        "detail": {
+          "stems": [
+            "甲",
+            "丙"
+          ],
+          "same_stem": false,
+          "elements": [
+            "木",
+            "火"
+          ],
+          "direction_from_a_to_b": "generates",
+          "ten_gods": [
+            "劫财",
+            "伤官"
+          ]
+        },
+        "conditions": [
+          {
+            "id": "both_sides_attested",
+            "statement": "双方天干与五行均由已审输入与 foundations 常量给出",
+            "status": "satisfied"
+          },
+          {
+            "id": "generating_controlling_effect",
+            "statement": "生克方向事实不等于效力：生扶克泄耗的实际效力未裁定（整体强弱未判）",
+            "status": "cannot_judge"
+          },
+          {
+            "id": "period_year_mapping",
+            "statement": "未指定当期运：流年落在哪一运未确定，本关系按逐运列举，不指定当期",
+            "status": "cannot_judge"
+          }
+        ],
+        "effect": {
+          "verdict": null,
+          "status": "abstain",
+          "reason": "无已审跨层效力规则：原局＋大运＋流年跨规则调用与流年用神均阻塞；结构事实本身不推效力，故拒判。"
+        }
+      }
+    ]
+  },
+  "dayun_x_flow_x_natal": {
+    "total": 2,
+    "carried": 2,
+    "rows": [
+      {
+        "id": "R059",
+        "scope": "dayun_x_flow_x_natal",
+        "period_index": 5,
+        "side_a": null,
+        "side_b": null,
+        "kind": "branch_directional_meeting",
+        "detail": {
+          "branches": [
+            "巳",
+            "午",
+            "未"
+          ],
+          "traditional_result_element": "火",
+          "member_sides": [
+            {
+              "layer": "natal",
+              "stem": "乙",
+              "branch": "巳",
+              "stem_ten_god": "日主",
+              "stem_element": "木",
+              "pillar": "day"
+            },
+            {
+              "layer": "flow_year",
+              "stem": "丙",
+              "branch": "午",
+              "stem_ten_god": "伤官",
+              "stem_element": "火"
+            },
+            {
+              "layer": "dayun",
+              "stem": "辛",
+              "branch": "未",
+              "stem_ten_god": "七杀",
+              "stem_element": "金",
+              "period_index": 5
+            }
+          ]
+        },
+        "conditions": [
+          {
+            "id": "all_members_attested",
+            "statement": "三支均由已审输入给出（同一 scope 内）",
+            "status": "satisfied"
+          },
+          {
+            "id": "group_effect",
+            "statement": "方位会合的结构事实已报，但其效力未裁定：无已审跨层会合效力规则",
+            "status": "cannot_judge"
+          },
+          {
+            "id": "period_year_mapping",
+            "statement": "未指定当期运：流年落在哪一运未确定，本关系按逐运列举，不指定当期",
+            "status": "cannot_judge"
+          }
+        ],
+        "effect": {
+          "verdict": null,
+          "status": "abstain",
+          "reason": "无已审跨层效力规则：原局＋大运＋流年跨规则调用与流年用神均阻塞；结构事实本身不推效力，故拒判。"
+        }
+      },
+      {
+        "id": "R060",
+        "scope": "dayun_x_flow_x_natal",
+        "period_index": 8,
+        "side_a": null,
+        "side_b": null,
+        "kind": "branch_triple_harmony",
+        "detail": {
+          "branches": [
+            "寅",
+            "午",
+            "戌"
+          ],
+          "traditional_result_element": "火",
+          "member_sides": [
+            {
+              "layer": "natal",
+              "stem": "丙",
+              "branch": "寅",
+              "stem_ten_god": "伤官",
+              "stem_element": "火",
+              "pillar": "month"
+            },
+            {
+              "layer": "flow_year",
+              "stem": "丙",
+              "branch": "午",
+              "stem_ten_god": "伤官",
+              "stem_element": "火"
+            },
+            {
+              "layer": "dayun",
+              "stem": "甲",
+              "branch": "戌",
+              "stem_ten_god": "劫财",
+              "stem_element": "木",
+              "period_index": 8
+            }
+          ]
+        },
+        "conditions": [
+          {
+            "id": "all_members_attested",
+            "statement": "三支均由已审输入给出（同一 scope 内）",
+            "status": "satisfied"
+          },
+          {
+            "id": "group_transformation",
+            "statement": "三合成局但合化是否成立未裁定：化气成立需另行审定的合化规则",
+            "status": "cannot_judge"
+          },
+          {
+            "id": "period_year_mapping",
+            "statement": "未指定当期运：流年落在哪一运未确定，本关系按逐运列举，不指定当期",
+            "status": "cannot_judge"
+          }
+        ],
+        "effect": {
+          "verdict": null,
+          "status": "abstain",
+          "reason": "无已审跨层效力规则：原局＋大运＋流年跨规则调用与流年用神均阻塞；结构事实本身不推效力，故拒判。"
+        }
+      }
+    ]
+  }
+}
