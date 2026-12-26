@@ -88,7 +88,7 @@ try{
  await mkdir(out,{mode:0o700});check('fresh_directory',(await readdir(out)).length===0);initialized=true;await ai('before');await staticProof();
  const require=createRequire(join(web,'package.json'));const {chromium}=require('playwright');active='launch_chromium';browser=await chromium.launch({executablePath:process.env.PROTOTYPE_CHROMIUM,headless:true,args:['--no-sandbox','--disable-background-networking','--no-proxy-server','--mute-audio']});
  for(const entry of cases)await runCase(entry);
- await ai('after');check('exact_post_count',result.posts===4&&result.upstream===4);check('all_real_200',equal(result.http,Array(4).fill(200)));check('zero_guards',['external','unexpected','ai','ws','redirect','page_errors'].every(k=>result[k]===0));check('local_screenshots',result.screenshots===4);check('unique_check_ids',new Set(result.checks).size===result.checks.length);result.success=true;
+ await ai('after');check('exact_post_count',result.posts===4&&result.upstream===4);check('all_real_200',equal(result.http,Array(4).fill(200)));check('old_documents_received_no_response',result.browser_http.length===0);check('zero_guards',['external','unexpected','ai','ws','redirect','page_errors'].every(k=>result[k]===0));check('local_screenshots',result.screenshots===4);check('unique_check_ids',new Set(result.checks).size===result.checks.length);result.success=true;
 }catch(e){result.failure=active;result.failure_type=e?.name==='TimeoutError'?'timeout':'check_or_runtime';}
 finally{try{await ctx?.close();}catch{}try{await browser?.close();}catch{}}
 if(initialized)await writeFile(join(out,'summary.json'),JSON.stringify(result,null,2)+'\n',{mode:0o600,flag:'wx'});
