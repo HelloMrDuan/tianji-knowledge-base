@@ -231,14 +231,25 @@ class DreamCombinationTests(unittest.TestCase):
         self.assertEqual(bundle['concepts'][0]['attributes']['raw_sha256'],
                          'd80c42b0b8f44f5b8cf2c4e1c286b200388b65dcd321347eb7ac1011d0be5e97')
         # Batch 02 terms: the external witness agreed on the short quotes.
+        # Keep this historical Zhougong slice explicit when different
+        # books with different source-review metadata are appended.
+        self.assertEqual([t['id'] for t in bundle['terms'][5:10]],
+                         ['dream.term.' + slug for slug in
+                          ('dragon', 'fish', 'house', 'family', 'money')])
         for term in bundle['terms'][5:10]:
             comparison=term['attributes']['external_text_comparison']
             self.assertTrue(comparison['short_quote_agrees'])
             self.assertFalse(comparison['independent_edition_confirmed'])
             self.assertIn('oldid=7907671',comparison['url'])
-        # Batch 03 terms (TJ-019.2): the witness was unreachable, so the
-        # comparison is honestly recorded as not verified — never agreed.
-        for term in bundle['terms'][10:]:
+        # Batch 03 (TJ-019.2) and batch 2a (TJ-031.57) are eight
+        # historical Zhougong terms. Their specific witness was unreachable,
+        # so the comparison remains not verified — never agreed.
+        # Other books must not inherit the Zhougong witness contract.
+        self.assertEqual([t['id'] for t in bundle['terms'][10:18]],
+                         ['dream.term.' + slug for slug in
+                          ('death', 'revival', 'tooth_fall', 'tiger_house',
+                           'coffin_house', 'rain_road', 'fire_door', 'snake_water')])
+        for term in bundle['terms'][10:18]:
             comparison=term['attributes']['external_text_comparison']
             self.assertEqual(comparison['status'],'not_verified_witness_unreachable')
             self.assertIsNone(comparison['short_quote_agrees'])
