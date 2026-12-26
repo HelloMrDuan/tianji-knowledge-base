@@ -1303,3 +1303,101 @@ for (const entry of [
     });
   }
 }
+
+
+// TJ-031.106: public projector output from the existing synthetic engine
+// fixture. Regenerate via CareerPresentationWiringTests()._linked() and
+// project_execution; only sections[2].content.scopes is retained.
+const CROSS_LAYER_SCOPES: Record<string, any> = JSON.parse(readFileSync(new URL("./fixtures/career-cross-layer-public.json", import.meta.url), "utf8"));
+// Explicit structural test input (not a production dayun sequence): eight
+// rows 辛未/辛丑/甲子/乙丑/丁未/丙子/己丑/癸未 at indices 1–8, F2 pillars,
+// target year 2026. Actual combine -> build_career_presentation ->
+// project_execution returns 18 total and 12 carried, not duplicated rows.
+const CAPPED_SCOPE = JSON.parse(readFileSync(new URL("./fixtures/career-cross-layer-capped-public.json", import.meta.url), "utf8"));
+function crossLayerFixture(change?: (linkage: any) => void) {
+  const body = structuredClone(CAREER_STUB);
+  const linkage = body.result.career_presentation.sections[2];
+  linkage.status = "assembled";
+  linkage.content.scopes = structuredClone(CROSS_LAYER_SCOPES);
+  linkage.content.rules_registered = [];
+  linkage.content.efficacy_status = "no_reviewed_rules";
+  change?.(linkage);
+  return body;
+}
+test("career public structural scopes preserve literal facts on both themes and views", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("tianji.theme", "night"));
+  let calls = 0;
+  await page.route("**/api/v1/scenarios/public", async route => {
+    calls++; await route.fulfill({ status: 200, json: crossLayerFixture() });
+  });
+  await stubAiNotEnabled(page); await submitCareer(page);
+  const scope = page.getByLabel("跨层结构关系查阅", { exact: true });
+  await expect(scope).toBeVisible();
+  for (const theme of ["night", "paper"]) {
+    if (theme === "paper") await page.locator(".theme-toggle").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    for (const view of ["事业视角", "财运视角"]) {
+      await page.getByRole("tab", { name: view, exact: true }).click();
+      for (const [id, fixture] of Object.entries(CROSS_LAYER_SCOPES)) {
+        const group = scope.locator('[data-cross-layer-scope="' + id + '"]');
+        await expect(group.locator("summary")).toContainText("返回 " + fixture.carried + "/" + fixture.total + " 条");
+        if (!(await group.evaluate((el: HTMLDetailsElement) => el.open))) await group.locator("summary").click();
+        await expect(group.locator("[data-cross-layer-row]")).toHaveCount(fixture.carried);
+        for (const [i, row] of fixture.rows.entries()) {
+          const item = group.locator("[data-cross-layer-row]").nth(i);
+          const members = row.side_a ? [row.side_a, row.side_b] : row.detail.member_sides;
+          await expect(item).toHaveAttribute("data-cross-layer-kind", row.kind);
+          for (const member of members) await expect(item).toContainText(member.stem + member.branch);
+          if (row.period_index !== null) await expect(item).toContainText("第 " + row.period_index + " 运");
+        }
+      }
+    }
+    for (const width of [360, 390, 1280]) {
+      await page.setViewportSize({ width, height: 844 }); await expectNoHorizontalOverflow(page);
+    }
+  }
+  await expect(scope).toContainText("不作效力判断");
+  await expect(scope).not.toContainText("R045");
+  await expect(scope).toContainText("火/土(有争议)");
+  expect(calls).toBe(1);
+});
+test("career cross-layer distinguishes truncation, zero, and a malformed group", async ({ page }) => {
+  await page.route("**/api/v1/scenarios/public", async route => {
+    await route.fulfill({ status: 200, json: crossLayerFixture(linkage => {
+      const scopes = linkage.content.scopes;
+      scopes.dayun_x_flow = structuredClone(CAPPED_SCOPE);
+      scopes.flow_x_natal = { total: 0, carried: 0, rows: [] };
+      scopes.dayun_x_flow_x_natal.carried = 999;
+    }) });
+  });
+  await stubAiNotEnabled(page); await submitCareer(page);
+  const scope = page.getByLabel("跨层结构关系查阅", { exact: true });
+  const zero = scope.locator('[data-cross-layer-scope="flow_x_natal"]');
+  await expect(zero).toContainText("返回 0/0 条"); await zero.locator("summary").click();
+  await expect(zero).toContainText("本范围没有返回命中关系");
+  const capped = scope.locator('[data-cross-layer-scope="dayun_x_flow"]');
+  await capped.locator("summary").click();
+  await expect(capped).toContainText("返回 12/18 条");
+  await expect(capped).toContainText("另有 6 条未返回");
+  await expect(capped.locator("[data-cross-layer-row]")).toHaveCount(12);
+  await expect(scope.locator('[data-cross-layer-scope="dayun_x_flow_x_natal"]')).toContainText("返回内容格式异常");
+});
+for (const [name, mutation, expected] of [
+  ["unassembled", (s: any) => { s.status = "not_assembled"; delete s.content.scopes; }, "本次未装配跨层结构"],
+  ["missing", (s: any) => { delete s.content.scopes; }, "本次未返回跨层关系明细"],
+  ["unknown scope", (s: any) => { s.content.scopes.flow_x_natal.rows[0].scope = "unknown"; }, "返回内容格式异常"],
+  ["unknown kind", (s: any) => { s.content.scopes.flow_x_natal.rows[0].kind = "unknown"; }, "返回内容格式异常"],
+  ["malformed member", (s: any) => { s.content.scopes.flow_x_natal.rows[0].side_a.stem = "坏值"; }, "返回内容格式异常"],
+  ["forged disputed element", (s: any) => { s.content.scopes.flow_x_natal.rows[0].kind = "stem_five_combination"; s.content.scopes.flow_x_natal.rows[0].detail.traditional_result_element = "火/土(有争议)"; }, "返回内容格式异常"],
+  ["forged effect", (s: any) => { s.content.scopes.flow_x_natal.rows[0].effect.verdict = "吉"; }, "返回内容格式异常"],
+] as const) test("career cross-layer rejects or distinguishes " + name, async ({ page }) => {
+  await page.route("**/api/v1/scenarios/public", async route => {
+    await route.fulfill({ status: 200, json: crossLayerFixture(mutation) });
+  });
+  await stubAiNotEnabled(page); await submitCareer(page);
+  const scope = page.getByLabel("跨层结构关系查阅", { exact: true });
+  await expect(scope).toContainText(expected);
+  if (name !== "unassembled" && name !== "missing") {
+    await expect(scope.locator('[data-cross-layer-scope="flow_x_natal"] [data-cross-layer-row]')).toHaveCount(0);
+  } else await expect(scope.locator("[data-cross-layer-row]")).toHaveCount(0);
+});
