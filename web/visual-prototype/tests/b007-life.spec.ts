@@ -113,3 +113,58 @@ test("TJ-025.3 controlled API: 360/390/768/1440px life result has no horizontal 
   }
   expect(years).toHaveLength(4);
 });
+
+// Real Chromium with controlled life response. The user's explicit click
+// belongs to the displayed report, not another tab's later year preference.
+for (const entry of [
+  { path: "/yearly-structure", group: ".life-next-actions", field: "目标年份", label: "yearly bottom" },
+  { path: "/career-wealth-structure", group: ".life-next-actions", field: "观察年份", label: "career bottom" },
+  { path: "/romance-structure", group: ".life-next-actions", field: "观察年份", label: "romance bottom" },
+  { path: "/yearly-structure", group: ".slice-hub-cards", field: "目标年份", label: "yearly top control" },
+]) {
+  const variants = entry.group === ".life-next-actions" ? [true, false] : [true];
+  for (const conflict of variants) {
+    test(`mobile report detail year: ${entry.label} ${conflict ? "foreign" : "normal"}`, async ({ page, context }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const other = await context.newPage();
+      const readYear = () => other.evaluate(() => localStorage.getItem("tianji.scenario.target-year.v1"));
+      const readProfile = () => other.evaluate(() => localStorage.getItem("tianji.profile.birth.v1"));
+      const seen: number[] = [];
+      await interceptLife(page, seen);
+      try {
+        await other.goto("/bazi-profile");
+        await other.getByRole("button", { name: "填入示例", exact: true }).click();
+        await other.getByRole("button", { name: "保存资料", exact: true }).click();
+        await expect.poll(readProfile).not.toBeNull();
+        const profile = await readProfile();
+        await other.goto("/yearly-structure");
+        const foreign = other.getByLabel("目标年份", { exact: true });
+        await foreign.fill("2025");
+        await foreign.fill("2026");
+        await expect.poll(readYear).toBe("2026");
+        await page.goto("/");
+        await page.locator('[data-testid="home-layer-3"] a[href="/life-overview"]').click();
+        await expect(page.getByLabel("出生日期", { exact: true })).toHaveValue("2000-01-07");
+        await expect(page.getByLabel("观察年份", { exact: true })).toHaveValue("2026");
+        await page.locator(".life-submit").click();
+        await expect(page.locator(".life-result-head")).toContainText("2026");
+        expect(seen).toEqual([2026]);
+        if (conflict) {
+          await foreign.fill("2027");
+          await expect.poll(readYear).toBe("2027");
+          await expect(page.locator(".life-result-head")).toContainText("2026");
+        }
+        await page.locator(`${entry.group} a[href="${entry.path}"]`).click();
+        await expect(page).toHaveURL(new RegExp(entry.path + "$"));
+        await expect(page.getByLabel(entry.field, { exact: true })).toHaveValue("2026");
+        await expect(page.getByLabel("出生日期", { exact: true })).toHaveValue("2000-01-07");
+        await expect(page.getByLabel("出生时间", { exact: true })).toHaveValue("12:00");
+        await expect.poll(readYear).toBe("2026");
+        expect(await readProfile()).toBe(profile);
+        expect(seen).toEqual([2026]); // navigation alone does not start a calculation
+      } finally {
+        await other.close();
+      }
+    });
+  }
+}

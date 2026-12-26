@@ -1772,10 +1772,10 @@ export function LifeOverviewPage() {
               <Link href="/daily-structure">今日结构</Link>
               <Link href="/weekly-structure">本周结构</Link>
               <Link href="/monthly-structure">本月结构</Link>
-              <Link href="/yearly-structure">{targetYear} 流年</Link>
-              <Link href="/romance-structure">桃花姻缘</Link>
+              <Link href="/yearly-structure" onClick={() => saveTargetYear(targetYear)}>{targetYear} 流年</Link>
+              <Link href="/romance-structure" onClick={() => saveTargetYear(targetYear)}>桃花姻缘</Link>
               <Link href="/compatibility-structure">缘分合盘</Link>
-              <Link href="/career-wealth-structure">事业财运</Link>
+              <Link href="/career-wealth-structure" onClick={() => saveTargetYear(targetYear)}>事业财运</Link>
               <Link href="/ask">一事占问</Link>
             </div>
           </section>
