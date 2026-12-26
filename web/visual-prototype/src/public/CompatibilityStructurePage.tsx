@@ -17,7 +17,7 @@ import { combinationSummary, presentationSection } from "./presentation";
 import "./presentation-blocks.css";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly, UndecidedNote } from "./DualLayer";
 import { joinSentences, oneUndecidedLine } from "./plainSummary";
-import { readSavedBirthProfile, saveBirthProfile, clearBirthProfile } from "./birthProfile";
+import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile, clearBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime, regionToTimezone, REGION_OPTIONS } from "./birthProfile";
 import "./compatibility-structure.css";
 
@@ -359,6 +359,7 @@ export function CompatibilityStructurePage() {
     setError("");
     setResult(null);
     try {
+      const canAutoSave = captureBirthProfileAutoSaveGuard();
       // Both birth values are computed once here and reused for the
       // single compatibility call, so the response describes the same
       // two birth instants. They stay inside try: toApiValue throws
@@ -396,6 +397,7 @@ export function CompatibilityStructurePage() {
       if (version !== requestVersion.current) return;
       // A：仅用户显式修改后才更新；未修改不覆写原始档案
       (() => {
+        if (!canAutoSave()) return;
         const initialSolar = toSolarDateString(saved);
         if (aDate === initialSolar && aTime === saved.time) return;
         if (aDate === initialSolar) {

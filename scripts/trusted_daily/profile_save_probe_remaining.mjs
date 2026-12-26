@@ -26,7 +26,7 @@ async function ai(tag){const r=await get(S);check(tag+'_ai_http',r.status===200)
 async function staticProof(){const local=await readFile(join(web,'dist/index.html')),html=local.toString('utf8');const actual=await get('/');check('static_root',actual.status===200&&actual.body.equals(local)&&!html.includes('/@vite/client'));const paths=[...new Set([...html.matchAll(/(?:src|href)=["'](\/assets\/[^"']+)["']/g)].map(m=>m[1]))];check('static_js_css',paths.some(x=>x.endsWith('.js'))&&paths.some(x=>x.endsWith('.css')));for(const p of paths){const r=await get(p);check('static_asset_'+paths.indexOf(p),r.status===200&&r.body.equals(await readFile(join(web,'dist',p.slice(1)))));}result.static_index_sha256=sha(local);}
 async function wait(id,pred,timeout=20000){const end=Date.now()+timeout;while(Date.now()<end){if(await pred()){check(id,true);return;}await new Promise(r=>setTimeout(r,50));}check(id,false);}
 const storage='tianji.profile.birth.v1';
-const cases=[
+const conflictCases=[
  {label:'weekly',path:'/weekly-structure',scenario:'weekly',result:'.period-result',extra:{anchor_date:'2026-10-04'},control:['本周参考日期','2026-10-04']},
  {label:'monthly',path:'/monthly-structure',scenario:'monthly',result:'.period-result',extra:{target_month:'2026-10'},control:['查看月份','2026-10']},
  {label:'romance',path:'/romance-structure',scenario:'romance',result:'.romance-result',extra:{target_year:2026},control:['观察年份','2026']},
@@ -36,6 +36,7 @@ const cases=[
  {label:'compatibility-edited',path:'/compatibility-structure',scenario:'compatibility',result:'.compat-result'},
  {label:'compatibility-unchanged',path:'/compatibility-structure',scenario:'compatibility',result:'.compat-result',unchanged:true},
 ];
+const cases=[...conflictCases,...conflictCases.filter(x=>!x.unchanged).map(x=>({...x,label:x.label+'-normal',normal:true}))];
 async function runCase(entry){
  const {label,scenario}=entry,edited=!entry.unchanged,birth_value=(edited?'2000-01-08':'2000-01-07')+'T12:00:00+08:00',birth_zone='Asia/Shanghai';
  const input={birth_value,birth_zone,...entry.extra};
@@ -67,13 +68,14 @@ async function runCase(entry){
   await page.locator('form button[type="submit"]').first().click();
   await wait(label+'_old_response_held',()=>!!records[0]?.body&&!records[0].delivered);
   c('old_real_contract',records[0].status===200&&(scenario==='bazi'?records[0].body.domain==='bazi':records[0].body.scenario_id===scenario&&records[0].body.status==='production_limited'));
-  await settings.locator('.birth-date-row select').first().selectOption('2001');await settings.getByRole('button',{name:'保存资料',exact:true}).click();await wait(label+'_explicit_new_save',async()=>isProfile(await read(),2001,7));const snapshot=await read();
+  if(!entry.normal){await settings.locator('.birth-date-row select').first().selectOption('2001');await settings.getByRole('button',{name:'保存资料',exact:true}).click();await wait(label+'_explicit_new_save',async()=>isProfile(await read(),2001,7));}
+  const snapshot=await read();
   cr.delay_ms=Date.now()-records[0].started;c('held_before_release',!records[0].delivered&&cr.delay_ms<27000);release();
   await wait(label+'_all_delivered',()=>records.length===requests.length&&records.every(x=>x.delivered&&x.status===200));
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   const report=page.locator(entry.result);await wait(label+'_report_visible',()=>report.isVisible());
   const after=await read();cr.outcome=equal(after,snapshot)?'preserved':isProfile(after,2000,edited?8:7)?'overwritten':'unexpected';
-  c('classified_storage',cr.outcome!=='unexpected');c('browser_http',result.browser_http.filter(x=>x[0]===label&&x[2]===200).length===requests.length);
+  c('expected_storage',entry.normal?cr.outcome==='overwritten':cr.outcome==='preserved');if(entry.normal)cr.outcome='saved-without-conflict';c('browser_http',result.browser_http.filter(x=>x[0]===label&&x[2]===200).length===requests.length);
   await report.scrollIntoViewIfNeeded();await page.screenshot({path:join(out,label+'.png'),animations:'disabled'});result.screenshots++;cr.success=true;
  }finally{release();try{await ctx?.close();}catch{}ctx=null;}
 }
@@ -83,7 +85,7 @@ try{
  await mkdir(out,{mode:0o700});check('fresh_directory',(await readdir(out)).length===0);initialized=true;await ai('before');await staticProof();
  const require=createRequire(join(web,'package.json'));const {chromium}=require('playwright');active='launch_chromium';browser=await chromium.launch({executablePath:process.env.PROTOTYPE_CHROMIUM,headless:true,args:['--no-sandbox','--disable-background-networking','--no-proxy-server','--mute-audio']});
  for(const entry of cases)await runCase(entry);
- await ai('after');check('exact_post_count',result.posts===9&&result.upstream===9);check('all_real_200',equal(result.http,Array(9).fill(200)));check('zero_guards',['external','unexpected','ai','ws','redirect','page_errors'].every(k=>result[k]===0));check('local_screenshots',result.screenshots===8);check('unique_check_ids',new Set(result.checks).size===result.checks.length);result.success=true;
+ await ai('after');check('exact_post_count',result.posts===17&&result.upstream===17);check('all_real_200',equal(result.http,Array(17).fill(200)));check('zero_guards',['external','unexpected','ai','ws','redirect','page_errors'].every(k=>result[k]===0));check('local_screenshots',result.screenshots===15);check('unique_check_ids',new Set(result.checks).size===result.checks.length);result.success=true;
 }catch(e){result.failure=active;result.failure_type=e?.name==='TimeoutError'?'timeout':'check_or_runtime';}
 finally{try{await ctx?.close();}catch{}try{await browser?.close();}catch{}}
 if(initialized)await writeFile(join(out,'summary.json'),JSON.stringify(result,null,2)+'\n',{mode:0o600,flag:'wx'});

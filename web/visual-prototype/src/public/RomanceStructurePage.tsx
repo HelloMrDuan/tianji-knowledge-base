@@ -17,7 +17,7 @@ import "./presentation-blocks.css";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly } from "./DualLayer";
 import { xianchiMeaningLine, spousePalaceMeaningLine } from "./plainSummary";
 import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
-import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
+import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import "./romance-structure.css";
 
@@ -94,6 +94,8 @@ export function RomanceStructurePage() {
     setError("");
     setResult(null);
     try {
+      const canAutoSave = captureBirthProfileAutoSaveGuard();
+      const currentProfile = readSavedBirthProfile();
       if (!isValidTargetYear(targetYear)) throw new Error("请选择 1901 至 2098 年的公历年份");
       const romanceInput: {
         birth_value: string;
@@ -102,7 +104,6 @@ export function RomanceStructurePage() {
         traditional_role?: "male" | "female";
       } = {
         birth_value: (() => {
-        const currentProfile = readSavedBirthProfile();
         const initialSolar = toSolarDateString(currentProfile);
         if (date === initialSolar && time === currentProfile.time) {
           return toApiValue(currentProfile);
@@ -113,14 +114,14 @@ export function RomanceStructurePage() {
         return toApiValue(fromSolarEdit(date, time, currentProfile.region, currentProfile));
       })(),
         target_year: targetYear,
-        birth_zone: toApiZone(readSavedBirthProfile()),
+        birth_zone: toApiZone(currentProfile),
       };
       // 仅当用户显式选择传统口径时才发送；未选择时请求与既往逐字一致。
       if (role) romanceInput.traditional_role = role;
       const response = await executeRomanceScenario(romanceInput);
       if (version !== requestVersion.current) return;
       (() => {
-        const currentProfile = readSavedBirthProfile();
+        if (!canAutoSave()) return;
         const initialSolar = toSolarDateString(currentProfile);
         if (date === initialSolar && time === currentProfile.time) {
           return;

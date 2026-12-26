@@ -33,7 +33,7 @@ import {
 } from "./presentation";
 import "./presentation-blocks.css";
 import { readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
-import { readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
+import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import "./career-wealth-structure.css";
 
@@ -1035,6 +1035,8 @@ export function CareerWealthStructurePage() {
     setFullDayunLoading(false);
     setSubmittedBirth(null);
     try {
+      const canAutoSave = captureBirthProfileAutoSaveGuard();
+      const currentProfile = readSavedBirthProfile();
       if (!isValidTargetYear(year)) throw new Error("请选择 1901 至 2098 年的公历年份");
       // T-D1: traditional_role is an optional scenario input; the
       // typed executor signature does not list it yet, so the input
@@ -1042,7 +1044,6 @@ export function CareerWealthStructurePage() {
       // parameter type) and the key is only present when explicitly
       // selected. No api.ts change in this slice.
       const birthValue = (() => {
-        const currentProfile = readSavedBirthProfile();
         const initialSolar = toSolarDateString(currentProfile);
         if (date === initialSolar && time === currentProfile.time) {
           return toApiValue(currentProfile);
@@ -1060,15 +1061,15 @@ export function CareerWealthStructurePage() {
       } = {
         birth_value: birthValue,
         target_year: year,
-        birth_zone: toApiZone(readSavedBirthProfile()),
+        birth_zone: toApiZone(currentProfile),
       };
       if (dayunRole) careerInput.traditional_role = dayunRole;
       const response = await executeCareerScenario(careerInput);
       if (version !== requestVersion.current) return;
       setDayun(response.result?.dayun_presentation ?? null);
-      setSubmittedBirth({ value: birthValue, zone: toApiZone(readSavedBirthProfile()) });
+      setSubmittedBirth({ value: birthValue, zone: careerInput.birth_zone });
       (() => {
-        const currentProfile = readSavedBirthProfile();
+        if (!canAutoSave()) return;
         const initialSolar = toSolarDateString(currentProfile);
         if (date === initialSolar && time === currentProfile.time) {
           return;

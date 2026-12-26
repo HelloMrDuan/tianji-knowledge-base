@@ -15,7 +15,7 @@ import {
 } from "./PresentationBlocks";
 import { cleanPublicText, combinationSummary, currentPeriod, currentPeriodText, flowBoundaryRowForYear, presentationSection, sectionLines, stringifyFacts } from "./presentation";
 import "./presentation-blocks.css";
-import { readSavedBirthProfile, saveBirthProfile, clearBirthProfile, getSavedBirthFingerprint, toApiValue, toApiZone, validateBirthInput, onBirthProfileCleared, type BirthProfile } from "./birthProfile";
+import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile, clearBirthProfile, getSavedBirthFingerprint, toApiValue, toApiZone, validateBirthInput, onBirthProfileCleared, type BirthProfile } from "./birthProfile";
 import { clearAllLocalData, presentLocalDataLabels } from "./localData";
 import { resetThemeDomToDefault } from "./theme";
 import { BirthInputFields } from "./BirthInputFields";
@@ -461,9 +461,10 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
     setPatternPresentation(null);
     setStrengthLoadError(false);
     try {
+      const canAutoSave = captureBirthProfileAutoSaveGuard();
       const response = await executeBazi({ value: toApiValue(profile), zone: toApiZone(profile), strength_variant: "ditiansui-root-visibility-v1" });
       if (version !== requestVersion.current) return;
-      saveBirthProfile(profile);
+      if (canAutoSave()) saveBirthProfile(profile);
       setResult(response);
       // TJ-013.3 第一阶段 + TJ-017.3 第二阶段：同一出生输入另取场景
       // 信封中的呈现对象；传统口径仅在用户显式选择时随请求发送。

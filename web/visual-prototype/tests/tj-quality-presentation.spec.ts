@@ -1152,3 +1152,88 @@ test.describe("visual defects (TJ-031.24 R6)", () => {
   });
 });
 
+
+// Browser-local write ownership only; fixtures do not validate fortune
+// calculations. The trusted machine independently tests genuine responses.
+const ownershipCases = [
+  { label: "weekly", path: "/weekly-structure", scenario: "weekly", result: ".period-result", fixture: FORTUNE.weekly },
+  { label: "monthly", path: "/monthly-structure", scenario: "monthly", result: ".period-result", fixture: FORTUNE.monthly },
+  { label: "romance", path: "/romance-structure", scenario: "romance", result: ".romance-result", fixture: ROMANCE_STUB },
+  { label: "career", path: "/career-wealth-structure", scenario: "career", result: ".career-result", fixture: CAREER_STUB },
+  { label: "life", path: "/life-overview", scenario: "life", result: ".life-result", fixture: LIFE_STUB },
+  { label: "bazi", path: "/bazi-profile", scenario: "bazi", result: ".bazi-live-result", fixture: BAZI_RESEARCH_DOMAIN },
+  { label: "compatibility", path: "/compatibility-structure", scenario: "compatibility", result: ".compat-result", fixture: COMPAT_STUB },
+];
+for (const entry of ownershipCases) {
+  const variants = entry.scenario === "compatibility"
+    ? ["edited-foreign", "edited-normal", "unchanged-foreign"]
+    : ["edited-foreign", "edited-normal"];
+  for (const variant of variants) {
+    test(`remaining cross-tab ownership: ${entry.label} ${variant}`, async ({ page, context }) => {
+      const settings = await context.newPage();
+      const key = "tianji.profile.birth.v1";
+      const read = () => settings.evaluate(k => JSON.parse(localStorage.getItem(k) || "null"), key);
+      await stubAiNotEnabled(page);
+      await stubAiNotEnabled(settings);
+      const errors: string[] = [];
+      page.on("pageerror", err => errors.push(err.message));
+      const requests: any[] = [];
+      let captured!: () => void, release!: () => void;
+      const started = new Promise<void>(resolve => {captured = resolve;});
+      const held = new Promise<void>(resolve => {release = resolve;});
+      const routeResponse = async (route: import("@playwright/test").Route) => {
+        const body = route.request().postDataJSON();
+        requests.push(body);
+        if (entry.scenario === "bazi" && body.scenario_id === "bazi-profile") {
+          return route.fulfill({ status: 200, json: BAZI_RESEARCH_SCENARIO });
+        }
+        captured();
+        await held;
+        return route.fulfill({ status: 200, json: entry.fixture });
+      };
+      await page.route("**/api/v1/scenarios/public", routeResponse);
+      if (entry.scenario === "bazi") await page.route("**/api/v1/public/execute", routeResponse);
+      try {
+        await settings.goto("/bazi-profile");
+        await settings.getByRole("button", { name: "填入示例", exact: true }).click();
+        await settings.getByRole("button", { name: "保存资料", exact: true }).click();
+        await expect.poll(read).toMatchObject({year: 2000, month: 1, day: 7});
+        await page.goto(entry.path);
+        const edited = variant !== "unchanged-foreign";
+        if (entry.scenario === "bazi") {
+          await page.locator(".birth-date-row select").nth(2).selectOption("8");
+        } else if (entry.scenario === "compatibility") {
+          const dates = page.getByLabel("出生日期", {exact:true});
+          await expect(dates.first()).toHaveValue("2000-01-07");
+          if (edited) await dates.first().fill("2000-01-08");
+          await dates.nth(1).fill("2000-02-01");
+          await page.getByLabel("出生时间", {exact:true}).nth(1).fill("12:00");
+        } else {
+          const date = page.getByLabel("出生日期", {exact:true});
+          await expect(date).toHaveValue("2000-01-07");
+          await date.fill("2000-01-08");
+        }
+        await page.locator('form button[type="submit"]').first().click();
+        await started;
+        const oldInput = requests[0].input;
+        const date = oldInput.birth_value ?? oldInput.value ?? oldInput.person_a_birth_value;
+        expect(date).toContain(edited ? "2000-01-08T12:00" : "2000-01-07T12:00");
+        if (variant !== "edited-normal") {
+          await settings.locator(".birth-date-row select").first().selectOption("2001");
+          await settings.getByRole("button", {name: "保存资料",exact:true}).click();
+          await expect.poll(read).toMatchObject({year:2001,month:1,day:7});
+        }
+        const snapshot = await read();
+        release();
+        await expect(page.locator(entry.result)).toBeVisible();
+        await expect.poll(() => requests.length).toBe(entry.scenario === "bazi" ? 2 : 1);
+        if (variant === "edited-normal") {
+          expect(await read()).toMatchObject({year:2000,month:1,day:8,time:"12:00"});
+        } else {
+          expect(await read()).toEqual(snapshot);
+        }
+        expect(errors).toEqual([]);
+      } finally {release(); await settings.close();}
+    });
+  }
+}
