@@ -7,7 +7,7 @@ import "./dream-scene-explorer.css";
 // the same reviewed API on both pages.
 export const DREAM_SCENE_EXAMPLES = [
   { label: "蛇咬", scene: "蛇咬人", category: "动物", glyph: "巳", hint: "被蛇咬住手", example: "我梦见一条蛇咬住我的手" },
-  { label: "入水", scene: "自在身处水中", category: "自然", glyph: "水", hint: "身处水中自在", example: "我梦见我在水里感到很自在" },
+  { label: "入水", scene: "自在水中", category: "自然", glyph: "水", hint: "身处水中自在", example: "我梦见我在水里感到很自在" },
   { label: "火中", scene: "身在火中", category: "自然", glyph: "火", hint: "自己站在火里", example: "我梦见我站在火里" },
   { label: "飞天", scene: "人飞上天", category: "动作", glyph: "云", hint: "飞向天空", example: "我梦见我飞向天空" },
   { label: "坠井", scene: "人坠井中", category: "动作", glyph: "井", hint: "掉进井里", example: "我梦见我掉进井里" },

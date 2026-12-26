@@ -44,8 +44,10 @@ test("verified scene cards remain readable and accessible on mobile", async ({ p
 
 // This spec requires the assembled reviewed runtime, not a stub. Each
 // button sends the displayed synthetic narrative through the public API.
+// Expected short excerpts are already published in DREAM_KNOWLEDGE_BATCH_01/02/03/05 and Golden tests.
+const reviewedQuotes = ["蛇咬人主得大财","自在水中大吉利","身在火中贵人扶","飞上天富贵大吉","身坠井中疾病凶","乘龙入水有贵位","群鱼游水主有财","屋宅更新主大吉","兄弟相打大吉利","拾得钱物皆大吉","见人死自死皆吉","死人复活主有信","齿自落者父母凶","虎入宅中官职重","将棺入宅禄位至","行路逢雨有酒食","天火烧门主凶事","蛇行水内主迁荣"] as const;
 const allScenes = [
-  ["蛇咬", "蛇咬人"], ["入水", "自在身处水中"], ["火中", "身在火中"],
+  ["蛇咬", "蛇咬人"], ["入水", "自在水中"], ["火中", "身在火中"],
   ["飞天", "人飞上天"], ["坠井", "人坠井中"], ["乘龙", "乘龙入水"],
   ["游鱼", "群鱼游水"], ["新屋", "屋宅更新"], ["兄弟", "兄弟相打"], ["拾钱", "拾得钱物"],
   ["死亡", "见人死自死"], ["复活", "死人复活"], ["掉牙", "齿自落"],
@@ -60,7 +62,7 @@ for (const entry of [
   test(`${entry.url} all eighteen discoverable scenarios match real reviewed API and no bare entity overmatch`, async ({ page }) => {
     await page.goto(entry.url);
     const explorer = page.getByLabel(entry.section);
-    for (const [label, expected] of allScenes) {
+    for (const [index, [label, expected]] of allScenes.entries()) {
       await explorer.getByRole("button", { name: `填入${label}梦境示例` }).click();
       const response = page.waitForResponse(r => new URL(r.url()).pathname === entry.api && r.request().method() === "POST");
       await page.getByRole("button", { name: entry.submit, exact: true }).click();
@@ -71,6 +73,7 @@ for (const entry of [
       expect(body[entry.field][0].scene).toBe(expected);
       expect(body[entry.field][0].source_title).toBeTruthy();
       expect(body[entry.field][0].short_quote).toBeTruthy();
+      expect(body[entry.field][0].short_quote).toBe(reviewedQuotes[index]);
       expect(body[entry.field][0].evidence_level).toBe("C");
       const result = page.locator(entry.field === "matches" ? ".dream-culture-match" : ".dream-interpret-symbol");
       await expect(result).toHaveCount(1);
