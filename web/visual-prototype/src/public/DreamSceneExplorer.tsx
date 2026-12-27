@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { lookupDreamCulture, type DreamCultureMatch } from "./api";
 import "./dream-scene-explorer.css";
 
 // The titles and synthetic descriptions correspond to the existing
@@ -32,6 +33,8 @@ export const DREAM_SCENE_EXAMPLES = [
   { label: "亡故亲人和思念", scene: "亡故亲人和思念", category: "人物", glyph: "思", hint: "梦见已故亲友且自述思念", example: "梦见已故母亲，非常思念她" },
 ] as const;
 
+type Example = typeof DREAM_SCENE_EXAMPLES[number];
+
 const CATEGORIES = ["全部", ...new Set(DREAM_SCENE_EXAMPLES.map((item) => item.category))];
 
 export function DreamSceneExplorer({ prefix, dream, onSelect }: {
@@ -39,6 +42,54 @@ export function DreamSceneExplorer({ prefix, dream, onSelect }: {
   dream: string;
   onSelect: (example: string) => void;
 }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const requestVersion = useRef(0);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+  const [selected, setSelected] = useState<Example | null>(null);
+  const [entry, setEntry] = useState<DreamCultureMatch | null>(null);
+  const [reading, setReading] = useState(false);
+  const [readError, setReadError] = useState("");
+  useEffect(() => () => { requestVersion.current += 1; }, []);
+
+  async function readExample(item: Example, opener?: HTMLButtonElement) {
+    // Only a fixed public example may be looked up. Never read, replace or
+    // submit the user's narrative, and never infer a match from a category.
+    if (opener) openerRef.current = opener;
+    const version = ++requestVersion.current;
+    setSelected(item);
+    setEntry(null);
+    setReadError("");
+    setReading(true);
+    if (!dialogRef.current?.open) dialogRef.current?.showModal();
+    try {
+      const data = await lookupDreamCulture(item.example);
+      if (version !== requestVersion.current) return;
+      const match = data.matches[0];
+      const nonempty = (value: unknown) => typeof value === "string" && value.trim().length > 0;
+      // Missing, ambiguous or mismatched replies cannot become a library entry.
+      if (data.status !== "reviewed_cultural_matches" || data.matches.length !== 1 ||
+          match?.scene !== item.scene || match.evidence_level !== "C" ||
+          !nonempty(match.short_quote) || !nonempty(match.cultural_reading)) {
+        setReadError("本次没有返回与此场景唯一且严格对应的已审核条目，暂不展示原文。");
+      } else {
+        setEntry(match);
+      }
+    } catch {
+      if (version === requestVersion.current) setReadError("原典查阅暂不可用，请稍后重试。");
+    } finally {
+      if (version === requestVersion.current) setReading(false);
+    }
+  }
+
+  function closeReader() {
+    requestVersion.current += 1;
+    setSelected(null);
+    setEntry(null);
+    setReadError("");
+    setReading(false);
+    openerRef.current?.focus();
+  }
+
   const [category, setCategory] = useState("全部");
   const [keyword, setKeyword] = useState("");
   const normalized = keyword.trim();
@@ -62,8 +113,8 @@ export function DreamSceneExplorer({ prefix, dream, onSelect }: {
       </div>
       <div className={grid}>
         {items.map((item) => (
+          <div className="dream-scene-card" key={item.label}>
           <button
-            key={item.label}
             type="button"
             className={prefix + "-item"}
             aria-label={`填入${item.label}梦境示例`}
@@ -77,8 +128,42 @@ export function DreamSceneExplorer({ prefix, dream, onSelect }: {
             </span>
             <span className={prefix + "-arrow"} aria-hidden="true">↗</span>
           </button>
+          <button className="dream-scene-read" type="button" aria-haspopup="dialog"
+            aria-label={`独立查阅${item.scene}原典`}
+            onClick={(event) => void readExample(item, event.currentTarget)}>
+            查阅此条原典
+          </button>
+          </div>
         ))}
       </div>
+      <dialog ref={dialogRef} className="dream-scene-reader" aria-labelledby={`${prefix}-reader-title`}
+        onClose={closeReader} onCancel={() => { requestVersion.current += 1; }}>
+        <div className="dream-scene-reader-head">
+          <span className="eyebrow">已审场景 · 独立文化查阅</span>
+          <button type="button" className="dream-scene-read" autoFocus onClick={() => dialogRef.current?.close()}>返回原查找</button>
+        </div>
+        <h3 id={`${prefix}-reader-title`}>{selected?.scene ?? "梦象原典"}</h3>
+        {selected && <p>具体所指：{selected.hint}。仅查目录中的公开示例，不提交或修改你填写的梦境。</p>}
+        {reading && <p role="status">正在查阅此条已审核梦象…</p>}
+        {readError && <p role="alert">{readError}</p>}
+        {entry && selected && <article data-testid="dream-scene-reader-entry">
+          <h4>古籍原文短引</h4>
+          <blockquote>{entry.short_quote}</blockquote>
+          <h4>文化记载</h4>
+          <p>{entry.cultural_reading}</p>
+          <h4>典籍出处与审核状态</h4>
+          <p>出处：{typeof entry.source_title === "string" && entry.source_title.trim() ? entry.source_title : "本次未返回来源书名"} · C级审核证据</p>
+          <p>版本、卷页未由本接口返回，不补造出处；传统文化记录并非个人吉凶预测或心理、医学诊断。</p>
+          <h4>同类已审场景目录</h4>
+          <p>仅按目录分类供另行查阅，不代表这些场景含义相同或与你的叙述匹配。</p>
+          <div className="dream-scene-related">
+            {DREAM_SCENE_EXAMPLES.filter(other => other.category === selected.category && other.scene !== selected.scene).map(other =>
+              <button key={other.scene} type="button" className="dream-scene-read"
+                aria-label={`继续查阅${other.scene}原典`} onClick={() => void readExample(other)}>{other.scene}</button>)}
+            {DREAM_SCENE_EXAMPLES.filter(other => other.category === selected.category && other.scene !== selected.scene).length === 0 && <span>暂无同类其他已审核示例。</span>}
+          </div>
+        </article>}
+      </dialog>
       {items.length === 0 && <p className="dream-scene-no-results">没有对应的已审示例。你仍可在下方写下所见梦境，实际查阅审核知识库。</p>}
     </>
   );

@@ -4,3 +4,22 @@
 .dream-scene-filters select:focus-visible, .dream-scene-filters input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .dream-scene-filters span, .dream-scene-no-results { font-size: 13px; color: var(--ink-soft); line-height: 1.8; }
 .dream-culture-layout, .dream-interpret-layout { margin-bottom: 24px; }
+
+.dream-scene-card { display: grid; grid-template-rows: 1fr auto; gap: 4px; min-width: 0; }
+.dream-scene-read { min-height: 44px; min-width: 44px; box-sizing: border-box; font: inherit; font-size: 13px; padding: 8px; line-height: 1.35; overflow-wrap: anywhere; border: 1px solid var(--hair); border-radius: 5px; background: var(--paper); color: var(--ink); cursor: pointer; }
+.dream-scene-read:hover { border-color: var(--gold); }
+.dream-scene-read:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.dream-scene-reader { box-sizing: border-box; width: min(640px, calc(100vw - 24px)); max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overflow-wrap: anywhere; border: 1px solid var(--hair); border-radius: 12px; padding: clamp(12px, 4vw, 24px); background: var(--paper); color: var(--ink); }
+.dream-scene-reader::backdrop { background: rgba(0, 0, 0, .60); }
+.dream-scene-reader-head { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.dream-scene-reader h3 { font-size: 1.5rem; margin: 16px 0 6px; }
+.dream-scene-reader h4 { margin: 18px 0 6px; }
+.dream-scene-reader p, .dream-scene-reader blockquote { line-height: 1.75; margin: 8px 0; }
+.dream-scene-reader blockquote { border-left: 3px solid var(--gold); padding: 8px 12px; white-space: pre-wrap; }
+.dream-scene-related { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Culture page has legacy green headings; isolate reader typography so the
+   dark theme keeps the heading and eyebrow as legible as the body. */
+html[data-theme] .dream-culture-page .dream-culture-library .dream-scene-reader h3,
+html[data-theme] .dream-culture-page .dream-culture-library .dream-scene-reader .eyebrow,
+.dream-interpret-page .dream-scene-reader h3,
+.dream-interpret-page .dream-scene-reader .eyebrow { color: var(--ink); }

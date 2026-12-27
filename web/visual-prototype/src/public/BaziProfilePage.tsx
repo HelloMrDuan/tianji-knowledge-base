@@ -37,6 +37,7 @@ import {
 } from "./yearContext";
 import "./bazi-profile.css";
 import { BaziPillarOverview } from "./BaziPillarOverview";
+import { BaziHiddenVisibility, readBaziHiddenVisibilityRows } from "./BaziHiddenVisibility";
 
 const pillarNames: Record<string, string> = {
   year: "年柱",
@@ -548,6 +549,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
   const chart = result?.chart || {};
   const strength = chart.strength_factors || null;
   const pillars = Array.isArray(chart.pillars) ? chart.pillars : [];
+  const hiddenVisibilityRows = readBaziHiddenVisibilityRows(pillars, strength);
   // TJ-031.24 (E0434): the year-layer facts (R7/R8/R11) carried by
   // the scenario envelope when the page sent target_year: the
   // combination summary and current-period location for the shared
@@ -901,6 +903,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
             <p className="dual-core-lead">{corePillars ? `四柱为${corePillars}。` : "四柱已算出。"}</p>
             {coreDayMaster && <p>{coreDayMaster}</p>}
             <BaziPillarOverview pillars={pillars} />
+            {strength && <BaziHiddenVisibility rows={hiddenVisibilityRows} />}
             {coreWuxing && <p>{coreWuxing} {wuxingCountMeaningLine()}</p>}
             <p>{tenGodMeaningLine()}藏干是地支里面藏着的天干；下面各节出现的藏干只数位置。</p>
             {coreDayun && <p>{coreDayun}</p>}
@@ -1136,7 +1139,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
                       `${pillarNames[item.pillar] || item.pillar}${item.branch}藏${item.hidden_stem}`).join("、")
                   : "目前已核藏干没有同五行通根候选"}。</p>
               <p>藏干在其他天干同字显现：
-                {strength.hidden_to_visible?.positions?.length || 0} 处。这不意味着该十神已经生效。</p>
+                {hiddenVisibilityRows === null ? "本次未返回完整位置，不补算。" : `${hiddenVisibilityRows.length} 处。这不意味着该十神已经生效。`}</p>
               <p className="bazi-strength-boundary">尚不能据此判断身强身弱、喜用、格局或大运吉凶；不提供虚构的旺衰分数。</p>
               <details className="bazi-evidence-entry">
                 <summary>查看判断依据</summary>

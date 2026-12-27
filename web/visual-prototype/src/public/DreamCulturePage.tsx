@@ -237,7 +237,7 @@ export function DreamCulturePage() {
             <span className="eyebrow">{DREAM_SCENE_EXAMPLES.length} 种有据可查的具体梦境</span>
             <h2>循象入梦 · 从具体场景开始</h2>
           </div>
-          <p>这些只是检索示例，不是梦境预言。选一项可填入描述，点击“查阅梦象”才会请求真实知识库。</p>
+          <p>选场景可填入描述，也可独立查阅此条原文，不影响当前梦境和检索结果。</p>
         </div>
         <DreamSceneExplorer prefix="dream-culture-library" dream={dream} onSelect={chooseExample} />
         <p className="dream-culture-library-foot">分类仅供查找，不代表全部类型都已审核。同一动物或物品的不同动作，未必对应相同古籍条目。</p>

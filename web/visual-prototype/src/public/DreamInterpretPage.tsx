@@ -350,7 +350,7 @@ export function DreamInterpretPage() {
             <span className="eyebrow">{DREAM_SCENE_EXAMPLES.length} 种已审具体场景 · 一点即填</span>
             <h2>从一个具体梦境开始</h2>
           </div>
-          <p>选一项填入描述，点击“解读梦境”才会请求真实知识库；示例本身不是解释。</p>
+          <p>选场景可填入描述，也可独立查阅此条原文，不影响当前梦境和解读结果。</p>
         </div>
         <DreamSceneExplorer prefix="dream-interpret-example" dream={dream} onSelect={chooseExample} />
         <p>分类仅供查找，类型并未覆盖全部梦境；只在具体场景匹配后返回审核条目。</p>
