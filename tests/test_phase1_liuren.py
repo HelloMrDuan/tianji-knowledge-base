@@ -13,7 +13,19 @@ class LiurenPhase1Tests(unittest.TestCase):
             meta=chunk["metadata"]
             self.assertTrue(meta["canonical_path"].startswith("data/canonical/liuren/"))
             self.assertEqual(meta["evidence_level"],"C")
-            self.assertTrue(meta["repo"] and meta["commit"] and meta["source_refs"])
+            self.assertTrue(meta["repo"] and meta["source_refs"])
+            for citation in meta["source_refs"]:
+                if citation["source_id"] in {
+                    "liuren.source.zhinan-nlc-1925-heavenly-generals-v1",
+                    "liuren.source.mengxi-nlc-ming-heavenly-generals-v1",
+                }:
+                    self.assertIsNone(citation["commit"])
+                    self.assertTrue(citation["locator"].startswith("PDF "))
+                    self.assertTrue(citation["sha256"])
+                else:
+                    self.assertTrue(citation["commit"])
+            primary = meta["source_refs"][0]
+            self.assertEqual(meta["commit"], primary["commit"])
             self.assertTrue(all(c["classic_id"] and c["chapter_id"] and c["original_text"] for c in meta["source_refs"]))
 
     def test_month_generals_cover_all_terms_once(self):

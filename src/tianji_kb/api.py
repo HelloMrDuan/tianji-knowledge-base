@@ -351,9 +351,19 @@ PUBLIC_SCENARIO_SUBFUNCTIONS = {
 }
 
 
+class BazhaiCultureLookupRequest(BaseModel):
+    model_config=ConfigDict(extra='forbid',strict=True)
+    trigram: StrictStr = Field(min_length=1, max_length=1)
+
+
 class BaziCultureLookupRequest(BaseModel):
     model_config=ConfigDict(extra='forbid',strict=True)
     ganzhi: StrictStr
+
+
+class LiurenHeavenlyGeneralsCultureRequest(BaseModel):
+    model_config=ConfigDict(extra='forbid',strict=True)
+    term: StrictStr
 
 
 def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,admin_read_scopes=None,admin_role_tokens=None,admin_audit_log=None,admin_draft_store=None,admin_db_path=None):
@@ -524,6 +534,15 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
             raise HTTPException(401,detail={'code':'internal_execution_unauthorized'},
                                 headers={'WWW-Authenticate':'Bearer'})
 
+    @app.post('/api/v1/fengshui/bazhai-culture',tags=['public-culture'])
+    def fengshui_bazhai_culture(request: BazhaiCultureLookupRequest):
+        # Independent historical vocabulary lookup, never a compass calculation.
+        from .fengshui_bazhai_culture import lookup, TRIGRAMS
+        if request.trigram not in TRIGRAMS:
+            raise HTTPException(422,detail='请选择八个卦名之一')
+        result=lookup(request.trigram,load_catalog(ROOT)['model'])
+        return JSONResponse(content=result,headers={'Cache-Control':'no-store'})
+
     @app.post('/api/v1/bazi/cultural-lookup',tags=['public-culture'])
     def bazi_cultural_lookup(request: BaziCultureLookupRequest):
         # No natal input and no chart/AI provider interaction. Runtime
@@ -533,6 +552,14 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
         if request.ganzhi not in CYCLE:
             raise HTTPException(422,detail='请选择一个合法的六十干支')
         result=lookup(request.ganzhi,load_catalog(ROOT)['model'])
+        return JSONResponse(content=result,headers={'Cache-Control':'no-store'})
+
+    @app.post('/api/v1/liuren/heavenly-generals-culture',tags=['public-culture'])
+    def liuren_heavenly_generals_culture(request: LiurenHeavenlyGeneralsCultureRequest):
+        from .liuren_heavenly_generals_culture import lookup, TERMS
+        if request.term not in TERMS:
+            raise HTTPException(422,detail='请选择一个审定天将名目')
+        result=lookup(request.term,load_catalog(ROOT)['model'])
         return JSONResponse(content=result,headers={'Cache-Control':'no-store'})
 
     @app.post('/api/v1/dream/culture',response_model=PublicDreamCultureResponse,

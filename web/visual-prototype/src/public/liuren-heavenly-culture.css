@@ -1,0 +1,10 @@
+.liuren-culture form{display:flex;align-items:center;flex-wrap:wrap;gap:.75rem;margin-block:1rem;}
+.liuren-culture select,.liuren-culture button{min-height:44px;max-width:100%;font:inherit;padding:.45rem .75rem}
+.liuren-culture-editions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.liuren-culture-editions article{min-width:0;padding:1rem;border:1px solid currentColor;border-radius:.5rem;overflow-wrap:anywhere}
+.liuren-culture-editions dl{display:grid;grid-template-columns:auto 1fr;gap:.6rem}
+.liuren-culture-editions dd{margin:0;min-width:0}
+.liuren-culture-editions blockquote{margin:.6rem 0;padding:.5rem;border-inline-start:2px solid currentColor}
+.liuren-culture-editions small{display:block;margin-top:.2rem}
+.liuren-culture summary{cursor:pointer;min-height:44px;display:list-item;align-content:center}
+@media(max-width:700px){.liuren-culture-editions{grid-template-columns:1fr}}

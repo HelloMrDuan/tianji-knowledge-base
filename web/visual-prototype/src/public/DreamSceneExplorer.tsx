@@ -2,7 +2,7 @@ import { useState } from "react";
 import "./dream-scene-explorer.css";
 
 // The titles and synthetic descriptions correspond to the existing
-// reviewed cases (DREAM_KNOWLEDGE_BATCH_01/02/03/05 and the Menglin three-scene admission). This is only a
+// reviewed cases (DREAM_KNOWLEDGE_BATCH_01/02/03/05 and the two Menglin narrow-scene admissions). This is only a
 // discovery index, never an interpretation cache. Submit goes through
 // the same reviewed API on both pages.
 export const DREAM_SCENE_EXAMPLES = [
@@ -27,6 +27,9 @@ export const DREAM_SCENE_EXAMPLES = [
   { label: "桥跨大河", scene: "桥跨大河", category: "自然", glyph: "桥", hint: "桥横跨大河", example: "我梦见一座桥横跨大河" },
   { label: "古代会试", scene: "古代会试", category: "文化", glyph: "科", hint: "古代科举会试（非现代考试）", example: "我梦见我在古代参加科举会试" },
   { label: "婚礼称贺", scene: "婚礼称贺", category: "人物", glyph: "礼", hint: "本人婚礼受到宾客祝贺", example: "我梦见自己举行婚礼并受到宾客祝贺" },
+  { label: "忽起大风", scene: "忽起大风", category: "自然", glyph: "风", hint: "突然刮起大风", example: "我梦见突然刮起大风" },
+  { label: "檐水滴成冰", scene: "檐水滴成冰", category: "自然", glyph: "冰", hint: "屋檐滴水结成冰", example: "我梦见屋檐滴下的水结成冰" },
+  { label: "亡故亲人和思念", scene: "亡故亲人和思念", category: "人物", glyph: "思", hint: "梦见已故亲友且自述思念", example: "梦见已故母亲，非常思念她" },
 ] as const;
 
 const CATEGORIES = ["全部", ...new Set(DREAM_SCENE_EXAMPLES.map((item) => item.category))];

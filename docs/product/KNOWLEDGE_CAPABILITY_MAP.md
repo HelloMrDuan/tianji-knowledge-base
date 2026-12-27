@@ -2090,7 +2090,7 @@ Scenario：`dream`；已执行=False；现有结构公开标志=False；AI=false
 
 已有知识、Rule 与 Evidence：
 
-- 传统梦文化：Terms `dream.term.snake`, `dream.term.water`, `dream.term.fire`, `dream.term.flying`, `dream.term.falling`, `dream.term.dragon`, `dream.term.fish`, `dream.term.house`, `dream.term.family`, `dream.term.death`, `dream.term.menglin_bridge_big_river`, `dream.term.menglin_huishi`, `dream.term.menglin_wedding_congratulations`；Phase1 Rule `dream.rule.snake`, `dream.rule.water`, `dream.rule.fire`, `dream.rule.flying`, `dream.rule.falling`, `dream.rule.dragon`, `dream.rule.fish`, `dream.rule.house`, `dream.rule.family`, `dream.rule.death`, `dream.rule.menglin_bridge_big_river`, `dream.rule.menglin_huishi`, `dream.rule.menglin_wedding_congratulations`。
+- 传统梦文化：Terms `dream.term.snake`, `dream.term.water`, `dream.term.fire`, `dream.term.flying`, `dream.term.falling`, `dream.term.dragon`, `dream.term.fish`, `dream.term.house`, `dream.term.family`, `dream.term.death`, `dream.term.menglin_bridge_big_river`, `dream.term.menglin_huishi`, `dream.term.menglin_wedding_congratulations`, `dream.term.menglin_sudden_strong_wind`, `dream.term.menglin_eaves_water_freezes`, `dream.term.menglin_deceased_thought`；Phase1 Rule `dream.rule.snake`, `dream.rule.water`, `dream.rule.fire`, `dream.rule.flying`, `dream.rule.falling`, `dream.rule.dragon`, `dream.rule.fish`, `dream.rule.house`, `dream.rule.family`, `dream.rule.death`, `dream.rule.menglin_bridge_big_river`, `dream.rule.menglin_huishi`, `dream.rule.menglin_wedding_congratulations`, `dream.rule.menglin_sudden_strong_wind`, `dream.rule.menglin_eaves_water_freezes`, `dream.rule.menglin_deceased_thought`。
 - 现代心理梦研究：Terms 尚无对应审核术语；Phase1 Rule 尚无对应审核规则。
 
 已有 Phase2 / Golden / Variant：
@@ -2104,8 +2104,8 @@ Scenario：`dream`；已执行=False；现有结构公开标志=False；AI=false
 
 缺失能力 / 依赖 / 下一批：
 
-- `dream-traditional`：已沿用既有 Phase1 模型审核二十一个具体场景，新增乘龙入水、群鱼游水、屋宅更新、兄弟相打、拾得钱物、见人死自死、死人复活、齿自落、虎入宅中、将棺入宅、行路逢雨、天火烧门、蛇行水内；梦林玄解新增桥跨大河、古代会试、婚礼称贺三窄场景，不扩大通用考试或结婚；C级文化检索 helper 返回独立 matched_interpretations，有限相邻句式可辨单蛇追我后咬我，被追只记输入观察。通用梦象、组合解释、版本独立性和现代心理仍缺，公开 Scenario 与 AI 未开放，不把实体出现当梦义或作个人预测。
-  下一批复核现有 `dream.source.menglin-harvard-v2`, `dream.source.menglin-harvard-v6`, `dream.source.zhougong-scenes`，沿原模型补规则条件及 Golden。
+- `dream-traditional`：已沿用既有 Phase1 模型审核二十四个具体场景，新增乘龙入水、群鱼游水、屋宅更新、兄弟相打、拾得钱物、见人死自死、死人复活、齿自落、虎入宅中、将棺入宅、行路逢雨、天火烧门、蛇行水内；梦林玄解新增桥跨大河、古代会试、婚礼称贺三窄场景，不扩大通用考试或结婚；二批仅增忽起大风、檐水滴成冰、明确梦见已故亲友且自述思念三个文化场景，古籍观察只保留或然、不推断原因或诊断；C级文化检索 helper 返回独立 matched_interpretations，有限相邻句式可辨单蛇追我后咬我，被追只记输入观察。通用梦象、组合解释、版本独立性和现代心理仍缺，公开 Scenario 与 AI 未开放，不把实体出现当梦义或作个人预测。
+  下一批复核现有 `dream.source.menglin-harvard-v2`, `dream.source.menglin-harvard-v4`, `dream.source.menglin-harvard-v6`, `dream.source.zhougong-scenes`，沿原模型补规则条件及 Golden。
 - `dream-psychology`：dream-modern-psychology 已有独立学术来源调查清单，含可核查研究及许可信息；尚未入既有 Source/Review 模型，未形成已审核证据或执行。文化梦书研究不作临床心理证据，不从梦诊断精神疾病、怀孕或预测必然未来。
   下一批先登记来源及权利，保存 RAW/Quarantine；无审核引文时保持未支持。
 
