@@ -6,6 +6,7 @@ import { YijingClassicalExcerpts } from "./YijingClassicalExcerpts";
 import { YijingClassicLibrary } from "./YijingClassicLibrary";
 import { FengshuiBazhaiCulture } from "./FengshuiBazhaiCulture";
 import { MOUNTAINS, formatSector } from "./fengshuiPublic";
+import { FengshuiCompassView } from "./FengshuiCompassView";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { Icon } from "../shared/Icon";
@@ -1129,6 +1130,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                 <p>{TOOL_CORE_EXPLAIN.fengshui}</p>
                 <p>仅方位结构，不作吉凶推断。</p>
               </CoreInterpretation>
+              <FengshuiCompassView chart={result.chart} />
               <ProfessionalSection
                 id="fengshui-chart"
                 title="完整测向"

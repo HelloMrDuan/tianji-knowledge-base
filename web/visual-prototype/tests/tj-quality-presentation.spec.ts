@@ -640,15 +640,17 @@ const COMPAT_STUB: any = {
           undecided_conditions: ["第 2–8 运在本页未展开。"],
           facts: {
             person_a: {
+              status: "presented",
               methods: {
-                sanming: { status: "resolved", direction: { label: "顺行", counting_target: "future_jie", counted_jie: { name: "小暑", at: "1990-07-07" } }, notices: [], entries: [{ period_index: 1, ganzhi: "庚辰", ten_god_relative_to_natal_day_stem: "食神", state: "interval", start_interval: { earliest: "1990-06-15", latest: "2000-06-15" } }] },
-                shenfeng: { status: "resolved", direction: { label: "顺行", counting_target: "future_jie", counted_jie: { name: "小暑", at: "1990-07-07" } }, notices: [], entries: [{ period_index: 1, ganzhi: "庚辰", ten_god_relative_to_natal_day_stem: "食神", state: "interval", start_interval: { earliest: "1990-06-15", latest: "2000-06-15" } }] },
+                sanming: { method: "sanming", status: "converted", direction: { value: "forward", label: "顺行", counting_target: "future_jie", counted_jie: { name: "小暑", at: "1990-07-07" } }, notices: [], entries: [{ period_index: 1, ganzhi: "庚辰", ten_god_relative_to_natal_day_stem: "食神", state: "interval", start_interval: { earliest: "1990-06-15T12:00:00+08:00", latest: "2000-06-15T12:00:00+08:00", max_inclusive: false } }] },
+                shenfeng: { method: "shenfeng", status: "converted", direction: { value: "forward", label: "顺行", counting_target: "future_jie", counted_jie: { name: "小暑", at: "1990-07-07" } }, notices: [], entries: [{ period_index: 1, ganzhi: "庚辰", ten_god_relative_to_natal_day_stem: "食神", state: "interval", start_interval: { earliest: "1990-06-15T12:00:00+08:00", latest: "2000-06-15T12:00:00+08:00", max_inclusive: false } }] },
               },
             },
             person_b: {
+              status: "presented",
               methods: {
-                sanming: { status: "resolved", direction: { label: "顺行", counting_target: "future_jie", counted_jie: { name: "小暑", at: "1990-07-07" } }, notices: [], entries: [{ period_index: 1, ganzhi: "壬午", ten_god_relative_to_natal_day_stem: "偏印", state: "interval", start_interval: { earliest: "1992-03-20", latest: "2002-03-20" } }] },
-                shenfeng: { status: "resolved", direction: { label: "顺行", counting_target: "future_jie", counted_jie: { name: "小暑", at: "1990-07-07" } }, notices: [], entries: [{ period_index: 1, ganzhi: "壬午", ten_god_relative_to_natal_day_stem: "偏印", state: "interval", start_interval: { earliest: "1992-03-20", latest: "2002-03-20" } }] },
+                sanming: { method: "sanming", status: "converted", direction: { value: "forward", label: "顺行", counting_target: "future_jie", counted_jie: { name: "小暑", at: "1990-07-07" } }, notices: [], entries: [{ period_index: 1, ganzhi: "壬午", ten_god_relative_to_natal_day_stem: "偏印", state: "interval", start_interval: { earliest: "1992-03-20T12:00:00+08:00", latest: "2002-03-20T12:00:00+08:00", max_inclusive: false } }] },
+                shenfeng: { method: "shenfeng", status: "converted", direction: { value: "forward", label: "顺行", counting_target: "future_jie", counted_jie: { name: "小暑", at: "1990-07-07" } }, notices: [], entries: [{ period_index: 1, ganzhi: "壬午", ten_god_relative_to_natal_day_stem: "偏印", state: "interval", start_interval: { earliest: "1992-03-20T12:00:00+08:00", latest: "2002-03-20T12:00:00+08:00", max_inclusive: false } }] },
               },
             },
             periods_opened: "first_only",

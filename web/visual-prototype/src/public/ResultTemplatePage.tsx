@@ -3,6 +3,7 @@ import { QimenPalaceExplorer } from "./QimenPalaceExplorer";
 import { ZiweiPalaceExplorer } from "./ZiweiPalaceExplorer";
 import { YijingClassicalExcerpts } from "./YijingClassicalExcerpts";
 import { compassQuery, formatSector, type FengshuiInput } from "./fengshuiPublic";
+import { FengshuiCompassView } from "./FengshuiCompassView";
 import { useEffect, useState } from "react";
 import { Icon } from "../shared/Icon";
 import { Link, useSearch } from "../shared/router";
@@ -437,6 +438,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                     </>}
                     <p>先看核心结论，再按各栏核对盘面；详细推演过程见下方折叠区。</p>
                   </CoreInterpretation>
+                  {page.id === "fengshui" && <FengshuiCompassView chart={result.chart} />}
                   {page.id === "ziwei" && <ZiweiPalaceExplorer result={result} />}
                   {page.id === "qimen" && <QimenPalaceExplorer result={result} />}
                   {page.id === "liuren" && <LiurenPlateExplorer result={result} />}

@@ -28,12 +28,7 @@ import { joinSentences, formatPillars, dayMasterLine } from "./plainSummary";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import { currentPeriod, currentPeriodText, flowBoundaryRowForYear } from "./presentation";
 import "./yearly-structure.css";
-
-const relationNames: Record<string, string> = {
-  six_harmony: "六合",
-  harm: "六害",
-  clash: "六冲",
-};
+import { annualRelationNames, readAnnualBranchRows } from "./yearlyBranchRows";
 
 const pillarNames: Record<string, string> = {
   year: "年柱",
@@ -271,8 +266,7 @@ export function YearlyStructurePage() {
 
   const annual = result?.result?.target_year || {};
   const natal = result?.result?.natal || {};
-  const branchRelations = result?.result?.annual_branch_interactions;
-  const branchHits: Array<any> = Array.isArray(branchRelations?.hits) ? branchRelations.hits : [];
+  const branchRows = readAnnualBranchRows(annual, natal, result?.result?.annual_branch_interactions, targetYear);
   const pillars = Array.isArray(natal.pillars) ? natal.pillars : [];
   const evidence = result
     ? Object.entries(result.evidence).map(([id, value]) => displayEvidence(id, value))
@@ -332,18 +326,20 @@ export function YearlyStructurePage() {
   const yearlyCoreLead = joinSentences([
     annual.ganzhi ? `${targetYear}年干支为${annual.ganzhi}。` : null,
     dayMasterLine(yearlyDayMaster),
-    yearlyDayMaster ? "日主就是日柱的天干，在本页代表本人，是流年干支对照的基准。" : null,
     annual.stem && annual.stem_ten_god && yearlyDayMaster
-      ? `流年天干${annual.stem}，相对日主${yearlyDayMaster}为${annual.stem_ten_god}。十神是按五行生克与阴阳，把流年天干相对日主归入的类别，只表示关系命中，不判定吉凶。`
+      ? `流年天干${annual.stem}，相对日主${yearlyDayMaster}为${annual.stem_ten_god}。`
       : null,
   ]);
   const yearlyCorePoints = [
+    yearlyDayMaster ? "日主就是日柱的天干，在本页代表本人，是流年干支对照的基准。" : null,
+    annual.stem && annual.stem_ten_god && yearlyDayMaster
+      ? "十神是按五行生克与阴阳，把流年天干相对日主归入的类别，只表示关系命中，不判定吉凶。" : null,
     yearlyPillars ? `出生四柱为${yearlyPillars}。四柱就是年、月、日、时四组干支。` : null,
-    annual.branch
-      ? branchHits.length > 0
-        ? `流年地支${annual.branch}与出生四柱逐一对照，命中 ${branchHits.length} 条六合、六害或六冲。六合、六害、六冲是三类已审核的地支成对结构关系，命中不代表吉凶或事件必然发生。`
-        : `流年地支${annual.branch}与出生四柱逐一对照，未命中本版审核的六合、六害或六冲。`
-      : null,
+    branchRows
+      ? branchRows.total > 0
+        ? `流年地支${branchRows.flow}与出生四柱逐一对照，命中 ${branchRows.total} 条六合、六害或六冲。六合、六害、六冲是三类已审核的地支成对结构关系，命中不代表吉凶或事件必然发生。`
+        : `流年地支${branchRows.flow}与出生四柱逐一对照，未命中本版审核的六合、六害或六冲。`
+      : "本次流年与原局地支对照资料未返回或不完整，暂不可核对，不认作未命中。",
     yearLocation.status === "located"
       ? `按${dayunMethodLabels[dayunMethod]}口径，${targetYear}年处于第 ${yearLocation.periodIndex} 运（${yearLocation.ganzhi}）。这里只说这一年落在第几运，不作该运的吉凶推断。`
       : null,
@@ -626,6 +622,14 @@ export function YearlyStructurePage() {
           <DualLayerToggle />
           <CoreInterpretation eyebrow="流年运势" title={`${targetYear} ${annual.ganzhi || "—"}`}>
             <p className="dual-core-lead">{yearlyCoreLead}</p>
+            {branchRows && <section className="yearly-branch-quick" aria-label="流年四柱关系速览">
+              <div className="yearly-branch-quick-head"><h3>四柱关系速览</h3><span>流年地支 {branchRows.flow} · 已核 4 组 · 命中 {branchRows.total} 条</span></div>
+              <ul>{branchRows.rows.map(row => <li key={row.pillar} data-quick-pillar={row.pillar}>
+                <b>{pillarNames[row.pillar]} · {row.branch}</b>
+                <span>{row.hits.length ? row.hits.map(hit => annualRelationNames[hit.relation_type]).join("、") : "本组未命中"}</span>
+              </li>)}</ul>
+              <small>只列已审核的六合、六害、六冲；逐柱事实及本条原典依据见专业详解。</small>
+            </section>}
             {yearlyCorePoints.map((line, index) => <p key={index}>{line}</p>)}
           </CoreInterpretation>
           <TimelineOverview
@@ -739,7 +743,9 @@ export function YearlyStructurePage() {
                     the branch rule renders its branch summary instead of the
                     stem paragraph. */}
                 {rule.rule_id === "bazi.scenario.annual_branch_relations" || rule.rule_id === "R05" ? (
-                  <p>流年地支：{annual.branch || "—"} · 已核原局四柱地支 · 命中 {branchHits.length} 条六合、六害或六冲</p>
+                  <p>{branchRows
+                    ? `流年地支：${branchRows.flow} · 已核原局四柱地支 · 命中 ${branchRows.total} 条六合、六害或六冲`
+                    : "流年地支与原局四柱的返回资料未能核对；不报告命中数。"}</p>
                 ) : (
                   <p>
                     日主：{natal.day_master?.stem || "—"} ·
@@ -747,7 +753,9 @@ export function YearlyStructurePage() {
                     十神：{annual.stem_ten_god || "—"}
                   </p>
                 )}
-                <small>依据：已审结构规则 · 计算过程由服务端校验</small>
+                <small>{(rule.rule_id === "bazi.scenario.annual_branch_relations" || rule.rule_id === "R05") && !branchRows
+                  ? "本条返回资料暂不可核对。"
+                  : "依据：已审结构规则 · 计算过程由服务端校验"}</small>
               </article>
             ))}
           </section>
@@ -759,44 +767,44 @@ export function YearlyStructurePage() {
             <div className="result-section-heading">
               <div><span>支</span><h2>流年地支 × 四柱冲合害</h2></div>
             </div>
-            <p className="yearly-branch-summary">
-              流年地支 <strong>{branchRelations?.flow_branch || "—"}</strong>，逐一对照四个出生地支。
-              {branchRelations?.evaluated_pairs === 4 ? " 已核 4 组结构。 " : ""}
-              共命中 <strong>{branchHits.length}</strong> 条。
-            </p>
-            {branchHits.length ? (
-              <div className="yearly-branch-grid">
-                {branchHits.map((item, index) => (
-                  <article key={item.rule_id + "-" + item.natal_pillar + "-" + index} className="yearly-branch-hit">
-                    <span>{relationNames[item.relation_type] || item.relation_type}</span>
-                    <strong>{item.flow_branch} ↔ {item.natal_branch}</strong>
-                    <p>{pillarNames[item.natal_pillar] || item.natal_pillar}地支<TechnicalOnly>{` · ${item.rule_id}`}</TechnicalOnly></p>
-                    <small>仅为已审核的结构关系；不代表吉凶或事件必然发生。</small>
-                    {(() => {
-                      const linked = Array.isArray(item.evidence_ids)
-                        ? item.evidence_ids.map((id: string) => evidenceById.get(id))
-                            .filter((source: any) => source !== undefined)
-                        : [];
-                      return linked.length > 0 ? (
-                        <details className="yearly-branch-sources">
-                          <summary>查看本条依据（{linked.length}）</summary>
-                          {linked.map((source: any) => (
-                            <div key={source.id} className="yearly-branch-source">
-                              <p>{source.title} · 证据等级 {source.grade}</p>
-                              <blockquote>{source.quote}{source.excerpt ? "（节选）" : ""}</blockquote>
-                            </div>
-                          ))}
-                        </details>
-                      ) : (
-                        <p className="yearly-branch-evidence-missing">本条未返回可核验的原典短引，不能据此追加解释。</p>
-                      );
-                    })()}
-                  </article>
+            {!branchRows ? <p className="yearly-branch-summary yearly-branch-incomplete" role="note">本次流年与原局地支对照资料未返回或不完整，暂不可核对；不认作未命中。</p> : <>
+              <p className="yearly-branch-summary">
+                流年地支 <strong>{branchRows.flow}</strong>，逐一对照四个出生地支。 已核 4 组结构。 共命中 <strong>{branchRows.total}</strong> 条。
+              </p>
+              <div className="yearly-branch-grid" aria-label="流年对照原局四柱逐柱事实">
+                {branchRows.rows.map(row => (
+                  <section key={row.pillar} className="yearly-branch-row" data-yearly-pillar={row.pillar} aria-label={pillarNames[row.pillar] + "地支对照"}>
+                    <h3>{pillarNames[row.pillar]} · {row.branch}</h3>
+                    <p className="yearly-branch-row-identity">流年地支 {branchRows.flow} ↔ 原局地支 {row.branch}</p>
+                    {row.hits.length === 0 ? <p className="yearly-branch-no-hit">本组未命中本版审核的六合、六害或六冲。</p> : row.hits.map(item => (
+                      <article key={item.relation_type} className="yearly-branch-hit">
+                        <span>{annualRelationNames[item.relation_type]}</span>
+                        <strong>{item.flow_branch} ↔ {item.natal_branch}</strong>
+                        <p>{pillarNames[item.natal_pillar]}地支{item.rule_id && <TechnicalOnly>{` · ${item.rule_id}`}</TechnicalOnly>}</p>
+                        <small>仅为已审核的结构关系；不代表吉凶或事件必然发生。</small>
+                        {(() => {
+                          const linked = (item.evidence_ids || []).map(id => evidenceById.get(id))
+                              .filter((source): source is NonNullable<typeof source> => source !== undefined);
+                          return linked.length > 0 ? (
+                            <details className="yearly-branch-sources">
+                              <summary>查看本条依据（{linked.length}）</summary>
+                              {linked.map(source => (
+                                <div key={source.id} className="yearly-branch-source">
+                                  <p>{source.title} · 证据等级 {source.grade}</p>
+                                  <blockquote>{source.quote}{source.excerpt ? "（节选）" : ""}</blockquote>
+                                </div>
+                              ))}
+                            </details>
+                          ) : (
+                            <p className="yearly-branch-evidence-missing">本条未返回可核验的原典短引，不能据此追加解释。</p>
+                          );
+                        })()}
+                      </article>
+                    ))}
+                  </section>
                 ))}
               </div>
-            ) : (
-              <p className="yearly-branch-no-hit">四柱未命中本版审核的六合、六冲、六害成对规则，不代表不存在其他关系。</p>
-            )}
+            </>}
             <p className="yearly-branch-boundary">仅展示已核验的成对结构，不包含刑、破、三合、合化效力、大运作用或应事推断。依据详见下方典籍证据。</p>
           </section>
           </ProfessionalSection>

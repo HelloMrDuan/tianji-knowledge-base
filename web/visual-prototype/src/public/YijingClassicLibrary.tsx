@@ -8,6 +8,35 @@ import "./yijing-classic-library.css";
 // The existing selector is already the fixed order of the sixty-four hexagrams.
 // No separate embedded corpus or independently maintained text table.
 const hexagrams = Object.entries(YIJING_HEXAGRAM_BITS);
+// These labels index the two existing three-bit halves only. The bit order is
+// bottom-to-top as specified by YIJING_HEXAGRAM_BITS and the reviewed gateway;
+// this is not a second chart engine or a new classical text table.
+const trigramLabels = {
+  "111": "乾", "110": "兑", "101": "离", "100": "震",
+  "011": "巽", "010": "坎", "001": "艮", "000": "坤",
+} as const;
+const trigrams = Object.values(trigramLabels);
+// The eight image labels and the composed 64 display names were checked
+// against the existing reviewed seed.json; no new text corpus is involved.
+const trigramImages: Record<(typeof trigrams)[number], string> = {
+  乾:"天", 兑:"泽", 离:"火", 震:"雷", 巽:"风", 坎:"水", 艮:"山", 坤:"地",
+};
+const trigramName = (bits: string) => trigramLabels[bits as keyof typeof trigramLabels];
+const indexEntries = hexagrams.map(([name, bits], i) => {
+  const lower = trigramName(bits.slice(0, 3)), upper = trigramName(bits.slice(3));
+  const fullName = lower === upper
+    ? upper + "为" + trigramImages[upper]
+    : trigramImages[upper] + trigramImages[lower] + name;
+  return {name, bits, number: i + 1, lower, upper, fullName};
+});
+function filteredEntries(keyword: string, upper: string, lower: string) {
+  const k = keyword.normalize("NFKC").trim();
+  const sequence = /^(?:第\s*)?(\d{1,2})(?:\s*卦)?$/.exec(k);
+  return indexEntries.filter(row =>
+    (!k || (sequence ? row.number === Number(sequence[1]) :
+      (k !== "卦" && (row.name.includes(k.replace(/卦$/, "")) || row.fullName.includes(k.replace(/卦$/, "")))))) &&
+    (!upper || row.upper === upper) && (!lower || row.lower === lower));
+}
 const positions = [1, 2, 3, 4, 5, 6];
 const positionNames = ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"];
 const scope = "verbatim_classical_hexagram_text_not_a_verdict";
@@ -18,6 +47,10 @@ type ClassicRecord = {
   name: string;
   judgment: string;
   image: string;
+  upper: string;
+  lower: string;
+  sourceTitle: string | null;
+  sourceLevel: string;
   lines: { line: number; position: string; text: string }[];
 };
 
@@ -28,6 +61,8 @@ type ClassicRecord = {
 function readRecord(
   reply: ExecuteResponse, bits: string, number: number,
 ): ClassicRecord | null {
+  const selected = indexEntries[number - 1];
+  if (!selected || selected.bits !== bits) return null;
   const chart = reply.chart;
   const c = chart.zhouyi_classic;
   const o = c?.original, v = c?.changed, rows = o?.moving_line_texts;
@@ -35,6 +70,8 @@ function readRecord(
       reply.mode !== "production" || reply.deterministic !== true ||
       reply.explanation_status !== "disabled" ||
       chart.original?.binary !== bits || chart.original?.number !== number ||
+      (chart.original?.upper !== undefined && chart.original.upper !== selected.upper) ||
+      (chart.original?.lower !== undefined && chart.original.lower !== selected.lower) ||
       chart.change?.binary !== [...bits].map(b => b === "1" ? "0" : "1").join("") ||
       c?.scope !== "verbatim_classical_excerpts_only" ||
       c?.source_level !== "L0-public-domain-classic" || c?.personal_prediction !== false ||
@@ -50,12 +87,19 @@ function readRecord(
         text(rows[i]?.position) && text(rows[i]?.text))) return null;
   return {
     number, name: o.name, judgment: o.judgment, image: o.image,
+    upper: selected.upper, lower: selected.lower,
+    sourceTitle: text(c.title) && c.title === "《周易》卦辞与爻辞" ? c.title : null,
+    sourceLevel: c.source_level,
     lines: positions.map((pos, i) => ({ line: pos, position: rows[i].position, text: rows[i].text })),
   };
 }
 
 export function YijingClassicLibrary() {
   const [name, setName] = useState("");
+  const [keyword, setKeyword] = useState("");
+  const [upper, setUpper] = useState("");
+  const [lower, setLower] = useState("");
+  const candidates = filteredEntries(keyword, upper, lower);
   const [record, setRecord] = useState<ClassicRecord | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -69,10 +113,24 @@ export function YijingClassicLibrary() {
     setError("");
     setLoading(false);
   }
+  function filter(nextKeyword: string, nextUpper: string, nextLower: string) {
+    setKeyword(nextKeyword);
+    setUpper(nextUpper);
+    setLower(nextLower);
+    // A selected/result hexagram removed by a filter is no longer a valid
+    // lookup target. Invalidate late replies and never auto-select another.
+    if (name && !filteredEntries(nextKeyword, nextUpper, nextLower).some(row => row.name === name)) select("");
+  }
+  function goToLine(line: number) {
+    const target = document.getElementById(`yijing-study-line-${line}`);
+    if (!target) return;
+    target.focus({preventScroll: true});
+    target.scrollIntoView({block: "start", behavior: "instant"});
+  }
   async function lookup(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const index = hexagrams.findIndex(([key]) => name === key);
-    if (index < 0 || loading) return;
+    if (index < 0 || loading || !candidates.some(row => row.name === name)) return;
     const bits = hexagrams[index][1];
     const generation = ++version.current;
     setRecord(null);
@@ -97,16 +155,41 @@ export function YijingClassicLibrary() {
     <header>
       <span className="eyebrow">原典研读 · 单卦查阅</span>
       <h2 id="yijing-study-title">六十四卦原典索引</h2>
-      <p>按卦名查阅已收录的卦辞、象辞及初爻至上爻六条原文。与上方卦象推演独立，无须起卦或选择动爻，不作占断。</p>
+      <p>按卦名、卦序或上下卦定位已收录的卦辞、象辞及初爻至上爻六条原文。与上方卦象推演独立，无须起卦或选择动爻，不作占断。</p>
     </header>
     <form onSubmit={lookup} className="yijing-study-form">
+      <div className="yijing-study-filters" role="group" aria-label="原典筛选">
+        <label className="yijing-study-search" htmlFor="yijing-study-search">按卦名或卦序检索
+          <input id="yijing-study-search" type="search" value={keyword}
+            maxLength={30} placeholder="如：乾、山火贲、第22卦"
+            onChange={e => filter(e.target.value, upper, lower)} />
+        </label>
+        <label htmlFor="yijing-study-upper">上卦
+          <select id="yijing-study-upper" aria-label="上卦" value={upper} onChange={e => filter(keyword, e.target.value, lower)}>
+            <option value="">不限</option>
+            {trigrams.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </label>
+        <label htmlFor="yijing-study-lower">下卦
+          <select id="yijing-study-lower" aria-label="下卦" value={lower} onChange={e => filter(keyword, upper, e.target.value)}>
+            <option value="">不限</option>
+            {trigrams.map(t => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </label>
+        <div className="yijing-study-filter-summary">
+          <span role="status">筛选结果 {candidates.length} / 64 卦</span>
+          <button type="button" className="button" disabled={!keyword && !upper && !lower}
+            onClick={() => filter("", "", "")}>清除筛选</button>
+        </div>
+      </div>
       <label htmlFor="yijing-study-name">原典查阅卦名
-        <select id="yijing-study-name" value={name} onChange={e => select(e.target.value)}>
-          <option value="">请选择一卦</option>
-          {hexagrams.map(([key], i) => <option key={key} value={key}>{i + 1} · {key}</option>)}
+        <select id="yijing-study-name" value={name} onChange={e => select(e.target.value)}
+          disabled={candidates.length === 0}>
+          <option value="">{candidates.length ? "请选择一卦" : "没有符合条件的卦"}</option>
+          {candidates.map(row => <option key={row.name} value={row.name}>{row.number} · {row.fullName}</option>)}
         </select>
       </label>
-      <button type="submit" className="button primary" disabled={!hexagrams.some(([key]) => key === name) || loading}>
+      <button type="submit" className="button primary" disabled={!candidates.some(row => row.name === name) || loading}>
         {loading ? "正在查阅…" : "查阅本卦原文"}
       </button>
     </form>
@@ -117,14 +200,23 @@ export function YijingClassicLibrary() {
     </div>
     {record && <article data-testid="yijing-study-record" aria-label="所选卦原文">
       <header><h3>第 {record.number} 卦 · {record.name}</h3>
-        <p>传世《周易》 · 已收录原典 · 文化查阅</p></header>
+        <p data-study-trigrams>上卦 {record.upper} · 下卦 {record.lower}（按所选卦结构）</p>
+        <p data-study-source data-source-level={record.sourceLevel}>来源：{record.sourceTitle ?? "本次接口未返回来源书名"} · 公版古籍原文（L0）</p>
+        <p className="yijing-study-source-note">版本、页码未由本接口返回；仅作已收录原文的文化查阅，不补造出处。</p>
+      </header>
       <div className="yijing-study-texts">
         <section><h4>卦辞</h4><blockquote data-study-judgment>{record.judgment}</blockquote></section>
         <section><h4>象辞</h4><blockquote data-study-image>{record.image}</blockquote></section>
       </div>
       <h4>六爻原文 · 初爻至上爻</h4>
+      <nav className="yijing-study-line-nav" aria-label="定位爻辞">
+        {positions.map(pos => <button type="button" key={pos} onClick={() => goToLine(pos)}>
+          {positionNames[pos - 1]}
+        </button>)}
+      </nav>
       <ol className="yijing-study-lines">
-        {record.lines.map(row => <li key={row.line} data-study-line={row.line}>
+        {record.lines.map(row => <li key={row.line} data-study-line={row.line}
+          id={`yijing-study-line-${row.line}`} tabIndex={-1}>
           <h5>{positionNames[row.line - 1]} · {row.position}</h5>
           <blockquote>{row.text}</blockquote>
         </li>)}

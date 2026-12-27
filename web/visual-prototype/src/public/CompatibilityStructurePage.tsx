@@ -10,7 +10,6 @@ import {
   CrossPersonNarrativeSection,
   HowToRead,
   PresentationSectionList,
-  TimelineOverview,
   TraceFacts,
 } from "./PresentationBlocks";
 import { combinationSummary, presentationSection } from "./presentation";
@@ -22,6 +21,7 @@ import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLu
 import "./compatibility-structure.css";
 import { CompatibilityPillarMatrix, completePillarMatrix, validatedPillarHits } from "./CompatibilityPillarMatrix";
 import { CompatibilityNatalRelations } from "./CompatibilityNatalRelations";
+import { CompatibilityFirstDayunOverview, CompatFirstDayunReadout, readCompatFirstDayun, compatDayunMethodLabels } from "./CompatibilityFirstDayun";
 
 const pillarNames: Record<string, string> = {
   year: "年柱", month: "月柱", day: "日柱", hour: "时柱",
@@ -86,11 +86,6 @@ const compatBingyaoRoleLabels: Record<string, string> = {
 const compatBingyaoPairOrdinals: Record<string, string> = {
   wealth_peer_officer: "第一对",
   foodwound_seal_wealth: "第二对",
-};
-
-const compatDayunMethodLabels: Record<string, string> = {
-  sanming: "三命口径",
-  shenfeng: "神峰口径",
 };
 
 function compatRelationLine(item: any): string {
@@ -251,37 +246,6 @@ function renderCompatXiyong(x: any) {
     </div>
   );
 }
-
-// 首运呈现：只取两口径各自的第 1 运区间，第 2–8 运在本页不展开。
-// 与服务端 _first_period_dayun_for_career_life 同一口径：只呈现首运，
-// 不折算起运岁数，不输出单点日期。
-function renderCompatFirstDayun(dayun: any, method: "sanming" | "shenfeng") {
-  if (!dayun) return null;
-  const view = dayun.methods?.[method];
-  if (!view) return <p>本口径暂无大运呈现。</p>;
-  if (view.status === "unresolved") {
-    return <p>交运时间暂不可判：{view.reason || "本口径未能换算交运区间"}。不以近似值填充。</p>;
-  }
-  const first = Array.isArray(view.entries) ? view.entries[0] : null;
-  if (!first) return <p>本口径暂无大运呈现。</p>;
-  return (
-    <div>
-      <p>
-        <strong>第 1 运 {first.ganzhi}</strong>
-        <span>（{first.ten_god_relative_to_natal_day_stem}）</span>
-      </p>
-      {first.state === "interval" && first.start_interval ? (
-        <p>交运区间：{first.start_interval.earliest} 至 {first.start_interval.latest}（不含上限）</p>
-      ) : first.state === "not_provided" ? (
-        <p>交运区间未提供：本口径只呈现首运交运区间。</p>
-      ) : (
-        <p>交运时间暂不可判。</p>
-      )}
-      <p>第 2–8 运在本页未展开。</p>
-    </div>
-  );
-}
-
 
 function evidenceLabel(id: string, value: Record<string, any>) {
   const title = value.classic_title || value.title || value.source_title;
@@ -631,19 +595,8 @@ export function CompatibilityStructurePage() {
           {/* TJ-031.24 (R5/R6): conclusion first + timeline + how-to-read
               + the page's single boundary note, all from backend facts. */}
           <ConclusionCard presentation={compatPres} />
-          <TimelineOverview
-            layers={[
-              {
-                label: "当前大运",
-                text: compatDayunFacts?.person_a?.methods?.sanming?.entries?.[0]?.ganzhi
-                  ? `我方第 1 运 ${compatDayunFacts.person_a.methods.sanming.entries[0].ganzhi}`
-                  : null,
-                missingNote: "双方大运只看首运，见下方“双方大运”一节。",
-              },
-              { label: "今年流年", text: null, missingNote: "本页不展开流年。" },
-              { label: "本月", text: null, missingNote: "本页不展开流月。" },
-            ]}
-          />
+          <CompatibilityFirstDayunOverview facts={compatDayunFacts} names={resultNames}
+            method={dayunMethod} onMethod={setDayunMethod} />
           <HowToRead
             points={[
               "先看页首结论卡：每条结论都能在下面找到对应的计算原文。",
@@ -952,21 +905,13 @@ export function CompatibilityStructurePage() {
             </div>
             <div className="compat-person-presentations">
               {[
-                { id: "a", name: resultNames.a, dayun: compatDayunFacts?.person_a ?? null },
-                { id: "b", name: resultNames.b, dayun: compatDayunFacts?.person_b ?? null },
+                { id: "a" as const, name: resultNames.a },
+                { id: "b" as const, name: resultNames.b },
               ].map((person) => (
                 <article key={person.id} className="compat-presentation-card">
                   <header><strong>{person.name}</strong><small>{compatDayunMethodLabels[dayunMethod]}</small></header>
-                  {person.dayun?.methods ? (
-                    <>
-                      {renderCompatFirstDayun(person.dayun, dayunMethod)}
-                      <p className="compat-note">交运时间只给区间，不折算起运岁数或单点日期。</p>
-                    </>
-                  ) : person.dayun?.status === "not_available" ? (
-                    <p>未选择传统大运口径，因此不呈现大运。本页不默认、不推断口径。</p>
-                  ) : (
-                    <p>本次调用未传入该人的大运呈现。</p>
-                  )}
+                  <CompatFirstDayunReadout data={readCompatFirstDayun(compatDayunFacts, person.id, dayunMethod)} />
+                  <p className="compat-note">交运时间只给区间，不折算起运岁数或单点日期。第 2–8 运在本页未展开。</p>
                 </article>
               ))}
             </div>

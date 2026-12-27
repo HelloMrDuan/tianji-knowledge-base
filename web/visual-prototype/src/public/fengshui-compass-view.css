@@ -1,0 +1,25 @@
+.fengshui-compass-view {
+  margin: 16px 0; padding: 14px; color: var(--panel-ink); border: 1px solid var(--panel-border);
+  border-radius: 10px; min-width: 0;
+}
+.fengshui-compass-title { font-weight: 700; font-size: 1rem; display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+.fengshui-compass-title small { font-size: .8rem; font-weight: 400; }
+.fengshui-compass-layout { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; align-items: center; }
+.fengshui-compass-svg { width: 100%; max-width: 300px; height: auto; display: block; margin: auto; overflow: visible; }
+.fengshui-compass-svg .compass-outline { fill: none; stroke: currentColor; stroke-width: 1; }
+.fengshui-compass-svg .compass-guide { fill: none; stroke: currentColor; stroke-width: 1; stroke-dasharray: 3 3; opacity: .7; }
+.fengshui-compass-svg .compass-cardinal { font-size: 11px; fill: currentColor; }
+.fengshui-compass-svg .compass-own { fill: currentColor; fill-opacity: .3; stroke: currentColor; stroke-width: 2; }
+.fengshui-compass-svg .compass-opposite { fill: none; stroke: currentColor; stroke-width: 2; stroke-dasharray: 4 3; }
+.fengshui-compass-svg .compass-measurement { stroke: currentColor; stroke-width: 2; }
+.fengshui-compass-svg .compass-arrow { fill: currentColor; }
+.fengshui-compass-legend { min-width: 0; }
+.fengshui-compass-legend p { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0; }
+.fengshui-compass-legend small { display: block; font-size: .8rem; overflow-wrap: anywhere; }
+.fengshui-compass-legend strong { font-size: 1.05rem; }
+.fengshui-compass-note { font-size: .8rem; margin: 8px 0 0; }
+.fengshui-compass-unavailable { margin: 16px 0; }
+@media (max-width: 600px) {
+  .fengshui-compass-layout { grid-template-columns: minmax(0,1fr); gap: 0; }
+  .fengshui-compass-svg { max-width: 240px; }
+}
