@@ -59,6 +59,63 @@ function reviewedExcerpts(ids: unknown, evidence: Record<string, any>): Reviewed
   });
 }
 
+// The existing public life envelope binds each structural marker to its own
+// calculation source. Validate only returned identity facts; never infer
+// a new condition, expose internal IDs, or count shared sources as independent.
+const structuralMarkerBindings = {
+  natal_foundation: { label: "命盘基础", exit: "foundation", identity: "all_natal_charts_identical", evidence: "strength_factor_evidence_present", description: "四条线的原局身份一致，命盘位置因素已返回对应依据。" },
+  annual_career: { label: "事业财运结构", exit: "career", identity: "all_target_years_identical", evidence: "annual_career_evidence_present", description: "四条线的目标年一致，年度事业财运结构已返回对应依据。" },
+  annual_romance: { label: "桃花与夫妻宫结构", exit: "romance", identity: "all_target_years_identical", evidence: "spouse_structure_evidence_present", description: "四条线的目标年一致，夫妻宫结构已返回对应依据。" },
+} as const;
+function markerAliasList(value: unknown): string[] | null {
+  return Array.isArray(value) && value.length > 0 &&
+    value.every(id => typeof id === "string" && /^E[0-9]{2,}$/.test(id)) &&
+    new Set(value).size === value.length ? value : null;
+}
+function sameMarkerAliases(a: string[] | null, b: unknown): boolean {
+  const right = markerAliasList(b);
+  return !!a && !!right && a.length === right.length && a.every((id, index) => id === right[index]);
+}
+function LifeStructuralMarkerEvidence({ marker, payload, targetYear, evidence }: {
+  marker: any; payload: any; targetYear: number; evidence: Record<string, any>;
+}) {
+  if (!marker || typeof marker.dimension !== "string" ||
+      !Object.hasOwn(structuralMarkerBindings, marker.dimension) ||
+      marker.condition !== "available" || marker.scope !== "reviewed_structure_only") return null;
+  const binding = structuralMarkerBindings[marker.dimension as keyof typeof structuralMarkerBindings];
+  const integrated = payload.integrated_reading, provenance = payload.integration_provenance;
+  const ownIds = marker.dimension === "natal_foundation" ? payload.profile?.strength_context?.evidence_ids
+    : marker.dimension === "annual_career" ? payload.career?.annual_reading?.evidence_ids
+    : payload.romance?.spouse_palace_year_relations?.evidence_ids;
+  const ids = markerAliasList(marker.evidence_ids), aggregate = markerAliasList(integrated?.evidence_ids);
+  const provenanceIds = markerAliasList(provenance?.evidence_ids);
+  const basis = marker.basis;
+  const consistent = payload.release_scope === "deterministic_aggregate_only" &&
+    payload.report_version === "life-overview-v1" && payload.target_year === targetYear &&
+    integrated?.target_year === targetYear && integrated.personal_prediction === false &&
+    provenance?.scope === "cross_scenario_source_identity_and_composition_only" &&
+    provenance.independent_evidence_claim === false && provenance.interpretation_allowed === false &&
+    provenance.evidence_identity_conflicts === 0 && provenance[binding.identity] === true &&
+    marker.label === binding.label && marker.reason_category === null &&
+    typeof marker.exit_text === "string" && marker.exit_text.trim() &&
+    marker.exit_text === integrated[binding.exit] &&
+    basis && typeof basis === "object" && !Array.isArray(basis) &&
+    Object.keys(basis).length === 2 && basis[binding.identity] === true && basis[binding.evidence] === true &&
+    sameMarkerAliases(ids, ownIds) && !!aggregate && !!provenanceIds &&
+    !!ids && ids.every(id => aggregate.includes(id) && provenanceIds.includes(id));
+  if (!consistent || !ids) return <p className="life-marker-evidence" role="note">本项公开依据未完整返回或无法核对，不追加判断。</p>;
+  // Only exact already-projected C-level short quotes belonging to this
+  // marker. Never show an opaque alias or substitute another marker's quote.
+  const quotes = reviewedExcerpts(ids.filter(id => Object.hasOwn(evidence, id)), evidence)
+    .filter(item => item.level === "C");
+  return <details className="slice-evidence-entry life-marker-evidence">
+    <summary>查看本项审核依据{quotes.length ? `（${quotes.length} 条可查短引）` : ""}</summary>
+    <p>{binding.description}仅核对同源结构，不是独立印证或个人判断。</p>
+    {quotes.map(item => <blockquote key={item.id}><small>{item.title} · C级</small><p>{item.original}{item.excerpt ? "（节选）" : ""}</p></blockquote>)}
+    {quotes.length < ids.length && <p role="note">{quotes.length ? "部分对应C级短引未返回或不能核对，不补造出处。" : "本项未返回可核验的对应C级短引，不补造出处。"}</p>}
+  </details>;
+}
+
 const dayunMethodLabels: Record<string, string> = {
   sanming: "三命口径",
   shenfeng: "神峰口径",
@@ -1452,6 +1509,7 @@ export function LifeOverviewPage() {
                         {typeof item.basis === "string" && item.basis.trim() && (
                           <p>依据：{item.basis}</p>
                         )}
+                        <LifeStructuralMarkerEvidence marker={item} payload={payload} targetYear={targetYear} evidence={reviewedEvidence} />
                         {Array.isArray(item.evidence_ids) && item.evidence_ids.length > 0 && (
                           <TechnicalOnly>
                             <small>证据编号：{item.evidence_ids.join("、")}</small>
