@@ -97,10 +97,10 @@ class ShenfengExpansionRegistrationTests(unittest.TestCase):
             ROOT / 'data/canonical/bazi/phase1_knowledge.json')
         # E0352 (governance tiaohou Canonical construction): +1 classic (qiongtong), +11 chapters, +110 sections (s075-s184), +1 term (tiaohou), +10 rules (r042-r051), +1 contract step, +30 Golden cases (210).
         # E0382 (TJ-012.3《子平真詮》准入): +1 classic (zipingzhenquan), +1 chapter, +1 section (s185).
-        self.assertEqual(len(knowledge['classics']), 11)
-        self.assertEqual(len(knowledge['chapters']), 49)
-        self.assertEqual(len(knowledge['sections']), 248)
-        self.assertEqual(len(knowledge['terms']), 70)
+        self.assertEqual(len(knowledge['classics']), 13)
+        self.assertEqual(len(knowledge['chapters']), 53)
+        self.assertEqual(len(knowledge['sections']), 292)
+        self.assertEqual(len(knowledge['terms']), 92)
         self.assertEqual(len(knowledge['rules']), 51)
         execution = read_json(
             ROOT / 'data/canonical/bazi/phase2_execution.json')

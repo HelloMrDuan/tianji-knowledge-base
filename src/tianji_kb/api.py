@@ -361,6 +361,12 @@ class BaziCultureLookupRequest(BaseModel):
     ganzhi: StrictStr
 
 
+class BaziGanzhiGlossRequest(BaseModel):
+    model_config=ConfigDict(extra='forbid',strict=True)
+    kind: StrictStr
+    symbol: StrictStr
+
+
 class LiurenHeavenlyGeneralsCultureRequest(BaseModel):
     model_config=ConfigDict(extra='forbid',strict=True)
     term: StrictStr
@@ -553,6 +559,14 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
             raise HTTPException(422,detail='请选择一个合法的六十干支')
         result=lookup(request.ganzhi,load_catalog(ROOT)['model'])
         return JSONResponse(content=result,headers={'Cache-Control':'no-store'})
+
+    @app.post('/api/v1/bazi/ganzhi-name-culture',tags=['public-culture'])
+    def bazi_ganzhi_name_culture(request: BaziGanzhiGlossRequest):
+        from .bazi_ganzhi_gloss import lookup, valid
+        if not valid(request.kind,request.symbol):
+            raise HTTPException(422,detail='请选择一个合法的单字天干或地支')
+        return JSONResponse(content=lookup(request.kind,request.symbol,load_catalog(ROOT)['model']),
+                            headers={'Cache-Control':'no-store'})
 
     @app.post('/api/v1/liuren/heavenly-generals-culture',tags=['public-culture'])
     def liuren_heavenly_generals_culture(request: LiurenHeavenlyGeneralsCultureRequest):

@@ -952,6 +952,22 @@
       "authority_status": "unverified",
       "grade_ceiling": "C",
       "review_basis": "同一明崇祯刻本同版两馆书影复核，固定窄场景及原文限定，仅C级文化查阅，不投独立刊刻票。"
+    },
+    {
+      "source_id": "bazi.source.sanming-ganzhi-gloss-nlc-v1",
+      "lineage_group": "sanming-nlc-17605",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "已批准《三命通会》公版逐条审定；国图明万历刻本 PDF c86de59f4225cba980d2b28b401b93ab7082195e7a56487ae32b6ea2a25ef6ae，仅两个释名篇22符号非连续短引；与原纳音条目同馆同版不作为新增独立刊本或独立学说证据。"
+    },
+    {
+      "source_id": "bazi.source.sanming-ganzhi-gloss-harvard-v1",
+      "lineage_group": "sanming-harvard-53262215",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "已批准《三命通会》公版逐条审定；哈佛燕京约1735补刊本 PDF af48a02807222915574a7b03f2bcda1dea2810f69fe7112ee8c40967bc8de2d5，仅两个释名篇22符号非连续短引；与原纳音条目同馆同版不作为新增独立刊本或独立学说证据。"
     }
   ],
   "claim_comparisons": [
