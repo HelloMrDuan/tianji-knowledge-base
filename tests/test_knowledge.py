@@ -42,7 +42,7 @@ class KnowledgeGovernanceTests(unittest.TestCase):
         # （《子平真詮》1925 上海世界圖書館版，C 级）后登记表 102→103 条、
         # C:96→C:97，非放宽断言。
         # 2026-12-26 梦林玄解新登记两分册C级同谱系来源：103→105、C97→99，D6不变；旧来源不变。
-        self.assertEqual(len(sources_obj['sources']), 105)
+        self.assertEqual(len(sources_obj['sources']), 109)
         validator.validate(sources_obj)
         base = copy.deepcopy(sources_obj['sources'][0])
 

@@ -92,3 +92,22 @@ html[data-theme="night"] .entry-workspace .liuyao-live-report :is(.dual-core,.li
 html[data-theme="night"] .entry-workspace .liuyao-live-report .question-classical-report header .eyebrow {
   color: var(--gold);
 }
+
+/* Returned original/changed palace facts and independent line states. */
+.liuyao-live-report .liuyao-palace-comparison{min-width:0;padding:16px;margin:16px 0;border:1px solid var(--panel-border);border-radius:8px;background:var(--panel);color:var(--panel-ink)}
+.liuyao-live-report .liuyao-palace-comparison :is(h3,h4,p,small,dt,dd){color:var(--panel-ink);overflow-wrap:anywhere}
+.liuyao-palace-comparison h3{font-size:18px;margin:0 0 12px}
+.liuyao-palace-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.liuyao-live-report .liuyao-palace-grid article{min-width:0;padding:10px;border:1px solid var(--panel-border);border-radius:6px;background:var(--panel);color:var(--panel-ink)}
+.liuyao-palace-grid h4{font-size:16px;margin:4px 0 8px}
+.liuyao-palace-grid dl{margin:0;display:grid;gap:4px}
+.liuyao-palace-grid dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;align-items:start}
+.liuyao-palace-grid :is(dt,dd){font-size:12px;margin:0;line-height:1.6}
+.liuyao-palace-grid dd{font-weight:600;text-align:right}
+.liuyao-palace-comparison p{margin:10px 0 0;font-size:12px;line-height:1.7}
+.liuyao-live-report .live-line{grid-template-columns:44px 44px minmax(0,1fr) 36px 44px minmax(70px,100px)}
+.liuyao-live-report .liuyao-compact-flags{display:flex;flex-wrap:wrap;gap:4px;color:var(--panel-ink);font-size:11px;line-height:1.5}
+.liuyao-live-report .liuyao-compact-flags span{display:inline-block;padding:2px 4px;border:1px solid var(--panel-border);border-radius:4px;color:var(--panel-ink);min-width:0}
+@media(max-width:600px){.liuyao-live-report .live-line{grid-template-columns:39px 37px minmax(0,1fr) 31px;gap:6px;padding:6px 0}.liuyao-live-report .live-line>span.liuyao-compact-motion{display:block;grid-column:1 / span 2;font-size:11px}.liuyao-live-report .liuyao-compact-flags{grid-column:3 / span 2;justify-content:flex-end}}
+@media(max-width:390px){.liuyao-live-report .liuyao-palace-comparison{padding:10px}.liuyao-live-report .liuyao-palace-grid article{padding:8px}}
+html[data-theme="night"] .entry-workspace .liuyao-live-report .liuyao-palace-comparison :is(h3,h4){color:var(--panel-ink)}

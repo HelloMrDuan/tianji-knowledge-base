@@ -351,6 +351,11 @@ PUBLIC_SCENARIO_SUBFUNCTIONS = {
 }
 
 
+class BaziCultureLookupRequest(BaseModel):
+    model_config=ConfigDict(extra='forbid',strict=True)
+    ganzhi: StrictStr
+
+
 def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,admin_read_scopes=None,admin_role_tokens=None,admin_audit_log=None,admin_draft_store=None,admin_db_path=None):
     app=FastAPI(title='Tianji deterministic knowledge API',version='1.0.0',
         description='Canonical calculation → RuleMatch → trace → Evidence; AI may explain but may not compute charts.')
@@ -518,6 +523,17 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
                 or not secrets.compare_digest(authorization[7:],configured)):
             raise HTTPException(401,detail={'code':'internal_execution_unauthorized'},
                                 headers={'WWW-Authenticate':'Bearer'})
+
+    @app.post('/api/v1/bazi/cultural-lookup',tags=['public-culture'])
+    def bazi_cultural_lookup(request: BaziCultureLookupRequest):
+        # No natal input and no chart/AI provider interaction. Runtime
+        # catalog verifies the independently pinned private source release.
+        from .bazi_cultural_lookup import lookup
+        from .foundations import CYCLE
+        if request.ganzhi not in CYCLE:
+            raise HTTPException(422,detail='请选择一个合法的六十干支')
+        result=lookup(request.ganzhi,load_catalog(ROOT)['model'])
+        return JSONResponse(content=result,headers={'Cache-Control':'no-store'})
 
     @app.post('/api/v1/dream/culture',response_model=PublicDreamCultureResponse,
               tags=['public-dream'])

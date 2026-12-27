@@ -1,0 +1,13 @@
+.bazi-culture-lookup{margin:1.2rem 0;border:1px solid var(--paper-border,#b4a389);border-radius:12px;padding:1rem;background:var(--paper-bg,transparent)}
+.bazi-culture-lookup summary{cursor:pointer;line-height:1.5;overflow-wrap:anywhere}
+.bazi-culture-lookup summary span{display:block;font-size:.9rem;margin-top:.25rem}
+.bazi-culture-contents{margin-top:1rem;line-height:1.55;min-width:0}
+.bazi-culture-control{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem}
+.bazi-culture-control select{max-width:100%;min-width:0;padding:.5rem;border:1px solid var(--paper-border,#b4a389);border-radius:6px;background:transparent;color:inherit;font:inherit}
+.bazi-culture-control option{color:#201c1c;background:#fff}
+.bazi-culture-result{overflow-wrap:anywhere}
+.bazi-culture-result section{margin-top:1rem}
+.bazi-culture-editions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.bazi-culture-editions article{min-width:0;padding:.7rem;border:1px solid var(--paper-border,#b4a389);border-radius:6px}
+.bazi-culture-result blockquote{margin:.5rem 0}
+@media(max-width:600px){.bazi-culture-editions{grid-template-columns:1fr}}

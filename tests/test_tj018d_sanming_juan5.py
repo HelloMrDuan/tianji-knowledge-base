@@ -329,7 +329,7 @@ class ScopeRegistrationTest(unittest.TestCase):
         # TJ-018.3 P1 普查同步：登记 bazi.source.sanmingtonghui-applied（C 级）后登记表 101→102 条、C:95→C:96，非放宽断言。
         # TJ-012.3 普查同步：登记 bazi.source.zipingzhenquan（《子平真詮》1925 上海世界圖書館版，C 级）后登记表 102→103 条、C:96→C:97，非放宽断言。
         # 2026-12-26 梦林玄解新登记两分册C级同谱系来源：103→105、C97→99，D6不变；旧来源不变。
-        self.assertEqual(len(SOURCES), 105)
+        self.assertEqual(len(SOURCES), 109)
 
     def test_scope_fragments_present(self) -> None:
         by_id = {s["source_id"]: s for s in SOURCES}

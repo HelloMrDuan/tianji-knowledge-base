@@ -209,7 +209,7 @@ EXPECTED_PINNED = {
     'yijing.source.zhouyi64': ('sunls2/zhouyi', '695013f277dc0548eadf608a6cbabadfbb420312', 'docs/64.火水未济/index.md', '25f30d2e65fc0465ac9246af6fa4d4e326bb432b'),
 }
 
-# Exact independent pins for the three non-Git classical sources. The two
+# Exact independent pins for seven non-Git classical sources (old three + new four). The two
 # Menglin volumes are separately pinned PDF files but the same edition /
 # lineage; no independent source votes are implied. The existing 74
 # Git blobs and commit/path fixtures are unmodified.
@@ -235,6 +235,10 @@ EXPECTED_LIBRARY_SCANS = {
         "cf5a6179f32c75a24ac07fa31969c66451fdd173e0189c7665d7434a606d86a4",
         "data/quarantine/public_domain_snapshots/harvard/menglin_chongzhen_v6_reviewed_excerpts.txt",
         "4ed2d93f821e016c9725855e8f2ced4d330d9f59b06fda526cab81de8331f327"),
+    'bazi.source.sanming-harvard-yongzheng-v1': ('Harvard-Yenching Library', 'Harvard_drs_53262215_三命通會_v.1序、卷之一、總目.pdf', 'DRS 53262215 v.1', 'af48a02807222915574a7b03f2bcda1dea2810f69fe7112ee8c40967bc8de2d5', 'data/quarantine/public_domain_snapshots/sanming_culture/harvard-v1.json', '346f1b3bc1f81e392f29c97198abc0108240392fb4a2ecbe1bbb87afb9534043'),
+    'bazi.source.sanming-harvard-yongzheng-v3': ('Harvard-Yenching Library', 'Harvard_drs_53262215_三命通會_v.3卷之三.pdf', 'DRS 53262215 v.3', 'aa05b09b345ce6c5a821a87346d0e97a3198082554d26aa527183687b4c8cbf9', 'data/quarantine/public_domain_snapshots/sanming_culture/harvard-v3.json', '328adefc22cd7a7b337857f4ff5305d304a62df323c0c6d91efa0e47727e5930'),
+    'bazi.source.sanming-nlc-wanli-v1': ('National Library of China', 'NLC892-411999029701-67139_三命通會_第1冊.pdf', 'NLC892-411999029701-67139', 'c86de59f4225cba980d2b28b401b93ab7082195e7a56487ae32b6ea2a25ef6ae', 'data/quarantine/public_domain_snapshots/sanming_culture/nlc-v1.json', '2f85ae87aaf72114d4e08581fc15f2d7be7e2abb208089b44b1d4a6ba67cf458'),
+    'bazi.source.sanming-nlc-wanli-v3': ('National Library of China', 'NLC892-411999029701-67184_三命通會_第6冊.pdf', 'NLC892-411999029701-67184', '603200e676eb05e29872696888a5c17a23e1bd600729cb7378db5b6f0afc3e1a', 'data/quarantine/public_domain_snapshots/sanming_culture/nlc-v3.json', '76afcd1684d377cf39acdca3bd849432d88ee91c58bd56d8d158d199b8f67fed'),
 }
 LIBRARY_SCAN_NO_BLOB = set(EXPECTED_LIBRARY_SCANS)
 SCAN_PIN_FIELDS = ("repository", "path", "catalog_id", "pdf_sha256", "content_path", "sha256")
@@ -351,7 +355,7 @@ class Tj0181SourceBlobShaTests(unittest.TestCase):
         by_id = {s["source_id"]: s for s in sources}
         self.assertEqual({s["source_id"] for s in sources
                           if s.get("provenance_kind") == "library_scan"}, LIBRARY_SCAN_NO_BLOB)
-        self.assertEqual(len(LIBRARY_SCAN_NO_BLOB), 3)
+        self.assertEqual(len(LIBRARY_SCAN_NO_BLOB), 7)
         for sid in sorted(LIBRARY_SCAN_NO_BLOB):
             with self.subTest(source_id=sid):
                 self.assertTrue(library_scan_matches_pin(by_id[sid]))

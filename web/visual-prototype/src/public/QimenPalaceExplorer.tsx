@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ExecuteResponse } from "./api";
 import "./qimen-palace-explorer.css";
+import { QimenReturnedFacts } from "./QimenReturnedFacts";
 
 // Published nine-palace reading orientation, matching the existing diagram.
 // This is a layout key only, not a plate-generation formula.
@@ -62,6 +63,7 @@ export function QimenPalaceExplorer({result}:{result:ExecuteResponse}){
     </>;
   }
   return <section className="qimen-palace-explorer" aria-label="九宫查阅">
+    <QimenReturnedFacts result={result} />
     <h3>本次九宫实盘</h3>
     <p>南上北下，按宫位查阅天地盘干、星、门、神与值符值使。以下只整理本次真实起局返回的符号，不作方位吉凶判断。</p>
     <p>地盘 {earth?"9宫":"未完整"} · 天盘 {sky?"9宫":"未完整"} · 星 {stars?"9星/8宫":"未完整"} · 门 {doors?"8门":"未完整"} · 神 {gods?"8神":"未完整"}。</p>

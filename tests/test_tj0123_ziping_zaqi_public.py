@@ -120,18 +120,18 @@ class SourceRecordTests(unittest.TestCase):
         # bazi.source.zipingzhenquan（《子平真詮》1925 上海世界圖書館版，
         # C 级）后来源普查由 C:96 变 C:97（登记表共 103 条），同上口径。
         # 2026-12-26 梦林玄解新登记两分册C级同谱系来源：103→105、C97→99，D6不变；旧来源不变。
-        self.assertEqual(len(obj['sources']), 105)
+        self.assertEqual(len(obj['sources']), 109)
         self.assertEqual(
             Counter(s['evidence_level'] for s in obj['sources']),
-            Counter({'C': 99, 'D': 6}))
+            Counter({'C': 103, 'D': 6}))
         self.assertEqual(
-            len({s['source_id'] for s in obj['sources']}), 105)
+            len({s['source_id'] for s in obj['sources']}), 109)
 
     def test_audit_lineage_row(self):
         audit = json.loads((ROOT / 'config' / 'phase2_source_audit.json')
                            .read_text(encoding='utf-8'))
         rows = {r['source_id']: r for r in audit['lineages']}
-        self.assertEqual(len(rows), 105)
+        self.assertEqual(len(rows), 109)
         row = rows['bazi.source.zipingzhenquan']
         self.assertEqual(row['lineage_group'], 'NLC416-11jh010455-35296')
         self.assertEqual(row['edition_status'], 'unverified')

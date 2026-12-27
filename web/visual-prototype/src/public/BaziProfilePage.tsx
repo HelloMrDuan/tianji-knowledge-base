@@ -5,6 +5,7 @@ import { Link } from "../shared/router";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly, UndecidedNote, useDualLayerMode } from "./DualLayer";
 import { formatPillars, dayMasterMeaningLine, tenGodMeaningLine, wuxingLine, wuxingCountMeaningLine, dayunLine, oneUndecidedLine } from "./plainSummary";
 import { executeBazi, executeBaziProfileScenario, executeTrueSolarComparison, type ExecuteResponse, type TrueSolarComparison } from "./api";
+import { BaziCultureLookup } from "./BaziCultureLookup";
 import { AiInterpretationSection } from "./AiInterpretationSection";
 import {
   ConclusionCard,
@@ -878,6 +879,8 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
           <p>这些能力会在规则、证据和 Golden Cases 完成后逐项开放。</p>
         </aside>
       </section>
+
+      <BaziCultureLookup />
 
       {!result && !loading && (
         <section className="bazi-empty">
