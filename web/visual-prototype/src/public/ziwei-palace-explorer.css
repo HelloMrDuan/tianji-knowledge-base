@@ -33,3 +33,23 @@
 .ziwei-palace-center small,.ziwei-chart-hint{color:var(--panel-muted);font-size:12px;line-height:1.6;}
 @media(max-width:800px){.ziwei-palace-grid--chart{grid-template-columns:repeat(4,minmax(0,1fr))}.ziwei-palace-grid--list{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.ziwei-palace-grid--chart{grid-template-columns:repeat(4,minmax(0,1fr))}.ziwei-palace-grid--list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Reverse lookup is a local view of the returned maps, not another chart. */
+.ziwei-star-index{scroll-margin-top:88px;min-width:0;border:1px solid var(--panel-border);border-radius:6px;background:var(--panel);padding:12px;margin:12px 0;}
+.ziwei-star-index h4{margin:0 0 6px;font-size:16px;}
+.ziwei-star-index p{font-size:13px;line-height:1.6;margin:6px 0 10px;}
+.ziwei-star-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;}
+.ziwei-star-controls label{font-size:13px;font-weight:600;}
+.ziwei-star-controls select{flex:1 1 180px;min-width:0;max-width:100%;min-height:44px;}
+.ziwei-star-controls button,.ziwei-star-controls select,.ziwei-four-grid button{font:inherit;color:var(--panel-ink);background:var(--panel);border:1px solid var(--panel-border);border-radius:5px;min-height:44px;padding:6px 10px;font-size:13px;}
+.ziwei-star-controls button:disabled,.ziwei-star-controls select:disabled{opacity:.72;cursor:default;}
+.ziwei-star-match{font-weight:600;}
+.ziwei-four-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+.ziwei-four-grid button{display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left;overflow-wrap:anywhere;cursor:pointer;}
+.ziwei-four-grid button[aria-pressed="true"]{outline:2px solid var(--gold);outline-offset:-2px;}
+.ziwei-four-grid button:focus-visible,.ziwei-star-controls select:focus-visible,.ziwei-star-controls button:focus-visible,.ziwei-palace-detail:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+.ziwei-four-grid small{font-size:12px;}
+@media(max-width:600px){.ziwei-four-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+.ziwei-star-index .ziwei-four-grid{margin-bottom:14px;}
+.ziwei-palace-detail{scroll-margin-top:88px;}

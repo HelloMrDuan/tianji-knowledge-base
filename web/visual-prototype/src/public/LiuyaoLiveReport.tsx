@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import type { ExecuteResponse } from "./api";
 import type { LiuyaoChartInput } from "./liuyaoInput";
 import { AiInterpretationSection } from "./AiInterpretationSection";
@@ -96,8 +97,66 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
     ? Object.values(result.evidence).filter((row) => displayEvidence(row)).length
     : 0;
 
+  // Public response aliases intentionally omit private source locators. Only
+  // navigate to actual returned excerpts already present in this report, not
+  // to an invented edition/chapter or an external library.
+  const reportRef = useRef<HTMLElement>(null);
+  const originRef = useRef<HTMLButtonElement | null>(null);
+  const [sourceFocus, setSourceFocus] = useState<{ result: ExecuteResponse; key: string } | null>(null);
+  const focusedSource = sourceFocus?.result === result ? sourceFocus.key : "";
+  const scope = "verbatim_classical_hexagram_text_not_a_verdict";
+  const excerptText = (v: unknown) => typeof v === "string" && !!v.trim();
+  const classicBound = validEnvelope && classic?.scope === "verbatim_classical_excerpts_only" &&
+    classic?.source_level === "L0-public-domain-classic" && classic?.personal_prediction === false &&
+    Number.isInteger(original.number) && original.number >= 1 && original.number <= 64 &&
+    Number.isInteger(changed.number) && changed.number >= 1 && changed.number <= 64 &&
+    classic.original?.number === original.number && classic.changed?.number === changed.number &&
+    classic.original?.judgment_scope === scope && classic.changed?.judgment_scope === scope &&
+    excerptText(classic.title) && excerptText(classic.original?.name) && excerptText(classic.changed?.name);
+  const sourceLinks: { key: string; label: string }[] = [];
+  if (classicBound) {
+    if (excerptText(classic.original.judgment)) sourceLinks.push({key:"original-judgment", label:"本卦卦辞"});
+    if (excerptText(classic.original.image)) sourceLinks.push({key:"original-image", label:"本卦象辞"});
+    if (excerptText(classic.changed.judgment)) sourceLinks.push({key:"changed-judgment", label:"变卦卦辞"});
+    if (changingLines !== null && Array.isArray(classic.original.moving_line_texts) &&
+        movingTexts.length === changingLines.length &&
+        movingTexts.every((row, i) => row?.line === changingLines[i] &&
+          isPosition(row.line) && excerptText(row.position) && excerptText(row.text))) {
+      for (const row of movingTexts) sourceLinks.push({key:"line-"+row.line, label:labels[row.line-1]+"原文"});
+    }
+  }
+  function openSource(key: string, origin: HTMLButtonElement) {
+    if (!sourceLinks.some(link => link.key === key)) return;
+    const target = reportRef.current?.querySelector<HTMLElement>('[data-source-target="'+key+'"]');
+    const details = target?.closest("details");
+    if (!target || !details) return;
+    originRef.current = origin;
+    details.open = true;
+    setSourceFocus({result, key});
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:"center", behavior:"instant"});
+  }
+  function returnSource() {
+    const origin = originRef.current;
+    setSourceFocus(null);
+    if (origin?.isConnected) {
+      origin.focus({preventScroll:true});
+      origin.scrollIntoView({block:"center", behavior:"instant"});
+    }
+    originRef.current = null;
+  }
+  function sourceTarget(key: string) {
+    return sourceLinks.some(link => link.key === key) ? {
+      tabIndex: -1, "data-source-target": key, "data-source-active": focusedSource === key,
+    } : {};
+  }
+  function sourceReturn(key: string) {
+    return focusedSource === key && sourceLinks.some(link => link.key === key)
+      ? <button type="button" className="liuyao-source-link" onClick={returnSource}>返回本次排盘</button> : null;
+  }
+
   return (
-        <section className="live-result liuyao-live-report" aria-label={professional ? "六爻真实计算结果" : undefined}>
+        <section ref={reportRef} className="live-result liuyao-live-report" aria-label={professional ? "六爻真实计算结果" : undefined}>
           <DualLayer>
           <DualLayerToggle />
           <div className="live-result-head">
@@ -131,6 +190,14 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
             </p>
             <p>本卦是六次起卦直接得到的卦，变卦是动爻翻转后得到的卦；动爻是六爻中发生变化的那一爻，变卦由此次动爻翻转计算，不代表未来事件已经注定。所属宫是本卦在京房八宫中的归属，旬空是本次排盘中被标为空亡的地支；这两项只标示盘面结构，不等同于吉凶结论。</p>
             <p>{professional ? "备注仅供当前页面阅读，不进入排盘计算；排盘只使用起卦时间与六爻值。" : "你写下的问题只作当前页面阅读，不进入排盘计算；排盘只使用起卦时间与六爻值。"}</p>
+            {sourceLinks.length > 0 && <nav className="liuyao-source-links" aria-label="本次卦爻原典定位">
+              <strong>查阅本次已收录的《周易》摘录</strong>
+              <div>{sourceLinks.map(link =>
+                <button key={link.key} type="button" className="liuyao-source-link" data-source-link={link.key}
+                  onClick={e => openSource(link.key, e.currentTarget)}>{link.label}</button>
+              )}</div>
+              <small>仅定位本报告已收录的原典摘录，不代表已提供整本书或版次页码。</small>
+            </nav>}
           </CoreInterpretation>
 
           <AiInterpretationSection
@@ -157,24 +224,24 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
                   <span>本卦 · 第 {classic.original.number} 卦</span>
                   <h4>{classic.original.name}</h4>
                   <strong>卦辞</strong>
-                  <blockquote>{classic.original.judgment}</blockquote>
+                  <blockquote {...sourceTarget("original-judgment")}>{classic.original.judgment}{sourceReturn("original-judgment")}</blockquote>
                   <strong>象辞</strong>
-                  <blockquote>{classic.original.image}</blockquote>
+                  <blockquote {...sourceTarget("original-image")}>{classic.original.image}{sourceReturn("original-image")}</blockquote>
                 </article>
                 <article>
                   <span>变卦 · 第 {classic.changed.number} 卦</span>
                   <h4>{classic.changed.name}</h4>
                   <strong>卦辞</strong>
-                  <blockquote>{classic.changed.judgment}</blockquote>
+                  <blockquote {...sourceTarget("changed-judgment")}>{classic.changed.judgment}{sourceReturn("changed-judgment")}</blockquote>
                   <small>变卦由此次动爻翻转计算，不代表未来事件已经注定。</small>
                 </article>
               </div>
               <section className="question-moving-classics">
                 <h4>本次动爻原文 · {movingTexts.length} 爻</h4>
                 {movingTexts.length ? movingTexts.map((item) => (
-                  <blockquote key={item.line}>
+                  <blockquote key={item.line} {...sourceTarget("line-"+item.line)}>
                     <strong>{labels[item.line - 1]} · {item.position}</strong>
-                    <p>{item.text}</p>
+                    <p>{item.text}</p>{sourceReturn("line-"+item.line)}
                   </blockquote>
                 )) : <p>{changingLines !== null && changingLines.length === 0 ? "本次六爻均为静爻，无动爻原文需要单独摘录；仍可查阅本卦卦辞与象辞。" : "本次未返回可查阅的动爻原文，不据此判断是否有动爻。"}</p>}
                 {specialUse && (

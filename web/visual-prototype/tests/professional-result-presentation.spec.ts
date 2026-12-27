@@ -6,7 +6,7 @@ const palaces = { 命宫:"子",兄弟:"亥",夫妻:"戌",子女:"酉",财帛:"�
 const major_stars = { 紫微:"亥",天机:"戌",太阳:"申",武曲:"未",天同:"午",廉贞:"卯",天府:"巳",太阴:"午",贪狼:"未",巨门:"申",天相:"酉",天梁:"戌",七杀:"亥",破军:"卯" };
 const auxiliary_stars = { 左辅:"未",右弼:"未",文昌:"巳",文曲:"酉",禄存:"巳",擎羊:"午",陀罗:"辰",天马:"寅",地劫:"辰",天空:"午" };
 const fixtures: Record<string, object> = {
-  ziwei:{life_palace:"子",body_palace:"戌",life_ganzhi:"庚子",bureau:{element:"土",number:5},palaces,major_stars,auxiliary_stars,four_transformations:{化禄:"天同",化权:"天机",化科:"文昌",化忌:"廉贞"}},
+  ziwei:{life_palace:"子",body_palace:"戌",life_ganzhi:"庚子",bureau:{element:"土",number:5},palaces,major_stars,auxiliary_stars,four_transformations:{化禄:"天同",化权:"天机",化科:"文昌",化忌:"廉贞"},mutagen_variant:"iztro-default-v2",mutagen_evidence:"D implementation table; classical types are C; 壬府/辅 unresolved"},
   liuren:{method:"重审",month_general:{name:"神后",branch:"子"},transmissions:["子","丑","寅"]},
   qimen:{dun:"阳遁",bureau:1,yuan:"上元",chief_star:{names:["天蓬"],palace:1},chief_door:{name:"休门",palace:1}},
   fengshui:{degrees:90,mountain:"卯",mountain_element:"木",trigram:"震",trigram_element:"木",opposite:"酉"},

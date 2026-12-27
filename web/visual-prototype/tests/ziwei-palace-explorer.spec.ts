@@ -144,3 +144,66 @@ test("real evidence DOM preserves whitespace, exact binding and visibility", asy
  await p.evaluate((el,raw)=>{el.textContent=raw;el.style.visibility="hidden";},rows[0].original_text!);
  expect(await matchesZiweiEvidence(blocks.nth(0),rows[0])).toBe(false);
 });
+
+test("reverse star index and D-level overview keep colocated stars distinct and support keyboard",async({page})=>{
+ const requests:unknown[]=[];
+ await page.route("**/api/v1/public/execute",r=>{requests.push(r.request().postDataJSON());return r.fulfill({json:fixture});});
+ await page.setViewportSize({width:390,height:844});
+ const href="/ziwei/result?value="+encodeURIComponent("1996-05-18T09:30:00+08:00")+"&year_boundary=lunar-new-year";
+ await page.goto(href);const panel=page.getByRole("region",{name:"十二宫查阅"}),index=panel.getByRole("region",{name:"星曜反向定位与四化全览"});
+ const select=index.getByLabel("选择星曜"),detail=panel.getByRole("region",{name:"所选宫位星曜"});
+ await expect(select.locator("option")).toHaveCount(25);
+ for(const name of ["左辅","右弼"]){
+  await select.selectOption(name);
+  await expect(index.getByRole("status")).toHaveText(name+" · 辅星 · 疾厄（未）");
+  await expect(detail).toContainText("疾厄 · 未");
+  await expect(panel.getByRole("button",{name:"查阅疾厄",exact:true})).toHaveAttribute("aria-pressed","true");
+ }
+ const jump=index.getByRole("button",{name:"查看所选宫详情"});
+ await select.focus();await page.keyboard.press("Tab");await expect(jump).toBeFocused();await page.keyboard.press("Enter");await expect(detail).toBeFocused();
+ const transformations=index.getByRole("group",{name:"本次返回四化定位"});
+ await expect(transformations.getByRole("button")).toHaveCount(4);
+ const button=transformations.getByRole("button",{name:"化权 天机 定位",exact:true});
+ await button.focus();await page.keyboard.press("Space");
+ await expect(button).toHaveAttribute("aria-pressed","true");
+ await expect(index.getByRole("status")).toHaveText("天机 · 主星 · 夫妻（戌）");
+ await expect(detail).toContainText("化权→天机");
+ await panel.getByRole("button",{name:"查阅命宫",exact:true}).click();
+ await expect(select).toHaveValue("");await expect(jump).toBeDisabled();
+ expect(requests).toHaveLength(1);
+ for(const width of [320,360,390,1280]){
+  await page.setViewportSize({width,height:844});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  for(const control of [select,jump,...await transformations.getByRole("button").all()]){
+   const size=await control.boundingBox();expect(size?.height).toBeGreaterThanOrEqual(44);expect(size?.width).toBeGreaterThanOrEqual(44);
+  }
+ }
+});
+
+test("reverse index refuses missing stars, duplicate four targets and unbound implementation data",async({page})=>{
+ let mode=0;
+ await page.route("**/api/v1/public/execute",r=>{
+  const payload=structuredClone(fixture) as any;
+  if(mode===0)delete payload.chart.major_stars.紫微;
+  if(mode===1)delete payload.chart.auxiliary_stars.左辅;
+  if(mode===2)payload.chart.four_transformations.化科=payload.chart.four_transformations.化权;
+  if(mode===3)delete payload.chart.mutagen_evidence;
+  if(mode===4)payload.chart.mutagen_variant="unknown";
+  if(mode===5)payload.chart.major_stars.天魁="子";
+  if(mode===6)payload.chart.palaces.兄弟=payload.chart.palaces.夫妻;
+  if(mode===7){delete payload.chart.major_stars;delete payload.chart.auxiliary_stars;}
+  return r.fulfill({json:payload});
+ });
+ const href="/ziwei/result?value="+encodeURIComponent("1996-05-18T09:30:00+08:00")+"&year_boundary=lunar-new-year";
+ for(mode=0;mode<8;mode++){
+  await page.goto(href);const panel=page.getByRole("region",{name:"十二宫查阅"}),index=panel.getByRole("region",{name:"星曜反向定位与四化全览"});
+  if(mode===6){await expect(panel).toContainText("资料不完整，暂不组合宫位与星曜");await expect(index).toHaveCount(0);continue;}
+  await expect(index.getByRole("group",{name:"本次返回四化定位"})).toHaveCount(0);
+  await expect(index.getByRole("note")).toContainText("暂不定位四化");
+  await expect(panel.getByRole("region",{name:"所选宫位星曜"})).toContainText("四化（本次D级实施口径）：资料未完整返回");
+  const count=[11,15,25,25,25,11,0,1][mode];const select=index.getByLabel("选择星曜");
+  await expect(select.locator("option")).toHaveCount(count);
+  if(mode===7)await expect(select).toBeDisabled();
+  await expect(index).not.toContainText("天魁");
+ }
+});

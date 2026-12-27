@@ -111,3 +111,38 @@ html[data-theme="night"] .entry-workspace .liuyao-live-report .question-classica
 @media(max-width:600px){.liuyao-live-report .live-line{grid-template-columns:39px 37px minmax(0,1fr) 31px;gap:6px;padding:6px 0}.liuyao-live-report .live-line>span.liuyao-compact-motion{display:block;grid-column:1 / span 2;font-size:11px}.liuyao-live-report .liuyao-compact-flags{grid-column:3 / span 2;justify-content:flex-end}}
 @media(max-width:390px){.liuyao-live-report .liuyao-palace-comparison{padding:10px}.liuyao-live-report .liuyao-palace-grid article{padding:8px}}
 html[data-theme="night"] .entry-workspace .liuyao-live-report .liuyao-palace-comparison :is(h3,h4){color:var(--panel-ink)}
+
+/* Exact in-report public excerpt navigation; no external source URL or private ID. */
+.liuyao-source-links {
+  display: grid;
+  gap: 8px;
+  margin-block-start: 16px;
+}
+.liuyao-source-links > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.liuyao-source-link {
+  font: inherit;
+  color: inherit;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  min-height: 44px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.liuyao-live-report [data-source-active="true"] {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  scroll-margin-block: 12px;
+}
+.liuyao-live-report [data-source-target] > .liuyao-source-link {
+  display: block;
+  margin-top: 12px;
+}
+.liuyao-source-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
