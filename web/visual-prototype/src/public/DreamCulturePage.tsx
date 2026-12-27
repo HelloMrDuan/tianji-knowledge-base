@@ -17,17 +17,17 @@ import "./dream-culture.css";
 
 import { DREAM_SCENE_EXAMPLES, DreamSceneExplorer } from "./DreamSceneExplorer";
 
-// TJ-019.1: the seven unreviewed input topics from dream_knowledge.py,
+// TJ-019.1: incomplete demand topics; exam and marriage now have only one reviewed narrow scene each.
 // in WBS listing order (static priority). No demand-count data exists,
 // so no dynamic ranking is claimed and no counts are shown.
 const MATRIX_TOPICS = [
   { label: "被追" },
   { label: "故人" },
-  { label: "考试" },
-  { label: "结婚" },
+  { label: "考试", partial: true, detail: "限古代科举会试；现代考试及其他场景尚缺" },
+  { label: "结婚", partial: true, detail: "限本人婚礼受人庆贺；其他场景尚缺" },
   { label: "怀孕" },
   { label: "工作" },
-  { label: "死亡", partial: true },
+  { label: "死亡", partial: true, detail: "限见人死亡、自身死亡及死者复活；其他场景尚缺" },
 ] as const;
 
 export function DreamCulturePage() {
@@ -260,7 +260,7 @@ export function DreamCulturePage() {
             <li key={topic.label} className="dream-culture-matrix-item">
               <strong>{topic.label}</strong>
               <span>{"partial" in topic ? "部分已审核" : "未审核"}</span>
-              <small>{"partial" in topic ? "限见人死亡、自身死亡及死者复活；其他场景尚缺" : "无精确动作原典，不产解释"}</small>
+              <small>{"partial" in topic ? topic.detail : "无精确动作原典，不产解释"}</small>
             </li>
           ))}
         </ul>

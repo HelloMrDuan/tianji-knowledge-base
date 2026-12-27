@@ -141,8 +141,8 @@ class GanzhiRegistrationTests(unittest.TestCase):
         # (r042-r051).
         # E0382 (TJ-012.3《子平真詮》准入): +1 chapter, +1 section (s185),
         # no new terms/rules.
-        self.assertEqual(len(self.bundle['sections']), 185)
-        self.assertEqual(len(self.bundle['chapters']), 45)
+        self.assertEqual(len(self.bundle['sections']), 248)
+        self.assertEqual(len(self.bundle['chapters']), 49)
         self.assertEqual(len(self.bundle['rules']), 51)
         for section_id in ('bazi.section.s061', 'bazi.section.s062'):
             self.assertIn(section_id, self.sections)

@@ -1,0 +1,66 @@
+"""Formal registry gate. Run only after exact source metadata admission stage."""
+import collections
+import copy
+import hashlib
+import json
+import unittest
+from pathlib import Path
+from jsonschema import Draft202012Validator
+ROOT=Path(__file__).resolve().parents[1]
+OLD_SOURCE="67bf9cfe4d8809b19a49540c7d163307c56567b0b849ba656cc39ae66455452c"
+OLD_AUDIT="44b0c00fbcbfae4269b6c6f517a37435878cd39b6e9773079aa6c238034b9fcc"
+DREAM_IDS={"dream.source.menglin-harvard-v2","dream.source.menglin-harvard-v6"}
+DREAM_SOURCE="b029667df30c551d285fcabc3cbd8e850e36a22b858f0c2a925c198adc37571a"
+DREAM_AUDIT="c08d95b55aad516485cbd1db8a6debc62941eb2fe8b58ce7e5f374d7c174aa5c"
+PINS={
+"bazi.source.sanming-nlc-wanli-v1":("NLC892-411999029701-67139","c86de59f4225cba980d2b28b401b93ab7082195e7a56487ae32b6ea2a25ef6ae","2f85ae87aaf72114d4e08581fc15f2d7be7e2abb208089b44b1d4a6ba67cf458"),
+"bazi.source.sanming-harvard-yongzheng-v1":("DRS 53262215 v.1","af48a02807222915574a7b03f2bcda1dea2810f69fe7112ee8c40967bc8de2d5","346f1b3bc1f81e392f29c97198abc0108240392fb4a2ecbe1bbb87afb9534043"),
+"bazi.source.sanming-nlc-wanli-v3":("NLC892-411999029701-67184","603200e676eb05e29872696888a5c17a23e1bd600729cb7378db5b6f0afc3e1a","76afcd1684d377cf39acdca3bd849432d88ee91c58bd56d8d158d199b8f67fed"),
+"bazi.source.sanming-harvard-yongzheng-v3":("DRS 53262215 v.3","aa05b09b345ce6c5a821a87346d0e97a3198082554d26aa527183687b4c8cbf9","328adefc22cd7a7b337857f4ff5305d304a62df323c0c6d91efa0e47727e5930"),
+}
+def read(path):return json.loads((ROOT/path).read_text())
+def digest(rows):return hashlib.sha256(json.dumps(sorted(rows,key=lambda x:x["source_id"]),sort_keys=True,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
+def verify_registry(src,audit):
+    for obj,key,h1,h2 in [(src,"sources",OLD_SOURCE,DREAM_SOURCE),(audit,"lineages",OLD_AUDIT,DREAM_AUDIT)]:
+        rows=obj[key];by_id={r["source_id"]:r for r in rows}
+        assert len(rows)==len(by_id)==109
+        assert all(s in by_id for s in DREAM_IDS|set(PINS))
+        assert digest([r for sid,r in by_id.items() if sid not in DREAM_IDS|set(PINS)])==h1
+        assert digest([by_id[s] for s in DREAM_IDS])==h2
+    by_id={r["source_id"]:r for r in src["sources"]}
+    audit_by={r["source_id"]:r for r in audit["lineages"]}
+    assert set(by_id)==set(audit_by)
+    assert collections.Counter(r["evidence_level"] for r in by_id.values())=={"C":103,"D":6}
+    for sid,pin in PINS.items():
+        s=by_id[sid];a=audit_by[sid]
+        assert (s["catalog_id"],s["pdf_sha256"],s["sha256"])==pin
+        assert s["provenance_kind"]=="library_scan" and s["kind"]=="classical" and s["evidence_level"]=="C" and s["public_domain"] is True
+        assert s["commit"] is None and s["blob_sha"] is None and s["content_format"]=="json"
+        assert a["grade_ceiling"]=="C" and a["edition_status"]==a["authority_status"]=="unverified"
+    assert audit_by["bazi.source.sanming-nlc-wanli-v1"]["lineage_group"]==audit_by["bazi.source.sanming-nlc-wanli-v3"]["lineage_group"]
+    assert audit_by["bazi.source.sanming-harvard-yongzheng-v1"]["lineage_group"]==audit_by["bazi.source.sanming-harvard-yongzheng-v3"]["lineage_group"]
+    assert len({audit_by[s]["lineage_group"] for s in PINS})==2
+class FormalSourceTest(unittest.TestCase):
+    def setUp(self):
+        self.src=read(Path("config/knowledge_sources.json"));self.audit=read(Path("config/phase2_source_audit.json"))
+    def test_exact_103_2_4(self):
+        Draft202012Validator(read(Path("schemas/knowledge/sources.schema.json"))).validate(self.src)
+        verify_registry(self.src,self.audit)
+    def test_no_old_or_dream_mutation(self):
+        for sid in ("bazi.source.sanmingtonghui","dream.source.menglin-harvard-v2"):
+            src=copy.deepcopy(self.src)
+            next(x for x in src["sources"] if x["source_id"]==sid)["title"]="unexpected mutation"
+            with self.assertRaises(AssertionError):verify_registry(src,self.audit)
+    def test_new_pdf_and_source_body_pin_tamper(self):
+        for key in ("pdf_sha256","sha256"):
+            src=copy.deepcopy(self.src)
+            next(x for x in src["sources"] if x["source_id"] in PINS)[key]="0"*64
+            with self.assertRaises(AssertionError):verify_registry(src,self.audit)
+    def test_no_silent_scan_exemption_or_promotion(self):
+        aud=copy.deepcopy(self.audit)
+        next(x for x in aud["lineages"] if x["source_id"] in PINS)["grade_ceiling"]="B"
+        with self.assertRaises(AssertionError):verify_registry(self.src,aud)
+        src=copy.deepcopy(self.src)
+        next(x for x in src["sources"] if x["source_id"] in PINS)["commit"]="0"*40
+        with self.assertRaises(AssertionError):verify_registry(src,self.audit)
+if __name__=="__main__":unittest.main()

@@ -68,10 +68,10 @@ class CanonicalBuildTests(unittest.TestCase):
         # (bazi.classic.zipingzhenquan), +1 chapter
         # (bazi.chapter.ziping_zaqi), +1 section (bazi.section.s185);
         # no new terms, rules or concepts.
-        self.assertEqual(len(bundle['classics']), 7)
-        self.assertEqual(len(bundle['chapters']), 45)
-        self.assertEqual(len(bundle['sections']), 185)
-        self.assertEqual(len(bundle['terms']), 39)
+        self.assertEqual(len(bundle['classics']), 11)
+        self.assertEqual(len(bundle['chapters']), 49)
+        self.assertEqual(len(bundle['sections']), 248)
+        self.assertEqual(len(bundle['terms']), 70)
         self.assertEqual(len(bundle['rules']), 51)
         self.assertEqual(len(bundle['concepts']), 18)
 
@@ -119,11 +119,12 @@ class CanonicalBuildTests(unittest.TestCase):
         # TJ-012.3《子平真詮》准入普查同步：登记
         # bazi.source.zipingzhenquan（C 级）后登记表 102→103 条、
         # C:96→C:97，非放宽断言。
-        self.assertEqual(len(sources), 103)
+        # 2026-12-26 梦林玄解新登记两分册C级同谱系来源：103→105、C97→99，D6不变；旧来源不变。
+        self.assertEqual(len(sources), 109)
         from collections import Counter
         self.assertEqual(
             Counter(s['evidence_level'] for s in sources),
-            Counter({'C': 97, 'D': 6}))
+            Counter({'C': 103, 'D': 6}))
 
 
 class PublicNonReconstructabilityTests(unittest.TestCase):

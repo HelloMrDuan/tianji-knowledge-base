@@ -89,7 +89,12 @@ class Phase1PinsTest(unittest.TestCase):
     def test_section_keyword_scan(self):
         p1 = _phase1()
         sections = p1['sections']
-        self.assertEqual(len(sections), MEAS['phase1_sections_total'])
+        new_sections = [s for s in sections if s['id'].startswith('bazi.section.sanming-culture-')]
+        old_sections = [s for s in sections if not s['id'].startswith('bazi.section.sanming-culture-')]
+        self.assertEqual(len(old_sections), MEAS['phase1_sections_total'])
+        self.assertEqual(len(new_sections), 63)
+        self.assertEqual(len(sections), 248)
+        self.assertEqual(len({s['id'] for s in sections}), 248)
         wuhe_sections = []
         for s in sections:
             blob = (s.get('text') or '') + (s.get('name') or '')

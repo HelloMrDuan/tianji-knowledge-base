@@ -863,3 +863,52 @@ export async function requestAiInterpretation(
   }
   return data as AiInterpretation;
 }
+
+/** Independent cultural lookup: exactly one chosen sexagenary symbol. */
+export type BaziCultureCitation = {
+  edition: string; chapter: string; locator: string; text: string; grade: "C";
+};
+export type BaziCultureEdition = BaziCultureCitation & {
+  reading_uncertain: boolean; alternate_readings: BaziCultureCitation[];
+};
+export type BaziCultureResult = {
+  status: "reviewed_culture_lookup"; scope: string; ganzhi: string;
+  nayin: { pair: string[]; element: string; editions: BaziCultureEdition[] };
+  xunkong: { xun_start: string; members: string[]; unlisted_branches: string[]; editions: BaziCultureCitation[]; note: string };
+  ai_enabled: false;
+};
+const cultureStems = "甲乙丙丁戊己庚辛壬癸";
+const cultureBranches = "子丑寅卯辰巳午未申酉戌亥";
+export const cultureGanzhi = Array.from({length:60},(_,i)=>cultureStems[i%10]+cultureBranches[i%12]);
+function cultureText(v: unknown, max: number): v is string {
+  return typeof v==="string" && v.length>0 && v.length<=max && !/[<>\u0000-\u001f]/.test(v);
+}
+function cultureKeys(v: JsonObject, keys: string[]): boolean {
+  return Object.keys(v).length===keys.length && keys.every(k=>Object.hasOwn(v,k));
+}
+function assertCultureCitation(v: unknown, edition: string, chapter: string, max: number, extras: boolean): boolean {
+  if (!isRecord(v) || !cultureKeys(v, ["edition","chapter","locator","text","grade",...(extras?["reading_uncertain","alternate_readings"]:[])])) return false;
+  if (v.edition!==edition || v.chapter!==chapter || v.grade!=="C" ||
+      !cultureText(v.locator,80) || !/^PDF \d+[RL](?:[–-]\d*[RL])?(?:;\d+[RL](?:[–-]\d*[RL])?)*$/.test(v.locator) ||
+      !cultureText(v.text,max) || !/^[\u3400-\u9fff]+$/.test(v.text)) return false;
+  return !extras || (typeof v.reading_uncertain==="boolean" && Array.isArray(v.alternate_readings) &&
+    v.alternate_readings.length<=1 && v.alternate_readings.every(x=>assertCultureCitation(x,edition,chapter,max,false)));
+}
+export async function lookupBaziCulture(ganzhi: string): Promise<BaziCultureResult> {
+  if (!cultureGanzhi.includes(ganzhi)) invalidResponse();
+  const data=await requestJson("/api/v1/bazi/cultural-lookup",{ganzhi});
+  if (!isRecord(data) || !cultureKeys(data,["status","scope","ganzhi","nayin","xunkong","ai_enabled"]) ||
+      data.status!=="reviewed_culture_lookup" || data.ganzhi!==ganzhi || data.ai_enabled!==false ||
+      !cultureText(data.scope,160) || !isRecord(data.nayin)||!isRecord(data.xunkong)) invalidResponse();
+  const n=data.nayin, x=data.xunkong, i=cultureGanzhi.indexOf(ganzhi), group=Math.floor(i/10)*10, pair=Math.floor(i/2)*2;
+  const editions=["国图明万历刻本","哈佛燕京约1735补刊本"];
+  if (!cultureKeys(n,["pair","element","editions"]) || JSON.stringify(n.pair)!==JSON.stringify(cultureGanzhi.slice(pair,pair+2)) ||
+      typeof n.element!=="string" || !/^[金木水火土]$/.test(n.element) || !Array.isArray(n.editions)||n.editions.length!==2 ||
+      !n.editions.every((e,j)=>assertCultureCitation(e,editions[j],"卷一·論納音取象",5,true) && e.text.endsWith(String(n.element))) ||
+      !cultureKeys(x,["xun_start","members","unlisted_branches","editions","note"]) ||
+      x.xun_start!==cultureGanzhi[group] || JSON.stringify(x.members)!==JSON.stringify(cultureGanzhi.slice(group,group+10)) ||
+      JSON.stringify(x.unlisted_branches)!==JSON.stringify([cultureBranches[(group+10)%12],cultureBranches[(group+11)%12]]) ||
+      !Array.isArray(x.editions)||x.editions.length!==2 || !x.editions.every((e,j)=>assertCultureCitation(e,editions[j],"卷三·論空亡",24,false)) ||
+      !cultureText(x.note,160)) invalidResponse();
+  return data as BaziCultureResult;
+}
