@@ -913,6 +913,27 @@ export async function lookupBaziCulture(ganzhi: string): Promise<BaziCultureResu
   return data as BaziCultureResult;
 }
 
+export type GanzhiGlossKind = "stem"|"branch";
+export const ganzhiGlossSymbols = {stem:[...cultureStems],branch:[...cultureBranches]};
+export type GanzhiGlossResult = {
+  status:"reviewed_culture_lookup"; scope:string; kind:GanzhiGlossKind; symbol:string;
+  gloss:string; edition_note:string; reading_uncertain:boolean;
+  editions:BaziCultureCitation[]; ai_enabled:false;
+};
+export async function lookupGanzhiGloss(kind:GanzhiGlossKind,symbol:string):Promise<GanzhiGlossResult>{
+  if(!ganzhiGlossSymbols[kind]?.includes(symbol)) invalidResponse();
+  const data=await requestJson("/api/v1/bazi/ganzhi-name-culture",{kind,symbol});
+  const editions=["国图明万历刻本","哈佛燕京约1735补刊本"];
+  const chapter=kind==="stem"?"卷一·論十干名字之義":"卷一·論十二支名字之義";
+  if(!isRecord(data)||!cultureKeys(data,["status","scope","kind","symbol","gloss","edition_note","reading_uncertain","editions","ai_enabled"])||
+      data.status!=="reviewed_culture_lookup"||data.kind!==kind||data.symbol!==symbol||
+      data.ai_enabled!==false||typeof data.reading_uncertain!=="boolean"||
+      !cultureText(data.scope,160)||!cultureText(data.gloss,120)||!cultureText(data.edition_note,160)||
+      !Array.isArray(data.editions)||data.editions.length!==2||
+      !data.editions.every((e,j)=>assertCultureCitation(e,editions[j],chapter,20,false))) invalidResponse();
+  return data as GanzhiGlossResult;
+}
+
 export const liurenCultureTerms = ["贵人","腾蛇","朱雀","六合","勾陈","青龙","天空","白虎","太常","玄武","太阴","天后","天乙","真武"];
 type HeavenlyEvidence = {text:string;locator:string;grade:"C"};
 export type LiurenHeavenlyCultureResult = {

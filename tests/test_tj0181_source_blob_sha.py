@@ -279,6 +279,21 @@ EXPECTED_LIBRARY_SCANS = {
         "dbe6a8ef328e5a910da8e1b5fd1cd878910e35b64d8c351e40c70e4c949b748c",
         "data/quarantine/public_domain_snapshots/harvard/menglin_chongzhen_v10_reviewed_excerpts.txt",
         "52c4d72dd55414ffba8ae1ce7a2405c5285cc7390e601c80327dfb692a1ce752"),
+    # Next approved Sanming gloss excerpts, independent exact excerpt SHA with the same two edition PDF pins.
+    'bazi.source.sanming-ganzhi-gloss-nlc-v1': (
+        'National Library of China',
+        'NLC892-411999029701-67139_三命通會_第1冊.pdf',
+        'NLC892-411999029701-67139',
+        'c86de59f4225cba980d2b28b401b93ab7082195e7a56487ae32b6ea2a25ef6ae',
+        'data/quarantine/public_domain_snapshots/sanming_ganzhi_gloss/nlc-v1.json',
+        '2c40ceb3ca503492f40bcff3dc21aa5163365d02c4ca63da16283d88a2e7cd34'),
+    'bazi.source.sanming-ganzhi-gloss-harvard-v1': (
+        'Harvard-Yenching Library',
+        'Harvard_drs_53262215_三命通會_v.1序、卷之一、總目.pdf',
+        'DRS 53262215 v.1',
+        'af48a02807222915574a7b03f2bcda1dea2810f69fe7112ee8c40967bc8de2d5',
+        'data/quarantine/public_domain_snapshots/sanming_ganzhi_gloss/harvard-v1.json',
+        'cc8412f0a9c1d0bdd3fe25fcc8622440cfba2c2bb0e02b2e13d79f9c26123fb6'),
 }
 LIBRARY_SCAN_NO_BLOB = set(EXPECTED_LIBRARY_SCANS)
 SCAN_PIN_FIELDS = ("repository", "path", "catalog_id", "pdf_sha256", "content_path", "sha256")
@@ -395,7 +410,7 @@ class Tj0181SourceBlobShaTests(unittest.TestCase):
         by_id = {s["source_id"]: s for s in sources}
         self.assertEqual({s["source_id"] for s in sources
                           if s.get("provenance_kind") == "library_scan"}, LIBRARY_SCAN_NO_BLOB)
-        self.assertEqual(len(LIBRARY_SCAN_NO_BLOB), 16)
+        self.assertEqual(len(LIBRARY_SCAN_NO_BLOB), 18)
         for sid in sorted(LIBRARY_SCAN_NO_BLOB):
             with self.subTest(source_id=sid):
                 self.assertTrue(library_scan_matches_pin(by_id[sid]))

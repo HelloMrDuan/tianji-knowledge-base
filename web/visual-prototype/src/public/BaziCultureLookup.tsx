@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cultureGanzhi, lookupBaziCulture, type BaziCultureResult } from "./api";
 import "./bazi-culture-lookup.css";
+import {BaziGanzhiGlossLookup} from "./BaziGanzhiGlossLookup";
 
 export function BaziCultureLookup() {
   const [ganzhi, setGanzhi]=useState("");
@@ -23,7 +24,7 @@ export function BaziCultureLookup() {
       if(id===version.current) setError("传统干支查阅暂未完成资料核验，或服务不可用。请稍后重试。");
     } finally { if(id===version.current)setLoading(false); }
   }
-  return <details className="bazi-culture-lookup" id="bazi-culture-lookup">
+  return <><details className="bazi-culture-lookup" id="bazi-culture-lookup">
     <summary><strong>专业查阅 · 纳音与六旬</strong> <span>独立干支名目、两版古籍对照，不作个人命理判断</span></summary>
     <div className="bazi-culture-contents">
       <p>请显式选择一个干支。本查询不读取或保存出生资料，也不选择命盘中的任何一柱。</p>
@@ -62,5 +63,5 @@ export function BaziCultureLookup() {
         </section>
       </div>}
     </div>
-  </details>;
+  </details><BaziGanzhiGlossLookup /></>;
 }

@@ -15,6 +15,9 @@ DREAM_AUDIT="2d0d34fc3480378f78d079ca086f08fbc91ba7ecb504f915e198b406beb0470a"
 DREAM_THIRD_IDS={"dream.source.menglin-harvard-"+v for v in ("v9","v10","v7","v8")}
 DREAM_THIRD_SOURCE="122ae1de7bcf792e58c7b2aee081e972202f6fb5a3809be23cddb224cafa7ca1"
 DREAM_THIRD_AUDIT="280716f5daf9602f6a61c7c6cca729e99f5f850edd63bbe3862f6f9b311212a1"
+GANZHI_IDS={"bazi.source.sanming-ganzhi-gloss-nlc-v1","bazi.source.sanming-ganzhi-gloss-harvard-v1"}
+GANZHI_SOURCE="73c414e37c9db0da1833a92655a080885923ca2a4d7c16be4e7ed3504acd9765"
+GANZHI_AUDIT="9383674ce6e1393460ecefdc10450cfbc7a611ebf2be14ad5a113dad1b383f60"
 ADMITTED_OTHER_IDS=['fengshui.source.bazhai-saoye-v1', 'fengshui.source.yangzhai-tianyige-wanli-v1', 'liuren.source.mengxi-nlc-ming-heavenly-generals-v1', 'liuren.source.zhinan-nlc-1925-heavenly-generals-v1']
 ADMITTED_OTHER_SOURCE='89dc7c60aafa67f5741d2f1f7f9a341d3ca0e3d725adb1f4242490935fd07046'
 ADMITTED_OTHER_AUDIT='de9fb1591a36af90147026ade362afbca4746a6e3901290afe8a12b5327c0ca2'
@@ -27,18 +30,19 @@ PINS={
 def read(path):return json.loads((ROOT/path).read_text())
 def digest(rows):return hashlib.sha256(json.dumps(sorted(rows,key=lambda x:x["source_id"]),sort_keys=True,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
 def verify_registry(src,audit):
-    for obj,key,h1,h2,h3,h4 in [(src,"sources",OLD_SOURCE,DREAM_SOURCE,ADMITTED_OTHER_SOURCE,DREAM_THIRD_SOURCE),(audit,"lineages",OLD_AUDIT,DREAM_AUDIT,ADMITTED_OTHER_AUDIT,DREAM_THIRD_AUDIT)]:
+    for obj,key,h1,h2,h3,h4,h5 in [(src,"sources",OLD_SOURCE,DREAM_SOURCE,ADMITTED_OTHER_SOURCE,DREAM_THIRD_SOURCE,GANZHI_SOURCE),(audit,"lineages",OLD_AUDIT,DREAM_AUDIT,ADMITTED_OTHER_AUDIT,DREAM_THIRD_AUDIT,GANZHI_AUDIT)]:
         rows=obj[key];by_id={r["source_id"]:r for r in rows}
-        assert len(rows)==len(by_id)==118
-        assert all(s in by_id for s in DREAM_IDS|set(PINS)|set(ADMITTED_OTHER_IDS)|DREAM_THIRD_IDS)
-        assert digest([r for sid,r in by_id.items() if sid not in DREAM_IDS|set(PINS)|set(ADMITTED_OTHER_IDS)|DREAM_THIRD_IDS])==h1
+        assert len(rows)==len(by_id)==120
+        assert all(s in by_id for s in DREAM_IDS|set(PINS)|set(ADMITTED_OTHER_IDS)|DREAM_THIRD_IDS|GANZHI_IDS)
+        assert digest([r for sid,r in by_id.items() if sid not in DREAM_IDS|set(PINS)|set(ADMITTED_OTHER_IDS)|DREAM_THIRD_IDS|GANZHI_IDS])==h1
         assert digest([by_id[s] for s in DREAM_IDS])==h2
         assert digest([by_id[s] for s in ADMITTED_OTHER_IDS])==h3
         assert digest([by_id[s] for s in DREAM_THIRD_IDS])==h4
+        assert digest([by_id[s] for s in GANZHI_IDS])==h5
     by_id={r["source_id"]:r for r in src["sources"]}
     audit_by={r["source_id"]:r for r in audit["lineages"]}
     assert set(by_id)==set(audit_by)
-    assert collections.Counter(r["evidence_level"] for r in by_id.values())=={"C":112,"D":6}
+    assert collections.Counter(r["evidence_level"] for r in by_id.values())=={"C":114,"D":6}
     for sid,pin in PINS.items():
         s=by_id[sid];a=audit_by[sid]
         assert (s["catalog_id"],s["pdf_sha256"],s["sha256"])==pin
@@ -48,14 +52,18 @@ def verify_registry(src,audit):
     assert audit_by["bazi.source.sanming-nlc-wanli-v1"]["lineage_group"]==audit_by["bazi.source.sanming-nlc-wanli-v3"]["lineage_group"]
     assert audit_by["bazi.source.sanming-harvard-yongzheng-v1"]["lineage_group"]==audit_by["bazi.source.sanming-harvard-yongzheng-v3"]["lineage_group"]
     assert len({audit_by[s]["lineage_group"] for s in PINS})==2
+    for sid,old in (("bazi.source.sanming-ganzhi-gloss-nlc-v1","bazi.source.sanming-nlc-wanli-v1"),("bazi.source.sanming-ganzhi-gloss-harvard-v1","bazi.source.sanming-harvard-yongzheng-v1")):
+        assert audit_by[sid]["lineage_group"]==audit_by[old]["lineage_group"] and audit_by[sid]["grade_ceiling"]=="C"
+        assert all(by_id[sid][k]==by_id[old][k] for k in ("catalog_id","pdf_sha256","public_domain","provenance_kind","evidence_level","kind"))
+        assert by_id[sid]["sha256"]!=by_id[old]["sha256"] and by_id[sid]["content_path"]!=by_id[old]["content_path"]
 class FormalSourceTest(unittest.TestCase):
     def setUp(self):
         self.src=read(Path("config/knowledge_sources.json"));self.audit=read(Path("config/phase2_source_audit.json"))
-    def test_exact_103_3_4_4_4(self):
+    def test_exact_103_3_4_4_4_2(self):
         Draft202012Validator(read(Path("schemas/knowledge/sources.schema.json"))).validate(self.src)
         verify_registry(self.src,self.audit)
     def test_no_old_or_dream_mutation(self):
-        for sid in ("bazi.source.sanmingtonghui","dream.source.menglin-harvard-v2","dream.source.menglin-harvard-v4","fengshui.source.bazhai-saoye-v1","liuren.source.mengxi-nlc-ming-heavenly-generals-v1",*sorted(DREAM_THIRD_IDS)):
+        for sid in ("bazi.source.sanmingtonghui","dream.source.menglin-harvard-v2","dream.source.menglin-harvard-v4","fengshui.source.bazhai-saoye-v1","liuren.source.mengxi-nlc-ming-heavenly-generals-v1",*sorted(DREAM_THIRD_IDS),*sorted(GANZHI_IDS)):
             src=copy.deepcopy(self.src)
             next(x for x in src["sources"] if x["source_id"]==sid)["title"]="unexpected mutation"
             with self.assertRaises(AssertionError):verify_registry(src,self.audit)

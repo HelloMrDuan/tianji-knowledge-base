@@ -157,12 +157,12 @@ class RegistrationCensusTest(unittest.TestCase):
         # TJ-012.3 普查同步：登记 bazi.source.zipingzhenquan（《子平真詮》1925 上海世界圖書館版，C 级）后登记表 102→103 条、C:96→C:97，非放宽断言。
         # 2026-12-26 梦林玄解新登记两分册C级同谱系来源：103→105、C97→99，D6不变；旧来源不变。
         # 2026-12-27 三命四条维持109/103；梦林第二批+1、八宅+2、六壬+2，独立C级来源合计109→114、C103→108，D6不变。
-        self.assertEqual(len(SOURCES), 118)
+        self.assertEqual(len(SOURCES), 120)
         grades: dict[str, int] = {}
         for source in SOURCES:
             grade = source["evidence_level"]
             grades[grade] = grades.get(grade, 0) + 1
-        self.assertEqual(grades, {"C": 112, "D": 6})
+        self.assertEqual(grades, {"C": 114, "D": 6})
 
     def test_review_scope_additions_present(self) -> None:
         by_id = {s["source_id"]: s for s in SOURCES}

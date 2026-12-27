@@ -19,12 +19,18 @@ class FormalSealedTest(unittest.TestCase):
         b=next(b for b in m["bundles"] if b["domain"]=="bazi")
         old={"classics":7,"chapters":45,"sections":185,"terms":39,"rules":51,"concepts":18}
         inc={"classics":4,"chapters":4,"sections":63,"terms":31,"rules":0,"concepts":0}
+        third={"classics":2,"chapters":4,"sections":44,"terms":22,"rules":0,"concepts":0}
         for k,n in old.items():
-            new=[x for x in b[k] if ".sanming-culture" in x["id"]]
-            self.assertEqual(len(b[k]),n+inc[k])
-            self.assertEqual(len(new),inc[k])
+            original_group=[x for x in b[k] if ".sanming-culture" in x["id"]]
+            new_group=[x for x in b[k] if ".sanming-ganzhi-gloss-v1." in x["id"]]
+            self.assertEqual(len(b[k]),n+inc[k]+third[k])
+            self.assertEqual(len(original_group),inc[k])
+            self.assertEqual(len(new_group),third[k])
             self.assertEqual(len({x["id"] for x in b[k]}),len(b[k]))
-            self.assertEqual(len(b[k])-len(new),n)
+            self.assertEqual(len(b[k])-len(original_group)-len(new_group),n)
+            self.assertFalse({x["id"] for x in original_group}&{x["id"] for x in new_group})
+            if third[k]:
+                self.assertEqual(b[k][-third[k]:],new_group)
     def test_source_actual_bytes_pinned(self):
         for sid,pin in PINS.items():
             src=self.resolver.sources[sid]; path=ROOT/src["content_path"]

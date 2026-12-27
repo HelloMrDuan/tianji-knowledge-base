@@ -90,11 +90,13 @@ class Phase1PinsTest(unittest.TestCase):
         p1 = _phase1()
         sections = p1['sections']
         new_sections = [s for s in sections if s['id'].startswith('bazi.section.sanming-culture-')]
-        old_sections = [s for s in sections if not s['id'].startswith('bazi.section.sanming-culture-')]
+        gloss_sections = [s for s in sections if '.sanming-ganzhi-gloss-v1.' in s['id']]
+        old_sections = [s for s in sections if not s['id'].startswith('bazi.section.sanming-culture-') and '.sanming-ganzhi-gloss-v1.' not in s['id']]
         self.assertEqual(len(old_sections), MEAS['phase1_sections_total'])
         self.assertEqual(len(new_sections), 63)
-        self.assertEqual(len(sections), 248)
-        self.assertEqual(len({s['id'] for s in sections}), 248)
+        self.assertEqual(len(gloss_sections), 44)
+        self.assertEqual(len(sections), 292)
+        self.assertEqual(len({s['id'] for s in sections}), 292)
         wuhe_sections = []
         for s in sections:
             blob = (s.get('text') or '') + (s.get('name') or '')

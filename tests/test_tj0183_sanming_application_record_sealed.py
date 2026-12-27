@@ -1,6 +1,6 @@
 """TJ-018.3 三命通会「PUA＋校勘正式应用批」（E0298）密封专项。
 
-在本批新快照预期口径（254 文件）下核验应用产物：应用文本与报告文件存在且
+在本批新快照预期口径（256 文件）下核验应用产物：应用文本与报告文件存在且
 哈希/字节合公开登记；快照本体与冻结五件逐字未动；报告自哈希按其
 登记规则复算；报告内部阶段链（S1/444 检查点/S3）、603 条逐条记录
 完备性与豁免集、链式归因 66 条构成、附件完备性（159 核销、76 携
@@ -165,7 +165,8 @@ class ApplicationRecordSealedTest(unittest.TestCase):
         # 历史239+2=241，三命245；梦林二批新增v4成246，v2旧前缀附加；
         # B075 八宅、六壬各增两件来源产物，组装树250；历史 E0298 的237不改写。
         # B081: 仅新添梦林v7/v8/v9/v10四份独立短摘，旧v2追加不增文件数。
-        self.assertEqual(len(files), 254)
+        # Subsequent Sanming gloss admission adds two source excerpts only; old seven Menglin files remain pinned.
+        self.assertEqual(len(files), 256)
         expected_menglin = {
             "menglin_chongzhen_v2_reviewed_excerpts.txt":
                 "119deba755d92f33b7b23c098b93dd5af75107bf4b6b59a99b3f50d511ca4203",
@@ -209,7 +210,7 @@ class ApplicationRecordSealedTest(unittest.TestCase):
         # 注意：此处 237 不是暂存快照现值，而是 E0298 冻结报告自身登记的
         # 应用后 manifest（237 文件 / 15,883,200 字节，见报告
         # product_registration.snapshot_manifest_after；报告为冻结件，
-        # 不得改写）；现快照文件数只由上文 len(files) == 254 钉住。
+        # 不得改写）；现快照文件数只由上文 len(files) == 256 钉住。
         self.assertEqual(
             reg["snapshot_manifest_after"]["files"], 237)
         self.assertEqual(
