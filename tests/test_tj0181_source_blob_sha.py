@@ -209,7 +209,7 @@ EXPECTED_PINNED = {
     'yijing.source.zhouyi64': ('sunls2/zhouyi', '695013f277dc0548eadf608a6cbabadfbb420312', 'docs/64.火水未济/index.md', '25f30d2e65fc0465ac9246af6fa4d4e326bb432b'),
 }
 
-# Exact independent pins for seven non-Git classical sources (old three + new four). The two
+# Exact independent pins for eight non-Git classical sources (seven + Menglin v4). The three
 # Menglin volumes are separately pinned PDF files but the same edition /
 # lineage; no independent source votes are implied. The existing 74
 # Git blobs and commit/path fixtures are unmodified.
@@ -227,7 +227,7 @@ EXPECTED_LIBRARY_SCANS = {
         "Harvard 990077598470203941; DRS 53265400; v2",
         "d95b8f662ab364e70903be46f842c03565d950e050a1bb6532a115ce4db3e5c3",
         "data/quarantine/public_domain_snapshots/harvard/menglin_chongzhen_v2_reviewed_excerpts.txt",
-        "94e0aacacb13bd9e129f27b70a2128f2b254fed213f266a79a5b19caae0de119"),
+        "991b524146200f22559203e05f2b3ea26cadd52ac7f90788e9477560adc2342d"),
     "dream.source.menglin-harvard-v6": (
         "Harvard-Yenching Library via Wikimedia Commons",
         "Harvard_drs_53265400_夢林玄解_v.6卷之十~卷之十二.pdf",
@@ -239,6 +239,17 @@ EXPECTED_LIBRARY_SCANS = {
     'bazi.source.sanming-harvard-yongzheng-v3': ('Harvard-Yenching Library', 'Harvard_drs_53262215_三命通會_v.3卷之三.pdf', 'DRS 53262215 v.3', 'aa05b09b345ce6c5a821a87346d0e97a3198082554d26aa527183687b4c8cbf9', 'data/quarantine/public_domain_snapshots/sanming_culture/harvard-v3.json', '328adefc22cd7a7b337857f4ff5305d304a62df323c0c6d91efa0e47727e5930'),
     'bazi.source.sanming-nlc-wanli-v1': ('National Library of China', 'NLC892-411999029701-67139_三命通會_第1冊.pdf', 'NLC892-411999029701-67139', 'c86de59f4225cba980d2b28b401b93ab7082195e7a56487ae32b6ea2a25ef6ae', 'data/quarantine/public_domain_snapshots/sanming_culture/nlc-v1.json', '2f85ae87aaf72114d4e08581fc15f2d7be7e2abb208089b44b1d4a6ba67cf458'),
     'bazi.source.sanming-nlc-wanli-v3': ('National Library of China', 'NLC892-411999029701-67184_三命通會_第6冊.pdf', 'NLC892-411999029701-67184', '603200e676eb05e29872696888a5c17a23e1bd600729cb7378db5b6f0afc3e1a', 'data/quarantine/public_domain_snapshots/sanming_culture/nlc-v3.json', '76afcd1684d377cf39acdca3bd849432d88ee91c58bd56d8d158d199b8f67fed'),
+    "dream.source.menglin-harvard-v4": (
+        "Harvard-Yenching Library via Wikimedia Commons",
+        "Harvard_drs_53265400_夢林玄解_v.4卷之六~卷之七.pdf",
+        "Harvard 990077598470203941; DRS 53265400; v4",
+        "7555f61792b02dbe1537e63e7d8bf8c72f8eca38274b8bcf48c8bf04bfd67689",
+        "data/quarantine/public_domain_snapshots/harvard/menglin_chongzhen_v4_reviewed_excerpts.txt",
+        "9679fa932d22248191c9b80b45f88bbb228cdc5d45a1d351ff2eb48a99cdfdf0"),
+    'liuren.source.mengxi-nlc-ming-heavenly-generals-v1': ('National Library of China', 'NLC892-411999012226-120371_夢溪筆談_第2冊.pdf', 'NLC892-411999012226-120371', '90fd7af8e4520da78000c8d4794d3e6f3e484017bbea15145f96cacdc35a8930', 'data/quarantine/public_domain_snapshots/liuren_culture/mengxi-heavenly-generals-v1.json', '2fe2aaa78a5f988c1330d7b4f91925f8e52253b3e664a9cabdefaf8b2308f206'),
+    'liuren.source.zhinan-nlc-1925-heavenly-generals-v1': ('National Library of China', 'NLC416-12jh005348-45347_六壬指南.pdf', 'NLC416-12jh005348-45347', 'b2c24631dcc855bd0e2b1578b1050b26c792bc8e52b7bab6dbeae6ed2bc3db5d', 'data/quarantine/public_domain_snapshots/liuren_culture/zhinan-heavenly-generals-v1.json', 'd7aa70e80ef9babd80766d62c8e38a676fc26f3d565e5827f3894667dd8184f2'),
+    'fengshui.source.bazhai-saoye-v1': ('Tianjin Library / National Library of China catalogue', 'NLC892-GBZX0301012368-287543_乾隆法竅_三卷_第7冊.pdf', 'NLC892-GBZX0301012368-287543', '347281dba5998391b59138cbf45224e0df30f41d9eda2767f9d54f5ccb3f8315', 'data/quarantine/public_domain_snapshots/bazhai_culture/saoye-v1.json', 'ba2375c69932a0e61eeb84381cf8fa4827e3410568a98f19171555df55bd978c'),
+    'fengshui.source.yangzhai-tianyige-wanli-v1': ('Tianyige Library', 'Tianyige-330000-1705-0007405_新刻東海王先生纂輯陽宅十書四卷_明王君榮纂輯_明萬曆刻本.pdf', 'Tianyige-330000-1705-0007405', 'b6394102a995bb66df173452b37614b29d58e34ff85e08c43077006572ac48a5', 'data/quarantine/public_domain_snapshots/bazhai_culture/yangzhai-tianyige-wanli-v1.json', '936addac25d3fea4af5c3b6070431d7192ab5897edac98d7f0a66e61b5ca9a17'),
 }
 LIBRARY_SCAN_NO_BLOB = set(EXPECTED_LIBRARY_SCANS)
 SCAN_PIN_FIELDS = ("repository", "path", "catalog_id", "pdf_sha256", "content_path", "sha256")
@@ -355,7 +366,7 @@ class Tj0181SourceBlobShaTests(unittest.TestCase):
         by_id = {s["source_id"]: s for s in sources}
         self.assertEqual({s["source_id"] for s in sources
                           if s.get("provenance_kind") == "library_scan"}, LIBRARY_SCAN_NO_BLOB)
-        self.assertEqual(len(LIBRARY_SCAN_NO_BLOB), 7)
+        self.assertEqual(len(LIBRARY_SCAN_NO_BLOB), 12)
         for sid in sorted(LIBRARY_SCAN_NO_BLOB):
             with self.subTest(source_id=sid):
                 self.assertTrue(library_scan_matches_pin(by_id[sid]))
@@ -377,6 +388,33 @@ class Tj0181SourceBlobShaTests(unittest.TestCase):
         self.assertEqual(classical_blob_sha_gaps(sources+[fake]),[fake["source_id"]])
         fake["blob_sha"]="0"*40
         self.assertEqual(classical_blob_sha_gaps(sources+[fake]),[fake["source_id"]])
+
+    def test_menglin_two_holding_pdf_and_page_pins_are_distinct_same_edition(self):
+        # Audit-only NLC witnesses do not become separately admitted sources
+        # or independent edition votes. The exact public source audit pins
+        # for both holdings are independently fixed here.
+        doc=(ROOT / 'docs/product/MENGLIN_SECOND_BATCH_CANDIDATE_20261227.md').read_text(encoding='utf-8')
+        for digest in (
+            'd95b8f662ab364e70903be46f842c03565d950e050a1bb6532a115ce4db3e5c3',
+            '247f4d9e55ba335b84564816df1363964816e1890fe1675f462a3bf60b632910',
+            'bd76cb41b82aa395713a1e798b50cbd27d673f22e0f879ab724a9b140068d4a3',
+            'ee02a315c669c4cb5702f93f8230360df0c7f9d9cf2cb272405b8c8e555f5c4b',
+            '1f77120385fe2ebda7b3e0ab69908cb2093e54375312821cc5f8e0978fc64fc0',
+            'a3f66b2385fd2a88fb9b7267bf414dd7df6533dd8d841be8ed44e0db5ca912b4',
+            '7555f61792b02dbe1537e63e7d8bf8c72f8eca38274b8bcf48c8bf04bfd67689',
+            '2e78e7e9cc79ae092d0d26846b49c0c6f8c1bd1a7f0f83c8517e5b0665df84ee',
+            'b340d1407868e8ac71099bbf293303abc9a6874c8bc386b6d65c3d7bd065d92a',
+            '0a817a6dd66303d76cad13d05d6bdecba28b2bdbe572f339924a517a9fa691fe'):
+            self.assertIn(digest,doc)
+        self.assertIn('同刻异藏零独立刊刻票',doc)
+        import json
+        with open(ROOT/'config/phase2_source_audit.json',encoding='utf-8') as f:
+            lineages=json.load(f)['lineages']
+        menglin=[r for r in lineages if r['source_id'].startswith('dream.source.menglin-')]
+        self.assertEqual(len(menglin),3)
+        self.assertEqual({r['lineage_group'] for r in menglin},{'harvard-yenching-990077598470203941-chongzhen'})
+        self.assertTrue(all(r['grade_ceiling']=='C' and r['edition_status']=='unverified'
+                            and r['authority_status']=='unverified' for r in menglin))
 
     def test_missing_blob_sha_is_detected_not_silently_filled(self):
         # Non-vacuity: removing one blob_sha must fail the completeness

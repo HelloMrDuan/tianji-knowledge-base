@@ -912,3 +912,85 @@ export async function lookupBaziCulture(ganzhi: string): Promise<BaziCultureResu
       !cultureText(x.note,160)) invalidResponse();
   return data as BaziCultureResult;
 }
+
+export const liurenCultureTerms = ["贵人","腾蛇","朱雀","六合","勾陈","青龙","天空","白虎","太常","玄武","太阴","天后","天乙","真武"];
+type HeavenlyEvidence = {text:string;locator:string;grade:"C"};
+export type LiurenHeavenlyCultureResult = {
+  status:"reviewed_culture_lookup"; term:string;scope:string;ai_enabled:false;
+  editions:{edition:string;grade:"C";count:number;leader:string;front:string[];back:string[];
+    match:"listed"|"alias"|"uncertain_reading"|"empty_position"|"not_attested";
+    evidence:HeavenlyEvidence[];context:HeavenlyEvidence[];note:string}[];
+};
+export async function lookupLiurenHeavenlyCulture(term:string):Promise<LiurenHeavenlyCultureResult>{
+  if(!liurenCultureTerms.includes(term)) invalidResponse();
+  const data=await requestJson("/api/v1/liuren/heavenly-generals-culture",{term});
+  if(!isRecord(data)||!cultureKeys(data,["status","scope","term","editions","ai_enabled"])||
+    data.status!=="reviewed_culture_lookup"||data.term!==term||data.ai_enabled!==false||!cultureText(data.scope,160)||
+    !Array.isArray(data.editions)||data.editions.length!==2) invalidResponse();
+  const labels=["六壬指南（国图1925校勘本）","梦溪笔谈（国图明刻本）"];
+  const evidence=(v:unknown)=>isRecord(v)&&cultureKeys(v,["text","locator","grade"])&&v.grade==="C"&&
+    cultureText(v.text,24)&&/^[\u3400-\u9fff]+$/.test(v.text)&&cultureText(v.locator,40)&&/^PDF (?:17；卷一七|18；卷一八|5)$/.test(v.locator);
+  for(let i=0;i<2;i++){
+    const e=data.editions[i];
+    if(!isRecord(e)||!cultureKeys(e,["edition","grade","count","leader","front","back","match","evidence","context","note"])||
+      e.edition!==labels[i]||e.grade!=="C"||e.count!==(i===0?12:11)||e.leader!=="貴人"||
+      !Array.isArray(e.front)||e.front.length!==5||!e.front.every(x=>cultureText(x,16))||
+      !Array.isArray(e.back)||e.back.length!==(i===0?6:5)||!e.back.every(x=>cultureText(x,16))||
+      !["listed","alias","uncertain_reading","empty_position","not_attested"].includes(String(e.match))||
+      !Array.isArray(e.evidence)||e.evidence.length!==(e.match==="not_attested"?0:1)||!e.evidence.every(evidence)||
+      !Array.isArray(e.context)||e.context.length!==(i===0?1:3)||!e.context.every(evidence)||!cultureText(e.note,180)) invalidResponse();
+    if(term==="天空"&&e.match!==(i===0?"listed":"empty_position")||
+      term==="真武"&&e.match!==(i===0?"not_attested":"listed")||
+      term==="玄武"&&e.match!==(i===0?"listed":"not_attested")||
+      term==="天乙"&&e.match!==(i===0?"alias":"not_attested")||
+      term==="腾蛇"&&e.match!=="uncertain_reading") invalidResponse();
+  }
+  return data as LiurenHeavenlyCultureResult;
+}
+
+/** Independent historical 八宅 vocabulary; never use a compass / natal value. */
+export const bazhaiCultureTrigrams = ["坎","离","震","巽","乾","坤","艮","兑"] as const;
+type BazhaiTrigram = typeof bazhaiCultureTrigrams[number];
+export type BazhaiCultureCitation = {
+  work: string; edition: string; locator: string;
+  label: "東四宅"|"西四宅"|"東四位"|"西四位";
+  text: string; grade: "C"; context: string;
+};
+export type BazhaiCultureResult = {
+  status: "reviewed_bazhai_culture_lookup"; scope: string; trigram: BazhaiTrigram;
+  citations: [BazhaiCultureCitation,BazhaiCultureCitation]; ai_enabled: false;
+};
+const bazhaiCultureScope = "仅两部不同古籍的八卦历史分组名目查阅，不推导住宅、出生、命宅、方位、吉凶或布局。";
+const bazhaiGlyph = (trigram: BazhaiTrigram): string => trigram==="离"?"離":trigram==="兑"?"兌":trigram;
+// Strictly allow the four reviewed short witness excerpts; never render this
+// list on missing / invalid server data. These are two works, not two editions.
+const bazhaiWitnesses = [
+  {work:"八宅明鏡",edition:"清上海掃葉山房合刊",
+    context:"本书卷上正文涉及宅、命；这里只抄东／西四宅名称，不据此判断人或住宅。",
+    quotes:[
+      {text:"坎離震巽東四宅",label:"東四宅",locator:"卷上二十一 · PDF 31"},
+      {text:"乾坤艮兌西四宅",label:"西四宅",locator:"卷上二十一 · PDF 31"}
+    ]},
+  {work:"新刻東海王先生纂輯陽宅十書",edition:"明萬曆刻本",
+    context:"原书用福元／生人历史名目，并非实际住宅坐向；不同著作不合并为统一宅法判断。",
+    quotes:[
+      {text:"震巽坎離宮為東四位",label:"東四位",locator:"上卷三十六 · PDF 41"},
+      {text:"乾坤艮兌宮為西四位",label:"西四位",locator:"上卷四十四 · PDF 49"}
+    ]}
+] as const;
+export async function lookupBazhaiCulture(trigram: string): Promise<BazhaiCultureResult> {
+  if (!bazhaiCultureTrigrams.includes(trigram as BazhaiTrigram)) invalidResponse();
+  const data = await requestJson("/api/v1/fengshui/bazhai-culture",{trigram});
+  if (!isRecord(data) || !cultureKeys(data,["status","scope","trigram","citations","ai_enabled"]) ||
+    data.status!=="reviewed_bazhai_culture_lookup" || data.scope!==bazhaiCultureScope ||
+    data.trigram!==trigram || data.ai_enabled!==false || !Array.isArray(data.citations) ||
+    data.citations.length!==2) invalidResponse();
+  const glyph = bazhaiGlyph(trigram as BazhaiTrigram);
+  if (!data.citations.every((c,i)=>{
+    const w=bazhaiWitnesses[i];
+    return isRecord(c) && cultureKeys(c,["work","edition","locator","label","text","grade","context"]) &&
+      c.grade==="C" && c.work===w.work && c.edition===w.edition && c.context===w.context &&
+      w.quotes.some(q=>q.text===c.text && q.label===c.label && q.locator===c.locator && q.text.slice(0,4).includes(glyph));
+  })) invalidResponse();
+  return data as BazhaiCultureResult;
+}

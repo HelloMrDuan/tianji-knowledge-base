@@ -20,7 +20,7 @@ const CHECKED_EXAMPLES = [
 ] as const;
 
 for (const route of PAGES) {
-  test(`${route.url} discovers all 21 reviewed scenes, filters and submits without canned results`, async ({ page }) => {
+  test(`${route.url} discovers all 24 reviewed scenes, filters and submits without canned results`, async ({ page }) => {
     const posted: string[] = [];
     // Simulated unavailable backend: proves only the frontend request and
     // honest failure state, not knowledge coverage or inference.
@@ -31,8 +31,8 @@ for (const route of PAGES) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(route.url);
     const section = page.getByLabel(route.section);
-    await expect(section.locator("button")).toHaveCount(21);
-    await expect(section.getByRole("status")).toHaveText("显示 21 / 21 项");
+    await expect(section.locator("button")).toHaveCount(24);
+    await expect(section.getByRole("status")).toHaveText("显示 24 / 24 项");
     const inputBox = await page.getByLabel("梦境叙述").boundingBox();
     const sectionBox = await section.boundingBox();
     expect(inputBox!.y).toBeLessThan(sectionBox!.y);
@@ -61,7 +61,7 @@ for (const route of PAGES) {
       await page.setViewportSize({ width, height: 844 });
       await section.getByLabel("场景分类").selectOption("全部");
       await section.getByLabel("检索示例").fill("");
-      await expect(section.locator("button")).toHaveCount(21);
+      await expect(section.locator("button")).toHaveCount(24);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
   });

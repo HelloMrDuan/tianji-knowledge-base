@@ -839,7 +839,7 @@
       "edition_status": "unverified",
       "authority_status": "unverified",
       "grade_ceiling": "C",
-      "review_basis": "同一明崇祯刻本不同分册；卷三地理部一橋路 PDF p65 左半葉；仅录动作题，不录吉凶。 双人分别复核定位，非独立刊刻，C级文化查阅、无独立票。"
+      "review_basis": "同一明崇祯刻本不同分册；卷三地理部一橋路 PDF p65 左半葉；仅录动作题，不录吉凶。 双人分别复核定位，非独立刊刻，C级文化查阅、无独立票。 后续候选只追加卷二兩條；两馆同刻不投票。"
     },
     {
       "source_id": "dream.source.menglin-harvard-v6",
@@ -880,6 +880,46 @@
       "authority_status": "unverified",
       "grade_ceiling": "C",
       "review_basis": "2026-12-26 业主批准逐条审定；哈佛燕京约1735补刊本 公版 PDF aa05b09b345ce6c5a821a87346d0e97a3198082554d26aa527183687b4c8cbf9，核定短名和甲子旬例；同著异版，不投独立学说票。"
+    },
+    {
+      "source_id": "dream.source.menglin-harvard-v4",
+      "lineage_group": "harvard-yenching-990077598470203941-chongzhen",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "同一明崇祯刻本异分册、另NLC同版复核，卷六人物部三 PDF p2左半葉正文；C级文化查阅、无独立票，仅录含或字的怀思文化观察，不作因果。"
+    },
+    {
+      "source_id": "liuren.source.zhinan-nlc-1925-heavenly-generals-v1",
+      "lineage_group": "liuren-zhinan-NLC416-12jh005348-45347",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "2026-12-27 业主批准逐条审定；原馆藏 PDF b2c24631dcc855bd0e2b1578b1050b26c792bc8e52b7bab6dbeae6ed2bc3db5d 人工双重核定短引。仅各书记载，未建立独立学说权威，不作统一裁决。"
+    },
+    {
+      "source_id": "liuren.source.mengxi-nlc-ming-heavenly-generals-v1",
+      "lineage_group": "liuren-mengxi-NLC892-411999012226-120371",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "2026-12-27 业主批准逐条审定；原馆藏 PDF 90fd7af8e4520da78000c8d4794d3e6f3e484017bbea15145f96cacdc35a8930 人工双重核定短引。仅各书记载，未建立独立学说权威，不作统一裁决。"
+    },
+    {
+      "source_id": "fengshui.source.bazhai-saoye-v1",
+      "lineage_group": "bazhai-saoye-tianjin",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "2026-12-27 业主批准逐条审定、独立二次下载核对 PDF 347281dba5998391b59138cbf45224e0df30f41d9eda2767f9d54f5ccb3f8315 及目标页内嵌图像；只审四宅/四位名目，两部不同古籍非同书版本，不投独立学说票。"
+    },
+    {
+      "source_id": "fengshui.source.yangzhai-tianyige-wanli-v1",
+      "lineage_group": "yangzhai-tianyige-wanli",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "2026-12-27 业主批准逐条审定、独立二次下载核对 PDF b6394102a995bb66df173452b37614b29d58e34ff85e08c43077006572ac48a5 及目标页内嵌图像；只审四宅/四位名目，两部不同古籍非同书版本，不投独立学说票。"
     }
   ],
   "claim_comparisons": [

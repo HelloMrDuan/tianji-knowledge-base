@@ -1,8 +1,10 @@
+import { LiurenHeavenlyGeneralsCulture } from "./LiurenHeavenlyGeneralsCulture";
 import { LiurenPlateExplorer } from "./LiurenPlateExplorer";
 import { QimenPalaceExplorer } from "./QimenPalaceExplorer";
 import { ZiweiPalaceExplorer } from "./ZiweiPalaceExplorer";
 import { YijingClassicalExcerpts } from "./YijingClassicalExcerpts";
 import { YijingClassicLibrary } from "./YijingClassicLibrary";
+import { FengshuiBazhaiCulture } from "./FengshuiBazhaiCulture";
 import { MOUNTAINS, formatSector } from "./fengshuiPublic";
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
@@ -1211,7 +1213,9 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
           </Link>
         </aside>
       </div>
+      {page.id === "liuren" && <LiurenHeavenlyGeneralsCulture />}
       {page.id === "yijing" && <YijingClassicLibrary />}
+      {page.id === "fengshui" && <FengshuiBazhaiCulture />}
       <section className="entry-guide">
         <div>
           <span className="eyebrow">开始之前</span>

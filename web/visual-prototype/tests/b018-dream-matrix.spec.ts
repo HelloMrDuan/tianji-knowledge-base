@@ -28,7 +28,7 @@ test("dream matrix lists seven categories in WBS order, with honest coverage", a
   for (let index = 0; index < MATRIX_ORDER.length; index += 1) {
     const item = items.nth(index);
     await expect(item).toContainText(MATRIX_ORDER[index]);
-    if ([2, 3, 6].includes(index)) {
+    if ([1, 2, 3, 6].includes(index)) {
       await expect(item).toContainText("部分已审核");
       await expect(item).toContainText("其他场景尚缺");
     } else {

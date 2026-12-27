@@ -132,12 +132,16 @@ def _unreviewed_input_topics(clauses, reviewed_candidates=()):
             found = pattern.search(clause['text'])
             if found:
                 span = _span(clause, found.group())
-                covered_wedding = (label == '结婚' and any(
-                    candidate.get('term_id') == 'dream.term.menglin_wedding_congratulations'
+                reviewed_topic_terms = {
+                    '结婚': 'dream.term.menglin_wedding_congratulations',
+                    '故人': 'dream.term.menglin_deceased_thought',
+                }
+                covered = label in reviewed_topic_terms and any(
+                    candidate.get('term_id') == reviewed_topic_terms[label]
                     and any(s['start'] <= span['start'] and span['end'] <= s['end']
                             for hit in candidate['input_matches'] for s in hit['input_spans'])
-                    for candidate in reviewed_candidates))
-                if not covered_wedding:
+                    for candidate in reviewed_candidates)
+                if not covered:
                     spans.append(span)
         if spans:
             topics.append({'label': label, 'input_spans': spans,
@@ -291,7 +295,100 @@ def _menglin_scene_matches(term_id, clauses):
     return matches
 
 
+# Second Menglin batch: these exact three scenes only. The old 21-term
+# matching paths and global affirmation/reporting guards stay unchanged.
+_MENGLIN2_FRAME = re.compile(r'^(?:我|自己)?梦(?:见|到|里|中)')
+_MENGLIN2_SCENES = {
+    'dream.term.menglin_sudden_strong_wind': re.compile(
+        r'(?:突然|忽然|忽)(?:刮起|刮|起)(?:了)?大风'),
+    'dream.term.menglin_eaves_water_freezes': re.compile(
+        r'(?:屋)?檐(?:水滴(?:结|变)?成冰|滴下的水(?:结|凝)成冰|滴水(?:结|凝)成冰)'),
+}
+_MENGLIN2_DECEASED = 'dream.term.menglin_deceased_thought'
+_MENGLIN2_KIN = r'母亲|妈妈|父亲|爸爸|爷爷|奶奶|外公|外婆|祖父|祖母|亲人|亲友|家人|亲属|哥哥|弟弟|姐姐|妹妹|丈夫|妻子|朋友'
+_MENGLIN2_LOST_PERSON = re.compile(
+    r'(?:我|自己)?(?:的)?(?:已故|亡故|故去|去世|离世|过世|逝去)(?:的)?(?P<kin>'+_MENGLIN2_KIN+r')')
+_MENGLIN2_THOUGHT = re.compile(
+    r'(?:醒后|醒来后)?(?:我|自己)?(?:仍然|依然|仍|还)?(?:非常|十分|很|特别|深深)?'
+    r'(?:思念|想念|怀念)(?P<object>她|他|他们|这个亲人|这位亲人|这位朋友|这位亲友)?')
+# Never use the classical observation for causality, diagnosis, a prediction
+# or communication with the deceased. Guard is local, including a later
+# question next to an otherwise valid scene.
+_MENGLIN2_UNSAFE_CONTEXT = re.compile(
+    r'托梦|显灵|灵魂|亡灵|鬼魂|魂魄|来世|转世|通灵|招魂|附身|'
+    r'传话|传讯|传达|讯息|联系|沟通|跟我说|对我说|要告诉我|对话|聊天|交谈|交流|讲话|说话|求助|'
+    r'复活|活过来了|活了过来|死而复生|'
+    r'诊断|心理疾病|精神病|抑郁|焦虑症|疾病|生病|病了|'
+    r'原因|为什么|意味着|说明什么|寓意|预示|预兆|征兆|吉凶|是不是|(?:会|能)不会')
+
+
+def _menglin2_matches(term_id, clauses):
+    """Fullmatch one positive dream scene, or two explicitly bound clauses.
+
+    For deceased/thought, mask only the already-proven kinship object and
+    thought pronoun AFTER both fullmatches. Never mask raw reporting or
+    uncertainty. A dream of a deceased person in isolation cannot support
+    this item. Span offsets always refer to the original text.
+    """
+    matches = []
+    if term_id == _MENGLIN2_DECEASED and any(
+            _MENGLIN2_UNSAFE_CONTEXT.search(c['text']) for c in clauses):
+        return matches
+    for i, clause in enumerate(clauses):
+        frame = _MENGLIN2_FRAME.match(clause['text'])
+        if frame is None:
+            continue
+        # A bare frame after another person's preceding dream is not a
+        # new first-person assertion. Explicit "我梦..." resolves the role.
+        if (i > 0 and not re.match(r'^(?:我|自己)梦', clause['text'])
+                and (_OTHER_SUBJECT.search(clauses[i-1]['text'])
+                     or clauses[i-1]['reported_context'])):
+            continue
+        remainder = clause['text'][frame.end():]
+        if term_id in _MENGLIN2_SCENES:
+            if _menglin_affirmed(clauses, i) and _MENGLIN2_SCENES[term_id].fullmatch(remainder):
+                matches.append({'method': 'bounded_menglin2_scene_after_dream_frame',
+                                'alias': None, 'input_spans': [_span(clause)]})
+            continue
+        # Explicit dreamer frame, one bounded deceased relative/friend
+        # followed by an immediate self-described thought. No omitted
+        # death marker, bare old friend, inferred mourning, or loose join.
+        person = _MENGLIN2_LOST_PERSON.fullmatch(remainder)
+        if person is None or i+1 >= len(clauses):
+            continue
+        thought = clauses[i+1]
+        feeling = _MENGLIN2_THOUGHT.fullmatch(thought['text'])
+        if feeling is None:
+            continue
+        kin, obj = person.group('kin'), feeling.group('object')
+        if (kin in ('母亲','妈妈','奶奶','外婆','祖母','姐姐','妹妹','妻子') and obj == '他'
+                or kin in ('父亲','爸爸','爷爷','外公','祖父','哥哥','弟弟','丈夫') and obj == '她'
+                or obj == '他们'
+                or (kin == '朋友' and obj in ('这个亲人','这位亲人'))
+                or (kin not in ('朋友','亲友') and obj == '这位朋友')):
+            continue
+        # Both fullmatches prove their grammatical role. Preserve raw
+        # negation/reporting, masking only these captured object tokens.
+        if any(c['reported_context'] or _UNRESOLVED_NARRATION.search(c['text'])
+               for c in (clause, thought)):
+            continue
+        local = list(clauses)
+        a, b = person.span('kin')
+        a, b = frame.end()+a, frame.end()+b
+        local[i] = {**clause, 'text': clause['text'][:a]+'亲属'+clause['text'][b:]}
+        if obj is not None:
+            a,b = feeling.span('object')
+            local[i+1] = {**thought, 'text': thought['text'][:a]+'亲属'+thought['text'][b:]}
+        if not _menglin_affirmed(local, i) or not _menglin_affirmed(local, i+1):
+            continue
+        matches.append({'method': 'bounded_menglin2_deceased_then_explicit_thought',
+                        'alias': None, 'input_spans': [_span(clause),_span(thought)]})
+    return matches
+
+
 def _scene_matches(term_id, attrs, clauses):
+    if term_id in _MENGLIN2_SCENES or term_id == _MENGLIN2_DECEASED:
+        return _menglin2_matches(term_id, clauses)
     if term_id in _MENGLIN_NEW_SCENES:
         return _menglin_scene_matches(term_id, clauses)
     matches = []

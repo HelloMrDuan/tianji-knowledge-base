@@ -1,0 +1,36 @@
+/* Independent historical vocabulary panel, deliberately outside the compass form. */
+.fengshui-bazhai-culture {
+  margin: 16px 0; padding: 10px 16px; min-width: 0;
+  background: var(--panel, #fffdf6); color: var(--panel-ink, #24382e);
+  border: 1px solid var(--panel-border, #cdd4c5); border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.fengshui-bazhai-culture > summary { cursor: pointer; min-height: 44px; padding: 6px 0; line-height: 1.55; }
+.fengshui-bazhai-culture > summary strong { font-size: 16px; }
+.fengshui-bazhai-culture > summary span { display: block; font-size: 13px; margin-top: 4px; }
+.fengshui-bazhai-culture > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.fengshui-bazhai-contents { min-width: 0; margin: 10px 0 3px; font-size: 14px; line-height: 1.65; }
+.fengshui-bazhai-culture :is(h3,h4,p,label,blockquote) { color: var(--panel-ink, #24382e); overflow-wrap: anywhere; }
+.fengshui-bazhai-contents p { margin: 5px 0 10px; }
+.fengshui-bazhai-control { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fengshui-bazhai-control select {
+  box-sizing: border-box; min-height: 44px; min-width: 0; max-width: 100%; flex: 1 1 130px; padding: 5px 8px;
+  border: 1px solid var(--entry-border, #acb9a9); border-radius: 5px; font: inherit; font-size: 16px;
+  color: var(--ink, #24382e); background: var(--paper, #fffdf6);
+}
+.fengshui-bazhai-control option { background: #fffdf6; color: #24382e; }
+.fengshui-bazhai-control button { min-height: 44px; max-width: 100%; white-space: normal; }
+.fengshui-bazhai-control :is(select, button):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.fengshui-bazhai-result { margin-top: 16px; overflow-wrap: anywhere; }
+.fengshui-bazhai-citations { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 12px 0; }
+.fengshui-bazhai-citations article { min-width: 0; border: 1px solid var(--panel-border, #cdd4c5); border-radius: 6px; padding: 12px; }
+.fengshui-bazhai-citations h4 { font-size: 16px; margin: 0; }
+.fengshui-bazhai-citations .fengshui-bazhai-edition { font-size: 13px; }
+.fengshui-bazhai-citations .fengshui-bazhai-label { font-size: 18px; font-weight: 600; }
+.fengshui-bazhai-citations blockquote { border-left: 2px solid var(--panel-border, #cdd4c5); padding-left: 10px; margin: 9px 0; font-family: serif; }
+.fengshui-bazhai-error { border: 1px solid var(--panel-border, #cdd4c5); border-radius: 6px; padding: 10px; }
+@media (max-width: 600px) {
+  .fengshui-bazhai-culture { padding: 9px 12px; }
+  .fengshui-bazhai-citations { grid-template-columns: minmax(0,1fr); }
+  .fengshui-bazhai-control label { flex-basis: 100%; }
+}
