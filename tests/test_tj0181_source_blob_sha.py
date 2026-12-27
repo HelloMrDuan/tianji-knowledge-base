@@ -227,7 +227,7 @@ EXPECTED_LIBRARY_SCANS = {
         "Harvard 990077598470203941; DRS 53265400; v2",
         "d95b8f662ab364e70903be46f842c03565d950e050a1bb6532a115ce4db3e5c3",
         "data/quarantine/public_domain_snapshots/harvard/menglin_chongzhen_v2_reviewed_excerpts.txt",
-        "991b524146200f22559203e05f2b3ea26cadd52ac7f90788e9477560adc2342d"),
+        "119deba755d92f33b7b23c098b93dd5af75107bf4b6b59a99b3f50d511ca4203"),
     "dream.source.menglin-harvard-v6": (
         "Harvard-Yenching Library via Wikimedia Commons",
         "Harvard_drs_53265400_夢林玄解_v.6卷之十~卷之十二.pdf",
@@ -250,6 +250,35 @@ EXPECTED_LIBRARY_SCANS = {
     'liuren.source.zhinan-nlc-1925-heavenly-generals-v1': ('National Library of China', 'NLC416-12jh005348-45347_六壬指南.pdf', 'NLC416-12jh005348-45347', 'b2c24631dcc855bd0e2b1578b1050b26c792bc8e52b7bab6dbeae6ed2bc3db5d', 'data/quarantine/public_domain_snapshots/liuren_culture/zhinan-heavenly-generals-v1.json', 'd7aa70e80ef9babd80766d62c8e38a676fc26f3d565e5827f3894667dd8184f2'),
     'fengshui.source.bazhai-saoye-v1': ('Tianjin Library / National Library of China catalogue', 'NLC892-GBZX0301012368-287543_乾隆法竅_三卷_第7冊.pdf', 'NLC892-GBZX0301012368-287543', '347281dba5998391b59138cbf45224e0df30f41d9eda2767f9d54f5ccb3f8315', 'data/quarantine/public_domain_snapshots/bazhai_culture/saoye-v1.json', 'ba2375c69932a0e61eeb84381cf8fa4827e3410568a98f19171555df55bd978c'),
     'fengshui.source.yangzhai-tianyige-wanli-v1': ('Tianyige Library', 'Tianyige-330000-1705-0007405_新刻東海王先生纂輯陽宅十書四卷_明王君榮纂輯_明萬曆刻本.pdf', 'Tianyige-330000-1705-0007405', 'b6394102a995bb66df173452b37614b29d58e34ff85e08c43077006572ac48a5', 'data/quarantine/public_domain_snapshots/bazhai_culture/yangzhai-tianyige-wanli-v1.json', '936addac25d3fea4af5c3b6070431d7192ab5897edac98d7f0a66e61b5ca9a17'),
+    # B081: independently reviewed Harvard scan PDF and exact excerpt SHA256 pins.
+    "dream.source.menglin-harvard-v7": (
+        "Harvard-Yenching Library via Wikimedia Commons",
+        "Harvard_drs_53265400_夢林玄解_v.7卷之十三~卷之十四.pdf",
+        "Harvard 990077598470203941; DRS 53265400; v7",
+        "1894b6747f7018112454d14515d5e81e42be6d43a41a0176bb99acbb8eaf55fe",
+        "data/quarantine/public_domain_snapshots/harvard/menglin_chongzhen_v7_reviewed_excerpts.txt",
+        "b851915c35ac3897b612f03bf55fedaec885c6b7895a948336c2ee46164c2add"),
+    "dream.source.menglin-harvard-v8": (
+        "Harvard-Yenching Library via Wikimedia Commons",
+        "Harvard_drs_53265400_夢林玄解_v.8卷之十五~卷之十七.pdf",
+        "Harvard 990077598470203941; DRS 53265400; v8",
+        "33fee01d20bcc34ac2036e9c3306e33e440d433ead09018621689b929570ecc3",
+        "data/quarantine/public_domain_snapshots/harvard/menglin_chongzhen_v8_reviewed_excerpts.txt",
+        "043d2300020ee54491bb7f3ddcdcdb8a840ecb874d837f4385ecfb8f9269cb93"),
+    "dream.source.menglin-harvard-v9": (
+        "Harvard-Yenching Library via Wikimedia Commons",
+        "Harvard_drs_53265400_夢林玄解_v.9卷之十八~卷之十九.pdf",
+        "Harvard 990077598470203941; DRS 53265400; v9",
+        "b382996c3a70b97f5bc6b8461f0ff6cf36ba1a17a725e3757eca50056b4cc912",
+        "data/quarantine/public_domain_snapshots/harvard/menglin_chongzhen_v9_reviewed_excerpts.txt",
+        "b44c2d0ba8894d2731bbe7d1bb24bb2bc3902dc52af7e3525ed183826c452d95"),
+    "dream.source.menglin-harvard-v10": (
+        "Harvard-Yenching Library via Wikimedia Commons",
+        "Harvard_drs_53265400_夢林玄解_v.10卷之二十~卷之二十一.pdf",
+        "Harvard 990077598470203941; DRS 53265400; v10",
+        "dbe6a8ef328e5a910da8e1b5fd1cd878910e35b64d8c351e40c70e4c949b748c",
+        "data/quarantine/public_domain_snapshots/harvard/menglin_chongzhen_v10_reviewed_excerpts.txt",
+        "52c4d72dd55414ffba8ae1ce7a2405c5285cc7390e601c80327dfb692a1ce752"),
 }
 LIBRARY_SCAN_NO_BLOB = set(EXPECTED_LIBRARY_SCANS)
 SCAN_PIN_FIELDS = ("repository", "path", "catalog_id", "pdf_sha256", "content_path", "sha256")
@@ -366,7 +395,7 @@ class Tj0181SourceBlobShaTests(unittest.TestCase):
         by_id = {s["source_id"]: s for s in sources}
         self.assertEqual({s["source_id"] for s in sources
                           if s.get("provenance_kind") == "library_scan"}, LIBRARY_SCAN_NO_BLOB)
-        self.assertEqual(len(LIBRARY_SCAN_NO_BLOB), 12)
+        self.assertEqual(len(LIBRARY_SCAN_NO_BLOB), 16)
         for sid in sorted(LIBRARY_SCAN_NO_BLOB):
             with self.subTest(source_id=sid):
                 self.assertTrue(library_scan_matches_pin(by_id[sid]))
@@ -376,6 +405,8 @@ class Tj0181SourceBlobShaTests(unittest.TestCase):
         for sid in sorted(LIBRARY_SCAN_NO_BLOB):
             for field,value in (("pdf_sha256","0"*64),("sha256","0"*64),
                                 ("catalog_id","unverified"),("path","repointer.pdf"),
+                                ("repository","unverified"),("content_path","repointer.txt"),
+                                ("kind","implementation"),("evidence_level","B"),
                                 ("commit","0"*40),("blob_sha","0"*40),
                                 ("provenance_kind","github"),("public_domain",False)):
                 with self.subTest(sid=sid,field=field):
@@ -411,7 +442,9 @@ class Tj0181SourceBlobShaTests(unittest.TestCase):
         with open(ROOT/'config/phase2_source_audit.json',encoding='utf-8') as f:
             lineages=json.load(f)['lineages']
         menglin=[r for r in lineages if r['source_id'].startswith('dream.source.menglin-')]
-        self.assertEqual(len(menglin),3)
+        self.assertEqual(len(menglin),7)
+        self.assertEqual({r['source_id'] for r in menglin},
+                         {f'dream.source.menglin-harvard-v{v}' for v in (2,4,6,7,8,9,10)})
         self.assertEqual({r['lineage_group'] for r in menglin},{'harvard-yenching-990077598470203941-chongzhen'})
         self.assertTrue(all(r['grade_ceiling']=='C' and r['edition_status']=='unverified'
                             and r['authority_status']=='unverified' for r in menglin))
