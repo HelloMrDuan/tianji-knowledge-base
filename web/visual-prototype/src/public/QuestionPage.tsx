@@ -34,13 +34,25 @@ function chinaNow() {
   };
 }
 
-type CoinCast = { faces: [2 | 3, 2 | 3, 2 | 3]; value: number };
+type CoinFace = 2 | 3;
+type CoinFaces = [CoinFace | null, CoinFace | null, CoinFace | null];
+type LineEntry =
+  | { source: "sum"; value: number | null }
+  | { source: "random" | "manual"; faces: CoinFaces };
 
-function castThreeCoins(): CoinCast {
+const emptyFaces = (): CoinFaces => [null, null, null];
+const emptyLines = (): LineEntry[] => Array.from({ length: 6 }, () => ({ source: "sum", value: null }));
+
+function lineValue(entry: LineEntry): number | null {
+  if (entry.source === "sum") return entry.value;
+  const [a, b, c] = entry.faces;
+  return a === null || b === null || c === null ? null : a + b + c;
+}
+
+function castThreeCoins(): LineEntry {
   const bytes = new Uint8Array(3);
   crypto.getRandomValues(bytes);
-  const faces = bytes.map((value) => (value & 1 ? 3 : 2)) as unknown as [2 | 3, 2 | 3, 2 | 3];
-  return { faces, value: faces[0] + faces[1] + faces[2] };
+  return { source: "random", faces: [bytes[0] & 1 ? 3 : 2, bytes[1] & 1 ? 3 : 2, bytes[2] & 1 ? 3 : 2] };
 }
 
 
@@ -49,14 +61,20 @@ export function QuestionPage() {
   const [question, setQuestion] = useState("");
   const [date, setDate] = useState(initial.date);
   const [time, setTime] = useState(initial.time);
-  const [yaoValues, setYaoValues] = useState<Array<number | null>>([null, null, null, null, null, null]);
-  const [coinHistory, setCoinHistory] = useState<Array<CoinCast | null>>([null, null, null, null, null, null]);
+  const [entries, setEntries] = useState<LineEntry[]>(emptyLines);
+  const [manualIndex, setManualIndex] = useState(0);
   const [result, setResult] = useState<ExecuteResponse | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const requestVersion = useRef(0);
+  const yaoValues = entries.map(lineValue);
   const completed = yaoValues.filter((value) => value !== null).length;
   const nextLine = yaoValues.findIndex((value) => value === null);
+  const hasEntries = entries.some((entry) => entry.source !== "sum" || entry.value !== null);
+  const manualEntry = entries[manualIndex];
+  // Do not carry random faces or an entered total into a physical-coin record.
+  const manualFaces = manualEntry.source === "manual" ? manualEntry.faces : emptyFaces();
+  const manualValue = manualEntry.source === "manual" ? lineValue(manualEntry) : null;
 
   useEffect(() => () => { requestVersion.current += 1; }, []);
 
@@ -70,35 +88,43 @@ export function QuestionPage() {
   function castNext() {
     if (nextLine === -1) return;
     const cast = castThreeCoins();
-    const values = [...yaoValues];
-    const history = [...coinHistory];
-    values[nextLine] = cast.value;
-    history[nextLine] = cast;
-    setYaoValues(values);
-    setCoinHistory(history);
+    setEntries((previous) => previous.map((entry, index) => index === nextLine ? cast : entry));
     invalidateResult();
   }
 
   function randomCast() {
-    const casts = Array.from({ length: 6 }, castThreeCoins);
-    setYaoValues(casts.map((cast) => cast.value));
-    setCoinHistory(casts);
+    setEntries(Array.from({ length: 6 }, castThreeCoins));
     invalidateResult();
   }
 
   function resetCasting() {
-    setYaoValues([null, null, null, null, null, null]);
-    setCoinHistory([null, null, null, null, null, null]);
+    setEntries(emptyLines());
+    setManualIndex(0);
     invalidateResult();
   }
 
   function selectYao(index: number, raw: string) {
-    const next = [...yaoValues];
-    const history = [...coinHistory];
-    next[index] = raw === "" ? null : Number(raw);
-    history[index] = null;
-    setYaoValues(next);
-    setCoinHistory(history);
+    const value = ["6", "7", "8", "9"].includes(raw) ? Number(raw) : null;
+    setEntries((previous) => previous.map((entry, line) => line === index ? { source: "sum", value } : entry));
+    invalidateResult();
+  }
+
+  function selectManualLine(raw: string) {
+    if (/^[0-5]$/.test(raw)) setManualIndex(Number(raw));
+  }
+
+  function nextManualLine() {
+    if (manualValue !== null && manualIndex < labels.length - 1) setManualIndex(manualIndex + 1);
+  }
+
+  function selectCoin(coin: number, raw: string) {
+    const face: CoinFace | null = raw === "2" ? 2 : raw === "3" ? 3 : null;
+    setEntries((previous) => previous.map((entry, line) => {
+      if (line !== manualIndex) return entry;
+      const faces: CoinFaces = entry.source === "manual" ? [...entry.faces] : emptyFaces();
+      faces[coin] = face;
+      return faces.every((f) => f === null) ? { source: "sum", value: null } : { source: "manual", faces };
+    }));
     invalidateResult();
   }
 
@@ -192,7 +218,7 @@ export function QuestionPage() {
               <div><span>二</span><h2>亲手完成六次起卦</h2></div>
             </div>
           </div>
-          <p className="question-help">三枚铜钱法：每枚随机取 2 或 3，三枚相加得到 6、7、8 或 9。六次从下向上，先初爻后上爻。也可直接录入真实投币结果。</p>
+          <p className="question-help">三枚铜钱法：每枚记 2 或 3，相加得到 6、7、8 或 9。从初爻到上爻共六次，可模拟投掷、直接填合计或逐枚录实体结果。</p>
           <div className="coin-casting" aria-label="六次铜钱起卦">
             <div className="coin-casting-progress">
               <strong>已完成 {completed} / 6 爻</strong>
@@ -206,9 +232,38 @@ export function QuestionPage() {
                 {nextLine === -1 ? "六次起卦已完成" : `掷第 ${nextLine + 1} 次铜钱 · ${labels[nextLine]}`}
               </button>
               <button className="button outlined compact-button" type="button" onClick={randomCast}>一次投完六次</button>
-              <button className="button outlined compact-button" type="button" onClick={resetCasting} disabled={completed === 0}>重新起卦</button>
+              <button className="button outlined compact-button" type="button" onClick={resetCasting} disabled={!hasEntries}>重新起卦</button>
             </div>
           </div>
+          <details className="physical-coin-entry">
+            <summary>按每枚实体铜钱录入（可选）</summary>
+            <p>先约定铜钱的一面记 2，另一面记 3，六次保持同一对应；系统不替你判定正反面的名称。按每枚实际落面选择，三枚齐全后自动相加，不使用随机数。首次录入会替换该爻原有结果；随机起卦或直接修改爻值也会覆盖对应记录。</p>
+            <label className="physical-coin-line">
+              <span>本次录入的爻位（由下向上）</span>
+              <select aria-label="实体铜钱爻位" value={manualIndex} onChange={(e) => selectManualLine(e.target.value)}>
+                {labels.map((label, index) => <option key={label} value={index}>{label}{yaoValues[index] !== null ? " · 已完成" : ""}</option>)}
+              </select>
+            </label>
+            <div className="physical-coin-faces" role="group" aria-label="三枚铜钱实际落面">
+              {manualFaces.map((face, coin) => (
+                <label key={coin}>
+                  <span>第 {coin + 1} 枚</span>
+                  <select aria-label={`第${coin + 1}枚实体铜钱`} value={face ?? ""} onChange={(e) => selectCoin(coin, e.target.value)}>
+                    <option value="">未录入</option>
+                    <option value="2">记 2</option>
+                    <option value="3">记 3</option>
+                  </select>
+                </label>
+              ))}
+            </div>
+            <div className="physical-coin-footer">
+              <p role="status">{manualValue !== null
+                ? `${labels[manualIndex]}：${manualFaces.join(" + ")} = ${manualValue} · ${yaoText[manualValue]}`
+                : `${labels[manualIndex]}：实体落面已录入 ${manualFaces.filter((face) => face !== null).length} / 3 枚`}</p>
+              <button className="button outlined" type="button" onClick={nextManualLine}
+                disabled={manualValue === null || manualIndex === labels.length - 1}>录入下一爻</button>
+            </div>
+          </details>
           <div className="yao-input-list">
             {yaoValues.map((value, index) => (
               <label key={index} className={value === 6 || value === 9 ? "is-moving" : ""}>
@@ -225,8 +280,8 @@ export function QuestionPage() {
                     <option value="">未起卦</option>
                     {[6, 7, 8, 9].map((item) => <option key={item} value={item}>{item} · {yaoText[item]}</option>)}
                   </select>
-                  {coinHistory[index] && (
-                    <small>铜钱：{coinHistory[index]!.faces.join(" + ")} = {coinHistory[index]!.value}</small>
+                  {entries[index].source !== "sum" && (
+                    <small>{entries[index].source === "manual" ? "实体铜钱" : "铜钱"}：{entries[index].faces.map((face) => face ?? "—").join(" + ")}{value !== null ? ` = ${value}` : "（未录齐）"}</small>
                   )}
                 </div>
               </label>
