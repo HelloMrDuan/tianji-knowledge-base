@@ -1,4 +1,4 @@
-"""Sealed-only real regression: all 24 reviewed scenes and both public routes."""
+"""Sealed-only real regression: original 24 reviewed scenes and both public routes; exact 19-scene extension identity."""
 import unittest
 from pathlib import Path
 from fastapi.testclient import TestClient
@@ -47,14 +47,36 @@ def rows():
                 yield PREFIX+slug,quotes[slug],text,text in pos
 
 class MenglinSecondRealTests(unittest.TestCase):
-    def test_exact_source_policy_and_24_canonical(self):
+    def test_exact_source_policy_old24_prefix_and_new19_extension(self):
         model=validate_knowledge(ROOT)
         b=next(b for b in model['bundles'] if b['domain']=='dream')
         ids=['dream.term.'+k for k in OLD]+[PREFIX+k for k in FIRST_QUOTES]+[PREFIX+k for k in QUOTES]
+        # The original ordered 24 remain the prefix; the third batch is an exact extension.
+        ids += [
+            'dream.term.menglin_cat_catches_mouse',
+            'dream.term.menglin_cat_swallows_live_fish',
+            'dream.term.menglin_dog_bites_person',
+            'dream.term.menglin_dogs_bite_each_other',
+            'dream.term.menglin_dog_speaks',
+            'dream.term.menglin_sow_gives_birth',
+            'dream.term.menglin_child_rides_horse',
+            'dream.term.menglin_swallow_dances_between_beams',
+            'dream.term.menglin_swallow_nests_woods',
+            'dream.term.menglin_caught_big_fish',
+            'dream.term.menglin_fish_flying_sky',
+            'dream.term.menglin_fear_thunder_cover_ears',
+            'dream.term.menglin_walking_dew_wets_clothes_shoes',
+            'dream.term.menglin_snow_falls_on_body',
+            'dream.term.menglin_lie_in_snow',
+            'dream.term.menglin_lie_on_chair',
+            'dream.term.menglin_lay_bedding',
+            'dream.term.menglin_hall_collapses',
+            'dream.term.menglin_outsider_sits_as_hall_host',
+        ]
         self.assertEqual([t['id'] for t in b['terms']],ids)
         concept=next(c for c in b['concepts'] if c['id']=='dream.concept.traditional_variant_v1')
         self.assertEqual(concept['attributes']['reviewed_term_ids'],ids)
-        self.assertEqual(len(b['rules']),24)
+        self.assertEqual(len(b['rules']),43)
         self.assertTrue(all(rule['execution_status']=='partially_structured' for rule in b['rules']))
         self.assertTrue(all(not t['attributes']['ai_enabled'] and not t['attributes']['public_enabled'] for t in b['terms']))
         for key in ('v2','v4','v6'):
@@ -65,7 +87,7 @@ class MenglinSecondRealTests(unittest.TestCase):
             self.assertIsNone(s['commit'])
         classic=next(c for c in b['classics'] if c['id']=='dream.classic.menglin_xuanjie')
         self.assertEqual(classic['body_stage'],'quarantine')
-        self.assertEqual(classic['source_ids'],['dream.source.menglin-harvard-'+key for key in ('v2','v6','v4')])
+        self.assertEqual(classic['source_ids'],['dream.source.menglin-harvard-'+key for key in ('v2','v6','v4','v9','v10','v7','v8')])
 
     def test_exact_spans_source_binding_and_both_endpoints(self):
         client=TestClient(create_app(admin_read_token='sealed-fixture'))

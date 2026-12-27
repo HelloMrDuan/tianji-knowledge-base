@@ -22,7 +22,7 @@ class MenglinSealedTests(unittest.TestCase):
         new=[PREFIX+name for name in QUOTES]
         self.assertEqual(policy['attributes']['reviewed_term_ids'][:21],old+new)
         self.assertEqual([t['id'] for t in bundle['terms']][:21],old+new)
-        self.assertEqual(len(bundle['rules']),24)
+        self.assertEqual(len(bundle['rules']),43)
         self.assertEqual(bundle['classics'][0]['body_stage'],'quarantine')
         for key in ('v2','v6'):
             source=model['sources']['dream.source.menglin-harvard-'+key]

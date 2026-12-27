@@ -33,12 +33,12 @@ class Batch2aAdmissionTests(unittest.TestCase):
     def test_reviewed_set_grows_twelve_to_eighteen(self):
         model = validate_knowledge(ROOT)
         bundle = next(b for b in model['bundles'] if b['domain'] == 'dream')
-        self.assertEqual(len(bundle['terms']), 24)
-        self.assertEqual(len(bundle['rules']), 24)
+        self.assertEqual(len(bundle['terms']), 43)
+        self.assertEqual(len(bundle['rules']), 43)
         concept = next(c for c in bundle['concepts']
                        if c['id'] == 'dream.concept.traditional_variant_v1')
         ids = concept['attributes']['reviewed_term_ids']
-        self.assertEqual(len(ids), 24)
+        self.assertEqual(len(ids), 43)
         self.assertEqual(ids[12:18], list(NEW))
 
     def test_positives_hit_exact_quote_c_evidence_no_prediction(self):

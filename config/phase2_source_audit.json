@@ -839,7 +839,7 @@
       "edition_status": "unverified",
       "authority_status": "unverified",
       "grade_ceiling": "C",
-      "review_basis": "同一明崇祯刻本不同分册；卷三地理部一橋路 PDF p65 左半葉；仅录动作题，不录吉凶。 双人分别复核定位，非独立刊刻，C级文化查阅、无独立票。 后续候选只追加卷二兩條；两馆同刻不投票。"
+      "review_basis": "同一明崇祯刻本不同分册；卷三地理部一橋路 PDF p65 左半葉；仅录动作题，不录吉凶。 双人分别复核定位，非独立刊刻，C级文化查阅、无独立票。 后续候选只追加卷二兩條；两馆同刻不投票。 第三波同版白口十行窄场景复查，仍C级无独立票。"
     },
     {
       "source_id": "dream.source.menglin-harvard-v6",
@@ -920,6 +920,38 @@
       "authority_status": "unverified",
       "grade_ceiling": "C",
       "review_basis": "2026-12-27 业主批准逐条审定、独立二次下载核对 PDF b6394102a995bb66df173452b37614b29d58e34ff85e08c43077006572ac48a5 及目标页内嵌图像；只审四宅/四位名目，两部不同古籍非同书版本，不投独立学说票。"
+    },
+    {
+      "source_id": "dream.source.menglin-harvard-v9",
+      "lineage_group": "harvard-yenching-990077598470203941-chongzhen",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "同一明崇祯刻本同版两馆书影复核，固定窄场景及原文限定，仅C级文化查阅，不投独立刊刻票。"
+    },
+    {
+      "source_id": "dream.source.menglin-harvard-v10",
+      "lineage_group": "harvard-yenching-990077598470203941-chongzhen",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "同一明崇祯刻本同版两馆书影复核，固定窄场景及原文限定，仅C级文化查阅，不投独立刊刻票。"
+    },
+    {
+      "source_id": "dream.source.menglin-harvard-v7",
+      "lineage_group": "harvard-yenching-990077598470203941-chongzhen",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "同一明崇祯刻本同版两馆书影复核，固定窄场景及原文限定，仅C级文化查阅，不投独立刊刻票。"
+    },
+    {
+      "source_id": "dream.source.menglin-harvard-v8",
+      "lineage_group": "harvard-yenching-990077598470203941-chongzhen",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "同一明崇祯刻本同版两馆书影复核，固定窄场景及原文限定，仅C级文化查阅，不投独立刊刻票。"
     }
   ],
   "claim_comparisons": [

@@ -1,6 +1,6 @@
 """TJ-018.3 三命通会「PUA＋校勘正式应用批」（E0298）密封专项。
 
-在本批新快照预期口径（250 文件）下核验应用产物：应用文本与报告文件存在且
+在本批新快照预期口径（254 文件）下核验应用产物：应用文本与报告文件存在且
 哈希/字节合公开登记；快照本体与冻结五件逐字未动；报告自哈希按其
 登记规则复算；报告内部阶段链（S1/444 检查点/S3）、603 条逐条记录
 完备性与豁免集、链式归因 66 条构成、附件完备性（159 核销、76 携
@@ -164,18 +164,31 @@ class ApplicationRecordSealedTest(unittest.TestCase):
         # TJ-012.3 普查同步：E0382 准入后暂存快照 237→239 文件（新增 TXT 与转录工作单两件），C:96→C:97，非放宽断言。
         # 历史239+2=241，三命245；梦林二批新增v4成246，v2旧前缀附加；
         # B075 八宅、六壬各增两件来源产物，组装树250；历史 E0298 的237不改写。
-        self.assertEqual(len(files), 250)
+        # B081: 仅新添梦林v7/v8/v9/v10四份独立短摘，旧v2追加不增文件数。
+        self.assertEqual(len(files), 254)
         expected_menglin = {
             "menglin_chongzhen_v2_reviewed_excerpts.txt":
-                "991b524146200f22559203e05f2b3ea26cadd52ac7f90788e9477560adc2342d",
+                "119deba755d92f33b7b23c098b93dd5af75107bf4b6b59a99b3f50d511ca4203",
             "menglin_chongzhen_v4_reviewed_excerpts.txt":
                 "9679fa932d22248191c9b80b45f88bbb228cdc5d45a1d351ff2eb48a99cdfdf0",
             "menglin_chongzhen_v6_reviewed_excerpts.txt":
-                "4ed2d93f821e016c9725855e8f2ced4d330d9f59b06fda526cab81de8331f327"}
+                "4ed2d93f821e016c9725855e8f2ced4d330d9f59b06fda526cab81de8331f327",
+            "menglin_chongzhen_v7_reviewed_excerpts.txt":
+                "b851915c35ac3897b612f03bf55fedaec885c6b7895a948336c2ee46164c2add",
+            "menglin_chongzhen_v8_reviewed_excerpts.txt":
+                "043d2300020ee54491bb7f3ddcdcdb8a840ecb874d837f4385ecfb8f9269cb93",
+            "menglin_chongzhen_v9_reviewed_excerpts.txt":
+                "b44c2d0ba8894d2731bbe7d1bb24bb2bc3902dc52af7e3525ed183826c452d95",
+            "menglin_chongzhen_v10_reviewed_excerpts.txt":
+                "52c4d72dd55414ffba8ae1ce7a2405c5285cc7390e601c80327dfb692a1ce752"}
         harvard = DATA / "quarantine/public_domain_snapshots/harvard"
         self.assertEqual({p.name for p in harvard.iterdir() if p.is_file()}, set(expected_menglin))
         for name, expected in expected_menglin.items():
             self.assertEqual(hashlib.sha256((harvard / name).read_bytes()).hexdigest(), expected)
+        # B081 保留 v2 原有70字节内容逐字不变，避免追加时覆盖历史摘录。
+        original_prefix = (harvard / "menglin_chongzhen_v2_reviewed_excerpts.txt").read_bytes()[:70]
+        self.assertEqual(hashlib.sha256(original_prefix).hexdigest(),
+                         "991b524146200f22559203e05f2b3ea26cadd52ac7f90788e9477560adc2342d")
         # 组装树的 data/product/knowledge_coverage.json 与
         # knowledge_dependencies.json 由 build_product_coverage 在
         # 组装后原地重生，字节与快照原件不同，全树字节求和不等于
@@ -196,7 +209,7 @@ class ApplicationRecordSealedTest(unittest.TestCase):
         # 注意：此处 237 不是暂存快照现值，而是 E0298 冻结报告自身登记的
         # 应用后 manifest（237 文件 / 15,883,200 字节，见报告
         # product_registration.snapshot_manifest_after；报告为冻结件，
-        # 不得改写）；现快照文件数只由上文 len(files) == 250 钉住。
+        # 不得改写）；现快照文件数只由上文 len(files) == 254 钉住。
         self.assertEqual(
             reg["snapshot_manifest_after"]["files"], 237)
         self.assertEqual(

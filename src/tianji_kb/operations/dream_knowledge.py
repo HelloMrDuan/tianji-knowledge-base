@@ -386,7 +386,69 @@ def _menglin2_matches(term_id, clauses):
     return matches
 
 
+# Narrow third-wave candidate scene predicates. No standalone alias admits
+# a scene, and execution still requires a corresponding verified private term.
+_MENGLIN3_SCENES = {('dream.term.menglin_'+key): re.compile(value)
+                    for key,value in {'cat_catches_mouse': '(?:一只)?猫(?:正在|正|在)?(?:捕捉|捕|捉)(?:住|到|了)?(?:一只)?(?:老)?鼠',
+ 'cat_swallows_live_fish': '(?:一只)?猫(?:正在|正|在)?(?:吞下|吞食|吞)(?:了)?(?:一条)?活鱼',
+ 'dog_bites_person': '(?:一只|一条)?(?:狗|犬)(?:正在|正|在)?(?:咬住|咬)(?:了)?(?:我|自己|(?:梦里)?(?:一|某)个人|人)',
+ 'dogs_bite_each_other': '(?:两只|两条|两|两头)(?:狗|犬)(?:正在|正|在)?(?:互相|彼此|相互|互)(?:撕咬|咬)',
+ 'dog_speaks': '(?:一只|一条)?(?:狗|犬)(?:竟然|居然)?(?:口吐人言|说人话|作人言)',
+ 'sow_gives_birth': '(?:一头)?母猪(?:正在|正|在)?(?:生下(?:了)?(?:一窝|几只)?小猪|生小猪|产仔)',
+ 'child_rides_horse': '(?:一个)?(?:小孩|小朋友|孩子)(?:坐在马背上)?(?:正在|正|在)?(?:骑马|乘马)',
+ 'swallow_dances_between_beams': '(?:一只|几只)?燕子在(?:房|屋)梁(?:间|之间)飞舞',
+ 'swallow_nests_woods': '(?:一只|几只)?燕子在(?:林间树上|树林里|林木间)(?:筑巢|搭窝)',
+ 'caught_big_fish': '(?:我|自己)?(?:钓鱼)?(?:钓到|钓上来|钓得)(?:了)?(?:一条)?大鱼',
+ 'fish_flying_sky': '(?:一条)?鱼(?:在天空飞|在天上飞|飞在天上)',
+ 'fear_thunder_cover_ears': '(?:我|自己)?(?:怕雷声而|打雷(?:很)?害怕就|因雷声害怕而)(?:捂住|掩住|捂|掩)耳朵',
+ 'walking_dew_wets_clothes_shoes': '(?:我|自己)?(?:在露水中走路|走过露水)(?:衣服和鞋都湿了|衣履俱湿|衣鞋全湿)',
+ 'snow_falls_on_body': '(?:雪|雪花)(?:飘)?落(?:在|到)(?:我|自己)身上',
+ 'lie_in_snow': '(?:我|自己)?(?:躺|卧)在雪地上',
+ 'lie_on_chair': '(?:我|自己)?(?:躺|卧)在(?:椅子|长椅|椅)上',
+ 'lay_bedding': '(?:我|自己)?(?:正在|正|在)?(?:铺设|铺)被褥',
+ 'hall_collapses': '堂屋(?:倾塌|塌陷)(?:了)?',
+ 'outsider_sits_as_hall_host': '(?:外人端坐在自家堂屋主位像主人一样|陌生人坐在堂屋的主人位置)'}.items()}
+
+def _menglin3_matches(term_id, clauses):
+    hits = []
+    pattern = _MENGLIN3_SCENES[term_id]
+    for i, clause in enumerate(clauses):
+        frame = _MENGLIN2_FRAME.match(clause['text'])
+        if frame is None:
+            continue
+        remainder = clause['text'][frame.end():]
+        if not pattern.fullmatch(remainder):
+            continue
+        explicit_self = bool(re.match(r'^(?:我|自己)梦', clause['text']))
+        if i > 0 and not explicit_self and (
+                clauses[i-1]['reported_context'] or _OTHER_SUBJECT.search(clauses[i-1]['text'])):
+            continue
+        # Only validated fullmatch roles may be masked in the local clauses.
+        # Unlike broad exemption, this cannot admit an arbitrary reported
+        # dream or uncertainty. Preserve original spans, global old guards.
+        local = list(clauses)
+        local_text = clause['text']
+        if term_id.endswith('dog_speaks') and '说人话' in remainder:
+            local_text = local_text.replace('说人话','口吐人言')
+            # "说" in the fully matched dog action caused the report flag.
+            # An existing report from a preceding clause still blocks.
+            if i > 0 and clauses[i-1]['reported_context']:
+                continue
+            local[i] = {**clause, 'text':local_text, 'reported_context':False}
+        elif term_id.endswith('child_rides_horse'):
+            local[i] = {**clause, 'text':local_text.replace('小朋友','小孩')}
+        elif term_id.endswith('fear_thunder_cover_ears'):
+            local[i] = {**clause, 'text':local_text.replace('害怕','畏惧')}
+        if not _menglin_affirmed(local, i):
+            continue
+        hits.append({'method':'bounded_menglin3_scene_after_dream_frame',
+                     'alias':None, 'input_spans':[_span(clause)]})
+    return hits
+
+
 def _scene_matches(term_id, attrs, clauses):
+    if term_id in _MENGLIN3_SCENES:
+        return _menglin3_matches(term_id, clauses)
     if term_id in _MENGLIN2_SCENES or term_id == _MENGLIN2_DECEASED:
         return _menglin2_matches(term_id, clauses)
     if term_id in _MENGLIN_NEW_SCENES:

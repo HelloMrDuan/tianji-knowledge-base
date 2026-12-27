@@ -38,6 +38,7 @@ jobs:
       # on a public checkout. This method-scoped step covers the new
       # schema test without pulling the sealed-dependent tests in.
       - run: PYTHONPATH=src python -m unittest tests.test_knowledge.KnowledgeGovernanceTests.test_sources_schema_provenance_kind -v
+      - run: PYTHONPATH=src python -m unittest discover -s tests -p 'test_tj0181_source_blob_sha.py' -v
       # B012 public execution gate + projection contract: no private
       # Canonical/RAG data required. This MUST execute test assertions,
       # not just compileall. Real-engine tests live in
