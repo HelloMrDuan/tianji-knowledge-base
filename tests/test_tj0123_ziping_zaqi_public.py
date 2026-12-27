@@ -126,7 +126,7 @@ class SourceRecordTests(unittest.TestCase):
             Counter(s['evidence_level'] for s in obj['sources']),
             Counter({'C': 108, 'D': 6}))
         self.assertEqual(
-            len({s['source_id'] for s in obj['sources']}), 110)
+            len({s['source_id'] for s in obj['sources']}), 114)
 
     def test_audit_lineage_row(self):
         audit = json.loads((ROOT / 'config' / 'phase2_source_audit.json')
