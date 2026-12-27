@@ -1,0 +1,45 @@
+.bazi-hidden-visibility {
+  margin-block: 12px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 8px 10px;
+  min-width: 0;
+}
+.bazi-hidden-visibility summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: list-item;
+  padding-block: 10px;
+}
+.bazi-hidden-visibility p,
+.bazi-hidden-visibility small {
+  color: inherit;
+  line-height: 1.6;
+}
+.bazi-hidden-matrix {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  text-align: center;
+  margin-block: 10px;
+  font-size: 13px;
+}
+.bazi-hidden-matrix th,
+.bazi-hidden-matrix td {
+  border: 1px solid currentColor;
+  padding: 6px 2px;
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+.bazi-hidden-matrix th:first-child { width: 26%; }
+.bazi-hidden-matrix td[data-state="present"] strong {
+  border-bottom: 2px solid currentColor;
+}
+.bazi-hidden-visibility summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.bazi-hidden-missing {
+  color: inherit;
+  font-size: 13px;
+}

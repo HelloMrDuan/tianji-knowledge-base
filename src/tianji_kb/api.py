@@ -575,6 +575,10 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
         except RetrievalUnavailable:
             raise HTTPException(503,detail={'code':'reviewed_retrieval_unavailable',
                                             'message':'Reviewed dream lookup temporarily unavailable'})
+        except RuntimeUnavailable:
+            # Let the existing runtime-unavailable handler return HTTP 503.
+            # RuntimeUnavailable is a ValueError subclass, not bad dream input.
+            raise
         except (ValueError,TypeError):
             raise HTTPException(422,detail={'code':'invalid_dream_input',
                                             'message':'Invalid dream narrative'})
@@ -664,6 +668,10 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
         except RetrievalUnavailable:
             raise HTTPException(503,detail={'code':'reviewed_retrieval_unavailable',
                                             'message':'Reviewed dream lookup temporarily unavailable'})
+        except RuntimeUnavailable:
+            # Let the existing runtime-unavailable handler return HTTP 503.
+            # RuntimeUnavailable is a ValueError subclass, not bad dream input.
+            raise
         except (ValueError,TypeError):
             raise HTTPException(422,detail={'code':'invalid_dream_input',
                                             'message':'Invalid dream narrative'})

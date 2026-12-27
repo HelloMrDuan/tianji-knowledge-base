@@ -128,7 +128,7 @@ function DailyStructureContent({ search }: { search: string }) {
   function fillSample() {
     setBirthDate("2000-01-07");
     setBirthTime("12:00");
-    setTargetDate(navigation.date || today);
+    // 已选择的查询日（或待修正的空日期）不重置；目标时辰仍恢复默认。
     setTargetHour("");
     invalidateResult();
   }
@@ -279,8 +279,10 @@ function DailyStructureContent({ search }: { search: string }) {
 
       {navigation.invalid && <p className="period-navigation-notice" role="status">链接日期无效，请手动选择有效日期后再查看。</p>}
       {navigation.origin && navigation.date && <div className="period-navigation-notice">
-        <span>正在查看 {navigation.date} 的日结构。请核对出生资料后计算，目标时辰默认不指定。</span>
-        <Link href={periodHref(navigation.date, navigation.origin)}>{navigation.origin === "weekly" ? "返回这一周" : "返回这一月"}</Link>
+        <span aria-live="polite">{validNavigationDate(targetDate)
+          ? `当前选择 ${targetDate}，请核对出生资料后计算，目标时辰可选。`
+          : "请选择有效的查看日期后再返回周期。"}</span>
+        {validNavigationDate(targetDate) && <Link href={periodHref(targetDate, navigation.origin)}>{navigation.origin === "weekly" ? "返回这一周" : "返回这一月"}</Link>}
       </div>}
       <section className="daily-entry">
         <form onSubmit={submit}>
