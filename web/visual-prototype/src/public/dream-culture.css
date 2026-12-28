@@ -12,8 +12,8 @@
 .dream-culture-library-head h2 { margin: 8px 0 0; font: 26px/1.4 "Noto Serif CJK SC",serif; font-weight: 500; color: #2d5145; }
 .dream-culture-library-head p { max-width: 355px; margin: 0; color: #6e816f; font-size: 12px; line-height: 1.9; }
 .dream-culture-library-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 11px; }
-.dream-culture-library-item { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 14px 12px; cursor: pointer; border-radius: 7px; border: 1px solid #dce1d6; background: rgba(255,253,246,.9); color: #345f4b; text-align: left; font: inherit; transition: background .15s, border-color .15s, transform .15s; }
-.dream-culture-library-item:hover { border-color: #a4ba9e; background: #fffef9; transform: translateY(-1px); }
+.dream-culture-library-item { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 14px 12px; cursor: pointer; border-radius: 7px; border: 1px solid #dce1d6; background: rgba(255,253,246,.9); color: #345f4b; text-align: left; font: inherit; transition: background .15s, border-color .15s; }
+.dream-culture-library-item:hover { border-color: #a4ba9e; background: #fffef9; }
 .dream-culture-library-item:focus-visible { outline: 2px solid #789b7d; outline-offset: 2px; }
 .dream-culture-library-item[aria-pressed="true"] { border-color: #91af93; background: #e5eddf; }
 .dream-culture-library-glyph { flex: 0 0 33px; height: 37px; display: grid; place-items: center; border-radius: 5px; background: #edf0e4; color: #6d836b; font: 21px/1.2 "Noto Serif CJK SC",serif; }

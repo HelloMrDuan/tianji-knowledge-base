@@ -12,8 +12,8 @@
 .dream-interpret-examples-head h2 { margin: 8px 0 0; font: 26px/1.4 "Noto Serif CJK SC", serif; font-weight: 500; color: var(--ink); }
 .dream-interpret-examples-head p { max-width: 355px; margin: 0; color: var(--ink-soft); font-size: 12px; line-height: 1.9; }
 .dream-interpret-examples-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 11px; }
-.dream-interpret-example-item { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 14px 12px; cursor: pointer; border-radius: 7px; border: 1px solid var(--hair); background: var(--paper); color: var(--ink); text-align: left; font: inherit; transition: background .15s, border-color .15s, transform .15s; }
-.dream-interpret-example-item:hover { border-color: var(--gold); transform: translateY(-1px); }
+.dream-interpret-example-item { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 14px 12px; cursor: pointer; border-radius: 7px; border: 1px solid var(--hair); background: var(--paper); color: var(--ink); text-align: left; font: inherit; transition: background .15s, border-color .15s; }
+.dream-interpret-example-item:hover { border-color: var(--gold); }
 .dream-interpret-example-item:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .dream-interpret-example-item[aria-pressed="true"] { border-color: var(--gold); background: var(--entry-surface); }
 .dream-interpret-example-glyph { flex: 0 0 33px; height: 37px; display: grid; place-items: center; border-radius: 5px; background: var(--entry-surface); color: var(--ink-soft); font: 21px/1.2 "Noto Serif CJK SC", serif; }
