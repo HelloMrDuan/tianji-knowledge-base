@@ -1,3 +1,4 @@
+import { ProfessionalTimeNavigation } from "./ProfessionalTimeNavigation";
 import { LiurenPlateExplorer } from "./LiurenPlateExplorer";
 import { QimenPalaceExplorer } from "./QimenPalaceExplorer";
 import { ZiweiPalaceExplorer } from "./ZiweiPalaceExplorer";
@@ -440,6 +441,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                   </CoreInterpretation>
                   {page.id === "fengshui" && <FengshuiCompassView chart={result.chart} />}
                   {page.id === "ziwei" && <ZiweiPalaceExplorer result={result} />}
+                  {(page.id === "qimen" || page.id === "liuren") && <ProfessionalTimeNavigation domain={page.id} query={query} />}
                   {page.id === "qimen" && <QimenPalaceExplorer result={result} />}
                   {page.id === "liuren" && <LiurenPlateExplorer result={result} />}
                   {page.id === "yijing" && yijingInput && <YijingClassicalExcerpts chart={result.chart} moving={yijingInput.changing_lines} />}
