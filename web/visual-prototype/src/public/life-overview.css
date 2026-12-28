@@ -179,6 +179,8 @@
 }
 .life-result .life-marker-evidence p,
 .life-result .life-marker-evidence small { color: inherit; }
+/* Preserve the reviewed source's repeated spaces and line breaks. */
+.life-result .life-marker-evidence blockquote p { white-space: pre-wrap; }
 .life-result .life-marker-evidence summary:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;

@@ -31,12 +31,14 @@ async function submit(page:import("@playwright/test").Page,year=2026){
  const section=page.locator("#life-condition-markers");await section.locator("..").locator(":scope > summary").click();await expect(section).toBeVisible();return section;
 }
 test("three structural markers display only their own C-level evidence and returned identity basis",async({page})=>{
- let count=0;await page.route("**/api/v1/scenarios/public",r=>{count++;return r.fulfill({json:fixture()})});
+ const spacedQuote="合成短引1  甲\n乙    丙";
+ let count=0;await page.route("**/api/v1/scenarios/public",r=>{count++;const data=fixture();data.evidence.E01.original_text=spacedQuote;return r.fulfill({json:data})});
  await page.route("**/api/v1/ai/status",r=>r.fulfill({json:{ai_enabled:false}}));
  const section=await submit(page);const cards=section.locator("details.life-marker-evidence");await expect(cards).toHaveCount(3);
  for(let i=0;i<3;i++){
   const card=cards.nth(i),btn=card.locator("summary");await expect(btn).toContainText("1 条可查短引");await btn.focus();await page.keyboard.press("Enter");
   await expect(card.locator("blockquote")).toHaveCount(1);await expect(card.locator("blockquote")).toContainText("合成书目"+(i+1));await expect(card.locator("blockquote")).toContainText("合成短引"+(i+1)+(i===1?"（节选）":""));
+  if(i===0){const q=card.locator("blockquote p");expect(await q.textContent()).toBe(spacedQuote);expect(await q.innerText()).toBe(spacedQuote);expect(await q.evaluate(el=>getComputedStyle(el).whiteSpace)).toBe("pre-wrap");for(const width of [360,390,1280]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}}
   await expect(card).toContainText("不是独立印证或个人判断");await expect(card).not.toContainText(/E0[123]/);await expect(btn).toBeFocused();
   await page.keyboard.press("Enter");await expect(card).not.toHaveAttribute("open","");
  }
