@@ -33,7 +33,7 @@ function publicEvidence(result: ExecuteResponse) {
     const title = row.classic_title || row.title || row.source_title;
     const quote = row.original_text || row.quote;
     return row.evidence_level === "C" && typeof title === "string" && title.trim() &&
-      typeof quote === "string" && quote.trim() ? [{title,quote}] : [];
+      typeof quote === "string" && quote.trim() ? [{title,quote,titleExcerpt:row.classic_title_excerpt===true,textExcerpt:row.original_text_excerpt===true}] : [];
   });
 }
 export function ZiweiPalaceExplorer({result}: {result: ExecuteResponse}) {
@@ -157,7 +157,7 @@ export function ZiweiPalaceExplorer({result}: {result: ExecuteResponse}) {
       <p>四化实施约定不等同已审古籍定论；宫义吉凶、庙旺、大限流年及三方四正未在本次基本安星中提供。</p>
     </div>
     <details className="ziwei-palace-source"><summary>本次可公开的已审典籍依据（{evidence.length}）</summary>
-      {evidence.length ? evidence.map((row,index)=><blockquote key={index}><strong>{row.title} · C</strong><p>{row.quote}</p></blockquote>)
+      {evidence.length ? evidence.map((row,index)=><blockquote key={index}><strong>{row.title} · C{row.titleExcerpt ? " · 书名截取" : ""}{row.textExcerpt ? " · 原文截取" : ""}</strong><p>{row.quote}</p></blockquote>)
         : <p>本次响应未返回可核验的C级短引，不补写来源。</p>}
     </details>
   </section>;

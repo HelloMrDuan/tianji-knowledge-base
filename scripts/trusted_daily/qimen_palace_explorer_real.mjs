@@ -1,3 +1,4 @@
+import { matchesProfessionalEvidence } from './ziwei_evidence_assertion.mjs';
 // Real local approved chart execution; fixed synthetic masks only, no raw response exports.
 import { mkdir, readdir, readFile, writeFile, stat, realpath } from 'node:fs/promises';
 import { isAbsolute, resolve, join } from 'node:path';
@@ -60,8 +61,8 @@ try {
   const publicC=Object.values(body.evidence).filter(row=>row.evidence_level==="C"&&typeof (row.classic_title||row.title||row.source_title)==="string"&&(row.classic_title||row.title||row.source_title).trim()&&typeof (row.original_text||row.quote)==="string"&&(row.original_text||row.quote).trim());
   await pane.locator("summary").click();check(tag+"_source_count",await pane.locator(".qimen-palace-source blockquote").count()===publicC.length);
   for(const [i,row] of publicC.entries()){
-   const quote=await pane.locator(".qimen-palace-source blockquote").nth(i).innerText();
-   check(tag+"_source_"+i,quote.includes(row.classic_title||row.title||row.source_title)&&quote.includes(row.original_text||row.quote));
+   const block=pane.locator(".qimen-palace-source blockquote").nth(i);
+   check(tag+"_source_"+i,await matchesProfessionalEvidence(block,row));
   }
   result.palaces+=9;result.earthRows+=9;result.skyRows+=9;result.starRows+=9;result.doorRows+=8;result.spiritRows+=8;result.evidenceRows+=publicC.length;
   for(const width of [360,390,1280]){active=tag+"_resize_"+width;await p.setViewportSize({width,height:844});check(tag+"_overflow_"+width,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}

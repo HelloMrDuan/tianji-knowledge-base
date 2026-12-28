@@ -53,3 +53,6 @@
 
 .ziwei-star-index .ziwei-four-grid{margin-bottom:14px;}
 .ziwei-palace-detail{scroll-margin-top:88px;}
+
+/* Preserve the projected source excerpt literally; wrap even on narrow screens. */
+.public-app .ziwei-palace-source blockquote :is(strong,p) { white-space: pre-wrap; overflow-wrap: anywhere; }

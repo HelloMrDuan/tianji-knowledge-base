@@ -1,3 +1,4 @@
+import { matchesProfessionalEvidence } from './ziwei_evidence_assertion.mjs';
 // Real local approved chart execution; fixed synthetic masks only, no raw response exports.
 import { mkdir, readdir, readFile, writeFile, stat, realpath } from 'node:fs/promises';
 import { isAbsolute, resolve, join } from 'node:path';
@@ -66,8 +67,8 @@ try {
   const publicC=Object.values(body.evidence).filter(row=>row.evidence_level==="C"&&typeof (row.classic_title||row.title||row.source_title)==="string"&&(row.classic_title||row.title||row.source_title).trim()&&typeof (row.original_text||row.quote)==="string"&&(row.original_text||row.quote).trim());
   active=tag+"_source_open";await pane.locator("summary").click();check(tag+"_source_count",await pane.locator(".liuren-plate-source blockquote").count()===publicC.length);
   for(const [i,row] of publicC.entries()){
-   const quote=await pane.locator(".liuren-plate-source blockquote").nth(i).innerText();
-   check(tag+"_source_"+i,quote.includes(row.classic_title||row.title||row.source_title)&&quote.includes(row.original_text||row.quote));
+   const block=pane.locator(".liuren-plate-source blockquote").nth(i);
+   check(tag+"_source_"+i,await matchesProfessionalEvidence(block,row));
   }
   result.branches+=12;result.lessons+=4;result.transmissions+=3;result.evidenceRows+=publicC.length;
   for(const width of [360,390,1280]){active=tag+"_resize_"+width;await p.setViewportSize({width,height:844});check(tag+"_overflow_"+width,await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}

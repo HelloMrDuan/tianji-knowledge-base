@@ -20,7 +20,7 @@ import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfi
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import "./romance-structure.css";
 import { readRomancePositions, RomancePositionPairs } from "./RomancePositionPairs";
-import { readRomanceReviewed, natalSignal, annualSignal, natalPositions, activationSummary, RomanceNatalReviewed, RomanceAnnualReviewed, RomancePresenceReviewed } from "./RomanceReviewedFacts";
+import { readRomanceReviewed, natalSignal, annualSignal, natalPositions, activationSummary, spouseUnavailable, RomanceNatalReviewed, RomanceAnnualReviewed, RomancePresenceReviewed } from "./RomanceReviewedFacts";
 
 const relationNames: Record<string, string> = {
   six_harmony: "六合",
@@ -151,8 +151,9 @@ export function RomanceStructurePage() {
   const reviewed = readRomanceReviewed(payload, targetYear, role);
   const targets = {year_branch:reviewed.yearBasis.target,day_branch:reviewed.dayBasis.target};
   const flowYear = payload.target_year || {};
-  const spousePalace = payload.spouse_palace_year_relations;
-  const spouseRelations: Array<any> = Array.isArray(spousePalace?.relations) ? spousePalace.relations : [];
+  const spousePalace = reviewed.spouse.value;
+  const spouseRelations = spousePalace?.relations ?? [];
+  const spouseStatus = spouseUnavailable(reviewed.spouse.status);
   const spousePairing = payload.spouse_star_year_pairing;
   const positionReport = readRomancePositions(spousePairing,pillars,role,targetYear,flowYear);
   const evidence = result
@@ -264,9 +265,11 @@ export function RomanceStructurePage() {
             <p className="dual-core-lead">年支咸池目标 {targets.year_branch || "—"}，日支咸池目标 {targets.day_branch || "—"}；{targetYear} 年流年 {flowYear.ganzhi || "—"}。</p>
             <p>{xianchiMeaningLine()}</p>
             <p>年支起查：原局{natalSignal(reviewed.yearBasis)}，{targetYear} 流年{annualSignal(reviewed.yearBasis)}；日支起查：原局{natalSignal(reviewed.dayBasis)}，{targetYear} 流年{annualSignal(reviewed.dayBasis)}。</p>
-            <p>{spouseRelations.length
-              ? `日支 ${spousePalace?.natal_day_branch || "—"} 与流年 ${spousePalace?.target_year_branch || "—"}：${spouseRelations.map((item: any) => relationNames[item.relation_type] || item.relation_type).join("、")}。`
-              : Array.isArray(spousePalace?.relations) ? "日支与流年地支未命中已审六合、六冲、六害。" : "日支与流年地支关系未返回可核验的行。"}</p>
+            <p>{spousePalace
+              ? spouseRelations.length
+                ? `日支 ${spousePalace.natal_day_branch} 与流年 ${spousePalace.target_year_branch}：${spouseRelations.map(item => relationNames[item.relation_type]).join("、")}。`
+                : "日支与流年地支未命中已审六合、六冲、六害。"
+              : spouseStatus}</p>
             <p>{spousePalaceMeaningLine()}</p>
             {spousePairing && (
               <p>配偶星：按所选传统口径（{role === "female" ? "女命看官杀" : role === "male" ? "男命看财星" : "—"}）只看候选十神在显干、藏干的位置，不判断强弱与婚恋结果。</p>
@@ -378,16 +381,16 @@ export function RomanceStructurePage() {
             </article>
           </div>
 
-          {spousePalace && (
             <section className="romance-natal romance-spouse-palace" aria-label="日支与流年地支关系" data-report-section="日支与流年地支关系">
               <div className="result-section-heading">
                 <div><span>宫</span><h2>日支（传统夫妻宫位置） × {targetYear} 流年</h2></div>
                 <small>成对规则 · 不作婚恋预测</small>
               </div>
+              {spousePalace ? <>
               <p>
                 原局日支 <strong>{spousePalace.natal_day_branch}</strong>，流年地支
                 <strong> {spousePalace.target_year_branch}</strong>
-                {typeof spousePalace.pairs_checked === "number" ? `。已核对 ${spousePalace.pairs_checked} 组成对地支关系。` : "。"}
+                。已核对 {spousePalace.pairs_checked} 组成对地支关系。
               </p>
               {spouseRelations.length ? (
                 <div className="romance-spouse-hits">
@@ -419,11 +422,11 @@ export function RomanceStructurePage() {
                   })}
                 </div>
               ) : (
-                <p>{Array.isArray(spousePalace.relations) ? "当前未命中本版已审核的六合、六冲、六害成对规则；不代表婚恋缺失或没有其他结构关系。" : "本次未返回可核对的日支配对行，不作为未命中。"}</p>
+                <p>当前未命中本版已审核的六合、六冲、六害成对规则；不代表婚恋缺失或没有其他结构关系。</p>
               )}
+              </> : <p role="note">{spouseStatus}</p>}
               <p className="romance-spouse-boundary">日支位置不等于完整婚姻判断；没有裁定合化、生克效力、配偶星、婚期或吉凶。</p>
             </section>
-          )}
 
           {spousePairing && (
             <section className="romance-natal romance-spouse-pairing" aria-label="配偶星候选位置与流年干支配对" data-report-section="配偶星候选位置与流年干支配对">
@@ -453,7 +456,7 @@ export function RomanceStructurePage() {
             {typeof natal.day_master?.stem === "string" && natal.day_master.stem && (
               <p className="romance-section-basis">
                 日主 {natal.day_master.stem}{typeof natal.day_master?.element === "string" && natal.day_master.element ? `（${natal.day_master.element}）` : ""}，
-                日支 {spousePalace?.natal_day_branch || "—"} 为传统夫妻宫位置。
+                日支 {reviewed.dayBranch || "—"} 为传统夫妻宫位置。
               </p>
             )}
             <div className="romance-pillars">
@@ -488,7 +491,7 @@ export function RomanceStructurePage() {
             <dl className="romance-linkage-facts">
               <div><dt>目标年</dt><dd>{targetYear} 年 {flowYear.ganzhi || "—"}（流年地支 {flowYear.branch || "—"}）</dd></div>
               <div><dt>咸池目标年激活</dt><dd>{activationSummary(reviewed)}</dd></div>
-              <div><dt>夫妻宫 × 流年</dt><dd>{spouseRelations.length ? spouseRelations.map((item: any) => `${relationNames[item.relation_type] || item.relation_type}（${item.natal_branch} ↔ ${item.flow_branch}${typeof item.traditional_result_element === "string" && item.traditional_result_element ? `；传统合化结果五行：${item.traditional_result_element}，合化效力未评估` : ""}）`).join("、") : Array.isArray(spousePalace?.relations) ? "未命中已审六合、六冲、六害" : "本次未返回日支配对结果"}</dd></div>
+              <div><dt>夫妻宫 × 流年</dt><dd>{spouseRelations.length ? spouseRelations.map((item: any) => `${relationNames[item.relation_type] || item.relation_type}（${item.natal_branch} ↔ ${item.flow_branch}${typeof item.traditional_result_element === "string" && item.traditional_result_element ? `；传统合化结果五行：${item.traditional_result_element}，合化效力未评估` : ""}）`).join("、") : spousePalace ? "未命中已审六合、六冲、六害" : spouseStatus}</dd></div>
               {spousePairing && (
                 <div><dt>配偶星 × 流年</dt><dd>{!positionReport ? "本次配对数据未能完整核对" : positionReport.pairCount ? `命中 ${positionReport.pairCount} 项配对事实` : positionReport.positions.length === 0 ? "所选传统口径下未见候选十神位置" : "已审配对均未命中"}</dd></div>
               )}

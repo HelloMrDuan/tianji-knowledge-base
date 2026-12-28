@@ -10,7 +10,7 @@ const base=process.env.AUDIT_BASE_URL, out=process.env.AUDIT_OUTPUT_DIR;
 const source=process.env.AUDIT_SOURCE_DIR, expected=process.env.AUDIT_EXPECTED_SHA;
 const web=resolve(process.env.PLAYWRIGHT_MODULE_DIR||process.cwd()), chromiumPath=process.env.PROTOTYPE_CHROMIUM;
 const D='/api/v1/public/execute', E='/api/v1/scenarios/public', S='/api/v1/ai/status';
-const result={schema:'tianji-romance-r10-b9-real-v1',success:false,checks:0,sourceExact:false,staticExact:false,aiBeforeFalse:false,aiAfterFalse:false,allowedPosts:0,upstream200:0,browser200:0,natalGroups:0,natalRows:0,annualRows:0,annualNoneRows:0,presenceRows:0,roleCases:0,rolelessCases:0,basisChecks:0,external:0,blocked:0,ws:0,redirects:0,pageErrors:0,screenshots:0,scenes:0};
+const result={schema:'tianji-romance-r10-b9-real-v1',success:false,checks:0,sourceExact:false,staticExact:false,aiBeforeFalse:false,aiAfterFalse:false,allowedPosts:0,upstream200:0,browser200:0,natalGroups:0,natalRows:0,annualRows:0,annualNoneRows:0,presenceRows:0,roleCases:0,rolelessCases:0,basisChecks:0,spouseObservations:0,spouseHits:0,spouseNoHits:0,external:0,blocked:0,ws:0,redirects:0,pageErrors:0,screenshots:0,scenes:0};
 let phase='setup',browser,ctx,initialized=false;process.umask(0o077);
 function check(id,v){phase=id;if(v!==true)throw new Error('verification');result.checks++;}
 const match=(a,b)=>a&&typeof a==='object'&&Object.keys(a).sort().join(',')===Object.keys(b).sort().join(',')&&Object.entries(b).every(([k,v])=>v&&typeof v==='object'?match(a[k],v):a[k]===v);
@@ -60,10 +60,14 @@ async function runOne(year,role){
    await wait(caseId+'_real_report',async()=>records.length===1&&records[0].delivered&&records[0].browser&&await natal.isVisible()&&await annual.isVisible()&&await presence.isVisible());
    const envelope=records[0].body,data=envelope.result;
    c('real_contract',envelope.deterministic===true&&envelope.scenario_id==='romance'&&envelope.status==='production_limited'&&envelope.public_release===false);
-   const rawN=data.natal_relations,rawA=data.annual_branch_relations,rawB=data.fact_linkage,rawX=data.xianchi;
+   const rawN=data.natal_relations,rawA=data.annual_branch_relations,rawB=data.fact_linkage,rawX=data.xianchi,rawP=data.spouse_palace_year_relations;
    c('formal_sections',data.romance_presentation?.sections?.map(s=>s.id).join(',')==='peach_blossom_spouse_star_palace,natal_marriage_structure,dayun_liunian_linkage,fact_linkage');
    c('four_rows',rawA.scope==='reviewed_annual_branch_pairs_all_pillars'&&rawA.interpretation_allowed===false&&rawA.pairs_checked===4&&rawA.relations.length===4&&new Set(rawA.relations.map(r=>r.natal_pillar)).size===4);
    c('target_identity',data.target_year.year===year&&data.target_year.ganzhi===data.target_year.stem+data.target_year.branch);
+   const natalDay=data.natal.pillars.find(p=>p.name==="day")?.branch?.value,annualDay=rawA.relations.find(r=>r.natal_pillar==="day");
+   c('spouse_contract',rawP?.scope==='reviewed_spouse_palace_day_branch_and_year_pairs'&&rawP.interpretation_allowed===false&&rawP.pairs_checked===1&&rawP.natal_day_branch===natalDay&&rawP.target_year_branch===data.target_year.branch&&Array.isArray(rawP.relations)&&rawP.relations.length<=1);
+   c('spouse_annual_agree',!!annualDay&&annualDay.relation_type===(rawP.relations[0]?.relation_type??'none')&&annualDay.natal_branch===natalDay&&annualDay.flow_branch===data.target_year.branch);
+   if(rawP.relations.length)c('spouse_hit_identity',rawP.relations[0].natal_pillar==='day'&&rawP.relations[0].natal_branch===natalDay&&rawP.relations[0].flow_branch===data.target_year.branch);
    c('presence_scope',rawB.scope==='strength_pattern_xiyong_dayun_presence_only'&&rawB.dayun.status===(role?'assembled':'not_assembled'));
    if(role){c('role_response',data.spouse_star_year_pairing?.traditional_role===role);result.roleCases++;}
    else{c('roleless_response',data.spouse_star_year_pairing===undefined);result.rolelessCases++;}
@@ -93,7 +97,7 @@ async function runOne(year,role){
        if(row.relation_type==='none'){c('none_has_no_citation',await card.locator('blockquote').count()===0);result.annualNoneRows++;}
        else{
         const quotes=[...new Set(row.evidence_ids||[])].flatMap(id=>{const e=envelope.evidence[id],title=e?.classic_title||e?.title||e?.source_title;return e?.evidence_level==='C'&&typeof title==='string'&&title.trim()&&typeof e.original_text==='string'&&e.original_text.trim()?[{title,quote:e.original_text,excerpt:e.original_text_excerpt===true||e.classic_title_excerpt===true}]:[];});
-        if(quotes.length){const details=card.locator('details');c('quote_count',await details.locator('blockquote').count()===quotes.length);for(let i=0;i<quotes.length;i++){const q=quotes[i],b=details.locator('blockquote').nth(i);c('quote_exact',norm(await b.locator('strong').textContent())===norm(q.title+' · C级')&&norm(await b.locator('p').textContent())===norm(q.quote+(q.excerpt?'（节选）':'')));}}
+        if(quotes.length){const details=card.locator('details');c('quote_count',await details.locator('blockquote').count()===quotes.length);if(!(await details.evaluate(el=>el.open)))await details.locator('summary').click();for(let i=0;i<quotes.length;i++){const q=quotes[i],b=details.locator('blockquote').nth(i),paragraph=b.locator('p'),literal=q.quote+(q.excerpt?'（节选）':'');c('quote_exact',await b.locator('strong').textContent()===q.title+' · C级'&&await paragraph.textContent()===literal&&await paragraph.innerText()===literal&&await paragraph.evaluate(el=>getComputedStyle(el).whiteSpace)==='pre-wrap');}}
         else c('no_fake_quote',norm(await card.innerText()).includes('未返回可核验的对应古籍短引'));
        }
        result.annualRows++;
@@ -107,6 +111,19 @@ async function runOne(year,role){
        if(hits.length)c('basis_positions',norm(await card.innerText()).includes('原局位置：'+hits.map(h=>pillars[h.pillar]).join('、')));
        result.basisChecks++;
       }
+      const palace=p.getByLabel('日支与流年地支关系',{exact:true}),core=p.getByTestId('core-interpretation'),linkage=p.locator('.romance-linkage-facts > div').filter({has:p.getByText('夫妻宫 × 流年',{exact:true})});
+      c('spouse_one_pair_visible',norm(await palace.innerText()).includes('已核对 1 组成对地支关系')&&await palace.locator('.romance-spouse-hits article').count()===rawP.relations.length);
+      if(rawP.relations.length){
+       const row=rawP.relations[0],label=relationNames[row.relation_type];
+       c('spouse_hit_core',norm(await core.innerText()).includes('日支 '+natalDay+' 与流年 '+data.target_year.branch+'：'+label+'。'));
+       c('spouse_hit_detail',norm(await palace.locator('.romance-spouse-hits article').innerText()).includes(label)&&norm(await palace.locator('.romance-spouse-hits article').innerText()).includes(natalDay+' ↔ '+data.target_year.branch));
+       c('spouse_hit_linkage',norm(await linkage.innerText()).includes(label+'（'+natalDay+' ↔ '+data.target_year.branch));result.spouseHits++;
+      }else{
+       c('spouse_nohit_core',norm(await core.innerText()).includes('日支与流年地支未命中已审'));
+       c('spouse_nohit_detail',norm(await palace.innerText()).includes('当前未命中本版已审核'));
+       c('spouse_nohit_linkage',norm(await linkage.innerText()).includes('未命中已审'));result.spouseNoHits++;
+      }
+      result.spouseObservations++;
       c('presence_count',await presence.locator('[data-presence]').count()===4);
       for(const key of ['strength','pattern','xiyong','dayun']){
        const entry=rawB[key],card=presence.locator('[data-presence="'+key+'"]');
@@ -134,7 +151,7 @@ try{
  await ai('before');await staticProof();const {chromium}=createRequire(join(web,'package.json'))('playwright');browser=await chromium.launch({executablePath:chromiumPath,headless:true,args:['--no-sandbox','--disable-background-networking','--no-proxy-server','--mute-audio']});
  await runOne(2026,'');await runOne(2028,'');await runOne(2026,'female');
  await ai('after');check('expected_three_posts',result.allowedPosts===3&&result.upstream200===3&&result.browser200===3);
- check('case_checks',result.scenes===3&&result.roleCases===1&&result.rolelessCases===2&&result.natalGroups===60&&result.annualRows===48&&result.presenceRows===48&&result.basisChecks===24&&result.screenshots===6);
+ check('case_checks',result.scenes===3&&result.roleCases===1&&result.rolelessCases===2&&result.natalGroups===60&&result.annualRows===48&&result.presenceRows===48&&result.basisChecks===24&&result.spouseObservations===12&&result.spouseHits===8&&result.spouseNoHits===4&&result.screenshots===6);
  check('zero_guards',['external','blocked','ws','redirects','pageErrors'].every(k=>result[k]===0));result.success=true;
 }catch(e){result.failure=phase;result.failureType=e?.name==='TimeoutError'?'timeout':'verification_or_runtime';}
 finally{try{await ctx?.close();}catch{result.success=false;}try{await browser?.close();}catch{result.success=false;}}
