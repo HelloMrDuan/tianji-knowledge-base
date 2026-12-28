@@ -1,0 +1,7 @@
+.professional-time-navigation{padding:1rem;margin:.8rem 0;border:1px solid var(--paper-border,#b4a389);border-radius:12px;min-width:0;overflow-wrap:anywhere}
+.professional-time-navigation h4{margin:0 0 .45rem}
+.professional-time-navigation p{margin:.45rem 0;line-height:1.55}
+.professional-time-steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.professional-time-steps .button{display:flex;flex-direction:column;gap:.2rem;align-items:flex-start;justify-content:center;min-height:44px;min-width:0;width:100%;text-align:start;white-space:normal}
+.professional-time-steps .button small{font:inherit;font-size:.84em}
+@media(max-width:420px){.professional-time-steps{grid-template-columns:1fr}}

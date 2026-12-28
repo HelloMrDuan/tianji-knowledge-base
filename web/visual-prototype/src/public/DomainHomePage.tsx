@@ -1,3 +1,4 @@
+import { ProfessionalTimeNavigation } from "./ProfessionalTimeNavigation";
 import { LiurenHeavenlyGeneralsCulture } from "./LiurenHeavenlyGeneralsCulture";
 import { LiurenPlateExplorer } from "./LiurenPlateExplorer";
 import { QimenPalaceExplorer } from "./QimenPalaceExplorer";
@@ -817,6 +818,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                 <p>{TOOL_CORE_EXPLAIN.liuren}</p>
                 <p>仅盘面结构，不作吉凶推断。</p>
               </CoreInterpretation>
+              <ProfessionalTimeNavigation domain="liuren" query={resultHref.split("?")[1] || ""} />
               <LiurenPlateExplorer result={result} />
               <ProfessionalSection
                 id="liuren-chart"
@@ -1025,6 +1027,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                 <p>{TOOL_CORE_EXPLAIN.qimen}</p>
                 <p>仅盘面结构，不作吉凶推断。</p>
               </CoreInterpretation>
+              <ProfessionalTimeNavigation domain="qimen" query={resultHref.split("?")[1] || ""} />
               <QimenPalaceExplorer result={result} />
               <ProfessionalSection
                 id="qimen-chart"
