@@ -91,9 +91,9 @@ class DayunSanmingRegistrationTests(unittest.TestCase):
         # cases (210).
         # E0382 (TJ-012.3《子平真詮》准入): +1 chapter, +1 section (s185),
         # no new terms/rules.
-        self.assertEqual(len(knowledge['chapters']), 53)
-        self.assertEqual(len(knowledge['sections']), 292)
-        self.assertEqual(len(knowledge['terms']), 92)
+        self.assertEqual(len(knowledge['chapters']), 55)
+        self.assertEqual(len(knowledge['sections']), 300)
+        self.assertEqual(len(knowledge['terms']), 96)
         self.assertEqual(len(knowledge['rules']), 51)
         execution = read_json(
             ROOT / 'data/canonical/bazi/phase2_execution.json')

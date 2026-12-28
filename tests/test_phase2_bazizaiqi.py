@@ -69,8 +69,8 @@ class ZaqiRegistrationTests(unittest.TestCase):
         cls.steps = {r['id']: r for r in cls.contract['rules']}
 
     def test_counts_and_registration(self):
-        self.assertEqual(len(self.bundle['sections']), 292)
-        self.assertEqual(len(self.bundle['chapters']), 53)
+        self.assertEqual(len(self.bundle['sections']), 300)
+        self.assertEqual(len(self.bundle['chapters']), 55)
         # E0344: +1 term (ren_true_pattern), +1 rule (r037),
         # +1 contract step; sections/chapters unchanged.
         # E0346: +3 sections (s068/s069/s070), +2 chapters,
@@ -81,7 +81,7 @@ class ZaqiRegistrationTests(unittest.TestCase):
         # E0352 (governance tiaohou Canonical construction): +1 classic (qiongtong), +11 chapters, +110 sections (s075-s184), +1 term (tiaohou), +10 rules (r042-r051), +1 contract step, +30 Golden cases (210).
         # E0382 (TJ-012.3《子平真詮》准入): +1 chapter, +1 section (s185),
         # no new terms/rules.
-        self.assertEqual(len(self.bundle['terms']), 92)
+        self.assertEqual(len(self.bundle['terms']), 96)
         self.assertEqual(len(self.bundle['rules']), 51)
         self.assertEqual(len(self.contract['rules']), 43)
         self.assertEqual(self.sections[ZAQI_SECTION]['source_id'],

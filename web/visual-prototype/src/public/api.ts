@@ -934,6 +934,28 @@ export async function lookupGanzhiGloss(kind:GanzhiGlossKind,symbol:string):Prom
   return data as GanzhiGlossResult;
 }
 
+export const fourNameCultureKeys = ["印","食","官","財"] as const;
+export type FourNameCultureKey = typeof fourNameCultureKeys[number];
+export type FourNameCultureResult = {
+  status:"reviewed_culture_lookup"; scope:string; key:FourNameCultureKey; historical_name:string;
+  gloss:string; edition_note:string; editions:BaziCultureCitation[]; ai_enabled:false;
+};
+export async function lookupFourNameCulture(name:FourNameCultureKey):Promise<FourNameCultureResult>{
+  if(!fourNameCultureKeys.includes(name))invalidResponse();
+  const data=await requestJson("/api/v1/bazi/four-name-culture",{name});
+  const editions=["国图明万历刻本","哈佛燕京约1735补刊本"];
+  const names={印:"印綬",食:"食神",官:"官煞",財:"妻財"};
+  const scope="仅《三命通会》卷五印、食、官、财四类传统名目的历史解释；不提供个人测算、现代性别关系判断、吉凶或完整十神规则。";
+  if(!isRecord(data)||!cultureKeys(data,["status","scope","key","historical_name","gloss","edition_note","editions","ai_enabled"])||
+      data.status!=="reviewed_culture_lookup"||data.scope!==scope||data.key!==name||data.historical_name!==names[name]||data.ai_enabled!==false||
+      !cultureText(data.gloss,180)||!cultureText(data.edition_note,160)||!Array.isArray(data.editions)||data.editions.length!==2||
+      !data.editions.every((v,j)=>isRecord(v)&&cultureKeys(v,["edition","chapter","locator","text","grade"])&&
+        v.edition===editions[j]&&v.chapter==="卷五·論古人立印食官財名義"&&v.grade==="C"&&
+        cultureText(v.locator,80)&&/^PDF [23][LR] 正文右起第\d+(?:–\d+)?栏$/.test(v.locator)&&
+        cultureText(v.text,24)&&/^[\u3400-\u9fff]+$/.test(v.text)))invalidResponse();
+  return data as FourNameCultureResult;
+}
+
 export const liurenCultureTerms = ["贵人","腾蛇","朱雀","六合","勾陈","青龙","天空","白虎","太常","玄武","太阴","天后","天乙","真武"];
 type HeavenlyEvidence = {text:string;locator:string;grade:"C"};
 export type LiurenHeavenlyCultureResult = {
