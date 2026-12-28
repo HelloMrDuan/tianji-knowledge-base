@@ -92,12 +92,20 @@ for(const domain of domains){
     expect(calls.map(c=>c.input.value)).toEqual([before,after,before]);
   });
   test(domain+" preview, ambiguous query, offset and bounds",async({page})=>{
-    await stub(page);
+    const calls=await stub(page);
     await page.goto("/"+domain+"/result");await expect(nav(page)).toHaveCount(0);
-    for(const href of [timeResultHref(domain,before)+"&value="+encodeURIComponent(after),timeResultHref(domain,"2026-12-28T22:28:00+09:00")]){
-      await page.goto(href); await expect(page.getByTestId("core-interpretation")).toBeVisible();
+    for(const href of [timeResultHref(domain,before)+"&value="+encodeURIComponent(after),timeResultHref(domain,before)+"&extra=1"]){
+      await page.goto(href);
+      await expect(page.locator(".template-state").getByRole("alert")).toContainText("歧义");
+      await expect(page.getByTestId("core-interpretation")).toHaveCount(0);
       await expect(nav(page)).toHaveCount(0);
     }
+    expect(calls).toHaveLength(0);
+    const otherOffset="2026-12-28T22:28:00+09:00";
+    await page.goto(timeResultHref(domain,otherOffset));
+    await expect(page.getByTestId("core-interpretation")).toBeVisible();
+    await expect(nav(page)).toHaveCount(0);
+    expect(calls.map(c=>c.input.value)).toEqual([otherOffset]);
     await page.goto(timeResultHref(domain,"2099-12-31T23:30:00+08:00"));
     await expect(nav(page).getByRole("button",{name:/后2小时/})).toBeDisabled();
     await expect(nav(page).getByRole("link",{name:/前2小时/})).toBeVisible();

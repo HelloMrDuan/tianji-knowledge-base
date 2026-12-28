@@ -93,6 +93,42 @@ test("preview stays honest; malformed detail is not a design preview and does no
   expect(calls).toHaveLength(0);
 });
 
+test("ambiguous professional links never silently calculate a different input", async({page})=>{
+  const calls=await setup(page);
+  const a=encodeURIComponent("2026-10-03T09:30:00+08:00");
+  const b=encodeURIComponent("2026-10-03T11:30:00+08:00");
+  const qimen="/qimen/result?value="+a;
+  const liuren="/liuren/result?value="+a;
+  const ziwei="/ziwei/result?value="+a+"&year_boundary=lunar-new-year";
+  const yijing="/yijing/result?bits=111111&changing_lines=1,3";
+  const fengshui="/fengshui/result?degrees=90";
+  for(const [valid,malformed] of [
+    [qimen,[qimen+"&value="+b,qimen+"&value="+a,qimen+"&extra=1"]],
+    [liuren,[liuren+"&value="+b,liuren+"&value="+a,liuren+"&extra=1"]],
+    [ziwei,[ziwei+"&value="+b,ziwei+"&year_boundary=lunar-new-year",ziwei+"&year_boundary=other",ziwei+"&extra=1"]],
+    [yijing,[yijing+"&bits=000000",yijing+"&changing_lines=2",yijing+"&extra=1"]],
+    [fengshui,[fengshui+"&degrees=180",fengshui+"&mountain=子",fengshui+"&extra=1"]],
+  ] as const){
+    const start=calls.length;
+    await page.goto(valid);
+    await expect(page.getByTestId("core-interpretation")).toBeVisible();
+    expect(calls).toHaveLength(start+1);
+    const original=calls[start];
+    for(const href of malformed){
+      await page.goto(href);
+      await expect(page.locator(".template-state").getByRole("alert")).toBeVisible();
+      await expect(page.locator(".result-basic")).toContainText("未发出请求");
+      await expect(page.getByTestId("core-interpretation")).toHaveCount(0);
+      await expect(page.getByLabel("本次提交资料",{exact:true})).toHaveCount(0);
+      expect(calls).toHaveLength(start+1);
+    }
+    await page.goto(valid);
+    await expect(page.getByTestId("core-interpretation")).toBeVisible();
+    expect(calls).toHaveLength(start+2);
+    expect(calls[start+1]).toEqual(original);
+  }
+});
+
 test("backend loading and denial have honest status and no fake or old chart",async({page})=>{
   let release!:()=>void;
   const hold=new Promise<void>(resolve=>release=resolve);
