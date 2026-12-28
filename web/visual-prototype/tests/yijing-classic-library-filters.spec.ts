@@ -83,3 +83,49 @@ test("filter invalidates in-flight old selection; location navigation keeps six 
   expect(calls).toBe(2);
   await search.fill("3");await expect(record).toHaveCount(0);
 });
+
+test("result excerpt links open the exact original text and selected moving line on explicit lookup",async({page})=>{
+  const calls:any[]=[];
+  await page.route("**/api/v1/public/execute",r=>{
+    const req=r.request().postDataJSON();calls.push(req);
+    const body=fixture(req.input.bits,"《周易》卦辞与爻辞");
+    const mask:number[]=req.input.changing_lines;
+    const change=[...req.input.bits].map((b,i)=>mask.includes(i+1)?(b==="1"?"0":"1"):b).join("");
+    const number=rows.findIndex(([,b])=>b===change)+1;
+    body.chart.change={number,name:"合成变卦"+number,binary:change};
+    body.chart.zhouyi_classic.changed={...body.chart.zhouyi_classic.changed,number};
+    body.chart.zhouyi_classic.original.moving_line_texts=body.chart.zhouyi_classic.original.moving_line_texts.filter(row=>mask.includes(row.line));
+    return r.fulfill({json:body});
+  });
+  await page.goto("/yijing/result?bits=111111&changing_lines=3");
+  const pane=page.getByRole("region",{name:"周易原典查阅",exact:true});
+  await expect(pane.getByRole("link",{name:"查阅本卦完整六爻原文"})).toHaveAttribute("href","/yijing?study=1#yijing-study");
+  const changed=rows.findIndex(([,b])=>b==="110111")+1;
+  await expect(pane.getByRole("link",{name:"查阅变卦完整六爻原文"})).toHaveAttribute("href",`/yijing?study=${changed}#yijing-study`);
+  await pane.getByRole("link",{name:"定位原典三爻",exact:true}).click();
+  const p=page.getByRole("region",{name:"六十四卦原典索引",exact:true});
+  await expect(p.getByLabel("原典查阅卦名")).toHaveValue("乾");
+  await expect(p).toContainText("第1卦 · 三爻");
+  expect(calls).toHaveLength(1);
+  await expect(p.getByTestId("yijing-study-record")).toHaveCount(0);
+  await p.getByRole("button",{name:"查阅本卦原文"}).click();
+  const record=p.getByTestId("yijing-study-record");
+  await expect(record.locator("[data-study-line='3']")).toBeFocused();
+  await expect(record.locator("blockquote")).toHaveCount(8);
+  expect(calls).toHaveLength(2);
+  expect(calls[1].input).toEqual({bits:"111111",changing_lines:[1,2,3,4,5,6]});
+  await expect(record).toContainText("版本、页码未由本接口返回");
+});
+
+test("malformed or conflicting library location never auto-selects or requests text",async({page})=>{
+  let calls=0; await page.route("**/api/v1/public/execute",r=>{calls++;return r.fulfill({json:fixture("111111")});});
+  for(const href of ["/yijing?study=0","/yijing?study=65","/yijing?study=1&study=2","/yijing?study=1&line=7","/yijing?study=1&line=3&line=4","/yijing?study=1&extra=2","/yijing?line=3"]){
+    await page.goto(href);
+    const p=page.getByRole("region",{name:"六十四卦原典索引",exact:true});
+    await expect(p.getByRole("alert")).toContainText("原典定位参数无效");
+    await expect(p.getByLabel("原典查阅卦名")).toHaveValue("");
+    await expect(p.getByRole("button",{name:"查阅本卦原文"})).toBeDisabled();
+    await expect(p.getByTestId("yijing-study-record")).toHaveCount(0);
+  }
+  expect(calls).toBe(0);
+});
