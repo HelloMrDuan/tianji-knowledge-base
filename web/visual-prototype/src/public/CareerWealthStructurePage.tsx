@@ -1310,7 +1310,7 @@ export function CareerWealthStructurePage() {
 
       {result && (
         <section className="career-result">
-          <DualLayer>
+          <DualLayer printable>
           <DualLayerToggle />
           {/* TJ-031.22：核心解读在第一屏——只组合本次已返回的计算字段。 */}
           <CoreInterpretation eyebrow="事业财运 · 本次已算出" title="先看这几句：日主、流年、大运">

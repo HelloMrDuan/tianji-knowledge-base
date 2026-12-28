@@ -134,7 +134,7 @@ export function DreamCulturePage() {
       </section>}
 
       {result && <section className="dream-culture-results" aria-live="polite">
-        <DualLayer>
+        <DualLayer printable>
           <DualLayerToggle />
           <div className="dream-culture-result-head">
             <div>

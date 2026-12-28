@@ -722,7 +722,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
             </div>
           )}
           {result && page.id === "yijing" && (
-            <DualLayer>
+            <DualLayer printable>
             <section
               className="entry-summary entry-result"
               aria-label="周易真实计算结果"
@@ -792,7 +792,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
             </DualLayer>
           )}
           {result && page.id === "liuren" && (
-            <DualLayer>
+            <DualLayer printable>
             <section
               className="entry-summary entry-result"
               aria-label="六壬真实计算结果"
@@ -879,7 +879,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
             </DualLayer>
           )}
           {result && page.id === "ziwei" && (
-            <DualLayer>
+            <DualLayer printable>
             <section
               className="entry-summary entry-result"
               aria-label="紫微真实计算结果"
@@ -999,7 +999,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
             </DualLayer>
           )}
           {result && page.id === "qimen" && (
-            <DualLayer>
+            <DualLayer printable>
             <section
               className="entry-summary entry-result"
               aria-label="奇门真实计算结果"
@@ -1104,7 +1104,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
             </DualLayer>
           )}
           {result && page.id === "fengshui" && (
-            <DualLayer>
+            <DualLayer printable>
             <section
               className="entry-summary entry-result"
               aria-label="风水真实计算结果"

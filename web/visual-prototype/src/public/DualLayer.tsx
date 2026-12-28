@@ -38,7 +38,7 @@ export function useDualLayerMode() {
   };
 }
 
-export function DualLayer({ children }: { children: ReactNode }) {
+export function DualLayer({ children, printable = false }: { children: ReactNode; printable?: boolean }) {
   const layerRef = useRef<HTMLDivElement>(null);
   const [mode, setModeState] = useState<DualLayerMode>("public");
   useEffect(() => {
@@ -59,7 +59,7 @@ export function DualLayer({ children }: { children: ReactNode }) {
   return (
     <DualLayerContext.Provider value={{ mode, setMode }}>
       <div ref={layerRef} className="dual-layer" data-mode={mode}>
-        <ReportNavigator container={layerRef} />
+        <ReportNavigator container={layerRef} printable={printable} />
         {children}
       </div>
     </DualLayerContext.Provider>

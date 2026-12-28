@@ -177,3 +177,32 @@ test("Ziwei wide perimeter and narrow complete list preserve every branch/star a
   await expect(panel.getByRole("button",{name:"查阅官禄",exact:true})).toHaveAttribute("aria-pressed","true");
   expect(calls).toHaveLength(2);
 });
+
+
+test("professional result print retains visible chart facts and excludes page navigation", async({page},testInfo)=>{
+  await page.setViewportSize({width:1280,height:900});
+  await page.addInitScript(()=>{window.print=()=>{};});
+  const calls=await setup(page);
+  await detail(page,"ziwei");
+  const button=page.getByRole("button",{name:"打印当前解读或另存 PDF"});
+  await expect(button).toBeVisible();
+  const submitted=page.getByLabel("本次提交资料",{exact:true});
+  await expect(submitted).toBeVisible();
+  const count=calls.length;
+  page.once("dialog",dialog=>dialog.accept());
+  await button.click();
+  await page.emulateMedia({media:"print"});
+  await expect(submitted).toBeVisible();
+  await expect(page.getByTestId("core-interpretation")).toBeVisible();
+  await expect(page.locator(".template-result .breadcrumb")).not.toBeVisible();
+  await expect(page.getByTestId("report-navigator")).not.toBeVisible();
+  await expect(page.locator(".ziwei-palace-cell").first()).toBeVisible();
+  await expect(page.locator(".ziwei-palace-views").first()).not.toBeVisible();
+  await expect(page.locator(".template-result .text-action").first()).not.toBeVisible();
+  await page.pdf({path:testInfo.outputPath("ziwei-report.pdf"),format:"A4",displayHeaderFooter:false,printBackground:true});
+  await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
+  await page.emulateMedia({media:"screen"});
+  await expect(page.locator(".template-result .breadcrumb")).toBeVisible();
+  await expect(page.locator("[data-tj-print-root],[data-tj-print-path],[data-tj-print-hidden]")).toHaveCount(0);
+  expect(calls).toHaveLength(count);
+});

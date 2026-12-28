@@ -119,3 +119,29 @@ test("real trusted runtime: six-yao opens matching independent Zhouyi original w
  await expect(report).toContainText(trueChart.original.name);expect(page.url()).toContain(href());
  await library.close();
 });
+
+test("real trusted runtime: six-yao exports only the current returned report without another calculation",async({page},testInfo)=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.addInitScript(()=>{window.print=()=>{};});
+ const calls:any[]=[];page.on("request",request=>{if(new URL(request.url()).pathname===EXEC&&request.method()==="POST")calls.push(request.postDataJSON());});
+ await page.goto("/liuyao");await fillHome(page,"2000-01-07","12:00",VALUES);
+ await page.locator("#field-subject").fill("仅用于本次验收的合成备注");
+ const waiting=page.waitForResponse(r=>new URL(r.url()).pathname===EXEC&&r.request().method()==="POST");
+ await page.getByRole("button",{name:"确认资料"}).click();const response=await waiting;expect(response.status()).toBe(200);
+ const actual=await response.json();expect(actual.chart.original.number).toBe(2);expect(actual.chart.changed.number).toBe(24);expect(actual.explanation_status).toBe("disabled");expect(calls).toEqual([ref()]);
+ const report=page.getByLabel("六爻真实计算结果"),button=report.getByRole("button",{name:"打印当前解读或另存 PDF"});
+ await expect(button).toBeVisible();
+ page.once("dialog",dialog=>dialog.accept());await button.click();
+ await page.emulateMedia({media:"print"});
+ await expect(report.getByTestId("core-interpretation")).toContainText(actual.chart.original.name);
+ await expect(report.getByTestId("core-interpretation")).toContainText(actual.chart.changed.name);
+ await expect(report.getByLabel("本次排盘输入")).toBeVisible();
+ await expect(report).toContainText("仅用于本次验收的合成备注");
+ await expect(page.locator("#field-date")).not.toBeVisible();
+ await expect(page.getByTestId("report-navigator")).not.toBeVisible();
+ await page.pdf({path:testInfo.outputPath("real-six-yao-report.pdf"),format:"A4",displayHeaderFooter:false,printBackground:true});
+ await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));await page.emulateMedia({media:"screen"});
+ await expect(page.locator("#field-date")).toBeVisible();await expect(button).toBeVisible();
+ await expect(page.locator("[data-tj-print-root],[data-tj-print-path],[data-tj-print-hidden]")).toHaveCount(0);
+ expect(calls).toEqual([ref()]);
+});

@@ -360,7 +360,7 @@ function DailyStructureContent({ search }: { search: string }) {
 
       {result && (
         <section className="daily-result">
-          <DualLayer>
+          <DualLayer printable>
           <DualLayerToggle />
           <CoreInterpretation eyebrow="今日运势" title={`${target.ganzhi || "—"} · ${target.date || targetDate}`}>
             <p className="dual-core-lead">{dailyCoreLead}</p>
