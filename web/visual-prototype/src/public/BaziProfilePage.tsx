@@ -668,6 +668,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
         ganzhi: entry.ganzhi,
         interval_earliest: entry.start_interval?.earliest ?? null,
         interval_latest: entry.start_interval?.latest ?? null,
+        interval_max_inclusive: entry.start_interval?.max_inclusive,
       });
     }
     if (located.status === "ambiguous") {
@@ -681,6 +682,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
         to_ganzhi: located.toGanzhi,
         interval_earliest: entry.start_interval?.earliest ?? null,
         interval_latest: entry.start_interval?.latest ?? null,
+        interval_max_inclusive: entry.start_interval?.max_inclusive,
       });
     }
     // before_first / unknown：不渲染大运句（fail-closed，与此前一致）。

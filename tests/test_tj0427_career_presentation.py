@@ -427,6 +427,26 @@ class SyntheticPresentationTests(unittest.TestCase):
         self.assertIn("未选择传统大运口径",
                       section["content"]["note"])
 
+    def test_timeline_preserves_explicit_closed_and_open_interval_flags(self):
+        full = _synthetic_full_dayun()
+        for entry in full['methods']['sanming']['entries']:
+            interval = entry['start_interval']
+            interval['latest'] = interval['earliest']
+            interval['max_inclusive'] = True
+        combination = combine(F2_PILLARS, "乙", F2_DAYUN_8, TARGET_YEAR)
+        presentation = build_career_presentation(
+            _synthetic_career_result(), combination=combination,
+            full_dayun_presentation=full)
+        self.assertTrue(is_valid_career_presentation(presentation))
+        methods = presentation['sections'][1]['content']['methods']
+        for key in ('sanming', 'shenfeng'):
+            for expected, returned in zip(full['methods'][key]['entries'], methods[key]['entries']):
+                bound = expected['start_interval']
+                self.assertEqual(returned['start_interval'], None if bound is None else {
+                    k: bound[k] for k in ('earliest', 'latest', 'max_inclusive')})
+        methods['sanming']['entries'][0]['start_interval']['max_inclusive'] = 'true'
+        self.assertFalse(is_valid_career_presentation(presentation))
+
     def test_full_timeline_eight_periods_interval_only(self):
         combination = combine(F2_PILLARS, "乙", F2_DAYUN_8, TARGET_YEAR)
         presentation = build_career_presentation(

@@ -152,12 +152,20 @@
       "terms": [
         "大运",
         "起运",
-        "顺逆"
+        "顺逆",
+        "大运顺逆方向",
+        "大运交运换算",
+        "神峰大运日级换算"
+      ],
+      "registered_only_rules": [
+        "bazi.phase2.dayun_classical_direction",
+        "bazi.phase2.dayun_sanming_conversion",
+        "bazi.phase2.dayun_shenfeng_conversion"
       ],
       "legacy_paths": [
         "data/canonical/bazi/dayun_v1.json"
       ],
-      "missing": "旧说明不是执行；须核顺逆/起运法/节界/岁数换算/原局作用及不同 Variant。"
+      "missing": "已注册顺逆、三命时级与神峰日级分立换算及已审证据；该报告的注册项不等于每个场景已接线。仍缺交运边界未决情况的统一裁定、年龄折算口径和原局/岁运作用效力解释；不合并不同口径、不作吉凶判断。"
     },
     "bazi-annual": {
       "priority": "P0",

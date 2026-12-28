@@ -88,6 +88,53 @@ class ProductCoverageTests(unittest.TestCase):
         self.assertIn('PARTIAL', strength['missing'])
         self.assertFalse(rows['bazi-reading']['full_interpretation_ready'])
 
+    def test_dayun_registration_is_visible_but_not_blanket_scenario_support(self):
+        report = build_product_coverage(ROOT)
+        topic = report['_audit']['topics']['bazi-dayun']
+        self.assertEqual({x['id'] for x in topic['reviewed_terms']}, {
+            'bazi.term.dayun_direction', 'bazi.term.dayun_handover',
+            'bazi.term.dayun_shenfeng_conversion',
+        })
+        self.assertEqual(set(topic['phase1_rule_ids']), {
+            'bazi.rule.r038', 'bazi.rule.r039', 'bazi.rule.r041',
+        })
+        ids = set(topic['registered_only_rule_ids'])
+        self.assertEqual(ids, {
+            'bazi.phase2.dayun_classical_direction', 'bazi.phase2.dayun_sanming_conversion',
+            'bazi.phase2.dayun_shenfeng_conversion',
+        })
+        self.assertFalse(topic['explanation_ready'])
+        self.assertEqual(topic['phase2_rule_ids'], [])
+        for key, product in report.items():
+            if key.startswith('_'):
+                continue
+            supported = {rid for cap in product['supported_capabilities'] for rid in cap['rule_ids']}
+            self.assertTrue(ids.isdisjoint(supported))
+        spec = read_json(ROOT / 'config/product_requirements.json')
+        dependency = dependency_report(report, spec)['topics']['bazi-dayun']
+        self.assertEqual(set(dependency['registered_only_rule_ids']), ids)
+        self.assertEqual(dependency['ready_execution_rule_ids'], [])
+        rendered = capability_map(report)
+        self.assertNotIn('大运：Terms 尚无对应审核术语；Phase1 Rule 尚无对应审核规则', rendered)
+        self.assertEqual(rendered.count('已注册但不等于本场景接线（静态登记；不新增 READY claim）'), 7)
+
+    def test_registered_only_mapping_rejects_unknown_and_overlap(self):
+        original = read_json
+        for kind in ('unknown', 'overlap', 'duplicate'):
+            spec = original(ROOT / 'config/product_requirements.json')
+            topic = spec['topics']['bazi-dayun']
+            if kind == 'unknown':
+                topic['registered_only_rules'].append('bazi.phase2.invented')
+            elif kind == 'overlap':
+                topic['execution_rules'] = [topic['registered_only_rules'][0]]
+            else:
+                topic['registered_only_rules'].append(topic['registered_only_rules'][0])
+            def reader(path):
+                return spec if path == ROOT / 'config/product_requirements.json' else original(path)
+            with patch('tianji_kb.product_coverage.read_json', side_effect=reader):
+                with self.assertRaisesRegex(ValueError, 'Invalid registered-only Rule mapping'):
+                    build_product_coverage(ROOT)
+
     def test_missing_or_forged_rule_reference_is_not_counted_as_supported(self):
         spec = read_json(ROOT / 'config/product_requirements.json')
         spec['topics']['liuyao-inquiry']['execution_rules'].append('liuyao.fake.forecast')

@@ -20,6 +20,7 @@
 import { Link } from "../shared/router";
 import { TechnicalOnly } from "./DualLayer";
 import { DayunEvidence } from "./PresentationBlocks";
+import { dayunUpperBoundText } from "./plainSummary";
 import "./presentation-blocks.css";
 import {
   locateCurrentPeriod,
@@ -101,13 +102,13 @@ export function DayunTimeline({
         <>
           {view.method === "sanming" ? (
             <p>
-              交运时长区间 {view.duration.interval_days.min_days}–{view.duration.interval_days.max_days} 日（不含上限）：
+              交运时长区间 {view.duration.interval_days.min_days}–{view.duration.interval_days.max_days} 日（{dayunUpperBoundText(view.duration.interval_days.max_inclusive)}）：
               共数 {view.duration.counting.whole_shichen_counted} 个时辰，计 {view.duration.decomposition.whole_year_units} 年单位又 {view.duration.decomposition.remainder_shichen} 时辰，折 {view.duration.decomposition.remainder_days} 日
               {view.duration.decomposition.remainder_months_of_30_days != null ? `，其中含 ${view.duration.decomposition.remainder_months_of_30_days} 个整月` : ""}；未作舍入。
             </p>
           ) : (
             <p>
-              交运时长区间 {view.duration.interval_days.min_days}–{view.duration.interval_days.max_days} 日（不含上限）：
+              交运时长区间 {view.duration.interval_days.min_days}–{view.duration.interval_days.max_days} 日（{dayunUpperBoundText(view.duration.interval_days.max_inclusive)}）：
               整日 {view.duration.counting.whole_days} 日，原文折算 {view.duration.text_result_days} 日。{view.duration.granularity_note}
             </p>
           )}
@@ -136,7 +137,7 @@ export function DayunTimeline({
                     {isCurrent && <span className="dayun-current-badge">当前</span>}
                     {isAmbiguous && <span className="dayun-ambiguous-badge">可能处于交运前后</span>}
                     {entry.state === "interval" && entry.start_interval && (
-                      <span>交运区间：{entry.start_interval.earliest} 至 {entry.start_interval.latest}（不含上限）</span>
+                      <span>交运区间：{entry.start_interval.earliest} 至 {entry.start_interval.latest}（{dayunUpperBoundText(entry.start_interval.max_inclusive)}）</span>
                     )}
                     {entry.state === "not_provided" && (
                       <span>交运区间未提供：本口径只呈现首运交运区间。</span>
@@ -160,7 +161,7 @@ export function DayunTimeline({
               </p>
               {selected.state === "interval" && selected.start_interval && (
                 <p>
-                  交运区间：{selected.start_interval.earliest} 至 {selected.start_interval.latest}（不含上限）。
+                  交运区间：{selected.start_interval.earliest} 至 {selected.start_interval.latest}（{dayunUpperBoundText(selected.start_interval.max_inclusive)}）。
                   交运时刻只给出区间，不折算为单点日期，也不折算起运年龄。
                 </p>
               )}
@@ -173,7 +174,7 @@ export function DayunTimeline({
               {nextEntry ? (
                 nextEntry.state === "interval" && nextEntry.start_interval ? (
                   <p>
-                    本运约在下一运交运区间之前结束：结束于第 {nextEntry.period_index} 运交运区间（{nextEntry.start_interval.earliest} 至 {nextEntry.start_interval.latest}，不含上限）内。
+                    本运约在下一运交运区间之前结束：结束于第 {nextEntry.period_index} 运交运区间（{nextEntry.start_interval.earliest} 至 {nextEntry.start_interval.latest}，{dayunUpperBoundText(nextEntry.start_interval.max_inclusive)}）内。
                   </p>
                 ) : (
                   <p>下一运交运区间未提供，本运终点未提供。</p>
