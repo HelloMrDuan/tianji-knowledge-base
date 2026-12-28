@@ -3,6 +3,7 @@ import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { domainPages } from "./domainPages";
 import "./pages.css";
+import { ToolBookmarks } from "./ToolBookmarks";
 
 export function LibraryPage({
   kind,
@@ -39,11 +40,12 @@ export function LibraryPage({
           <p>
             {kind === "history"
               ? "当前尚未启用真实推演历史保存；演示卦例不会冒充您的计算记录。"
-              : "这里只展示您主动收藏的固定演示卦例，不包含个人出生或占时资料。"}
+              : "收藏常用工具入口或固定演示卦例，不包含个人出生或占时资料。"}
           </p>
         </div>
         <Icon name={kind === "history" ? "clock" : "star"} size={48} />
       </header>
+      {kind === "favorites" && <ToolBookmarks />}
       {kind === "favorites" && <div className="library-toolbar" data-testid="library-toolbar">
         <label>
           <Icon name="search" size={18} />
@@ -99,7 +101,7 @@ export function LibraryPage({
           <h2>
             {kind === "history"
               ? "暂无真实推演历史"
-              : !favorite ? "还没有收藏" : "没有匹配的记录"}
+              : !favorite ? "还没有收藏任何演示卦例" : "没有匹配的记录（演示卦例）"}
           </h2>
           <p>
             {kind === "history"
@@ -127,7 +129,7 @@ export function LibraryPage({
           开始新的研究
           <Icon name="arrow" size={16} />
         </Link>
-        <p>固定示例仅可收藏为演示入口，不会自动生成个人推演历史。</p>
+        <p>工具及固定示例仅可收藏为入口，不会自动生成个人推演历史。</p>
       </div>
     </div>
   );

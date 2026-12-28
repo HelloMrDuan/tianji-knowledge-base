@@ -11,6 +11,7 @@ export const LOCAL_DATA_KEYS: ReadonlyArray<{ key: string; label: string }> = [
   { key: "tianji.profile.birth.v1", label: "出生资料档案" },
   { key: "tianji.scenario.target-year.v1", label: "目标年份" },
   { key: "tianji.product.favorite", label: "收藏偏好" },
+  { key: "tianji.product.tool-bookmarks.v1", label: "常用工具收藏" },
   { key: "tianji.prototype.music", label: "音乐偏好" },
   { key: "tianji.theme", label: "主题偏好" },
   { key: "tianji.dual-layer-mode", label: "解读模式偏好" },
