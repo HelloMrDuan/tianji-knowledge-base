@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { executeYijing, ApiError } from "./api";
 import type { ExecuteResponse } from "./api";
 import { YIJING_HEXAGRAM_BITS } from "./domainPages";
+import { useSearch } from "../shared/router";
 import "./yijing-classic-library.css";
 
 // The existing selector is already the fixed order of the sixty-four hexagrams.
@@ -94,8 +95,25 @@ function readRecord(
   };
 }
 
+type StudyTarget = { number: number; line: number | null };
+function studyTarget(query: string): StudyTarget | null {
+  const params = new URLSearchParams(query);
+  if ([...params.keys()].some(key => key !== "study" && key !== "line") ||
+      params.getAll("study").length !== 1 || params.getAll("line").length > 1) return null;
+  const study = params.get("study")!, line = params.get("line");
+  if (!/^[1-9]$|^[1-5][0-9]$|^6[0-4]$/.test(study) ||
+      (line !== null && !/^[1-6]$/.test(line))) return null;
+  return { number: Number(study), line: line === null ? null : Number(line) };
+}
 export function YijingClassicLibrary() {
-  const [name, setName] = useState("");
+  const query = useSearch();
+  const requested = new URLSearchParams(query).has("study") || new URLSearchParams(query).has("line");
+  return <ClassicLibraryContent key={query} target={studyTarget(query)} requested={requested} />;
+}
+function ClassicLibraryContent({target, requested}: {target: StudyTarget | null; requested: boolean}) {
+  const [name, setName] = useState(target ? hexagrams[target.number - 1][0] : "");
+  const sectionRef = useRef<HTMLElement>(null);
+  const pendingLine = useRef(target?.line ?? null);
   const [keyword, setKeyword] = useState("");
   const [upper, setUpper] = useState("");
   const [lower, setLower] = useState("");
@@ -105,8 +123,22 @@ export function YijingClassicLibrary() {
   const [error, setError] = useState("");
   const version = useRef(0);
   useEffect(() => () => { version.current += 1; }, []);
+  useEffect(() => {
+    if (target && sectionRef.current) {
+      sectionRef.current.focus({preventScroll: true});
+      sectionRef.current.scrollIntoView({block: "start", behavior: "instant"});
+    }
+  }, [target?.number, target?.line]);
+  useEffect(() => {
+    if (record && target?.number === record.number && pendingLine.current !== null) {
+      const line = pendingLine.current;
+      pendingLine.current = null;
+      goToLine(line);
+    }
+  }, [record, target]);
 
   function select(value: string) {
+    pendingLine.current = null;
     version.current += 1;
     setName(value);
     setRecord(null);
@@ -151,12 +183,14 @@ export function YijingClassicLibrary() {
       if (generation === version.current) setLoading(false);
     }
   }
-  return <section id="yijing-study" className="yijing-study" aria-labelledby="yijing-study-title">
+  return <section id="yijing-study" ref={sectionRef} tabIndex={-1} className="yijing-study" aria-labelledby="yijing-study-title">
     <header>
       <span className="eyebrow">原典研读 · 单卦查阅</span>
       <h2 id="yijing-study-title">六十四卦原典索引</h2>
       <p>按卦名、卦序或上下卦定位已收录的卦辞、象辞及初爻至上爻六条原文。与上方卦象推演独立，无须起卦或选择动爻，不作占断。</p>
     </header>
+    {requested && !target && <p role="alert">原典定位参数无效，请手动选择所需卦。</p>}
+    {target && <p>本链接指向第{target.number}卦{target.line === null ? "" : " · " + positionNames[target.line - 1]}；可重新选择。确认查阅后才请求原文，不自动起卦。</p>}
     <form onSubmit={lookup} className="yijing-study-form">
       <div className="yijing-study-filters" role="group" aria-label="原典筛选">
         <label className="yijing-study-search" htmlFor="yijing-study-search">按卦名或卦序检索
