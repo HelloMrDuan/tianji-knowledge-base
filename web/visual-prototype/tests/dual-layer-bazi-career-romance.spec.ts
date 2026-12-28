@@ -854,3 +854,30 @@ for(const theme of ["night","paper"]){
   expect(requests).toHaveLength(2);expect(interpretCalls).toEqual([]);
  });
 }
+
+// Regression for the searchable evidence reader: synthetic formatting probe,
+// not a newly reviewed canonical quotation or live inference.
+test("career searchable evidence preserves an exact multiline original", async ({page}) => {
+  const body=structuredClone(CAREER_STUB);
+  const raw="第一行  两空格\n第二行 "+ "甲".repeat(95);
+  body.evidence["E-C1"]={classic_title:"合成排版校验（非典籍）",original_text:raw,evidence_level:"C"};
+  await stubAiNotEnabled(page);
+  await page.route("**/api/v1/scenarios/public",r=>r.fulfill({json:body}));
+  await submitCareer(page);
+  const panel=page.locator("#career-evidence");
+  await panel.locator("xpath=..").locator(":scope > summary").click();
+  const reader=panel.getByRole("region",{name:"典籍依据（可检索）"});
+  await reader.getByRole("searchbox").fill("合成排版校验");
+  await reader.getByRole("button",{name:/合成排版校验/}).click();
+  const q=reader.locator("blockquote p");
+  await expect(q).toBeVisible();
+  expect(await q.textContent()).toBe(raw);
+  expect(await q.innerText()).toBe(raw);
+  expect(await q.evaluate(e=>getComputedStyle(e).whiteSpace)).toBe("pre-wrap");
+  for(const width of [360,390,1280]){
+    await page.setViewportSize({width,height:900});
+    const overflow=await q.evaluate(e=>({text:e.scrollWidth-e.clientWidth,page:document.documentElement.scrollWidth-innerWidth}));
+    expect(overflow.text).toBeLessThanOrEqual(1);
+    expect(overflow.page).toBeLessThanOrEqual(1);
+  }
+});

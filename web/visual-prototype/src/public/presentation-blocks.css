@@ -289,3 +289,12 @@
   line-height: 1.8;
   font-size: 16px;
 }
+
+/* Reviewed source excerpts are transcribed, not prose reformatted by CSS.
+   Preserve meaningful internal whitespace/newlines; allow long lines to wrap
+   on narrow layouts. Scope to evidence quotes, not report body text. */
+.public-app .live-evidence blockquote,
+.public-app .live-evidence blockquote p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
