@@ -14,7 +14,7 @@ import {
 } from "./PresentationBlocks";
 import "./presentation-blocks.css";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly, UndecidedNote } from "./DualLayer";
-import { joinSentences, formatPillars, dayMasterLine, oneUndecidedLine } from "./plainSummary";
+import { joinSentences, formatPillars, dayMasterLine, oneUndecidedLine, dayunUpperBoundText } from "./plainSummary";
 import { captureTargetYearAutoSaveGuard, readSavedTargetYear, saveTargetYear, isValidTargetYear, MIN_TARGET_YEAR, MAX_TARGET_YEAR } from "./targetYear";
 import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile, clearBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
@@ -203,7 +203,7 @@ type SliceDayunEntry = {
   branch?: string;
   ten_god_relative_to_natal_day_stem: string;
   state: string;
-  start_interval: { earliest: string; latest: string } | null;
+  start_interval: { earliest: string; latest: string; max_inclusive?: boolean } | null;
   start_interval_status?: string;
 };
 
@@ -579,9 +579,9 @@ function sliceRenderFullDayun(props: {
                   <strong>第 {resolved.entry.period_index} 运 {resolved.entry.ganzhi}</strong>
                   <span>（{resolved.entry.ten_god_relative_to_natal_day_stem}）</span>
                 </p>
-                <p>交运区间：{resolved.entry.start_interval!.earliest} 至 {resolved.entry.start_interval!.latest}（不含上限）</p>
+                <p>交运区间：{resolved.entry.start_interval!.earliest} 至 {resolved.entry.start_interval!.latest}（{dayunUpperBoundText(resolved.entry.start_interval!.max_inclusive)}）</p>
                 {resolved.next && (
-                  <p>下一运：第 {resolved.next.period_index} 运 {resolved.next.ganzhi}（{resolved.next.ten_god_relative_to_natal_day_stem}），交运区间：{resolved.next.start_interval!.earliest} 至 {resolved.next.start_interval!.latest}（不含上限）</p>
+                  <p>下一运：第 {resolved.next.period_index} 运 {resolved.next.ganzhi}（{resolved.next.ten_god_relative_to_natal_day_stem}），交运区间：{resolved.next.start_interval!.earliest} 至 {resolved.next.start_interval!.latest}（{dayunUpperBoundText(resolved.next.start_interval!.max_inclusive)}）</p>
                 )}
                 {groupForTenGod && groupForTenGod(resolved.entry.ten_god_relative_to_natal_day_stem) && (
                   <p>该运十神在原局中的位置见第一层{groupForTenGod(resolved.entry.ten_god_relative_to_natal_day_stem)}组；这里只并列两组已算事实，不作大运与原局的相互作用判断。</p>
@@ -594,11 +594,11 @@ function sliceRenderFullDayun(props: {
                 {resolved.previous && (
                   <p>上一运：第 {resolved.previous.period_index} 运 {resolved.previous.ganzhi}（{resolved.previous.ten_god_relative_to_natal_day_stem}）。</p>
                 )}
-                <p>下一运：第 {resolved.next.period_index} 运 {resolved.next.ganzhi}（{resolved.next.ten_god_relative_to_natal_day_stem}），交运区间：{resolved.next.start_interval!.earliest} 至 {resolved.next.start_interval!.latest}（不含上限）。</p>
+                <p>下一运：第 {resolved.next.period_index} 运 {resolved.next.ganzhi}（{resolved.next.ten_god_relative_to_natal_day_stem}），交运区间：{resolved.next.start_interval!.earliest} 至 {resolved.next.start_interval!.latest}（{dayunUpperBoundText(resolved.next.start_interval!.max_inclusive)}）。</p>
               </>
             )}
             {resolved?.kind === "not_started" && (
-              <p>尚未进入第 1 运：第 1 运 {resolved.first.ganzhi}（{resolved.first.ten_god_relative_to_natal_day_stem}），交运区间：{resolved.first.start_interval!.earliest} 至 {resolved.first.start_interval!.latest}（不含上限）。</p>
+              <p>尚未进入第 1 运：第 1 运 {resolved.first.ganzhi}（{resolved.first.ten_god_relative_to_natal_day_stem}），交运区间：{resolved.first.start_interval!.earliest} 至 {resolved.first.start_interval!.latest}（{dayunUpperBoundText(resolved.first.start_interval!.max_inclusive)}）。</p>
             )}
             {resolved?.kind === "unknown_beyond_first" && (
               <p>已过首运交运区间，但本口径第 2–8 运区间未提供，无法确定当前所处大运。请切换到三命口径查看完整时间线。</p>
@@ -614,7 +614,7 @@ function sliceRenderFullDayun(props: {
                 <span>（{entry.ten_god_relative_to_natal_day_stem}）</span>
                 {entry.period_index === currentIndex && <em>当前</em>}
                 {entry.state === "interval" && entry.start_interval && (
-                  <span>交运区间：{entry.start_interval.earliest} 至 {entry.start_interval.latest}（不含上限）</span>
+                  <span>交运区间：{entry.start_interval.earliest} 至 {entry.start_interval.latest}（{dayunUpperBoundText(entry.start_interval.max_inclusive)}）</span>
                 )}
                 {entry.state === "not_provided" && (
                   <span>交运区间未提供：本口径只呈现首运交运区间。</span>
@@ -810,7 +810,7 @@ function LifePresentationPanel({ presentation }: { presentation: any }) {
             <div className="life-presentation-stage-detail" aria-label="所选大运详情">
               <p><strong>第 {selected.period_index} 运 {selected.ganzhi}</strong>（{selected.stem_ten_god || "—"}）</p>
               {selected.start_interval && (
-                <p>交运区间：{selected.start_interval.earliest} 至 {selected.start_interval.latest}（不含上限）</p>
+                <p>交运区间：{selected.start_interval.earliest} 至 {selected.start_interval.latest}（{dayunUpperBoundText(selected.start_interval.max_inclusive)}）</p>
               )}
               {selected.start_interval_status && /[\u4e00-\u9fff]/.test(selected.start_interval_status) && <p>{cleanPublicText(selected.start_interval_status)}</p>}
               {hiddenStemsText(selected.hidden_stems) && <p>藏干：{hiddenStemsText(selected.hidden_stems)}</p>}
@@ -1668,7 +1668,7 @@ export function LifeOverviewPage() {
                       <strong>第 1 运 {first.ganzhi}</strong>
                       <span>（{first.ten_god_relative_to_natal_day_stem}）</span>
                       {first.state === "interval" && (
-                        <span>交运区间：{first.start_interval.earliest} 至 {first.start_interval.latest}（不含上限）</span>
+                        <span>交运区间：{first.start_interval.earliest} 至 {first.start_interval.latest}（{dayunUpperBoundText(first.start_interval.max_inclusive)}）</span>
                       )}
                       {first.state === "unresolved" && (
                         <span>交运时间暂不可判。</span>

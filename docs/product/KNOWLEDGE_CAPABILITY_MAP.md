@@ -13,7 +13,8 @@ Scenario：`bazi-profile`；已执行=True；现有结构公开标志=True；AI=
 - 旺衰及流派边界：Terms `bazi.term.strength_review_boundary`, `bazi.term.month_command`, `bazi.term.root_candidates`, `bazi.term.hidden_to_visible`, `bazi.term.month_commander`, `bazi.term.root_conditions`, `bazi.term.action_conditions`, `bazi.term.strength_adjudication`, `bazi.term.principal_month_v1`, `bazi.term.root_availability_v1`, `bazi.term.action_effects_v1`, `bazi.term.bounded_strength_adjudication_v1`；Phase1 Rule `bazi.rule.r012`, `bazi.rule.r013`, `bazi.rule.r014`, `bazi.rule.r015`, `bazi.rule.r017`, `bazi.rule.r018`, `bazi.rule.r019`, `bazi.rule.r020`, `bazi.rule.r021`, `bazi.rule.r022`, `bazi.rule.r023`, `bazi.rule.r024`, `bazi.rule.r025`, `bazi.rule.r026`, `bazi.rule.r029`, `bazi.rule.r030`, `bazi.rule.r032`, `bazi.rule.r033`, `bazi.rule.r034`。
 - 格局：Terms `bazi.term.official_pattern_candidates`, `bazi.term.resource_pattern_candidates`；Phase1 Rule `bazi.rule.r027`, `bazi.rule.r028`。
 - 喜用神分体系治理：Terms `bazi.term.bingyao`, `bazi.term.tiaohou`；Phase1 Rule `bazi.rule.r040`, `bazi.rule.r042`, `bazi.rule.r043`, `bazi.rule.r044`, `bazi.rule.r045`, `bazi.rule.r046`, `bazi.rule.r047`, `bazi.rule.r048`, `bazi.rule.r049`, `bazi.rule.r050`, `bazi.rule.r051`。
-- 大运：Terms 尚无对应审核术语；Phase1 Rule 尚无对应审核规则。
+- 大运：Terms `bazi.term.dayun_direction`, `bazi.term.dayun_handover`, `bazi.term.dayun_shenfeng_conversion`；Phase1 Rule `bazi.rule.r038`, `bazi.rule.r039`, `bazi.rule.r041`。
+  已注册但不等于本场景接线（静态登记；不新增 READY claim）：`bazi.phase2.dayun_classical_direction`（6 个 Golden 绑定，`tests/test_phase2_bazidayunsanming.py`）；`bazi.phase2.dayun_sanming_conversion`（5 个 Golden 绑定，`tests/test_phase2_bazidayunsanming.py`）；`bazi.phase2.dayun_shenfeng_conversion`（5 个 Golden 绑定，`tests/test_phase2_bazishenfeng.py`）。
 - 流年与岁运作用：Terms `bazi.term.branch_triple_harmonies`；Phase1 Rule `bazi.rule.r010`。
 
 已有 Phase2 / Golden / Variant：
@@ -231,7 +232,7 @@ Scenario：`bazi-profile`；已执行=True；现有结构公开标志=True；AI=
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/7/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-useful-god`：调候、扶抑、病药、格局用神未分别治理；依赖旺衰与格局；禁止输出喜用木火等具体结论。
   下一批复核现有 `bazi.source.qiongtong`, `bazi.source.shenfeng`，沿原模型补规则条件及 Golden。
-- `bazi-dayun`：旧说明不是执行；须核顺逆/起运法/节界/岁数换算/原局作用及不同 Variant。
+- `bazi-dayun`：已注册顺逆、三命时级与神峰日级分立换算及已审证据；该报告的注册项不等于每个场景已接线。仍缺交运边界未决情况的统一裁定、年龄折算口径和原局/岁运作用效力解释；不合并不同口径、不作吉凶判断。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/3/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-annual`：日历干支不等于运势；缺原局、大运、流年作用图及强弱/喜忌条件规则。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/1/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
@@ -245,7 +246,8 @@ Scenario：`daily`；已执行=True；现有结构公开标志=False；AI=false�
 - 八字基础与十神映射：Terms `bazi.term.day_master`, `bazi.term.ten_gods`, `bazi.term.hidden_stems`, `bazi.term.month_command`, `bazi.term.root_candidates`, `bazi.term.hidden_to_visible`, `bazi.term.heavenly_stems`, `bazi.term.stem_polarity`, `bazi.term.five_elements`, `bazi.term.generation_control`；Phase1 Rule `bazi.rule.r001`, `bazi.rule.r002`, `bazi.rule.r003`, `bazi.rule.r011`, `bazi.rule.r012`, `bazi.rule.r013`, `bazi.rule.r014`, `bazi.rule.r015`, `bazi.rule.r016`, `bazi.rule.r017`, `bazi.rule.r018`。
 - 旺衰及流派边界：Terms `bazi.term.strength_review_boundary`, `bazi.term.month_command`, `bazi.term.root_candidates`, `bazi.term.hidden_to_visible`, `bazi.term.month_commander`, `bazi.term.root_conditions`, `bazi.term.action_conditions`, `bazi.term.strength_adjudication`, `bazi.term.principal_month_v1`, `bazi.term.root_availability_v1`, `bazi.term.action_effects_v1`, `bazi.term.bounded_strength_adjudication_v1`；Phase1 Rule `bazi.rule.r012`, `bazi.rule.r013`, `bazi.rule.r014`, `bazi.rule.r015`, `bazi.rule.r017`, `bazi.rule.r018`, `bazi.rule.r019`, `bazi.rule.r020`, `bazi.rule.r021`, `bazi.rule.r022`, `bazi.rule.r023`, `bazi.rule.r024`, `bazi.rule.r025`, `bazi.rule.r026`, `bazi.rule.r029`, `bazi.rule.r030`, `bazi.rule.r032`, `bazi.rule.r033`, `bazi.rule.r034`。
 - 喜用神分体系治理：Terms `bazi.term.bingyao`, `bazi.term.tiaohou`；Phase1 Rule `bazi.rule.r040`, `bazi.rule.r042`, `bazi.rule.r043`, `bazi.rule.r044`, `bazi.rule.r045`, `bazi.rule.r046`, `bazi.rule.r047`, `bazi.rule.r048`, `bazi.rule.r049`, `bazi.rule.r050`, `bazi.rule.r051`。
-- 大运：Terms 尚无对应审核术语；Phase1 Rule 尚无对应审核规则。
+- 大运：Terms `bazi.term.dayun_direction`, `bazi.term.dayun_handover`, `bazi.term.dayun_shenfeng_conversion`；Phase1 Rule `bazi.rule.r038`, `bazi.rule.r039`, `bazi.rule.r041`。
+  已注册但不等于本场景接线（静态登记；不新增 READY claim）：`bazi.phase2.dayun_classical_direction`（6 个 Golden 绑定，`tests/test_phase2_bazidayunsanming.py`）；`bazi.phase2.dayun_sanming_conversion`（5 个 Golden 绑定，`tests/test_phase2_bazidayunsanming.py`）；`bazi.phase2.dayun_shenfeng_conversion`（5 个 Golden 绑定，`tests/test_phase2_bazishenfeng.py`）。
 - 流年与岁运作用：Terms `bazi.term.branch_triple_harmonies`；Phase1 Rule `bazi.rule.r010`。
 - 流日：Terms 尚无对应审核术语；Phase1 Rule 尚无对应审核规则。
 
@@ -449,7 +451,7 @@ Scenario：`daily`；已执行=True；现有结构公开标志=False；AI=false�
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/2/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-useful-god`：调候、扶抑、病药、格局用神未分别治理；依赖旺衰与格局；禁止输出喜用木火等具体结论。
   下一批复核现有 `bazi.source.qiongtong`, `bazi.source.shenfeng`，沿原模型补规则条件及 Golden。
-- `bazi-dayun`：旧说明不是执行；须核顺逆/起运法/节界/岁数换算/原局作用及不同 Variant。
+- `bazi-dayun`：已注册顺逆、三命时级与神峰日级分立换算及已审证据；该报告的注册项不等于每个场景已接线。仍缺交运边界未决情况的统一裁定、年龄折算口径和原局/岁运作用效力解释；不合并不同口径、不作吉凶判断。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/3/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-annual`：日历干支不等于运势；缺原局、大运、流年作用图及强弱/喜忌条件规则。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/1/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
@@ -465,7 +467,8 @@ Scenario：`weekly`；已执行=True；现有结构公开标志=False；AI=false
 - 八字基础与十神映射：Terms `bazi.term.day_master`, `bazi.term.ten_gods`, `bazi.term.hidden_stems`, `bazi.term.month_command`, `bazi.term.root_candidates`, `bazi.term.hidden_to_visible`, `bazi.term.heavenly_stems`, `bazi.term.stem_polarity`, `bazi.term.five_elements`, `bazi.term.generation_control`；Phase1 Rule `bazi.rule.r001`, `bazi.rule.r002`, `bazi.rule.r003`, `bazi.rule.r011`, `bazi.rule.r012`, `bazi.rule.r013`, `bazi.rule.r014`, `bazi.rule.r015`, `bazi.rule.r016`, `bazi.rule.r017`, `bazi.rule.r018`。
 - 旺衰及流派边界：Terms `bazi.term.strength_review_boundary`, `bazi.term.month_command`, `bazi.term.root_candidates`, `bazi.term.hidden_to_visible`, `bazi.term.month_commander`, `bazi.term.root_conditions`, `bazi.term.action_conditions`, `bazi.term.strength_adjudication`, `bazi.term.principal_month_v1`, `bazi.term.root_availability_v1`, `bazi.term.action_effects_v1`, `bazi.term.bounded_strength_adjudication_v1`；Phase1 Rule `bazi.rule.r012`, `bazi.rule.r013`, `bazi.rule.r014`, `bazi.rule.r015`, `bazi.rule.r017`, `bazi.rule.r018`, `bazi.rule.r019`, `bazi.rule.r020`, `bazi.rule.r021`, `bazi.rule.r022`, `bazi.rule.r023`, `bazi.rule.r024`, `bazi.rule.r025`, `bazi.rule.r026`, `bazi.rule.r029`, `bazi.rule.r030`, `bazi.rule.r032`, `bazi.rule.r033`, `bazi.rule.r034`。
 - 喜用神分体系治理：Terms `bazi.term.bingyao`, `bazi.term.tiaohou`；Phase1 Rule `bazi.rule.r040`, `bazi.rule.r042`, `bazi.rule.r043`, `bazi.rule.r044`, `bazi.rule.r045`, `bazi.rule.r046`, `bazi.rule.r047`, `bazi.rule.r048`, `bazi.rule.r049`, `bazi.rule.r050`, `bazi.rule.r051`。
-- 大运：Terms 尚无对应审核术语；Phase1 Rule 尚无对应审核规则。
+- 大运：Terms `bazi.term.dayun_direction`, `bazi.term.dayun_handover`, `bazi.term.dayun_shenfeng_conversion`；Phase1 Rule `bazi.rule.r038`, `bazi.rule.r039`, `bazi.rule.r041`。
+  已注册但不等于本场景接线（静态登记；不新增 READY claim）：`bazi.phase2.dayun_classical_direction`（6 个 Golden 绑定，`tests/test_phase2_bazidayunsanming.py`）；`bazi.phase2.dayun_sanming_conversion`（5 个 Golden 绑定，`tests/test_phase2_bazidayunsanming.py`）；`bazi.phase2.dayun_shenfeng_conversion`（5 个 Golden 绑定，`tests/test_phase2_bazishenfeng.py`）。
 - 流年与岁运作用：Terms `bazi.term.branch_triple_harmonies`；Phase1 Rule `bazi.rule.r010`。
 - 流日：Terms 尚无对应审核术语；Phase1 Rule 尚无对应审核规则。
 
@@ -669,7 +672,7 @@ Scenario：`weekly`；已执行=True；现有结构公开标志=False；AI=false
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/2/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-useful-god`：调候、扶抑、病药、格局用神未分别治理；依赖旺衰与格局；禁止输出喜用木火等具体结论。
   下一批复核现有 `bazi.source.qiongtong`, `bazi.source.shenfeng`，沿原模型补规则条件及 Golden。
-- `bazi-dayun`：旧说明不是执行；须核顺逆/起运法/节界/岁数换算/原局作用及不同 Variant。
+- `bazi-dayun`：已注册顺逆、三命时级与神峰日级分立换算及已审证据；该报告的注册项不等于每个场景已接线。仍缺交运边界未决情况的统一裁定、年龄折算口径和原局/岁运作用效力解释；不合并不同口径、不作吉凶判断。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/3/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-annual`：日历干支不等于运势；缺原局、大运、流年作用图及强弱/喜忌条件规则。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/1/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
@@ -685,7 +688,8 @@ Scenario：`monthly`；已执行=True；现有结构公开标志=False；AI=fals
 - 八字基础与十神映射：Terms `bazi.term.day_master`, `bazi.term.ten_gods`, `bazi.term.hidden_stems`, `bazi.term.month_command`, `bazi.term.root_candidates`, `bazi.term.hidden_to_visible`, `bazi.term.heavenly_stems`, `bazi.term.stem_polarity`, `bazi.term.five_elements`, `bazi.term.generation_control`；Phase1 Rule `bazi.rule.r001`, `bazi.rule.r002`, `bazi.rule.r003`, `bazi.rule.r011`, `bazi.rule.r012`, `bazi.rule.r013`, `bazi.rule.r014`, `bazi.rule.r015`, `bazi.rule.r016`, `bazi.rule.r017`, `bazi.rule.r018`。
 - 旺衰及流派边界：Terms `bazi.term.strength_review_boundary`, `bazi.term.month_command`, `bazi.term.root_candidates`, `bazi.term.hidden_to_visible`, `bazi.term.month_commander`, `bazi.term.root_conditions`, `bazi.term.action_conditions`, `bazi.term.strength_adjudication`, `bazi.term.principal_month_v1`, `bazi.term.root_availability_v1`, `bazi.term.action_effects_v1`, `bazi.term.bounded_strength_adjudication_v1`；Phase1 Rule `bazi.rule.r012`, `bazi.rule.r013`, `bazi.rule.r014`, `bazi.rule.r015`, `bazi.rule.r017`, `bazi.rule.r018`, `bazi.rule.r019`, `bazi.rule.r020`, `bazi.rule.r021`, `bazi.rule.r022`, `bazi.rule.r023`, `bazi.rule.r024`, `bazi.rule.r025`, `bazi.rule.r026`, `bazi.rule.r029`, `bazi.rule.r030`, `bazi.rule.r032`, `bazi.rule.r033`, `bazi.rule.r034`。
 - 喜用神分体系治理：Terms `bazi.term.bingyao`, `bazi.term.tiaohou`；Phase1 Rule `bazi.rule.r040`, `bazi.rule.r042`, `bazi.rule.r043`, `bazi.rule.r044`, `bazi.rule.r045`, `bazi.rule.r046`, `bazi.rule.r047`, `bazi.rule.r048`, `bazi.rule.r049`, `bazi.rule.r050`, `bazi.rule.r051`。
-- 大运：Terms 尚无对应审核术语；Phase1 Rule 尚无对应审核规则。
+- 大运：Terms `bazi.term.dayun_direction`, `bazi.term.dayun_handover`, `bazi.term.dayun_shenfeng_conversion`；Phase1 Rule `bazi.rule.r038`, `bazi.rule.r039`, `bazi.rule.r041`。
+  已注册但不等于本场景接线（静态登记；不新增 READY claim）：`bazi.phase2.dayun_classical_direction`（6 个 Golden 绑定，`tests/test_phase2_bazidayunsanming.py`）；`bazi.phase2.dayun_sanming_conversion`（5 个 Golden 绑定，`tests/test_phase2_bazidayunsanming.py`）；`bazi.phase2.dayun_shenfeng_conversion`（5 个 Golden 绑定，`tests/test_phase2_bazishenfeng.py`）。
 - 流年与岁运作用：Terms `bazi.term.branch_triple_harmonies`；Phase1 Rule `bazi.rule.r010`。
 - 流月：Terms `bazi.term.month_command`；Phase1 Rule `bazi.rule.r013`。
 - 流日：Terms 尚无对应审核术语；Phase1 Rule 尚无对应审核规则。
@@ -890,7 +894,7 @@ Scenario：`monthly`；已执行=True；现有结构公开标志=False；AI=fals
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/2/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-useful-god`：调候、扶抑、病药、格局用神未分别治理；依赖旺衰与格局；禁止输出喜用木火等具体结论。
   下一批复核现有 `bazi.source.qiongtong`, `bazi.source.shenfeng`，沿原模型补规则条件及 Golden。
-- `bazi-dayun`：旧说明不是执行；须核顺逆/起运法/节界/岁数换算/原局作用及不同 Variant。
+- `bazi-dayun`：已注册顺逆、三命时级与神峰日级分立换算及已审证据；该报告的注册项不等于每个场景已接线。仍缺交运边界未决情况的统一裁定、年龄折算口径和原局/岁运作用效力解释；不合并不同口径、不作吉凶判断。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/3/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-annual`：日历干支不等于运势；缺原局、大运、流年作用图及强弱/喜忌条件规则。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/1/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
@@ -908,7 +912,8 @@ Scenario：`yearly`；已执行=True；现有结构公开标志=False；AI=false
 - 八字基础与十神映射：Terms `bazi.term.day_master`, `bazi.term.ten_gods`, `bazi.term.hidden_stems`, `bazi.term.month_command`, `bazi.term.root_candidates`, `bazi.term.hidden_to_visible`, `bazi.term.heavenly_stems`, `bazi.term.stem_polarity`, `bazi.term.five_elements`, `bazi.term.generation_control`；Phase1 Rule `bazi.rule.r001`, `bazi.rule.r002`, `bazi.rule.r003`, `bazi.rule.r011`, `bazi.rule.r012`, `bazi.rule.r013`, `bazi.rule.r014`, `bazi.rule.r015`, `bazi.rule.r016`, `bazi.rule.r017`, `bazi.rule.r018`。
 - 旺衰及流派边界：Terms `bazi.term.strength_review_boundary`, `bazi.term.month_command`, `bazi.term.root_candidates`, `bazi.term.hidden_to_visible`, `bazi.term.month_commander`, `bazi.term.root_conditions`, `bazi.term.action_conditions`, `bazi.term.strength_adjudication`, `bazi.term.principal_month_v1`, `bazi.term.root_availability_v1`, `bazi.term.action_effects_v1`, `bazi.term.bounded_strength_adjudication_v1`；Phase1 Rule `bazi.rule.r012`, `bazi.rule.r013`, `bazi.rule.r014`, `bazi.rule.r015`, `bazi.rule.r017`, `bazi.rule.r018`, `bazi.rule.r019`, `bazi.rule.r020`, `bazi.rule.r021`, `bazi.rule.r022`, `bazi.rule.r023`, `bazi.rule.r024`, `bazi.rule.r025`, `bazi.rule.r026`, `bazi.rule.r029`, `bazi.rule.r030`, `bazi.rule.r032`, `bazi.rule.r033`, `bazi.rule.r034`。
 - 喜用神分体系治理：Terms `bazi.term.bingyao`, `bazi.term.tiaohou`；Phase1 Rule `bazi.rule.r040`, `bazi.rule.r042`, `bazi.rule.r043`, `bazi.rule.r044`, `bazi.rule.r045`, `bazi.rule.r046`, `bazi.rule.r047`, `bazi.rule.r048`, `bazi.rule.r049`, `bazi.rule.r050`, `bazi.rule.r051`。
-- 大运：Terms 尚无对应审核术语；Phase1 Rule 尚无对应审核规则。
+- 大运：Terms `bazi.term.dayun_direction`, `bazi.term.dayun_handover`, `bazi.term.dayun_shenfeng_conversion`；Phase1 Rule `bazi.rule.r038`, `bazi.rule.r039`, `bazi.rule.r041`。
+  已注册但不等于本场景接线（静态登记；不新增 READY claim）：`bazi.phase2.dayun_classical_direction`（6 个 Golden 绑定，`tests/test_phase2_bazidayunsanming.py`）；`bazi.phase2.dayun_sanming_conversion`（5 个 Golden 绑定，`tests/test_phase2_bazidayunsanming.py`）；`bazi.phase2.dayun_shenfeng_conversion`（5 个 Golden 绑定，`tests/test_phase2_bazishenfeng.py`）。
 - 流年与岁运作用：Terms `bazi.term.branch_triple_harmonies`；Phase1 Rule `bazi.rule.r010`。
 
 已有 Phase2 / Golden / Variant：
@@ -1111,7 +1116,7 @@ Scenario：`yearly`；已执行=True；现有结构公开标志=False；AI=false
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/2/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-useful-god`：调候、扶抑、病药、格局用神未分别治理；依赖旺衰与格局；禁止输出喜用木火等具体结论。
   下一批复核现有 `bazi.source.qiongtong`, `bazi.source.shenfeng`，沿原模型补规则条件及 Golden。
-- `bazi-dayun`：旧说明不是执行；须核顺逆/起运法/节界/岁数换算/原局作用及不同 Variant。
+- `bazi-dayun`：已注册顺逆、三命时级与神峰日级分立换算及已审证据；该报告的注册项不等于每个场景已接线。仍缺交运边界未决情况的统一裁定、年龄折算口径和原局/岁运作用效力解释；不合并不同口径、不作吉凶判断。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/3/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-annual`：日历干支不等于运势；缺原局、大运、流年作用图及强弱/喜忌条件规则。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/1/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
@@ -1368,7 +1373,8 @@ Scenario：`career`；已执行=True；现有结构公开标志=False；AI=false
 - 旺衰及流派边界：Terms `bazi.term.strength_review_boundary`, `bazi.term.month_command`, `bazi.term.root_candidates`, `bazi.term.hidden_to_visible`, `bazi.term.month_commander`, `bazi.term.root_conditions`, `bazi.term.action_conditions`, `bazi.term.strength_adjudication`, `bazi.term.principal_month_v1`, `bazi.term.root_availability_v1`, `bazi.term.action_effects_v1`, `bazi.term.bounded_strength_adjudication_v1`；Phase1 Rule `bazi.rule.r012`, `bazi.rule.r013`, `bazi.rule.r014`, `bazi.rule.r015`, `bazi.rule.r017`, `bazi.rule.r018`, `bazi.rule.r019`, `bazi.rule.r020`, `bazi.rule.r021`, `bazi.rule.r022`, `bazi.rule.r023`, `bazi.rule.r024`, `bazi.rule.r025`, `bazi.rule.r026`, `bazi.rule.r029`, `bazi.rule.r030`, `bazi.rule.r032`, `bazi.rule.r033`, `bazi.rule.r034`。
 - 格局：Terms `bazi.term.official_pattern_candidates`, `bazi.term.resource_pattern_candidates`；Phase1 Rule `bazi.rule.r027`, `bazi.rule.r028`。
 - 喜用神分体系治理：Terms `bazi.term.bingyao`, `bazi.term.tiaohou`；Phase1 Rule `bazi.rule.r040`, `bazi.rule.r042`, `bazi.rule.r043`, `bazi.rule.r044`, `bazi.rule.r045`, `bazi.rule.r046`, `bazi.rule.r047`, `bazi.rule.r048`, `bazi.rule.r049`, `bazi.rule.r050`, `bazi.rule.r051`。
-- 大运：Terms 尚无对应审核术语；Phase1 Rule 尚无对应审核规则。
+- 大运：Terms `bazi.term.dayun_direction`, `bazi.term.dayun_handover`, `bazi.term.dayun_shenfeng_conversion`；Phase1 Rule `bazi.rule.r038`, `bazi.rule.r039`, `bazi.rule.r041`。
+  已注册但不等于本场景接线（静态登记；不新增 READY claim）：`bazi.phase2.dayun_classical_direction`（6 个 Golden 绑定，`tests/test_phase2_bazidayunsanming.py`）；`bazi.phase2.dayun_sanming_conversion`（5 个 Golden 绑定，`tests/test_phase2_bazidayunsanming.py`）；`bazi.phase2.dayun_shenfeng_conversion`（5 个 Golden 绑定，`tests/test_phase2_bazishenfeng.py`）。
 - 流年与岁运作用：Terms `bazi.term.branch_triple_harmonies`；Phase1 Rule `bazi.rule.r010`。
 - 事业财富专题：Terms 尚无对应审核术语；Phase1 Rule 尚无对应审核规则。
 
@@ -1576,7 +1582,7 @@ Scenario：`career`；已执行=True；现有结构公开标志=False；AI=false
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/7/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-useful-god`：调候、扶抑、病药、格局用神未分别治理；依赖旺衰与格局；禁止输出喜用木火等具体结论。
   下一批复核现有 `bazi.source.qiongtong`, `bazi.source.shenfeng`，沿原模型补规则条件及 Golden。
-- `bazi-dayun`：旧说明不是执行；须核顺逆/起运法/节界/岁数换算/原局作用及不同 Variant。
+- `bazi-dayun`：已注册顺逆、三命时级与神峰日级分立换算及已审证据；该报告的注册项不等于每个场景已接线。仍缺交运边界未决情况的统一裁定、年龄折算口径和原局/岁运作用效力解释；不合并不同口径、不作吉凶判断。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/3/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-annual`：日历干支不等于运势；缺原局、大运、流年作用图及强弱/喜忌条件规则。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/1/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
@@ -1839,7 +1845,8 @@ Scenario：`life`；已执行=True；现有结构公开标志=False；AI=false�
 - 旺衰及流派边界：Terms `bazi.term.strength_review_boundary`, `bazi.term.month_command`, `bazi.term.root_candidates`, `bazi.term.hidden_to_visible`, `bazi.term.month_commander`, `bazi.term.root_conditions`, `bazi.term.action_conditions`, `bazi.term.strength_adjudication`, `bazi.term.principal_month_v1`, `bazi.term.root_availability_v1`, `bazi.term.action_effects_v1`, `bazi.term.bounded_strength_adjudication_v1`；Phase1 Rule `bazi.rule.r012`, `bazi.rule.r013`, `bazi.rule.r014`, `bazi.rule.r015`, `bazi.rule.r017`, `bazi.rule.r018`, `bazi.rule.r019`, `bazi.rule.r020`, `bazi.rule.r021`, `bazi.rule.r022`, `bazi.rule.r023`, `bazi.rule.r024`, `bazi.rule.r025`, `bazi.rule.r026`, `bazi.rule.r029`, `bazi.rule.r030`, `bazi.rule.r032`, `bazi.rule.r033`, `bazi.rule.r034`。
 - 格局：Terms `bazi.term.official_pattern_candidates`, `bazi.term.resource_pattern_candidates`；Phase1 Rule `bazi.rule.r027`, `bazi.rule.r028`。
 - 喜用神分体系治理：Terms `bazi.term.bingyao`, `bazi.term.tiaohou`；Phase1 Rule `bazi.rule.r040`, `bazi.rule.r042`, `bazi.rule.r043`, `bazi.rule.r044`, `bazi.rule.r045`, `bazi.rule.r046`, `bazi.rule.r047`, `bazi.rule.r048`, `bazi.rule.r049`, `bazi.rule.r050`, `bazi.rule.r051`。
-- 大运：Terms 尚无对应审核术语；Phase1 Rule 尚无对应审核规则。
+- 大运：Terms `bazi.term.dayun_direction`, `bazi.term.dayun_handover`, `bazi.term.dayun_shenfeng_conversion`；Phase1 Rule `bazi.rule.r038`, `bazi.rule.r039`, `bazi.rule.r041`。
+  已注册但不等于本场景接线（静态登记；不新增 READY claim）：`bazi.phase2.dayun_classical_direction`（6 个 Golden 绑定，`tests/test_phase2_bazidayunsanming.py`）；`bazi.phase2.dayun_sanming_conversion`（5 个 Golden 绑定，`tests/test_phase2_bazidayunsanming.py`）；`bazi.phase2.dayun_shenfeng_conversion`（5 个 Golden 绑定，`tests/test_phase2_bazishenfeng.py`）。
 - 流年与岁运作用：Terms `bazi.term.branch_triple_harmonies`；Phase1 Rule `bazi.rule.r010`。
 - 婚恋专题：Terms `bazi.term.xianchi`, `bazi.term.stem_five_combinations`, `bazi.term.branch_six_harmonies`, `bazi.term.branch_six_harms`, `bazi.term.spouse_palace_day_branch`, `bazi.term.branch_six_clashes`, `bazi.term.branch_triple_harmonies`, `bazi.term.traditional_spouse_star_lens`, `bazi.term.branch_punishments`；Phase1 Rule `bazi.rule.r004`, `bazi.rule.r005`, `bazi.rule.r006`, `bazi.rule.r007`, `bazi.rule.r008`, `bazi.rule.r009`, `bazi.rule.r010`, `bazi.rule.r011`, `bazi.rule.r031`。
 - 事业财富专题：Terms 尚无对应审核术语；Phase1 Rule 尚无对应审核规则。
@@ -2073,7 +2080,7 @@ Scenario：`life`；已执行=True；现有结构公开标志=False；AI=false�
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/7/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-useful-god`：调候、扶抑、病药、格局用神未分别治理；依赖旺衰与格局；禁止输出喜用木火等具体结论。
   下一批复核现有 `bazi.source.qiongtong`, `bazi.source.shenfeng`，沿原模型补规则条件及 Golden。
-- `bazi-dayun`：旧说明不是执行；须核顺逆/起运法/节界/岁数换算/原局作用及不同 Variant。
+- `bazi-dayun`：已注册顺逆、三命时级与神峰日级分立换算及已审证据；该报告的注册项不等于每个场景已接线。仍缺交运边界未决情况的统一裁定、年龄折算口径和原局/岁运作用效力解释；不合并不同口径、不作吉凶判断。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/3/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-annual`：日历干支不等于运势；缺原局、大运、流年作用图及强弱/喜忌条件规则。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/1/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。

@@ -634,6 +634,16 @@ class LifePresentationTests(unittest.TestCase):
         self.assertIsNotNone(
             target_stage["target_year_facts"]["romance_linkage_facts"])
 
+    def test_stages_preserve_career_interval_closure(self):
+        presentation = self._presentation()
+        methods = presentation['dayun']['methods']
+        stages = presentation['stages']
+        for i, stage in enumerate(stages):
+            self.assertEqual(stage['start_interval'], methods['sanming']['entries'][i]['start_interval'])
+            self.assertIs(stage['start_interval']['max_inclusive'], False)
+        stages[0]['start_interval']['max_inclusive'] = 'false'
+        self.assertFalse(is_valid_life_presentation(presentation))
+
     def test_no_numeric_age_anywhere(self):
         presentation = self._presentation()
         payload = str(presentation)

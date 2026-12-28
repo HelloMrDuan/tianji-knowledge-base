@@ -4,7 +4,7 @@ import { ConsumerResultSummary } from "./ConsumerResultSummary";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
 import { DualLayer, DualLayerToggle, CoreInterpretation, ProfessionalSection, EvidenceSection, TechnicalOnly, UndecidedNote, useDualLayerMode } from "./DualLayer";
-import { dayunLine, tenGodMeaningLine, wealthAuthorityMeaningLine, hiddenStemMeaningLine, oneUndecidedLine } from "./plainSummary";
+import { dayunLine, tenGodMeaningLine, wealthAuthorityMeaningLine, hiddenStemMeaningLine, oneUndecidedLine, dayunUpperBoundText } from "./plainSummary";
 import { executeCareerScenario, executeBaziProfileScenario, type ScenarioExecuteResponse } from "./api";
 import { AiInterpretationSection } from "./AiInterpretationSection";
 import {
@@ -152,7 +152,7 @@ type SliceDayunEntry = {
   branch?: string;
   ten_god_relative_to_natal_day_stem: string;
   state: string;
-  start_interval: { earliest: string; latest: string } | null;
+  start_interval: { earliest: string; latest: string; max_inclusive?: boolean } | null;
   start_interval_status?: string;
 };
 
@@ -523,9 +523,9 @@ function sliceRenderFullDayun(props: {
                   <strong>第 {resolved.entry.period_index} 运 {resolved.entry.ganzhi}</strong>
                   <span>（{resolved.entry.ten_god_relative_to_natal_day_stem}）</span>
                 </p>
-                <p>交运区间：{resolved.entry.start_interval!.earliest} 至 {resolved.entry.start_interval!.latest}（不含上限）</p>
+                <p>交运区间：{resolved.entry.start_interval!.earliest} 至 {resolved.entry.start_interval!.latest}（{dayunUpperBoundText(resolved.entry.start_interval!.max_inclusive)}）</p>
                 {resolved.next && (
-                  <p>下一运：第 {resolved.next.period_index} 运 {resolved.next.ganzhi}（{resolved.next.ten_god_relative_to_natal_day_stem}），交运区间：{resolved.next.start_interval!.earliest} 至 {resolved.next.start_interval!.latest}（不含上限）</p>
+                  <p>下一运：第 {resolved.next.period_index} 运 {resolved.next.ganzhi}（{resolved.next.ten_god_relative_to_natal_day_stem}），交运区间：{resolved.next.start_interval!.earliest} 至 {resolved.next.start_interval!.latest}（{dayunUpperBoundText(resolved.next.start_interval!.max_inclusive)}）</p>
                 )}
                 {groupForTenGod && groupForTenGod(resolved.entry.ten_god_relative_to_natal_day_stem) && (
                   <p>该运十神在原局中的位置见第一层{groupForTenGod(resolved.entry.ten_god_relative_to_natal_day_stem)}组；这里只并列两组已算事实，不作大运与原局的相互作用判断。</p>
@@ -538,11 +538,11 @@ function sliceRenderFullDayun(props: {
                 {resolved.previous && (
                   <p>上一运：第 {resolved.previous.period_index} 运 {resolved.previous.ganzhi}（{resolved.previous.ten_god_relative_to_natal_day_stem}）。</p>
                 )}
-                <p>下一运：第 {resolved.next.period_index} 运 {resolved.next.ganzhi}（{resolved.next.ten_god_relative_to_natal_day_stem}），交运区间：{resolved.next.start_interval!.earliest} 至 {resolved.next.start_interval!.latest}（不含上限）。</p>
+                <p>下一运：第 {resolved.next.period_index} 运 {resolved.next.ganzhi}（{resolved.next.ten_god_relative_to_natal_day_stem}），交运区间：{resolved.next.start_interval!.earliest} 至 {resolved.next.start_interval!.latest}（{dayunUpperBoundText(resolved.next.start_interval!.max_inclusive)}）。</p>
               </>
             )}
             {resolved?.kind === "not_started" && (
-              <p>尚未进入第 1 运：第 1 运 {resolved.first.ganzhi}（{resolved.first.ten_god_relative_to_natal_day_stem}），交运区间：{resolved.first.start_interval!.earliest} 至 {resolved.first.start_interval!.latest}（不含上限）。</p>
+              <p>尚未进入第 1 运：第 1 运 {resolved.first.ganzhi}（{resolved.first.ten_god_relative_to_natal_day_stem}），交运区间：{resolved.first.start_interval!.earliest} 至 {resolved.first.start_interval!.latest}（{dayunUpperBoundText(resolved.first.start_interval!.max_inclusive)}）。</p>
             )}
             {resolved?.kind === "unknown_beyond_first" && (
               <p>已过首运交运区间，但本口径第 2–8 运区间未提供，无法确定当前所处大运。请切换到三命口径查看完整时间线。</p>
@@ -558,7 +558,7 @@ function sliceRenderFullDayun(props: {
                 <span>（{entry.ten_god_relative_to_natal_day_stem}）</span>
                 {entry.period_index === currentIndex && <em>当前</em>}
                 {entry.state === "interval" && entry.start_interval && (
-                  <span>交运区间：{entry.start_interval.earliest} 至 {entry.start_interval.latest}（不含上限）</span>
+                  <span>交运区间：{entry.start_interval.earliest} 至 {entry.start_interval.latest}（{dayunUpperBoundText(entry.start_interval.max_inclusive)}）</span>
                 )}
                 {entry.state === "not_provided" && (
                   <span>交运区间未提供：本口径只呈现首运交运区间。</span>
@@ -647,7 +647,7 @@ type CareerPlainDayunPeriod = {
   ganzhi: string;
   stem_ten_god: string;
   state: string;
-  interval: { earliest: string; latest: string } | null;
+  start_interval: { earliest: string; latest: string; max_inclusive?: boolean } | null;
   hiddenStems: Array<{ stem: string; ten_god: string }> | null;
   relationsTotal: number | null;
   relationsCounts: Record<string, number> | null;
@@ -656,11 +656,11 @@ type CareerPlainDayunPeriod = {
 
 function careerPlainIntervalText(entry: {
   state: string;
-  start_interval?: { earliest: string; latest: string } | null;
+  start_interval?: { earliest: string; latest: string; max_inclusive?: boolean } | null;
 }): string {
   const interval = entry.start_interval ?? null;
   if (interval) {
-    return `交运区间 ${interval.earliest} 至 ${interval.latest}（不含上限）`;
+    return `交运区间 ${interval.earliest} 至 ${interval.latest}（${dayunUpperBoundText(interval.max_inclusive)}）`;
   }
   return entry.state === "unresolved"
     ? "交运时间暂不可判"
@@ -668,7 +668,7 @@ function careerPlainIntervalText(entry: {
 }
 
 function careerPlainQueryYear(entry: {
-  start_interval?: { earliest: string; latest: string } | null;
+  start_interval?: { earliest: string; latest: string; max_inclusive?: boolean } | null;
 }): number | null {
   const earliest = entry.start_interval?.earliest;
   if (typeof earliest !== "string" || earliest.length < 4) return null;
@@ -681,7 +681,7 @@ function careerPlainPeriodLine(entry: {
   ganzhi: string;
   stem_ten_god: string;
   state: string;
-  start_interval?: { earliest: string; latest: string } | null;
+  start_interval?: { earliest: string; latest: string; max_inclusive?: boolean } | null;
 }): string {
   return `第 ${entry.period_index} 运 ${entry.ganzhi}（${entry.stem_ten_god}），${careerPlainIntervalText(entry)}。`;
 }
@@ -757,7 +757,7 @@ function renderCareerPlainPresentation(props: {
             ganzhi: entry.ganzhi,
             stem_ten_god: entry.stem_ten_god,
             state: entry.state,
-            interval: entry.start_interval ?? null,
+            start_interval: entry.start_interval ?? null,
             hiddenStems: entry.hidden_stems_status === "available"
               ? entry.hidden_stems ?? null
               : null,
@@ -778,9 +778,10 @@ function renderCareerPlainPresentation(props: {
             ganzhi: entry.ganzhi,
             stem_ten_god: entry.ten_god_relative_to_natal_day_stem,
             state: entry.state,
-            interval: entry.start_interval
+            start_interval: entry.start_interval
               ? { earliest: entry.start_interval.earliest,
-                  latest: entry.start_interval.latest }
+                  latest: entry.start_interval.latest,
+                  max_inclusive: entry.start_interval.max_inclusive }
               : null,
             hiddenStems: null,
             relationsTotal: null,
@@ -1184,6 +1185,7 @@ export function CareerWealthStructurePage() {
         ganzhi: resolved.entry.ganzhi,
         interval_earliest: resolved.entry.start_interval?.earliest ?? null,
         interval_latest: resolved.entry.start_interval?.latest ?? null,
+        interval_max_inclusive: resolved.entry.start_interval?.max_inclusive,
       });
     }
     if (resolved.kind === "ambiguous") {
@@ -1195,6 +1197,7 @@ export function CareerWealthStructurePage() {
         to_ganzhi: resolved.next.ganzhi,
         interval_earliest: resolved.next.start_interval?.earliest ?? null,
         interval_latest: resolved.next.start_interval?.latest ?? null,
+        interval_max_inclusive: resolved.next.start_interval?.max_inclusive,
       });
     }
     // not_started / unknown_beyond_first：不渲染大运句（fail-closed）。
@@ -1662,7 +1665,7 @@ export function CareerWealthStructurePage() {
                       <strong>第 1 运 {first.ganzhi}</strong>
                       <span>（{first.ten_god_relative_to_natal_day_stem}）</span>
                       {first.state === "interval" && (
-                        <span>交运区间：{first.start_interval.earliest} 至 {first.start_interval.latest}（不含上限）</span>
+                        <span>交运区间：{first.start_interval.earliest} 至 {first.start_interval.latest}（{dayunUpperBoundText(first.start_interval.max_inclusive)}）</span>
                       )}
                       {first.state === "unresolved" && (
                         <span>交运时间暂不可判。</span>
