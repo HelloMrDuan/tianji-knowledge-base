@@ -97,6 +97,11 @@ export type DayunLocationStatus = "current" | "ambiguous" | "before_first" | "un
  * start_interval 本身只是交运窗口（通常只有几天到几周），不是约十年的
  * 运段跨度；本函数从不把它写成运段的起止。
  */
+/** Preserve the server's interval closure; do not infer it from timestamps. */
+export function dayunUpperBoundText(value: unknown): string {
+  return value === true ? "含上限" : value === false ? "不含上限" : "上限是否包含未提供";
+}
+
 export function dayunLine(location: {
   status: DayunLocationStatus;
   period_index?: number | null;
@@ -107,11 +112,12 @@ export function dayunLine(location: {
   to_ganzhi?: string | null;
   interval_earliest?: string | null;
   interval_latest?: string | null;
+  interval_max_inclusive?: unknown;
 } | null | undefined): string | null {
   if (!location) return null;
   const interval =
     location.interval_earliest && location.interval_latest
-      ? `交运区间：${location.interval_earliest} 至 ${location.interval_latest}（不含上限）。`
+      ? `交运区间：${location.interval_earliest} 至 ${location.interval_latest}（${dayunUpperBoundText(location.interval_max_inclusive)}）。`
       : null;
   if (location.status === "current") {
     if (typeof location.period_index !== "number" || !location.ganzhi) return null;

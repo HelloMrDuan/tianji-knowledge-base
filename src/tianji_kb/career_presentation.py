@@ -372,16 +372,7 @@ def _first_period_entry(method_view, method):
     first = entries[0]
     if not isinstance(first, dict) or first.get("period_index") != 1:
         _fail("dayun first entry must be period 1: " + method)
-    interval = first.get("start_interval")
-    if interval is not None:
-        if not isinstance(interval, dict):
-            _fail("dayun first interval must be a mapping: " + method)
-        earliest = interval.get("earliest")
-        latest = interval.get("latest")
-        if not isinstance(earliest, str) or not earliest \
-                or not isinstance(latest, str) or not latest:
-            _fail("dayun first interval lacks bounds: " + method)
-        interval = {"earliest": earliest, "latest": latest}
+    interval = _interval_bounds(first, method)
     return {
         "period_index": 1,
         "ganzhi": _require_str(first, "ganzhi", "first period ganzhi"),
@@ -404,7 +395,14 @@ def _interval_bounds(entry, method):
     if not isinstance(earliest, str) or not earliest \
             or not isinstance(latest, str) or not latest:
         _fail("dayun interval lacks bounds: " + method)
-    return {"earliest": earliest, "latest": latest}
+    # The registered interval can be a closed point. Retain the
+    # backend's exact boolean; legacy bounds without it are unknown.
+    bounds = {"earliest": earliest, "latest": latest}
+    if "max_inclusive" in interval:
+        if type(interval["max_inclusive"]) is not bool:
+            _fail("dayun interval closure must be boolean: " + method)
+        bounds["max_inclusive"] = interval["max_inclusive"]
+    return bounds
 
 
 def _liunian_query(interval):
@@ -1146,7 +1144,9 @@ def is_valid_career_presentation(obj):
                 interval = entry.get("start_interval")
                 if entry.get("state") == "interval":
                     if not isinstance(interval, dict) \
-                            or set(interval) != {"earliest", "latest"}:
+                            or set(interval) not in ({"earliest", "latest"},
+                                                     {"earliest", "latest", "max_inclusive"}) \
+                            or ("max_inclusive" in interval and type(interval["max_inclusive"]) is not bool):
                         return False
                 elif interval is not None:
                     return False

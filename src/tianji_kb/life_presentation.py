@@ -774,6 +774,10 @@ def is_valid_life_presentation(obj):
                 return False
             if stage.get("age_presentation") != "not_presented":
                 return False
+            interval = stage.get("start_interval")
+            if isinstance(interval, dict) and "max_inclusive" in interval \
+                    and type(interval["max_inclusive"]) is not bool:
+                return False
     else:
         return False
     if not isinstance(obj.get("boundary"), str) or not obj["boundary"]:

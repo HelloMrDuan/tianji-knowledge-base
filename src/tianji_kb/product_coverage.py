@@ -112,6 +112,13 @@ def build_product_coverage(root: Path, *, rag_rows=None):
         known = {r['id'] for r in engines[domain]['rules']}
         if not set(declared) <= known:
             raise ValueError('Requirements mapping contains unknown execution Rule')
+        # A registered operation may be research-gated or presented only in
+        # selected scenarios. Do not turn registration into blanket support
+        # across every product referencing the topic.
+        registered_only = t.get('registered_only_rules', [])
+        if (not set(registered_only) <= known or len(registered_only) != len(set(registered_only))
+                or set(registered_only).intersection(declared)):
+            raise ValueError('Invalid registered-only Rule mapping')
         legacy_paths = []
         for name in t['legacy_paths']:
             if name not in by_path:
@@ -137,6 +144,8 @@ def build_product_coverage(root: Path, *, rag_rows=None):
                           'phase2_rule_ids': declared, 'legacy_references': legacy_paths,
                           'classical_text_candidates': text_hits,
                           'explanation_ready': False, 'missing': t['missing']}
+        if registered_only:
+            topic_rows[tid]['registered_only_rule_ids'] = registered_only
 
     bounded_policy = resolver.entities.get('bazi.concept.bounded_strength_adjudication_v1', (None, {}))[1].get('attributes', {})
     research_rule_ids = set(bounded_policy.get('positive_rule_ids', []))
@@ -357,6 +366,8 @@ def dependency_report(report, spec):
             'scope': 'advanced_interpretation_requirements; existing structural claims do not require every advanced module',
             'topics': {tid: {'name': t['label'], 'depends_on': edges.get(tid, []),
                              'ready_execution_rule_ids': report['_audit']['topics'][tid]['phase2_rule_ids'],
+                             **({'registered_only_rule_ids': report['_audit']['topics'][tid]['registered_only_rule_ids']}
+                                if 'registered_only_rule_ids' in report['_audit']['topics'][tid] else {}),
                              'missing': t['missing']} for tid, t in spec['topics'].items()},
             'products': {pid: {'required_topics': p['required_topics'], 'ready_claims': p['ready_claims'],
                                'missing_dependencies': p['missing_dependencies']} for pid, p in report.items() if not pid.startswith('_')}}
@@ -412,6 +423,11 @@ def capability_map(report):
         for tid in p['required_topics']:
             t = a['topics'][tid]
             lines.append(f"- {t['name']}：Terms {', '.join('`'+r['id']+'`' for r in t['reviewed_terms']) or '尚无对应审核术语'}；Phase1 Rule {', '.join('`'+r+'`' for r in t['phase1_rule_ids']) or '尚无对应审核规则'}。")
+            if t.get('registered_only_rule_ids'):
+                rules = {r['id']: r for r in a['engines'][t['domain']]['rules']}
+                lines.append('  已注册但不等于本场景接线（静态登记；不新增 READY claim）：' + '；'.join(
+                    f"`{rid}`（{len(rules[rid]['golden_case_ids'])} 个 Golden 绑定，`{rules[rid]['regression_test']}`）"
+                    for rid in t['registered_only_rule_ids']) + '。')
         lines += ['', '已有 Phase2 / Golden / Variant：', '']
         for cap in p['supported_capabilities']:
             for r in a['engines'][cap['engine_id']]['rules']:
