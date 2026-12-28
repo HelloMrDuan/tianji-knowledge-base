@@ -43,7 +43,26 @@ test('real career 8-period list and selected detail retain actual interval, not 
 });
 test('real life stage detail and first-period summary preserve backend upper bound',async({page})=>{
  const result=await fillScenario(page,'life');const stages=result.life_presentation.stages;expect(stages).toHaveLength(8);expect(stages[0].start_interval.max_inclusive).toBe(true);
- await page.getByRole('tab',{name:'③ 大运流年',exact:true}).click();const list=page.locator('.life-presentation-stages');await expect(list).toBeVisible();
- for(const index of [0,1,7]){await list.locator('li button').nth(index).click();await checkInterval(page.locator('.life-presentation-stage-detail'),stages[index].start_interval);}
+ // The overview panel and the independent full timeline are intentionally on different screens.
+ await page.getByRole('tab',{name:'① 命盘概况',exact:true}).click();
+ const list=page.locator('.life-presentation-stages');await expect(list).toBeVisible();
+ await expect(list.locator('li button')).toHaveCount(8);
+ for(const index of [0,1,2,3,4,5,6,7]){
+  await list.locator('li button').nth(index).click();
+  await checkInterval(page.locator('.life-presentation-stage-detail'),stages[index].start_interval);
+ }
+ await page.getByRole('tab',{name:'③ 大运流年',exact:true}).click();
  await checkInterval(page.locator('.bazi-dayun-presentation'),result.dayun_presentation.methods.sanming.entries[0].start_interval);
+ const request=responseFor(page,'bazi-profile');
+ await page.getByRole('button',{name:'查看完整 8 运时间线',exact:true}).click();
+ const r=await request;expect(r.status()).toBe(200);
+ const full=(await r.json()).result.dayun_presentation;
+ const timeline=page.locator('.slice-dayun-entries li');await expect(timeline).toHaveCount(8);
+ const entries=full.methods.sanming.entries;
+ for(const index of [0,1,2,3,4,5,6,7]) await checkInterval(timeline.nth(index),entries[index].start_interval);
+ const switcher=page.locator('.slice-dayun-switch');
+ await switcher.getByRole('tab',{name:'神峰口径',exact:true}).click();
+ const other=full.methods.shenfeng.entries;
+ await checkInterval(timeline.first(),other[0].start_interval);
+ await checkInterval(page.locator('.bazi-dayun-presentation'),result.dayun_presentation.methods.shenfeng.entries[0].start_interval);
 });
