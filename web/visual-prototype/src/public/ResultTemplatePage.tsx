@@ -78,11 +78,15 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
   let qimenInput: { value: string } | null = null;
   let fengshuiInput: FengshuiInput | null = null;
   let paramError = "";
+  // A professional result link must identify a single request, not select
+  // the first value from an ambiguous or silently ignored parameter.
+  const unknownQueryKey = (allowed: string[]) =>
+    search !== null && [...search.keys()].some(key => !allowed.includes(key));
   if (page.id === "yijing" && search) {
     const bits = search.get("bits") || "";
     const changingRaw = search.get("changing_lines") || "";
     const tokens = changingRaw === "" ? [] : changingRaw.split(",");
-    if (!/^[01]{6}$/.test(bits) || search.getAll("bits").length !== 1) {
+    if (unknownQueryKey(["bits", "changing_lines"]) || !/^[01]{6}$/.test(bits) || search.getAll("bits").length !== 1) {
       paramError = "卦象参数不完整，请返回录入页重新提交。";
     } else if (search.getAll("changing_lines").length > 1 ||
                tokens.some(n => !/^[1-6]$/.test(n)) ||
@@ -95,24 +99,25 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
   }
   if (page.id === "liuren" && search) {
     const value = search.get("value") || "";
-    if (!value) {
-      paramError = "占时参数不完整，请返回录入页重新提交。";
+    if (!value.trim() || search.getAll("value").length !== 1 || unknownQueryKey(["value"])) {
+      paramError = "占时参数不完整或存在歧义，请返回录入页重新提交。";
     } else {
       liurenInput = { value };
     }
   }
   if (page.id === "ziwei" && search) {
     const value = search.get("value") || "";
-    if (!value || search.get("year_boundary") !== "lunar-new-year") {
-      paramError = "安星参数不完整，请返回录入页重新提交。";
+    if (!value.trim() || search.getAll("value").length !== 1 || search.getAll("year_boundary").length !== 1 ||
+        unknownQueryKey(["value", "year_boundary"]) || search.get("year_boundary") !== "lunar-new-year") {
+      paramError = "安星参数不完整或存在歧义，请返回录入页重新提交。";
     } else {
       ziweiInput = { value, year_boundary: "lunar-new-year" };
     }
   }
   if (page.id === "qimen" && search) {
     const value = search.get("value") || "";
-    if (!value) {
-      paramError = "占时参数不完整，请返回录入页重新提交。";
+    if (!value.trim() || search.getAll("value").length !== 1 || unknownQueryKey(["value"])) {
+      paramError = "占时参数不完整或存在歧义，请返回录入页重新提交。";
     } else {
       qimenInput = { value };
     }

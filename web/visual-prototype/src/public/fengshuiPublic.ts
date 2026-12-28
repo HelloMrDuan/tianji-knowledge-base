@@ -3,6 +3,7 @@ export const MOUNTAINS = [..."子癸丑艮寅甲卯乙辰巽巳丙午丁未坤�
 export type FengshuiInput = { degrees: number } | { mountain: string };
 
 export function compassQuery(search: URLSearchParams): FengshuiInput | null {
+  if ([...search.keys()].some(key => key !== "mountain" && key !== "degrees")) return null;
   const names = search.getAll("mountain");
   const angles = search.getAll("degrees");
   if (names.length === 1 && angles.length === 0 && MOUNTAINS.includes(names[0]))
