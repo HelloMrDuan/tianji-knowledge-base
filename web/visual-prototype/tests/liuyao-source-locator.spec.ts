@@ -30,3 +30,38 @@ test("mismatched scope or hexagram never provides locator; invalid moving-line e
  }
  f=fixture();delete f.chart.zhouyi_classic.original.image;await page.goto(href);await page.locator(".liuyao-live-report").waitFor();await expect(page.locator("[data-source-link=original-image]")).toHaveCount(0);
 });
+
+test("six-yao canonical library links use only verified public locations and keep current report",async({page,context})=>{
+ let f=fixture(),calls=0;
+ f.chart.original.binary="111000";f.chart.changed.binary="011000";
+ await context.route("**/api/v1/public/execute",r=>{calls++;return r.fulfill({json:f});});
+ await context.route("**/api/v1/ai/status",r=>r.fulfill({json:{ai_enabled:false,vendor_available:false,vendors:[]}}));
+ await page.goto(href);
+ const report=page.locator(".liuyao-live-report"), group=report.getByRole("group",{name:"独立周易原典馆"});
+ await expect(group.locator("a")).toHaveCount(3);
+ const links=group.locator("a");
+ await expect(links.nth(0)).toHaveAttribute("href","/yijing?study=11#yijing-study");
+ await expect(links.nth(1)).toHaveAttribute("href","/yijing?study=46#yijing-study");
+ await expect(links.nth(2)).toHaveAttribute("href","/yijing?study=11&line=1#yijing-study");
+ for(const width of [360,390,1280]){
+  await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ }
+ for(const link of await links.all()){
+  await expect(link).toHaveAttribute("target","_blank");await expect(link).toHaveAttribute("rel","noopener noreferrer");
+ }
+ const opened=context.waitForEvent("page");await links.nth(2).click();const library=await opened;
+ const index=library.getByRole("region",{name:"六十四卦原典索引",exact:true});
+ await expect(index.getByLabel("原典查阅卦名")).toHaveValue("泰");
+ await expect(index).toContainText("第11卦 · 初爻");
+ await expect(index.getByTestId("yijing-study-record")).toHaveCount(0);
+ expect(calls).toBe(1);await expect(report).toContainText("合成本卦");expect(page.url()).toContain(href);
+ await library.close();
+ f.chart.original.binary="000000";await page.goto(href);
+ await expect(report.getByRole("group",{name:"独立周易原典馆"}).locator("a")).toHaveCount(1);
+ await expect(report.locator("[data-study-link=changed-judgment]")).toHaveCount(1);
+ await expect(report.locator("[data-source-link=line-1]")).toHaveCount(1);
+ f.chart.changed.binary="111111";await page.goto(href);await expect(report.locator("[data-study-link]")).toHaveCount(0);
+ f=fixture();f.chart.original.binary="111000";f.chart.changed.binary="011000";f.chart.zhouyi_classic.original.moving_line_texts[0].line=2;
+ await page.goto(href);await expect(report.locator("[data-study-link]")).toHaveCount(2);await expect(report.locator("[data-study-link^=line-]")).toHaveCount(0);
+ f.chart.zhouyi_classic.personal_prediction=true;await page.goto(href);await expect(report.locator("[data-study-link]")).toHaveCount(0);
+});

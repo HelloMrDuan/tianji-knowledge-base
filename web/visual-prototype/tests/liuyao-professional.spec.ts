@@ -95,3 +95,27 @@ test("life inquiry exact date/time controls preserve privacy note and submit six
  await expect(page.locator(".live-result")).toBeVisible();
  expect(requests).toEqual([ref()]);
 });
+
+test("real trusted runtime: six-yao opens matching independent Zhouyi original without transmitting chart input",async({page,context})=>{
+ const calls:any[]=[];context.on("request",req=>{if(new URL(req.url()).pathname===EXEC&&req.method()==="POST")calls.push(req.postDataJSON());});
+ const response=page.waitForResponse(r=>new URL(r.url()).pathname===EXEC&&r.request().method()==="POST");
+ await page.goto(href());const r=await response;expect(r.status()).toBe(200);const trueChart=(await r.json()).chart;
+ expect(trueChart.original.number).toBe(2);expect(trueChart.original.binary).toBe("000000");expect(trueChart.changed.number).toBe(24);
+ const report=page.getByLabel("六爻真实计算结果"),group=report.getByRole("group",{name:"独立周易原典馆"});
+ await expect(group.locator("[data-study-link=original-judgment]")).toHaveAttribute("href","/yijing?study=2#yijing-study");
+ await expect(group.locator("[data-study-link=changed-judgment]")).toHaveAttribute("href","/yijing?study=24#yijing-study");
+ const open=context.waitForEvent("page");await group.locator("[data-study-link=line-1]").click();const library=await open;
+ const index=library.getByRole("region",{name:"六十四卦原典索引",exact:true});
+ await expect(index.getByLabel("原典查阅卦名")).toHaveValue("坤");
+ expect(calls).toEqual([ref()]);await expect(index.getByTestId("yijing-study-record")).toHaveCount(0);
+ const lookup=library.waitForResponse(x=>new URL(x.url()).pathname===EXEC&&x.request().method()==="POST");
+ await index.getByRole("button",{name:"查阅本卦原文"}).click();const actual=await lookup;expect(actual.status()).toBe(200);
+ expect(actual.request().postDataJSON()).toEqual({domain:"yijing",variant:"bottom-up-six-lines-v1",input:{bits:"000000",changing_lines:[1,2,3,4,5,6]},explain:false,mode:"production"});
+ const source=(await actual.json()).chart.zhouyi_classic.original;
+ const record=index.getByTestId("yijing-study-record");await expect(record.locator("[data-study-line='1']")).toBeFocused();
+ await expect(record.locator("[data-study-line='1']")).toContainText(source.moving_line_texts[0].text);
+ await expect(record.locator("[data-study-line='1']")).toContainText(trueChart.zhouyi_classic.original.moving_line_texts[0].text);
+ await expect(record.locator("blockquote")).toHaveCount(8);expect(calls).toHaveLength(2);
+ await expect(report).toContainText(trueChart.original.name);expect(page.url()).toContain(href());
+ await library.close();
+});
