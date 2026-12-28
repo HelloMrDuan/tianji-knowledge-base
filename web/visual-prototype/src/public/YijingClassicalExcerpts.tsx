@@ -1,19 +1,12 @@
 import "./yijing-classical-excerpts.css";
 import { Link } from "../shared/router";
-import { YIJING_HEXAGRAM_BITS } from "./domainPages";
+import { studyHref } from "./yijingStudyHref";
 
 // Only render the already-admitted verbatim public fields. A missing or
 // mismatched number/mask is not an invitation to synthesize classical text.
 const labels = ["初爻", "二爻", "三爻", "四爻", "五爻", "上爻"];
 const text = (v: unknown): v is string => typeof v === "string" && !!v.trim();
 const scope = "verbatim_classical_hexagram_text_not_a_verdict";
-const canonicalBits = Object.values(YIJING_HEXAGRAM_BITS);
-function studyHref(number: unknown, binary: unknown, line?: number): string | null {
-  if (typeof number !== "number" || !Number.isInteger(number) || number < 1 || number > 64 ||
-      canonicalBits[number - 1] !== binary ||
-      (line !== undefined && (!Number.isInteger(line) || line < 1 || line > 6))) return null;
-  return "/yijing?study=" + number + (line === undefined ? "" : "&line=" + line) + "#yijing-study";
-}
 export function YijingClassicalExcerpts({ chart, moving }: { chart: Record<string, any>, moving: number[] }) {
   const c = chart.zhouyi_classic;
   const original = c?.original, changed = c?.changed, rows = original?.moving_line_texts;

@@ -5,6 +5,7 @@ import { AiInterpretationSection } from "./AiInterpretationSection";
 import { CoreInterpretation, DualLayer, DualLayerToggle, EvidenceSection, ProfessionalSection, TechnicalOnly } from "./DualLayer";
 import { joinSentences } from "./plainSummary";
 import { stringifyFacts } from "./presentation";
+import { studyHref } from "./yijingStudyHref";
 import "./question.css";
 import "./liuyao-live.css";
 
@@ -125,6 +126,19 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
       for (const row of movingTexts) sourceLinks.push({key:"line-"+row.line, label:labels[row.line-1]+"原文"});
     }
   }
+  // Full-library reading is separate from the report and must not discard an
+  // unsaved life-inquiry question. Use only the returned canonical number/bits
+  // and already-bound source rows; the new tab receives no personal inputs.
+  const studyLinks = sourceLinks.flatMap(link => {
+    const side = link.key === "changed-judgment" ? changed : original;
+    const line = link.key.startsWith("line-") ? Number(link.key.slice(5)) : undefined;
+    if (link.key === "original-image") return [];
+    const href = studyHref(side.number, side.binary, line);
+    if (!href) return [];
+    const label = link.key === "original-judgment" ? "本卦完整六爻" :
+      link.key === "changed-judgment" ? "变卦完整六爻" : labels[line! - 1] + "原典";
+    return [{ key: link.key, label, href }];
+  });
   function openSource(key: string, origin: HTMLButtonElement) {
     if (!sourceLinks.some(link => link.key === key)) return;
     const target = reportRef.current?.querySelector<HTMLElement>('[data-source-target="'+key+'"]');
@@ -197,6 +211,13 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
                   onClick={e => openSource(link.key, e.currentTarget)}>{link.label}</button>
               )}</div>
               <small>仅定位本报告已收录的原典摘录，不代表已提供整本书或版次页码。</small>
+              {studyLinks.length > 0 && <div role="group" aria-label="独立周易原典馆">
+                <strong>完整六爻原文（新页查阅）</strong>
+                <div className="liuyao-study-links">{studyLinks.map(link =>
+                  <a key={link.key} href={link.href} target="_blank" rel="noopener noreferrer"
+                    className="liuyao-source-link" data-study-link={link.key}>{link.label}</a>)}</div>
+                <small>打开原典馆仅定位卦及爻位，不传递时间、问题或备注；确认后才查阅，当前报告保留。</small>
+              </div>}
             </nav>}
           </CoreInterpretation>
 

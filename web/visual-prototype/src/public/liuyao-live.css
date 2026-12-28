@@ -146,3 +146,8 @@ html[data-theme="night"] .entry-workspace .liuyao-live-report .liuyao-palace-com
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
+
+/* Full classical reading opens independently; no form data travels in the URL. */
+.liuyao-source-links > div[role="group"] { display: grid; gap: 4px; }
+.liuyao-study-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.liuyao-study-links a { display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 2px; }
