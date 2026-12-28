@@ -270,3 +270,66 @@ test("[local-only] TJ-029.2 clear-all synchronizes opened and new tabs", async (
   await demo.close();
   await fresh.close();
 });
+
+test("[local-only] clear-all does not claim completion when profile deletion fails", async ({ page }) => {
+  await page.goto("/bazi-profile");
+  await seedAllKeys(page);
+  await page.reload();
+  await expect(baziYearSelect(page)).toHaveValue("2000");
+  await page.evaluate(() => {
+    const remove = Storage.prototype.removeItem;
+    Storage.prototype.removeItem = function(key: string) {
+      if (key === "tianji.profile.birth.v1") throw new DOMException("test failure", "SecurityError");
+      return remove.call(this, key);
+    };
+  });
+  await page.getByRole("button", { name: "清除全部本机资料", exact: true }).click();
+  await page.locator(".bazi-clear-all-confirm").getByRole("button", { name: "确认清除", exact: true }).click();
+  const actual = await readKeys(page);
+  expect(actual["tianji.profile.birth.v1"]).toContain("2000");
+  expect(actual["tianji.scenario.target-year.v1"]).toBeNull();
+  await expect(page.getByRole("status")).toContainText("未能确认全部本机资料已清除：出生资料档案");
+  await expect(page.getByRole("status")).not.toContainText("已清除本机全部资料");
+});
+
+test("[local-only] clear-all reports unknown preview and verifies after retry", async ({ page }) => {
+  await page.goto("/bazi-profile");
+  await seedBirthProfile(page);
+  await page.reload();
+  await page.evaluate(() => {
+    const read = Storage.prototype.getItem;
+    Storage.prototype.getItem = function(key: string) {
+      if (key === "tianji.profile.birth.v1") throw new DOMException("test failure", "SecurityError");
+      return read.call(this, key);
+    };
+  });
+  await page.getByRole("button", { name: "清除全部本机资料", exact: true }).click();
+  await expect(page.locator(".bazi-clear-all-confirm")).toContainText("暂无法核实：出生资料档案");
+  await page.locator(".bazi-clear-all-confirm").getByRole("button", { name: "确认清除", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("未能确认全部本机资料已清除：出生资料档案");
+  await page.reload();
+  await expect(baziYearSelect(page)).toHaveValue("");
+});
+
+for (const path of ["/bazi-profile", "/life-overview", "/compatibility-structure"]) {
+  test(`[local-only] single profile clear reports unverified removal on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    await seedBirthProfile(page);
+    await page.reload();
+    expect((await readKeys(page))["tianji.profile.birth.v1"]).toContain("2000");
+    await page.evaluate(() => {
+      const remove = Storage.prototype.removeItem;
+      Storage.prototype.removeItem = function(key: string) {
+        if (key === "tianji.profile.birth.v1") return; // Silent no-op, not just a thrown error.
+        return remove.call(this, key);
+      };
+    });
+    await page.getByRole("button", { name: "清除本机资料", exact: true }).click();
+    await expect(page.getByText("未能确认本机出生资料已清除，请检查浏览器存储权限后重试。", { exact: path !== "/compatibility-structure" })).toBeVisible();
+    expect((await readKeys(page))["tianji.profile.birth.v1"]).toContain("2000");
+    await expect(page.getByText("已清除本机保存的出生资料。", { exact: false })).toHaveCount(0);
+    await page.reload();
+    await page.getByRole("button", { name: "清除本机资料", exact: true }).click();
+    expect((await readKeys(page))["tianji.profile.birth.v1"]).toBeNull();
+  });
+}

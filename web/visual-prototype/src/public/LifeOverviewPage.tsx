@@ -1160,7 +1160,7 @@ export function LifeOverviewPage() {
               <h2>建立你的个人总览</h2>
             </div>
             <button type="button" className="sample-fill" onClick={fillSample}>填入示例</button>
-            <button type="button" className="sample-fill" onClick={() => { invalidateResult(); clearBirthProfile(); setDate(""); setTime(""); }}>清除本机资料</button>
+            <button type="button" className="sample-fill" onClick={() => { invalidateResult(); const cleared = clearBirthProfile(); setDate(""); setTime(""); if (!cleared) setError("未能确认本机出生资料已清除，请检查浏览器存储权限后重试。"); }}>清除本机资料</button>
           </div>
 
           <div className="life-input-grid">

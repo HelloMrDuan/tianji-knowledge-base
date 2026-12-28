@@ -348,14 +348,18 @@ export function getSavedBirthFingerprint(): string | null {
   }
 }
 
-export function clearBirthProfile(): void {
+/** Return true only when the saved profile is verified absent. */
+export function clearBirthProfile(): boolean {
+  let cleared = false;
   try {
     localStorage.removeItem(KEY);
+    cleared = localStorage.getItem(KEY) === null;
   } catch {
-    // best-effort
+    // Storage may be inaccessible or deletion may fail: do not claim success.
   }
-  // No birth data on record: no session dayun can belong to it.
+  // Clear the in-memory result in either case, independent of storage availability.
   clearDayunCache();
+  return cleared;
 }
 
 export function hasSavedBirthProfile(): boolean {

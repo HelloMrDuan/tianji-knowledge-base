@@ -17,7 +17,7 @@ import {
 import { cleanPublicText, combinationSummary, currentPeriod, currentPeriodText, flowBoundaryRowForYear, presentationSection, sectionLines, stringifyFacts } from "./presentation";
 import "./presentation-blocks.css";
 import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile, clearBirthProfile, getSavedBirthFingerprint, toApiValue, toApiZone, validateBirthInput, onBirthProfileCleared, type BirthProfile } from "./birthProfile";
-import { clearAllLocalData, presentLocalDataLabels } from "./localData";
+import { clearAllLocalData, inspectLocalData, type LocalDataInspection } from "./localData";
 import { resetThemeDomToDefault } from "./theme";
 import { BirthInputFields } from "./BirthInputFields";
 import { DayunTimeline } from "./DayunTimeline";
@@ -348,7 +348,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   // TJ-029.2 P1: 统一清除全部本机资料（两步确认 + 回执）
   const [confirmClearAll, setConfirmClearAll] = useState(false);
-  const [clearAllPreview, setClearAllPreview] = useState<string[]>([]);
+  const [clearAllPreview, setClearAllPreview] = useState<LocalDataInspection>({ present: [], unverified: [] });
   const [clearAllNote, setClearAllNote] = useState("");
   const requestVersion = useRef(0);
 
@@ -411,13 +411,13 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
   }
 
   function startClearAll() {
-    setClearAllPreview(presentLocalDataLabels());
+    setClearAllPreview(inspectLocalData());
     setConfirmClearAll(true);
     setClearAllNote("");
   }
 
   function doClearAll() {
-    const cleared = clearAllLocalData();
+    const { cleared, unverified } = clearAllLocalData();
     invalidateResult();
     setProfile({ calendarType: "solar", year: 0, month: 0, day: 0, isLeapMonth: false, time: "", timeUnknown: false, region: "中国大陆" });
     setInputError("");
@@ -427,7 +427,9 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
     // 不触发持久化，否则默认主题会重新写入 localStorage
     onClearAllThemeReset?.();
     setConfirmClearAll(false);
-    setClearAllNote(cleared.length > 0 ? `已清除本机全部资料：${cleared.join("、")}。` : "本机未保存任何天机资料，无需清除。");
+    setClearAllNote(unverified.length > 0
+      ? `未能确认全部本机资料已清除：${unverified.join("、")}。请检查浏览器存储权限后重试。${cleared.length ? `已确认清除：${cleared.join("、")}。` : ""}`
+      : cleared.length > 0 ? `已清除本机全部资料：${cleared.join("、")}。` : "本机未保存任何天机资料，无需清除。");
   }
 
   function fillSample() {
@@ -852,13 +854,14 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
                   setInputError(vr.ok ? "保存失败" : (vr as { message: string }).message);
                 }
               }}>保存资料</button>
-              <button type="button" className="sample-fill" onClick={() => { invalidateResult(); clearBirthProfile(); setProfile({ calendarType: "solar", year: 0, month: 0, day: 0, isLeapMonth: false, time: "", timeUnknown: false, region: "中国大陆" }); setInputError(""); }}>清除本机资料</button>
+              <button type="button" className="sample-fill" onClick={() => { invalidateResult(); const cleared = clearBirthProfile(); setProfile({ calendarType: "solar", year: 0, month: 0, day: 0, isLeapMonth: false, time: "", timeUnknown: false, region: "中国大陆" }); setClearAllNote(""); setInputError(cleared ? "" : "未能确认本机出生资料已清除，请检查浏览器存储权限后重试。"); }}>清除本机资料</button>
               <button type="button" className="sample-fill" onClick={startClearAll}>清除全部本机资料</button>
             </div>
           {confirmClearAll && (
             <div className="bazi-clear-all-confirm" role="group" aria-label="确认清除全部本机资料">
-              <p>{clearAllPreview.length > 0 ? `将清除本机保存的：${clearAllPreview.join("、")}。` : "本机未保存任何天机资料。"}</p>
-              <p>此操作只影响本浏览器，不影响其他设备；清除后主题、收藏、音乐与解读模式偏好恢复默认。</p>
+              <p>{clearAllPreview.present.length > 0 ? `将清除本机保存的：${clearAllPreview.present.join("、")}。` : clearAllPreview.unverified.length ? "部分本机资料的保存状态无法确认。" : "本机未保存任何天机资料。"}</p>
+              {clearAllPreview.unverified.length > 0 && <p>暂无法核实：{clearAllPreview.unverified.join("、")}，确认后仍会尝试清除。</p>}
+              <p>此操作只影响本浏览器，不影响其他设备；清除成功后主题、收藏、音乐与解读模式偏好恢复默认。匿名请求限流标识不在此清除范围内。</p>
               <div className="bazi-profile-actions">
                 <button type="button" className="sample-fill" onClick={doClearAll}>确认清除</button>
                 <button type="button" className="sample-fill" onClick={() => setConfirmClearAll(false)}>取消</button>

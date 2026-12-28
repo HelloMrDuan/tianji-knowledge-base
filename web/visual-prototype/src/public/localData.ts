@@ -17,36 +17,43 @@ export const LOCAL_DATA_KEYS: ReadonlyArray<{ key: string; label: string }> = [
   { key: "tianji.dual-layer-mode", label: "解读模式偏好" },
 ];
 
-/** 当前实际保存在本机的资料类别（按登记顺序）。 */
-export function presentLocalDataLabels(): string[] {
-  const labels: string[] = [];
+export type LocalDataInspection = { present: string[]; unverified: string[] };
+export type LocalDataRemoval = { cleared: string[]; unverified: string[] };
+
+/** 区分可查证的存在状态和存储不可读，不能将读取错误当作“无”。 */
+export function inspectLocalData(): LocalDataInspection {
+  const present: string[] = [];
+  const unverified: string[] = [];
   for (const { key, label } of LOCAL_DATA_KEYS) {
     try {
-      if (localStorage.getItem(key) !== null) labels.push(label);
+      if (localStorage.getItem(key) !== null) present.push(label);
     } catch {
-      // 存储不可用时按“无”处理
+      unverified.push(label);
     }
   }
-  return labels;
+  return { present, unverified };
 }
 
-/**
- * 清除全部登记键；返回实际被清除的类别。
- * 只删登记的键，不碰其他站点的存储。best-effort：单个键失败不中断其余。
- */
-export function clearAllLocalData(): string[] {
+/** 逐键清理、复核读回；单个键失败不中断其他键。 */
+export function clearAllLocalData(): LocalDataRemoval {
   const cleared: string[] = [];
+  const unverified: string[] = [];
   for (const { key, label } of LOCAL_DATA_KEYS) {
+    let wasPresent: boolean | null = null;
     try {
-      if (localStorage.getItem(key) !== null) {
-        localStorage.removeItem(key);
-        cleared.push(label);
-      }
+      wasPresent = localStorage.getItem(key) !== null;
     } catch {
-      // best-effort
+      // 即使读取失败也尝试删除；最终以读回状态为准。
+    }
+    try {
+      localStorage.removeItem(key);
+      if (localStorage.getItem(key) !== null) unverified.push(label);
+      else if (wasPresent !== false) cleared.push(label);
+    } catch {
+      unverified.push(label);
     }
   }
-  return cleared;
+  return { cleared, unverified };
 }
 
 /**

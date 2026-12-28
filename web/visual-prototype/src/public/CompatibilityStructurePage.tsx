@@ -294,11 +294,11 @@ export function CompatibilityStructurePage() {
 
   function clearSavedProfile() {
     invalidateResult();
-    clearBirthProfile();
+    const cleared = clearBirthProfile();
     setSaved({ calendarType: "solar", year: 0, month: 0, day: 0, isLeapMonth: false, time: "", timeUnknown: false, region: "中国大陆" });
     setADate("");
     setATime("");
-    setClearNote("已清除本机保存的出生资料。对方资料仅用于本次合盘计算，本就不保存到本机。");
+    setClearNote(cleared ? "已清除本机保存的出生资料。对方资料仅用于本次合盘计算，本就不保存到本机。" : "未能确认本机出生资料已清除，请检查浏览器存储权限后重试。对方资料仅用于本次合盘计算，本就不保存到本机。");
   }
 
   function invalidateResult() {
