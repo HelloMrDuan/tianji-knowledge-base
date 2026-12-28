@@ -452,7 +452,7 @@ export function YearlyStructurePage() {
       {/* TJ-031.22 remediation: 所属大运定位区原先在 <DualLayer> 之外，没有
           模式切换；现移入同一 DualLayer 流程内（六种定位状态的诚实写法
           不变），大众/专业模式由同一 data-mode 管辖。 */}
-      <DualLayer>
+      <DualLayer printable={!!result && !loading}>
       {/* TJ-031.24 (E0434): the dayun presentation is fetched by this
           page directly (scenario_id "dayun"); the role is selected
           here and the method tab is this page's own state, used

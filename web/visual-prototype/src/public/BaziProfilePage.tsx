@@ -901,7 +901,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
 
       {result && (
         <section className="bazi-live-result">
-          <DualLayer>
+          <DualLayer printable>
           <DualLayerToggle />
           {/* TJ-031.22：核心解读在第一屏——只组合本次已返回的计算字段。 */}
           <CoreInterpretation eyebrow="八字 · 四柱已算出" title="四柱与日主，先看清这几句">

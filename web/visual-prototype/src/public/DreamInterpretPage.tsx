@@ -175,7 +175,7 @@ export function DreamInterpretPage() {
 
       {result && (
         <section className="dream-interpret-results" aria-live="polite">
-          <DualLayer>
+          <DualLayer printable>
           <DualLayerToggle />
           <div className="dream-interpret-result-head">
             <div>

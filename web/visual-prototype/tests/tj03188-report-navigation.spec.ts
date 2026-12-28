@@ -77,6 +77,7 @@ for(const item of cases){
     await page.locator('form button[type=submit]').first().click();
     await expect(page.getByTestId("core-interpretation")).toBeVisible();
     const requests=calls.posts.length;
+    await expect(page.getByRole("button",{name:"打印当前解读或另存 PDF"})).toBeVisible();
     await drill(page,item.chapter);
     expect(calls.posts.length).toBe(requests);expect(calls.unhandled).toEqual([]);
     expect(assertPublicModeClean(await page.locator('.dual-layer').first().innerText())).toEqual([]);
@@ -127,4 +128,75 @@ test("static six-yao visual example keeps its sample label and navigates only ex
   expect((await buttons.allTextContents()).some(t=>t.includes('核心解读'))).toBe(true);
   await navigation(page).getByRole('button',{name:'跳转到核心解读'}).click();
   await assertTargetVisible(page,page.getByTestId('core-interpretation'));
+});
+
+// The print dialog is native; intercept only its invocation. Real Chromium
+// print CSS, current screen state and PDF generation are checked separately.
+test("real-result print action isolates the current visible report and preserves privacy on close", async({page}, testInfo) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(() => {
+    (window as any).__printCalls = 0;
+    window.print = () => { (window as any).__printCalls += 1; };
+  });
+  const calls = await stub(page,fixture("tj0427-bazi-profile-scenario"),fixture("tj0427-bazi-profile-domain"));
+  await page.goto('/bazi-profile');
+  const button = page.getByRole('button',{name:'打印当前解读或另存 PDF'});
+  await expect(button).toHaveCount(0);
+  const selects = page.locator('form.bazi-input-card select');
+  for(const [i,v] of ['2024','2','11','16','27'].entries())await selects.nth(i).selectOption(v);
+  await page.getByRole('button',{name:'生成基础档案'}).click();
+  await expect(button).toBeVisible();
+  await expect(page.locator('.bazi-audit-details')).toHaveJSProperty('open',false);
+  const count=calls.posts.length;
+  const localBefore=await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()));
+  // Refusing the privacy warning must not mark or print anything.
+  page.once('dialog',async dialog=>{expect(dialog.message()).toContain('页眉页脚');await dialog.dismiss();});
+  await button.click();
+  expect(await page.evaluate(()=>(window as any).__printCalls)).toBe(0);
+  await expect(page.locator('[data-tj-print-root]')).toHaveCount(0);
+  page.once('dialog',async dialog=>{await dialog.accept();});
+  await button.click();
+  expect(await page.evaluate(()=>(window as any).__printCalls)).toBe(1);
+  await expect(page.locator('[data-tj-print-root]')).toHaveCount(1);
+  await expect(page.locator('form.bazi-input-card')).toBeVisible();
+  await page.emulateMedia({media:'print'});
+  await expect(page.getByTestId('core-interpretation')).toBeVisible();
+  await expect(page.locator('form.bazi-input-card')).not.toBeVisible();
+  await expect(page.getByTestId('report-navigator')).not.toBeVisible();
+  await expect(page.getByTestId('dual-layer-toggle')).not.toBeVisible();
+  await expect(page.locator('.dual-professional-hint').first()).not.toBeVisible();
+  await expect(page.locator('.bazi-audit-details')).toHaveJSProperty('open',false);
+  await expect(page.locator('.bazi-audit-details > :not(summary)').first()).not.toBeVisible();
+  await expect(page.locator('.bazi-trace')).toHaveCount(0);
+  // Browser-generated file contains only the scoped DOM with print styling.
+  await page.pdf({path:testInfo.outputPath('public-report.pdf'),format:'A4',printBackground:true,displayHeaderFooter:false});
+  await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+  await page.emulateMedia({media:'screen'});
+  await expect(page.locator('[data-tj-print-root], [data-tj-print-path], [data-tj-print-hidden]')).toHaveCount(0);
+  await expect(button).toBeVisible();
+  await expect(page.locator('form.bazi-input-card')).toBeVisible();
+  expect(calls.posts.length).toBe(count);expect(calls.unhandled).toEqual([]);
+  expect(await page.evaluate(()=>JSON.stringify(Object.entries(localStorage).sort()))).toBe(localBefore);
+  // Professional mode is user-selected; only opened disclosures print.
+  await reportMode(page).getByRole('tab',{name:'专业详解'}).click();
+  await expect(page.locator('.bazi-audit-details')).toHaveJSProperty('open',true);
+  await expect(page.locator('.bazi-trace')).toHaveJSProperty('open',false);
+  await page.locator('.bazi-trace > summary').click();
+  await expect(page.locator('.bazi-trace')).toHaveJSProperty('open',true);
+  page.once('dialog',dialog=>dialog.accept());
+  await button.click();
+  await page.emulateMedia({media:'print'});
+  await expect(page.locator('[data-tj-print-root]')).toHaveAttribute('data-mode','pro');
+  await expect(page.locator('.bazi-trace > :not(summary)').first()).toBeVisible();
+  await page.pdf({path:testInfo.outputPath('professional-report.pdf'),format:'A4',displayHeaderFooter:false,printBackground:true});
+  await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+  await page.emulateMedia({media:'screen'});
+  await expect(page.locator('[data-tj-print-root],[data-tj-print-path],[data-tj-print-hidden]')).toHaveCount(0);
+  await expect(reportMode(page)).toHaveAttribute('data-mode','pro');
+  expect(calls.posts.length).toBe(count);expect(calls.unhandled).toEqual([]);
+});
+test("static six-yao demonstration does not offer real-result printing",async({page})=>{
+  await page.goto('/liuyao/result');
+  await expect(navigation(page)).toBeVisible();
+  await expect(page.getByRole('button',{name:'打印当前解读或另存 PDF'})).toHaveCount(0);
 });

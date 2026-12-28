@@ -38,3 +38,79 @@
 .dual-professional-hint .when-open,
 :is(.dual-professional,.dual-evidence) > details[open] > summary .when-closed { display: none; }
 :is(.dual-professional,.dual-evidence) > details[open] > summary .when-open { display: inline; }
+
+/* Only the explicitly selected report is printed. The live page and its
+ * screen layout are untouched; no navigation, form, hidden section, or
+ * unrelated report enters this print area. Preserve diagram/palace cells. */
+@page tianji-report { margin: 10mm; background: white; }
+@media print {
+  html:has(body[data-tj-print-path]) { color-scheme: light !important; background: white !important; }
+  body[data-tj-print-path], body[data-tj-print-path] [data-tj-print-path] {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: white !important;
+  }
+  [data-tj-print-path] > :not([data-tj-print-path]):not([data-tj-print-root]),
+  [data-tj-print-root] :is([data-tj-print-hidden], .report-navigator, .dual-layer-toggle, .dual-professional-hint, .text-action, .ziwei-palace-views, .ziwei-star-controls, .yearly-dayun-switch, form, input, select, textarea),
+  [data-tj-print-root] details:not([open]) > :not(summary) {
+    display: none !important;
+  }
+  [data-tj-print-root] {
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    color: #24382e;
+    --ink: #173f36;
+    --ink-soft: #435d50;
+    --gold: #86612e;
+    --paper: #fff;
+    --panel: #fff;
+    --panel-ink: #24382e;
+    --panel-border: #dddcd1;
+    --panel-muted: #435d50;
+    --hair: #dddcd1;
+    --entry-surface: #fff;
+    --entry-border: #dddcd1;
+    --entry-muted: #435d50;
+    page: tianji-report;
+    print-color-adjust: exact;
+  }
+  [data-tj-print-root]::before {
+    content: "天机 · 当前解读记录（仅当前展开内容）";
+    display: block;
+    margin-bottom: 12pt;
+    color: #24382e;
+    font-weight: 700;
+  }
+  [data-tj-print-root][data-mode="pro"]::before {
+    content: "天机 · 专业详解记录（仅当前展开内容）";
+  }
+  [data-tj-print-root] :is(.dual-core,.dual-professional,.dual-evidence) { margin-bottom: 8pt; }
+  [data-tj-print-root] .dual-core { padding: 9pt; }
+  [data-tj-print-root] .dual-core-body p { line-height: 1.55; margin-bottom: 5pt; }
+  [data-tj-print-root] .dual-professional-body { padding: 9pt 10pt; }
+  [data-tj-print-root] :is(.qb-conclusion,.qb-timeline,.qb-boundary,.qb-presentation,.qb-classics,.qb-narrative,.qb-trace) { padding: 9pt; margin-bottom: 8pt; }
+  [data-tj-print-root] :is(.result-basic,.template-chart,.result-placeholder,.template-result .result-basic) { padding: 8pt; margin-bottom: 7pt; }
+  [data-tj-print-root] .result-section-heading { margin-bottom: 5pt; }
+  [data-tj-print-root] .result-placeholder p { margin: 4pt 0; line-height: 1.5; }
+  [data-tj-print-root] :is(.dual-professional,.dual-evidence) > details > summary { padding: 7pt 10pt; }
+  [data-tj-print-root] :is(h2,h3,h4,.eyebrow) { break-after: avoid; }
+  [data-tj-print-root] details[open] > summary { break-after: avoid; }
+  [data-tj-print-root] details:not([open]) { break-inside: avoid; }
+  [data-tj-print-root] .bazi-pillars { grid-template-columns: repeat(4,minmax(0,1fr)); break-inside: avoid; }
+  [data-tj-print-root] .bazi-pillars article { padding: 8pt; min-height: 0; }
+  [data-tj-print-root] .ziwei-palace-grid--chart { grid-template-rows: repeat(4,minmax(85px,auto)); min-width: 0; break-inside: avoid; }
+  [data-tj-print-root] .ziwei-palace-cell { padding: 5pt; }
+  [data-tj-print-root] .ziwei-palace-center { padding: 7pt; }
+  [data-tj-print-root] :is(figure, table tr) { break-inside: avoid; }
+}

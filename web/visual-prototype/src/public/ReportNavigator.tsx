@@ -1,6 +1,7 @@
-import { useId, useEffect, useState, type RefObject } from "react";
+import { useId, useEffect, useRef, useState, type RefObject } from "react";
 import { Icon } from "../shared/Icon";
 import "./report-navigator.css";
+import { prepareReportPrint } from "./reportPrint";
 
 /** UI-only reporting index: reads explicit section labels from the current
  * mounted report. It neither reads prediction data nor duplicates evidence.
@@ -33,10 +34,27 @@ function collect(root: HTMLElement): Chapter[] {
   const topEvidence = candidates.some(item => !item.nested && item.kind === "evidence");
   return candidates.filter(item => !item.nested || !topEvidence).map(({element,label,kind}) => ({element,label,kind}));
 }
-export function ReportNavigator({ container }: { container: RefObject<HTMLDivElement | null> }) {
+export function ReportNavigator({ container, printable = false }: { container: RefObject<HTMLDivElement | null>; printable?: boolean }) {
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [expanded, setExpanded] = useState(false);
   const controlsId = useId();
+  const cleanupPrint = useRef<(() => void) | null>(null);
+  const [printError, setPrintError] = useState(false);
+  useEffect(() => () => cleanupPrint.current?.(), [printable]);
+  function printCurrent() {
+    const root = container.current;
+    if (!printable || !root?.isConnected || !collect(root).some(item => item.kind === "core")) return;
+    setPrintError(false);
+    if (!window.confirm("仅打印当前已展开的解读区域，不含其他页面。文件可能含个人资料；请自行保管，并关闭浏览器打印页眉页脚，避免保存网址参数。继续打印或另存 PDF？")) return;
+    cleanupPrint.current?.();
+    try {
+      cleanupPrint.current = prepareReportPrint(root);
+      window.print();
+    } catch {
+      cleanupPrint.current?.();
+      setPrintError(true);
+    }
+  }
   useEffect(() => {
     const root = container.current;
     if (!root) return;
@@ -53,7 +71,7 @@ export function ReportNavigator({ container }: { container: RefObject<HTMLDivEle
   const core = chapters.find(item => item.kind === "core");
   // Before a result (e.g. yearly's initial shared wrapper) the directory
   // must stay absent. A report with no other chapter needs no directory.
-  if (!core || chapters.length < 2) return null;
+  if (!core || (!printable && chapters.length < 2)) return null;
   const evidence = chapters.find(item => item.kind === "evidence");
 
   function jump(item: Chapter) {
@@ -96,6 +114,8 @@ export function ReportNavigator({ container }: { container: RefObject<HTMLDivEle
       </button>
       <button type="button" className="report-quick-jump" aria-label="跳转到核心解读" onClick={() => jump(core)}>核心</button>
       {evidence && <button type="button" className="report-quick-jump" aria-label="跳转到典籍或依据" onClick={() => jump(evidence)}>依据</button>}
+      {printable && <button type="button" className="report-quick-jump report-print-button" onClick={printCurrent} aria-label="打印当前解读或另存 PDF">打印/PDF</button>}
+      {printError && <span role="status">未能打开打印窗口，请重试。</span>}
     </div>
     <div id={controlsId} className="report-navigator-list" hidden={!expanded}>
       <ol>{ordered.map((item, index) => <li key={index}>

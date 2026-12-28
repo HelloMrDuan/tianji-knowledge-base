@@ -171,7 +171,7 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
 
   return (
         <section ref={reportRef} className="live-result liuyao-live-report" aria-label={professional ? "六爻真实计算结果" : undefined}>
-          <DualLayer>
+          <DualLayer printable>
           <DualLayerToggle />
           <div className="live-result-head">
             <div>

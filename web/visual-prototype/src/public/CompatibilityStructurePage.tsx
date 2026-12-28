@@ -581,7 +581,7 @@ export function CompatibilityStructurePage() {
       )}
 
       {result && (
-        <DualLayer>
+        <DualLayer printable>
         <section className="compat-result">
           <header className="compat-result-head">
             <div>

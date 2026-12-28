@@ -381,7 +381,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
       </div>
       )}
       <div className="result-layout">
-        <DualLayer>
+        <DualLayer printable={!!(realMode && result)}>
         <div className="result-content">
           <section className="result-basic">
             <div className="result-section-heading">

@@ -1233,7 +1233,7 @@ export function LifeOverviewPage() {
       )}
 
       {result && (
-        <DualLayer>
+        <DualLayer printable>
         <section className="life-result">
           <header className="life-result-head">
             <div>
