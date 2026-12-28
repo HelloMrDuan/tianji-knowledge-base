@@ -20,17 +20,25 @@ class FormalSealedTest(unittest.TestCase):
         old={"classics":7,"chapters":45,"sections":185,"terms":39,"rules":51,"concepts":18}
         inc={"classics":4,"chapters":4,"sections":63,"terms":31,"rules":0,"concepts":0}
         third={"classics":2,"chapters":4,"sections":44,"terms":22,"rules":0,"concepts":0}
+        fourth={"classics":2,"chapters":2,"sections":8,"terms":4,"rules":0,"concepts":0}
+        old_pins={'classics': 'a8a2adf160e1b097349a8204d46c3bd7a4deb14243ace8825bc9b76805feec17', 'chapters': '8800f4b1659a6c156058fd76ed7e5ff8e50f9af51af71aa8d294c4eb46feb185', 'sections': '08f91afdaab544a847f599aa8ee6215808a57404d4801115cf06035c210d0922', 'terms': '55f9877ed40e563f4dc0a1ad3d2997154266f2da5f6fb42bcb5f8c45d7cadd90', 'rules': '7b27d0e5ec36621ddf094584fc70ae1991bb823a9127a6e85cd372916b7a302a', 'concepts': '56ae695e71c49a6c7e8052b265463d4beda9e05598785270e7530a1bb3fc4844'}
         for k,n in old.items():
             original_group=[x for x in b[k] if ".sanming-culture" in x["id"]]
             new_group=[x for x in b[k] if ".sanming-ganzhi-gloss-v1." in x["id"]]
-            self.assertEqual(len(b[k]),n+inc[k]+third[k])
+            fourth_group=[x for x in b[k] if ".sanming-four-name-v1." in x["id"]]
+            self.assertEqual(len(b[k]),n+inc[k]+third[k]+fourth[k])
             self.assertEqual(len(original_group),inc[k])
             self.assertEqual(len(new_group),third[k])
+            self.assertEqual(len(fourth_group),fourth[k])
             self.assertEqual(len({x["id"] for x in b[k]}),len(b[k]))
-            self.assertEqual(len(b[k])-len(original_group)-len(new_group),n)
+            self.assertEqual(len(b[k])-len(original_group)-len(new_group)-len(fourth_group),n)
             self.assertFalse({x["id"] for x in original_group}&{x["id"] for x in new_group})
+            previous=b[k][:-fourth[k]] if fourth[k] else b[k]
             if third[k]:
-                self.assertEqual(b[k][-third[k]:],new_group)
+                self.assertEqual(previous[-third[k]:],new_group)
+            if fourth[k]:
+                self.assertEqual(b[k][-fourth[k]:],fourth_group)
+            self.assertEqual(hashlib.sha256(json.dumps(previous,ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest(),old_pins[k])
     def test_source_actual_bytes_pinned(self):
         for sid,pin in PINS.items():
             src=self.resolver.sources[sid]; path=ROOT/src["content_path"]

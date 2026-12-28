@@ -18,6 +18,9 @@ DREAM_THIRD_AUDIT="280716f5daf9602f6a61c7c6cca729e99f5f850edd63bbe3862f6f9b31121
 GANZHI_IDS={"bazi.source.sanming-ganzhi-gloss-nlc-v1","bazi.source.sanming-ganzhi-gloss-harvard-v1"}
 GANZHI_SOURCE="73c414e37c9db0da1833a92655a080885923ca2a4d7c16be4e7ed3504acd9765"
 GANZHI_AUDIT="9383674ce6e1393460ecefdc10450cfbc7a611ebf2be14ad5a113dad1b383f60"
+FOUR_NAME_IDS={"bazi.source.sanming-four-name-nlc-v1","bazi.source.sanming-four-name-harvard-v1"}
+FOUR_NAME_SOURCE="775e4dbd75b643fab67e1ac5f9319073189c5061bb484c3040d69ccf6be65af1"
+FOUR_NAME_AUDIT="298718f5338e1748f2fe2db83e2f2e1b8bef52c4239a5170e62dd3e518f2bd02"
 ADMITTED_OTHER_IDS=['fengshui.source.bazhai-saoye-v1', 'fengshui.source.yangzhai-tianyige-wanli-v1', 'liuren.source.mengxi-nlc-ming-heavenly-generals-v1', 'liuren.source.zhinan-nlc-1925-heavenly-generals-v1']
 ADMITTED_OTHER_SOURCE='89dc7c60aafa67f5741d2f1f7f9a341d3ca0e3d725adb1f4242490935fd07046'
 ADMITTED_OTHER_AUDIT='de9fb1591a36af90147026ade362afbca4746a6e3901290afe8a12b5327c0ca2'
@@ -30,19 +33,20 @@ PINS={
 def read(path):return json.loads((ROOT/path).read_text())
 def digest(rows):return hashlib.sha256(json.dumps(sorted(rows,key=lambda x:x["source_id"]),sort_keys=True,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
 def verify_registry(src,audit):
-    for obj,key,h1,h2,h3,h4,h5 in [(src,"sources",OLD_SOURCE,DREAM_SOURCE,ADMITTED_OTHER_SOURCE,DREAM_THIRD_SOURCE,GANZHI_SOURCE),(audit,"lineages",OLD_AUDIT,DREAM_AUDIT,ADMITTED_OTHER_AUDIT,DREAM_THIRD_AUDIT,GANZHI_AUDIT)]:
+    for obj,key,h1,h2,h3,h4,h5,h6 in [(src,"sources",OLD_SOURCE,DREAM_SOURCE,ADMITTED_OTHER_SOURCE,DREAM_THIRD_SOURCE,GANZHI_SOURCE,FOUR_NAME_SOURCE),(audit,"lineages",OLD_AUDIT,DREAM_AUDIT,ADMITTED_OTHER_AUDIT,DREAM_THIRD_AUDIT,GANZHI_AUDIT,FOUR_NAME_AUDIT)]:
         rows=obj[key];by_id={r["source_id"]:r for r in rows}
-        assert len(rows)==len(by_id)==120
-        assert all(s in by_id for s in DREAM_IDS|set(PINS)|set(ADMITTED_OTHER_IDS)|DREAM_THIRD_IDS|GANZHI_IDS)
-        assert digest([r for sid,r in by_id.items() if sid not in DREAM_IDS|set(PINS)|set(ADMITTED_OTHER_IDS)|DREAM_THIRD_IDS|GANZHI_IDS])==h1
+        assert len(rows)==len(by_id)==122
+        assert all(s in by_id for s in DREAM_IDS|set(PINS)|set(ADMITTED_OTHER_IDS)|DREAM_THIRD_IDS|GANZHI_IDS|FOUR_NAME_IDS)
+        assert digest([r for sid,r in by_id.items() if sid not in DREAM_IDS|set(PINS)|set(ADMITTED_OTHER_IDS)|DREAM_THIRD_IDS|GANZHI_IDS|FOUR_NAME_IDS])==h1
         assert digest([by_id[s] for s in DREAM_IDS])==h2
         assert digest([by_id[s] for s in ADMITTED_OTHER_IDS])==h3
         assert digest([by_id[s] for s in DREAM_THIRD_IDS])==h4
         assert digest([by_id[s] for s in GANZHI_IDS])==h5
+        assert digest([by_id[s] for s in FOUR_NAME_IDS])==h6
     by_id={r["source_id"]:r for r in src["sources"]}
     audit_by={r["source_id"]:r for r in audit["lineages"]}
     assert set(by_id)==set(audit_by)
-    assert collections.Counter(r["evidence_level"] for r in by_id.values())=={"C":114,"D":6}
+    assert collections.Counter(r["evidence_level"] for r in by_id.values())=={"C":116,"D":6}
     for sid,pin in PINS.items():
         s=by_id[sid];a=audit_by[sid]
         assert (s["catalog_id"],s["pdf_sha256"],s["sha256"])==pin
@@ -56,6 +60,13 @@ def verify_registry(src,audit):
         assert audit_by[sid]["lineage_group"]==audit_by[old]["lineage_group"] and audit_by[sid]["grade_ceiling"]=="C"
         assert all(by_id[sid][k]==by_id[old][k] for k in ("catalog_id","pdf_sha256","public_domain","provenance_kind","evidence_level","kind"))
         assert by_id[sid]["sha256"]!=by_id[old]["sha256"] and by_id[sid]["content_path"]!=by_id[old]["content_path"]
+    for sid,old in (("bazi.source.sanming-four-name-nlc-v1","bazi.source.sanming-ganzhi-gloss-nlc-v1"),("bazi.source.sanming-four-name-harvard-v1","bazi.source.sanming-ganzhi-gloss-harvard-v1")):
+        assert audit_by[sid]["lineage_group"]==audit_by[old]["lineage_group"]
+        assert audit_by[sid]["grade_ceiling"]=="C"
+        assert audit_by[sid]["edition_status"]==audit_by[sid]["authority_status"]=="unverified"
+        assert all(by_id[sid][k]==by_id[old][k] for k in ("public_domain","provenance_kind","evidence_level","kind"))
+        assert all(by_id[sid][k]!=by_id[old][k] for k in ("catalog_id","pdf_sha256","sha256","content_path"))
+        assert by_id[sid]["commit"] is None and by_id[sid]["blob_sha"] is None
 class FormalSourceTest(unittest.TestCase):
     def setUp(self):
         self.src=read(Path("config/knowledge_sources.json"));self.audit=read(Path("config/phase2_source_audit.json"))

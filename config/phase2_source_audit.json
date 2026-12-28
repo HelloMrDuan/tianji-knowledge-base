@@ -968,6 +968,22 @@
       "authority_status": "unverified",
       "grade_ceiling": "C",
       "review_basis": "已批准《三命通会》公版逐条审定；哈佛燕京约1735补刊本 PDF af48a02807222915574a7b03f2bcda1dea2810f69fe7112ee8c40967bc8de2d5，仅两个释名篇22符号非连续短引；与原纳音条目同馆同版不作为新增独立刊本或独立学说证据。"
+    },
+    {
+      "source_id": "bazi.source.sanming-four-name-nlc-v1",
+      "lineage_group": "sanming-nlc-17605",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "公版扫描源逐字复核，四个古代命名短引与原页列位置；同一古书不同刊式不视为独立学说。"
+    },
+    {
+      "source_id": "bazi.source.sanming-four-name-harvard-v1",
+      "lineage_group": "sanming-harvard-53262215",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "公版扫描源逐字复核，四个古代命名短引与原页列位置；同一古书不同刊式不视为独立学说。"
     }
   ],
   "claim_comparisons": [

@@ -1,0 +1,49 @@
+"""Actual source-verified private read-only four-name admission."""
+import copy
+import hashlib
+import unittest
+from pathlib import Path
+from tianji_kb.resolver import EvidenceResolver
+from tianji_kb.runtime_catalog import digest,RuntimeUnavailable
+from tianji_kb.bazi_four_name_culture import (lookup,ALIASES,NAMES,SIDS,SOURCE_SHA,PINS,MARK)
+
+ROOT=Path(__file__).resolve().parents[1]
+
+class FourNameSealedTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):cls.resolver=EvidenceResolver(ROOT,review_sources=True)
+    def test_real_source_bytes_citations_aliases_and_pins(self):
+        m=self.resolver.model
+        for sid,pin in zip(SIDS,SOURCE_SHA):
+            s=m["sources"][sid];self.assertEqual(s["sha256"],pin)
+            self.assertEqual(hashlib.sha256((self.resolver.root/s["content_path"]).read_bytes()).hexdigest(),pin)
+        for query,key in ALIASES.items():
+            with self.subTest(query=query):
+                r=lookup(query,m);self.assertEqual(r["key"],key);self.assertEqual(r["historical_name"],NAMES[key])
+                self.assertFalse(r["ai_enabled"]);self.assertEqual([x["grade"] for x in r["editions"]],["C","C"])
+                self.assertEqual(r["editions"][0]["text"],r["editions"][1]["text"])
+                self.assertEqual(digest({k:v for k,v in r.items() if k not in ("status","scope","ai_enabled")}),PINS[key])
+    def test_exact_additions_and_not_rules(self):
+        b=next(x for x in self.resolver.model["bundles"] if x["domain"]=="bazi")
+        for k,v in {"classics":2,"chapters":2,"sections":8,"terms":4,"rules":0,"concepts":0}.items():
+            group=[r for r in b[k] if "."+MARK+"." in r["id"]]
+            self.assertEqual(len(group),v,k)
+            if v:self.assertEqual(b[k][-v:],group)
+    def test_missing_source_or_tamper_fails_closed(self):
+        original=self.resolver.model
+        for sid in SIDS:
+            m=dict(original,sources=dict(original["sources"]));m["sources"].pop(sid)
+            for name in NAMES:
+                with self.assertRaises(RuntimeUnavailable):lookup(name,m)
+        for field in ("sha256","pdf_sha256","evidence_level","catalog_id"):
+            m=dict(original,sources=dict(original["sources"]))
+            m["sources"][SIDS[0]]=dict(m["sources"][SIDS[0]],**{field:"invalid"})
+            with self.assertRaises(RuntimeUnavailable):lookup("印",m)
+        for field in ("text","locator","review","source_id"):
+            m=dict(original,entities=dict(original["entities"]))
+            sid="bazi.section."+MARK+".nlc.00";tid="bazi.term."+MARK+".00"
+            entry=copy.deepcopy(m["entities"][sid][1]);entry[field]="invalid"
+            m["entities"][sid]=("sections",entry)
+            if field=="text":
+                term=copy.deepcopy(m["entities"][tid][1]);term["source_refs"][0]["original_text"]="invalid";m["entities"][tid]=("terms",term)
+            with self.assertRaises(RuntimeUnavailable):lookup("印",m)

@@ -11,3 +11,9 @@
 .bazi-culture-editions article{min-width:0;padding:.7rem;border:1px solid var(--paper-border,#b4a389);border-radius:6px}
 .bazi-culture-result blockquote{margin:.5rem 0}
 @media(max-width:600px){.bazi-culture-editions{grid-template-columns:1fr}}
+
+/* Four historical names: explicit accessible touch targets, scoped only here. */
+#bazi-four-name-culture summary{min-height:44px}
+#bazi-four-name-culture .bazi-culture-control select,
+#bazi-four-name-culture .bazi-culture-control button{min-height:44px;max-width:100%}
+@media(max-width:480px){#bazi-four-name-culture .bazi-culture-control label{flex-basis:100%}#bazi-four-name-culture .bazi-culture-control select{flex:1 1 100%}}

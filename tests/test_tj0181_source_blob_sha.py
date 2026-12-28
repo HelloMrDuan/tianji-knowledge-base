@@ -294,6 +294,8 @@ EXPECTED_LIBRARY_SCANS = {
         'af48a02807222915574a7b03f2bcda1dea2810f69fe7112ee8c40967bc8de2d5',
         'data/quarantine/public_domain_snapshots/sanming_ganzhi_gloss/harvard-v1.json',
         'cc8412f0a9c1d0bdd3fe25fcc8622440cfba2c2bb0e02b2e13d79f9c26123fb6'),
+    'bazi.source.sanming-four-name-nlc-v1': ('National Library of China', 'NLC892-411999029701-67240_三命通會_第9冊.pdf', 'NLC892-411999029701-67240', '0e67d177f4fe346988f67df33fe82df9df1bdecbd21d359f07716b6b95eda5d1', 'data/quarantine/public_domain_snapshots/sanming_four_name/nlc-v1.json', '67a7325a1860a71c015869f7be416e040e8c6adff7a3c821f5c5e2efde001310'),
+    'bazi.source.sanming-four-name-harvard-v1': ('Harvard-Yenching Library', 'Harvard_drs_53262215_三命通會_v.5卷之五.pdf', 'DRS 53262215 v.5', 'ecf33909cf47822f144f315935e377fd1bc8475533db7497230a2a819b191831', 'data/quarantine/public_domain_snapshots/sanming_four_name/harvard-v1.json', 'd46b099349a2eca345e8357e45e1dc94e6047cd64cf0d78e2d51162321e095ea'),
 }
 LIBRARY_SCAN_NO_BLOB = set(EXPECTED_LIBRARY_SCANS)
 SCAN_PIN_FIELDS = ("repository", "path", "catalog_id", "pdf_sha256", "content_path", "sha256")
@@ -410,7 +412,7 @@ class Tj0181SourceBlobShaTests(unittest.TestCase):
         by_id = {s["source_id"]: s for s in sources}
         self.assertEqual({s["source_id"] for s in sources
                           if s.get("provenance_kind") == "library_scan"}, LIBRARY_SCAN_NO_BLOB)
-        self.assertEqual(len(LIBRARY_SCAN_NO_BLOB), 18)
+        self.assertEqual(len(LIBRARY_SCAN_NO_BLOB), 20)
         for sid in sorted(LIBRARY_SCAN_NO_BLOB):
             with self.subTest(source_id=sid):
                 self.assertTrue(library_scan_matches_pin(by_id[sid]))
