@@ -152,3 +152,26 @@ test("missing, dangling, duplicate or unbound rule evidence is withheld without 
   await expect(pane).not.toContainText("internal.private.id");
  }
 });
+
+for(const theme of ["night","paper"] as const){
+ test("professional source retains literal whitespace and excerpt boundaries ("+theme+")",async({page})=>{
+  const quote="合成甲  乙\n合成丙\n丁";
+  await page.route("**/api/v1/public/execute",r=>{
+   const f=fixture() as any;f.evidence.E03={...f.evidence.E03,original_text:quote};
+   return r.fulfill({json:f});
+  });
+  await page.goto("/liuren/result?value="+encodeURIComponent("2025-02-27T01:30:00+08:00"));
+  if(theme==="paper")await page.getByRole("button",{name:"切换为米白宣纸主题"}).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme",theme);
+  const source=page.locator(".liuren-selection-citations");await expect(source).toBeVisible();
+  const text=source.locator('[data-selection-evidence="E03"] [data-citation-text]');await expect(text).toBeVisible();
+  expect(await text.textContent()).toBe(quote);
+  expect(await text.innerText()).toBe(quote);
+  expect(await text.evaluate(el=>getComputedStyle(el).whiteSpace)).toBe("pre-wrap");
+  await expect(source.locator("blockquote").first()).toContainText("原文截取");
+  for(const width of [360,390,1280]){
+   await page.setViewportSize({width,height:844});
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  }
+ });
+}

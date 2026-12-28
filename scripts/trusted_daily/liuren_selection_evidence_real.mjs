@@ -82,7 +82,9 @@ try {
   for(const [idx,id] of publicC.entries()){
    const row=body.evidence[id],actual=pane.locator("[data-selection-evidence='"+id+"']");
    check(tag+"_title_"+idx,await actual.locator("[data-citation-title]").textContent()===row.classic_title);
-   check(tag+"_quote_"+idx,await actual.locator("[data-citation-text]").textContent()===row.original_text);
+   check(tag+"_quote_"+idx,await actual.locator("[data-citation-text]").textContent()===row.original_text&&
+     await actual.locator("[data-citation-text]").innerText()===row.original_text&&
+     await actual.locator("[data-citation-text]").evaluate(el=>getComputedStyle(el).whiteSpace)==="pre-wrap");
    const label=await txt(actual.locator(".liuren-selection-grade"));
    check(tag+"_excerpt_"+idx,label.includes("C级")&&label.includes(row.original_text_excerpt?"原文截取":"短引")&&label.includes("书名截取")===row.classic_title_excerpt);
    result.evidenceRows++;

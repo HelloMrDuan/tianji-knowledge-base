@@ -1340,7 +1340,7 @@ Scenario：`romance`；已执行=True；现有结构公开标志=False；AI=fals
 当前场景可输出结论（只描述事实，不追加吉凶含义）：
 
 - `romance.xianchi_structure`：READY；匹配 `bazi.scenario.xianchi_structure`，事实路径 `/`；deterministic_structure_only。
-- 引擎另有配偶宫、传统配偶星 lens、五合/六合/六害/六冲/三合；当前 romance 只接咸池，这些其他能力已在 compatibility 接入，不能宣称 romance 已输出。
+- 正式 READY claim 仍只有咸池结构；场景另返回原局已审关系 `natal_relations`、原局四柱地支与流年地支的六合/六害/六冲 `annual_branch_relations`、日支配偶宫与流年地支的一对观察 `spouse_palace_year_relations`。显式选择传统口径时还返回配偶星候选位置与流年干支的已审配对 `spouse_star_year_pairing`，未显式选择时不返回配偶星配对块。这些是场景结构事实，不新增 READY claim，不判断合化效力、旺衰喜忌、婚期或吉凶。
 
 当前禁止结论：结婚时间；桃花概率；由咸池推人品；由官星推现代伴侣身份。
 

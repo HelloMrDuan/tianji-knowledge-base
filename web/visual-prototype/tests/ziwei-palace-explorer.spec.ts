@@ -135,10 +135,13 @@ test("real evidence DOM preserves whitespace, exact binding and visibility", asy
  const blocks=panel.locator(".ziwei-palace-source blockquote");
  await expect(blocks).toHaveCount(2);
  for(const [i,row] of rows.entries())expect(await matchesZiweiEvidence(blocks.nth(i),row)).toBe(true);
- // Old aggregate substring gate actually fails when Chromium collapses whitespace.
- expect((await blocks.nth(0).innerText()).includes(rows[0].original_text!)).toBe(false);
+ // The visible quote now preserves the exact whitespace rather than normalizing it.
+ expect((await blocks.nth(0).innerText()).includes(rows[0].original_text!)).toBe(true);
  expect(await matchesZiweiEvidence(blocks.nth(0),rows[1])).toBe(false);
  const p=blocks.nth(0).locator("p");
+ await p.evaluate(el=>{el.style.whiteSpace="normal";});
+ expect(await matchesZiweiEvidence(blocks.nth(0),rows[0])).toBe(false);
+ await p.evaluate(el=>{el.style.whiteSpace="";});
  await p.evaluate(el=>{el.textContent="第一行 第二行  末尾";});
  expect(await matchesZiweiEvidence(blocks.nth(0),rows[0])).toBe(false);
  await p.evaluate((el,raw)=>{el.textContent=raw;el.style.visibility="hidden";},rows[0].original_text!);
@@ -207,3 +210,26 @@ test("reverse index refuses missing stars, duplicate four targets and unbound im
   await expect(index).not.toContainText("天魁");
  }
 });
+
+for(const theme of ["night","paper"] as const){
+ test("professional source retains literal whitespace and excerpt boundaries ("+theme+")",async({page})=>{
+  const quote="合成甲  乙\n合成丙\n丁";
+  await page.route("**/api/v1/public/execute",r=>{
+   const f=structuredClone(fixture) as any;f.evidence={E01:{classic_title:"合成来源",original_text:quote,evidence_level:"C",classic_title_excerpt:true,original_text_excerpt:true},E02:{classic_title:"不应展示",original_text:"D级合成",evidence_level:"D"}};
+   return r.fulfill({json:f});
+  });
+  await page.goto("/ziwei/result?value="+encodeURIComponent("1996-05-18T09:30:00+08:00")+"&year_boundary=lunar-new-year");
+  if(theme==="paper")await page.getByRole("button",{name:"切换为米白宣纸主题"}).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme",theme);
+  const source=page.locator(".ziwei-palace-source");await expect(source).toBeVisible();await source.locator("summary").click();
+  const text=source.locator('blockquote p');await expect(text).toBeVisible();
+  expect(await text.textContent()).toBe(quote);
+  expect(await text.innerText()).toBe(quote);
+  expect(await text.evaluate(el=>getComputedStyle(el).whiteSpace)).toBe("pre-wrap");
+  await expect(source.locator("blockquote")).toContainText("书名截取");await expect(source.locator("blockquote")).toContainText("原文截取");await expect(source).not.toContainText("D级合成");
+  for(const width of [360,390,1280]){
+   await page.setViewportSize({width,height:844});
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  }
+ });
+}

@@ -9,7 +9,7 @@ from phase4_helpers import valid_reply
 from tianji_kb.engine import execute
 from tianji_kb.explanation import ExplanationFailure, validate_reply
 from tianji_kb.knowledge import read_json
-from tianji_kb.product_coverage import build_product_coverage, inventory, dependency_report
+from tianji_kb.product_coverage import build_product_coverage, inventory, dependency_report, capability_map
 from tianji_kb.product_claims import product_preflight, validate_calculation_basis, ProductExplanationService, authorize_structural_claim
 from tianji_kb.claim_capabilities import bind_structural_claim
 from tianji_kb.prompts import get_prompt
@@ -136,12 +136,30 @@ class ProductCoverageTests(unittest.TestCase):
         with patch('tianji_kb.engine.EvidenceResolver', return_value=self.resolver), patch('tianji_kb.resolver.EvidenceResolver', return_value=self.resolver):
             profile = execute_scenario('bazi-profile', {'value': '2000-01-01T12:00:00+08:00'})
             romance = execute_scenario('romance', {'birth_value': '2000-01-01T12:00:00+08:00', 'target_year': 2026})
+            romance_with_role = execute_scenario('romance', {
+                'birth_value': '2000-01-01T12:00:00+08:00', 'target_year': 2026,
+                'traditional_role': 'female'})
             pair = execute_scenario('compatibility', {'person_a_birth_value': '2000-01-01T12:00:00+08:00', 'person_b_birth_value': '2001-01-01T12:00:00+08:00'})
         claim = authorize_structural_claim(ROOT, 'bazi-reading', profile, 'bazi.day_master', resolver=self.resolver)
         self.assertEqual(claim['fact_value'], profile['result']['day_master'])
         self.assertTrue(claim['evidence'])
         self.assertFalse(claim['ai_enabled'])
         self.assertTrue(authorize_structural_claim(ROOT, 'romance', romance, 'romance.xianchi_structure', resolver=self.resolver)['evidence'])
+        # Existing result fields are not additional READY claim authorization.
+        for result in (romance['result'], romance_with_role['result']):
+            self.assertIn('natal_relations', result)
+            self.assertEqual(result['annual_branch_relations']['pairs_checked'], 4)
+            self.assertFalse(result['annual_branch_relations']['interpretation_allowed'])
+            self.assertEqual(result['spouse_palace_year_relations']['pairs_checked'], 1)
+            self.assertFalse(result['spouse_palace_year_relations']['interpretation_allowed'])
+        self.assertNotIn('spouse_star_year_pairing', romance['result'])
+        self.assertFalse(romance_with_role['result']['spouse_star_year_pairing']['interpretation_allowed'])
+        self.assertEqual(self.report['romance']['ready_claims'], ['romance.xianchi_structure'])
+        rendered = capability_map(self.report)
+        self.assertIn('正式 READY claim 仍只有咸池结构', rendered)
+        for field in ('natal_relations', 'annual_branch_relations',
+                      'spouse_palace_year_relations', 'spouse_star_year_pairing'):
+            self.assertIn(f'`{field}`', rendered)
         clash = authorize_structural_claim(ROOT, 'compatibility', pair, 'relationship.branch_clash', resolver=self.resolver)
         self.assertTrue(all(r['kind'] == 'clash' for r in clash['fact_value']))
         for forbidden in ('bazi.yongshen', 'fortune.year_good_bad', 'marriage.marriage_date'):

@@ -446,10 +446,11 @@ const ROMANCE_STUB: any = {
     spouse_palace_year_relations: {
       natal_day_branch: "寅",
       target_year_branch: "午",
-      pairs_checked: 3,
-      relations: [
-        { relation_type: "six_harmony", natal_branch: "寅", flow_branch: "午", evidence_ids: ["E-R1"], traditional_result_element: "火" },
-      ],
+      // The backend checks one day-branch pair, not three rule families.
+      // 寅/午 is not an admitted 六合/六害/六冲 pair; no synthetic hit.
+      pairs_checked: 1,
+      interpretation_allowed: false,
+      relations: [],
     },
     spouse_star_year_pairing: null,
     romance_presentation: {
@@ -462,7 +463,7 @@ const ROMANCE_STUB: any = {
           undecided: [{ item: "咸池是否发动", reason: "查表只给目标支，不判定发动。" }],
         },
         {
-          id: "natal_marriage_structure", title: "夫妻宫与流年地支", summary: "夹具夫妻宫摘要：日支寅与流年午六合。",
+          id: "natal_marriage_structure", title: "夫妻宫与流年地支", summary: "夹具夫妻宫摘要：日支寅与流年午本版未命中。",
           facts: [{ label: "日支", value: "寅" }, { label: "流年地支", value: "午" }],
           basis: "夹具依据：六合规则已审。", basis_rules: [],
           undecided: [],
@@ -508,10 +509,11 @@ test.describe("romance presentation layer (TJ-031.24)", () => {
       "solar-term year; reference date fixed to July 1 for stable annual branch selection",
     );
     await expect(page.locator(".romance-result")).not.toContainText("参考日固定为 7 月 1 日");
-    await expect(page.locator(".romance-result")).toContainText("已核对 3 组");
-    await expect(page.locator(".romance-result")).not.toContainText("已核对 1 组");
+    await expect(page.getByLabel("日支与流年地支关系",{exact:true})).toContainText("已核对 1 组");
+    await expect(page.getByLabel("日支与流年地支关系",{exact:true})).toContainText("当前未命中本版已审核");
+    await expect(page.locator(".romance-result")).not.toContainText("已核对 3 组");
     await expect(page.locator(".romance-result")).toContainText("夹具咸池摘要：年支目标酉，日支目标卯，原局月柱命中。");
-    await expect(page.locator(".romance-result")).toContainText("夹具夫妻宫摘要：日支寅与流年午六合。");
+    await expect(page.locator(".romance-result")).toContainText("夹具夫妻宫摘要：日支寅与流年午本版未命中。");
     await assertResultPublicClean(page, ".romance-result");
     await page.setViewportSize({ width: 390, height: 844 });
     await expectNoHorizontalOverflow(page);

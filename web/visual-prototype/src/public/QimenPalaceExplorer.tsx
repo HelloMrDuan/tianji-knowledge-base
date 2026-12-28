@@ -43,7 +43,7 @@ export function QimenPalaceExplorer({result}:{result:ExecuteResponse}){
   const evidence=Object.values(result.evidence).flatMap(row=>{
     const title=row.classic_title||row.title||row.source_title,quote=row.original_text||row.quote;
     return row.evidence_level==="C"&&typeof title==="string"&&title.trim()&&
-      typeof quote==="string"&&quote.trim()?[{title,quote}]:[];
+      typeof quote==="string"&&quote.trim()?[{title,quote,titleExcerpt:row.classic_title_excerpt===true,textExcerpt:row.original_text_excerpt===true}]:[];
   });
   const current=PALACES.find(([id])=>id===selected) || PALACES[4];
   function flags(id:string) {
@@ -80,7 +80,7 @@ export function QimenPalaceExplorer({result}:{result:ExecuteResponse}){
       <p>当前仅基本符号盘；暗干、格局占断、超神接气及置闰未接入，不据此预测结果。</p>
     </div>
     <details className="qimen-palace-source"><summary>本次可公开的已审典籍依据（{evidence.length}）</summary>
-      {evidence.length?evidence.map((row,index)=><blockquote key={index}><strong>{row.title} · C</strong><p>{row.quote}</p></blockquote>):<p>本次响应未返回完整C级短引，不补写来源。</p>}
+      {evidence.length?evidence.map((row,index)=><blockquote key={index}><strong>{row.title} · C{row.titleExcerpt ? " · 书名截取" : ""}{row.textExcerpt ? " · 原文截取" : ""}</strong><p>{row.quote}</p></blockquote>):<p>本次响应未返回完整C级短引，不补写来源。</p>}
     </details>
   </section>;
 }

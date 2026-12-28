@@ -13,3 +13,6 @@
 .liuren-selection-citations blockquote{margin:10px 0;border-left:2px solid var(--gold);padding:6px 10px;color:var(--panel-ink)}
 .liuren-selection-grade{display:block;font-size:12px;line-height:1.5}
 @media(max-width:390px){.liuren-selection-evidence{padding:10px}.liuren-selection-evidence .liuren-selection-facts>div{padding:8px}}
+
+/* Preserve the projected source excerpt literally; wrap even on narrow screens. */
+.public-app .liuren-selection-citations blockquote p { white-space: pre-wrap; overflow-wrap: anywhere; }

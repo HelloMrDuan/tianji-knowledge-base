@@ -141,6 +141,8 @@ function romanceStub(year: number) {
       spouse_palace_year_relations: {
         natal_day_branch: "子",
         target_year_branch: target.branch,
+        pairs_checked: 1,
+        interpretation_allowed: false,
         relations: [
           {
             relation_type: target.relation,

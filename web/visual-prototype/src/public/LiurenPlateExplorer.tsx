@@ -33,7 +33,7 @@ export function LiurenPlateExplorer({result}:{result:ExecuteResponse}){
  function transmissionMarks(earth:string){return transmissions&&sky?transmissions.flatMap((v,i)=>v===sky[earth]?[TRANSMISSIONS[i]]:[]):[]}
  const evidence=Object.values(result.evidence).flatMap(row=>{
   const title=row.classic_title||row.title||row.source_title,quote=row.original_text||row.quote;
-  return row.evidence_level==="C"&&typeof title==="string"&&title.trim()&&typeof quote==="string"&&quote.trim()?[{title,quote}]:[];
+  return row.evidence_level==="C"&&typeof title==="string"&&title.trim()&&typeof quote==="string"&&quote.trim()?[{title,quote,titleExcerpt:row.classic_title_excerpt===true,textExcerpt:row.original_text_excerpt===true}]:[];
  });
  return <><section className="liuren-plate-explorer" aria-label="四课三传天地盘查阅">
   <h3>天地盘与四课三传联查</h3>
@@ -64,7 +64,7 @@ export function LiurenPlateExplorer({result}:{result:ExecuteResponse}){
    </div></>:<p>本次天地盘资料未完整返回，暂不能定位上神或传支。</p>}
   <p>天将未实现：本次六壬不含天将（贵人）排布，不作天将推断。</p>
   <details className="liuren-plate-source"><summary>本次可公开的已审典籍依据（{evidence.length}）</summary>
-   {evidence.length?evidence.map((r,i)=><blockquote key={i}><strong>{r.title} · C</strong><p>{r.quote}</p></blockquote>):<p>本次响应未返回可核验的C级短引，不补写来源。</p>}
+   {evidence.length?evidence.map((r,i)=><blockquote key={i}><strong>{r.title} · C{r.titleExcerpt ? " · 书名截取" : ""}{r.textExcerpt ? " · 原文截取" : ""}</strong><p>{r.quote}</p></blockquote>):<p>本次响应未返回可核验的C级短引，不补写来源。</p>}
   </details>
  </section><LiurenSelectionEvidence result={result}/></>;
 }

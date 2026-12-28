@@ -19,6 +19,8 @@ type Chart=Record<Pillar,PillarValue>;
 type Target={stem:string;branch:string;ganzhi:string;year:number};
 type AnnualRow={pillar:Pillar;branch:string;relation:Relation;element:string|null;citations:string[]};
 type NatalRow={members:{pillar:Pillar;symbol:string}[];element:string|null};
+type SpouseRow={relation_type:Exclude<Relation,"none">;natal_branch:string;flow_branch:string;traditional_result_element?:string;evidence_ids:string[]};
+type SpousePalace={natal_day_branch:string;target_year_branch:string;pairs_checked:1;relations:SpouseRow[]};
 type Basis={target:string|null;natal:Checked<Pillar[]>;annual:Checked<boolean>};
 type Presence={key:string;label:string;computed:boolean;detail:string};
 type Citation={id:string;title:string;quote:string;grade:string;excerpt:boolean};
@@ -127,6 +129,40 @@ function readAnnual(raw:unknown,chart:Chart|null,target:Target|null,approved:boo
  }
  return valid(keys.map(p=>result.find(r=>r.pillar===p)!));
 }
+// The same one-pair fact is rendered in three places. Check its identity,
+// explicit count and boundary, and compare with the day row when the
+// separately returned four-pillar block is valid. No relationship lookup
+// or inference is performed here.
+function readSpousePalace(raw:unknown,chart:Chart|null,target:Target|null,annual:Checked<AnnualRow[]>):Checked<SpousePalace>{
+ if(raw===undefined||raw===null)return missing();
+ if(!rec(raw)||!chart||!target||raw.pairs_checked!==1||raw.interpretation_allowed!==false||
+    (raw.scope!==undefined&&raw.scope!=="reviewed_spouse_palace_day_branch_and_year_pairs")||
+    raw.natal_day_branch!==chart.day.branch||raw.target_year_branch!==target.branch||
+    !Array.isArray(raw.relations)||raw.relations.length>1)return invalid();
+ const relations:SpouseRow[]=[];
+ for(const r of raw.relations){
+  if(!rec(r)||!own(RELATIONS,r.relation_type)||r.relation_type==="none"||
+    r.natal_branch!==chart.day.branch||r.flow_branch!==target.branch||
+    (r.natal_pillar!==undefined&&r.natal_pillar!=="day")||
+    (r.branches!==undefined&&(!Array.isArray(r.branches)||r.branches.length!==2||
+     r.branches[0]!==target.branch||r.branches[1]!==chart.day.branch)))return invalid();
+  if(r.evidence_ids!==undefined&&(!Array.isArray(r.evidence_ids)||
+     !r.evidence_ids.every(id=>typeof id==="string"&&id.trim())))return invalid();
+  const kind=r.relation_type as SpouseRow["relation_type"];
+  const row:SpouseRow={relation_type:kind,natal_branch:chart.day.branch,flow_branch:target.branch,
+   evidence_ids:Array.isArray(r.evidence_ids)?[...new Set(r.evidence_ids as string[])]:[]};
+  if(kind==="six_harmony"){
+   const element=readElement(r.traditional_result_element,[target.branch,chart.day.branch],true);
+   if(!element||(r.transformation_effectiveness_assessed!==undefined&&r.transformation_effectiveness_assessed!==false))return invalid();
+   row.traditional_result_element=element;
+  }else if(Object.hasOwn(r,"traditional_result_element")||Object.hasOwn(r,"transformation_effectiveness_assessed"))return invalid();
+  relations.push(row);
+ }
+ const day=annual.value?.find(r=>r.pillar==="day");
+ if(day&&(day.relation!==(relations[0]?.relation_type??"none")||day.element!==(relations[0]?.traditional_result_element??null)))return invalid();
+ return valid({natal_day_branch:chart.day.branch,target_year_branch:target.branch,pairs_checked:1,relations});
+}
+export const spouseUnavailable=(status:Status)=>status==="missing"?"本次未返回日支配对结果，不作为未命中。":"日支配对结果无法核对，不作为未命中。";
 function readPresence(raw:unknown,role:string,approved:boolean):Checked<Presence[]>{
  if(raw===undefined||!approved)return missing();
  if(!rec(raw)||raw.scope!=="strength_pattern_xiyong_dayun_presence_only"||typeof raw.note!=="string"||!raw.note.trim())return invalid();
@@ -157,9 +193,11 @@ export function readRomanceReviewed(payload:unknown,year:number,role:string){
  const stemGod=flow.flow_stem_ten_god===undefined?missing<string>():
   annualApproved&&chart&&target&&dayMaster===chart.day.stem&&typeof flow.flow_stem_ten_god==="string"&&TEN_GODS.includes(flow.flow_stem_ten_god)&&
   (flow.stem_ten_god===undefined||flow.stem_ten_god===flow.flow_stem_ten_god)?valid(flow.flow_stem_ten_god):invalid<string>();
- return {target,stemGod,yearBasis:readBasis(p.xianchi,p.target_year_activation,chart,target,"year_branch"),
+ const annual=readAnnual(p.annual_branch_relations,chart,target,annualApproved);
+ return {target,stemGod,dayBranch:chart?.day.branch??null,yearBasis:readBasis(p.xianchi,p.target_year_activation,chart,target,"year_branch"),
   dayBasis:readBasis(p.xianchi,p.target_year_activation,chart,target,"day_branch"),
-  natal:readNatal(p.natal_relations,chart,natalApproved),annual:readAnnual(p.annual_branch_relations,chart,target,annualApproved),
+  natal:readNatal(p.natal_relations,chart,natalApproved),annual,
+  spouse:readSpousePalace(p.spouse_palace_year_relations,chart,target,annual),
   presence:readPresence(p.fact_linkage,role,presenceApproved),role};
 }
 type Reviewed=ReturnType<typeof readRomanceReviewed>;

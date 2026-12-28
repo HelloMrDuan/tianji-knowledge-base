@@ -426,7 +426,7 @@ def capability_map(report):
             if c.get('required_input_option'):
                 lines.append(f"  `{cid}` 仅在显式输入 `{json.dumps(c['required_input_option'], ensure_ascii=False)}` 且对应 RuleMatch 实际执行时可用。")
         if pid == 'romance':
-            lines += ['- 引擎另有配偶宫、传统配偶星 lens、五合/六合/六害/六冲/三合；当前 romance 只接咸池，这些其他能力已在 compatibility 接入，不能宣称 romance 已输出。']
+            lines += ['- 正式 READY claim 仍只有咸池结构；场景另返回原局已审关系 `natal_relations`、原局四柱地支与流年地支的六合/六害/六冲 `annual_branch_relations`、日支配偶宫与流年地支的一对观察 `spouse_palace_year_relations`。显式选择传统口径时还返回配偶星候选位置与流年干支的已审配对 `spouse_star_year_pairing`，未显式选择时不返回配偶星配对块。这些是场景结构事实，不新增 READY claim，不判断合化效力、旺衰喜忌、婚期或吉凶。']
         lines += ['', '当前禁止结论：' + '；'.join(p['blocked_claims']) + '。', '', '缺失能力 / 依赖 / 下一批：', '']
         for tid in p['missing_dependencies']:
             t = a['topics'][tid]

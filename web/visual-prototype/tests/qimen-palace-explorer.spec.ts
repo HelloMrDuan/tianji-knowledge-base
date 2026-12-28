@@ -97,3 +97,26 @@ test("incomplete or inconsistent plate layers never invent palace contents",asyn
  await expect(pane).toContainText("地盘资料未完整返回");await expect(pane).toContainText("星资料未完整返回");await expect(pane).toContainText("门资料未完整返回");
  await expect(pane).not.toContainText("本口径中宫未布星");await expect(pane.getByRole("button",{name:"查阅中5宫"})).toContainText("天盘干：庚");
 });
+
+for(const theme of ["night","paper"] as const){
+ test("professional source retains literal whitespace and excerpt boundaries ("+theme+")",async({page})=>{
+  const quote="合成甲  乙\n合成丙\n丁";
+  await page.route("**/api/v1/public/execute",r=>{
+   const f=structuredClone(qimenFixture) as any;f.evidence={E01:{classic_title:"合成来源",original_text:quote,evidence_level:"C",classic_title_excerpt:true,original_text_excerpt:true},E02:{classic_title:"不应展示",original_text:"D级合成",evidence_level:"D"}};
+   return r.fulfill({json:f});
+  });
+  await page.goto("/qimen/result?value="+encodeURIComponent("2026-10-03T09:30:00+08:00"));
+  if(theme==="paper")await page.getByRole("button",{name:"切换为米白宣纸主题"}).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme",theme);
+  const source=page.locator(".qimen-palace-source");await expect(source).toBeVisible();await source.locator("summary").click();
+  const text=source.locator('blockquote p');await expect(text).toBeVisible();
+  expect(await text.textContent()).toBe(quote);
+  expect(await text.innerText()).toBe(quote);
+  expect(await text.evaluate(el=>getComputedStyle(el).whiteSpace)).toBe("pre-wrap");
+  await expect(source.locator("blockquote")).toContainText("书名截取");await expect(source.locator("blockquote")).toContainText("原文截取");await expect(source).not.toContainText("D级合成");
+  for(const width of [360,390,1280]){
+   await page.setViewportSize({width,height:844});
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  }
+ });
+}
