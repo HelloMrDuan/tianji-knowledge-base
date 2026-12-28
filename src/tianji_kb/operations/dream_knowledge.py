@@ -409,9 +409,20 @@ _MENGLIN3_SCENES = {('dream.term.menglin_'+key): re.compile(value)
  'hall_collapses': '堂屋(?:倾塌|塌陷)(?:了)?',
  'outsider_sits_as_hall_host': '(?:外人端坐在自家堂屋主位像主人一样|陌生人坐在堂屋的主人位置)'}.items()}
 
-def _menglin3_matches(term_id, clauses):
+# Candidate fourth batch: same conservative affirmed full-scene gate.
+_MENGLIN4_SCENES = {
+    'dream.term.menglin_imperial_exam_list': re.compile('(?:我|自己)?(?:在古代)?(?:查看|看)(?:古代)?科举(?:放榜|榜单|榜)'),
+    'dream.term.menglin_house_interior_fire': re.compile('(?:我家|自家|自己的家)(?:屋内|宅中|房屋内部|家中|里面)(?:突然)?(?:起火|着火|失火)(?:了)?'),
+    'dream.term.menglin_neighbor_fire_spreads_to_own_room': re.compile('(?:邻居家|邻家)(?:突然)?(?:起火|着火|失火)(?:后)?(?:并|又|随后)?(?:蔓延|烧)(?:到|至|及)(?:我家|自家)(?:房屋|房子|房间)(?:了)?'),
+    'dream.term.menglin_carry_torch_while_walking': re.compile('(?:我|自己)?(?:举着|拿着|手持|执着)(?:一支|一柄|一把)?火把(?:在|沿着)?(?:路上行走|赶路|走路|行路)'),
+    'dream.term.menglin_thief_enters_room_and_leaves': re.compile('(?:小偷|盗贼|贼)(?:进了|进入|进到|走进)(?:我家)?(?:房间|屋内|室内)(?:后)?(?:又|随后|然后)(?:离开|走了|出去了|离去)'),
+}
+
+
+def _menglin3_matches(term_id, clauses, *, patterns=_MENGLIN3_SCENES,
+                      method="bounded_menglin3_scene_after_dream_frame"):
     hits = []
-    pattern = _MENGLIN3_SCENES[term_id]
+    pattern = patterns[term_id]
     for i, clause in enumerate(clauses):
         frame = _MENGLIN2_FRAME.match(clause['text'])
         if frame is None:
@@ -441,12 +452,15 @@ def _menglin3_matches(term_id, clauses):
             local[i] = {**clause, 'text':local_text.replace('害怕','畏惧')}
         if not _menglin_affirmed(local, i):
             continue
-        hits.append({'method':'bounded_menglin3_scene_after_dream_frame',
+        hits.append({'method':method,
                      'alias':None, 'input_spans':[_span(clause)]})
     return hits
 
 
 def _scene_matches(term_id, attrs, clauses):
+    if term_id in _MENGLIN4_SCENES:
+        return _menglin3_matches(term_id, clauses, patterns=_MENGLIN4_SCENES,
+                                 method="bounded_menglin4_scene_after_dream_frame")
     if term_id in _MENGLIN3_SCENES:
         return _menglin3_matches(term_id, clauses)
     if term_id in _MENGLIN2_SCENES or term_id == _MENGLIN2_DECEASED:

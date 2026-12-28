@@ -10,8 +10,10 @@ ROOT=Path(__file__).resolve().parents[1]
 OLD_SOURCE="67bf9cfe4d8809b19a49540c7d163307c56567b0b849ba656cc39ae66455452c"
 OLD_AUDIT="44b0c00fbcbfae4269b6c6f517a37435878cd39b6e9773079aa6c238034b9fcc"
 DREAM_IDS={"dream.source.menglin-harvard-v2","dream.source.menglin-harvard-v6","dream.source.menglin-harvard-v4"}
-DREAM_SOURCE="a30bf716ec49f2ab82bb87f7fe48609eb8943fa334aad648a709308cef912b6b"
-DREAM_AUDIT="2d0d34fc3480378f78d079ca086f08fbc91ba7ecb504f915e198b406beb0470a"
+# Fourth batch: same v6 source, only exact excerpt pin and reviewed scope updated.
+DREAM_SOURCE="3f86ca78d407e512bfefeef6f9cf002293c8cf68054a3a07d81d8be34d55773a"
+# Fourth batch: same v6 source, only exact excerpt pin and reviewed scope updated.
+DREAM_AUDIT="7ece422ddf20b061cbf5dbc65458b64535cecd2b5257547c63c3907f8d65c7ad"
 DREAM_THIRD_IDS={"dream.source.menglin-harvard-"+v for v in ("v9","v10","v7","v8")}
 DREAM_THIRD_SOURCE="122ae1de7bcf792e58c7b2aee081e972202f6fb5a3809be23cddb224cafa7ca1"
 DREAM_THIRD_AUDIT="280716f5daf9602f6a61c7c6cca729e99f5f850edd63bbe3862f6f9b311212a1"
@@ -74,7 +76,7 @@ class FormalSourceTest(unittest.TestCase):
         Draft202012Validator(read(Path("schemas/knowledge/sources.schema.json"))).validate(self.src)
         verify_registry(self.src,self.audit)
     def test_no_old_or_dream_mutation(self):
-        for sid in ("bazi.source.sanmingtonghui","dream.source.menglin-harvard-v2","dream.source.menglin-harvard-v4","fengshui.source.bazhai-saoye-v1","liuren.source.mengxi-nlc-ming-heavenly-generals-v1",*sorted(DREAM_THIRD_IDS),*sorted(GANZHI_IDS)):
+        for sid in ("bazi.source.sanmingtonghui","dream.source.menglin-harvard-v2","dream.source.menglin-harvard-v4","dream.source.menglin-harvard-v6","fengshui.source.bazhai-saoye-v1","liuren.source.mengxi-nlc-ming-heavenly-generals-v1",*sorted(DREAM_THIRD_IDS),*sorted(GANZHI_IDS)):
             src=copy.deepcopy(self.src)
             next(x for x in src["sources"] if x["source_id"]==sid)["title"]="unexpected mutation"
             with self.assertRaises(AssertionError):verify_registry(src,self.audit)

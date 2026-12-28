@@ -234,7 +234,7 @@ EXPECTED_LIBRARY_SCANS = {
         "Harvard 990077598470203941; DRS 53265400; v6",
         "cf5a6179f32c75a24ac07fa31969c66451fdd173e0189c7665d7434a606d86a4",
         "data/quarantine/public_domain_snapshots/harvard/menglin_chongzhen_v6_reviewed_excerpts.txt",
-        "4ed2d93f821e016c9725855e8f2ced4d330d9f59b06fda526cab81de8331f327"),
+        "2ef70888e5ded3b117c22ec3fa51ea118f3c20c90dc3024a8696adafd7d5d57a"),
     'bazi.source.sanming-harvard-yongzheng-v1': ('Harvard-Yenching Library', 'Harvard_drs_53262215_三命通會_v.1序、卷之一、總目.pdf', 'DRS 53262215 v.1', 'af48a02807222915574a7b03f2bcda1dea2810f69fe7112ee8c40967bc8de2d5', 'data/quarantine/public_domain_snapshots/sanming_culture/harvard-v1.json', '346f1b3bc1f81e392f29c97198abc0108240392fb4a2ecbe1bbb87afb9534043'),
     'bazi.source.sanming-harvard-yongzheng-v3': ('Harvard-Yenching Library', 'Harvard_drs_53262215_三命通會_v.3卷之三.pdf', 'DRS 53262215 v.3', 'aa05b09b345ce6c5a821a87346d0e97a3198082554d26aa527183687b4c8cbf9', 'data/quarantine/public_domain_snapshots/sanming_culture/harvard-v3.json', '328adefc22cd7a7b337857f4ff5305d304a62df323c0c6d91efa0e47727e5930'),
     'bazi.source.sanming-nlc-wanli-v1': ('National Library of China', 'NLC892-411999029701-67139_三命通會_第1冊.pdf', 'NLC892-411999029701-67139', 'c86de59f4225cba980d2b28b401b93ab7082195e7a56487ae32b6ea2a25ef6ae', 'data/quarantine/public_domain_snapshots/sanming_culture/nlc-v1.json', '2f85ae87aaf72114d4e08581fc15f2d7be7e2abb208089b44b1d4a6ba67cf458'),

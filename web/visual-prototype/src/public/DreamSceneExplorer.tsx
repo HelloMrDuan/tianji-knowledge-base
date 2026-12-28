@@ -50,6 +50,11 @@ export const DREAM_SCENE_EXAMPLES = [
   { label: "铺设被褥", scene: "铺设被褥", category: "动作", glyph: "褥", hint: "自己铺设被褥", example: "梦见铺被褥" },
   { label: "堂屋倾塌", scene: "堂屋倾塌", category: "家宅", glyph: "舍", hint: "堂屋明确倾倒塌陷", example: "梦见堂屋倾塌" },
   { label: "外人端坐堂屋主位", scene: "外人端坐堂屋主位", category: "家宅", glyph: "堂", hint: "外人坐在自家堂屋主人之位", example: "梦见外人端坐在自家堂屋主位像主人一样" },
+  {"label": "科举看榜", "scene": "科举看榜", "category": "文化", "glyph": "榜", "hint": "查看古代科举榜，非现代成绩", "example": "梦见自己查看古代科举榜单"},
+  {"label": "自家屋内起火", "scene": "自家屋内起火", "category": "家宅", "glyph": "火", "hint": "明确自家屋内起火", "example": "梦见我家屋内起火"},
+  {"label": "邻火延烧自家", "scene": "邻火延烧自家", "category": "家宅", "glyph": "火", "hint": "邻家火延烧至自己房屋", "example": "梦见邻居家起火蔓延到我家房子"},
+  {"label": "持火把行路", "scene": "持火把行路", "category": "动作", "glyph": "火", "hint": "手持火把赶路，不是手电筒", "example": "梦见自己举着火把在路上行走"},
+  {"label": "盗贼入室后离开", "scene": "盗贼入室后离开", "category": "家宅", "glyph": "舍", "hint": "盗贼进入房间后明确离开", "example": "梦见小偷进入我家房间后又离开"},
 ] as const;
 
 type Example = typeof DREAM_SCENE_EXAMPLES[number];

@@ -76,7 +76,7 @@ class MenglinSecondRealTests(unittest.TestCase):
         self.assertEqual([t['id'] for t in b['terms']],ids)
         concept=next(c for c in b['concepts'] if c['id']=='dream.concept.traditional_variant_v1')
         self.assertEqual(concept['attributes']['reviewed_term_ids'],ids)
-        self.assertEqual(len(b['rules']),43)
+        self.assertEqual(len(b['rules']),48)
         self.assertTrue(all(rule['execution_status']=='partially_structured' for rule in b['rules']))
         self.assertTrue(all(not t['attributes']['ai_enabled'] and not t['attributes']['public_enabled'] for t in b['terms']))
         for key in ('v2','v4','v6'):
