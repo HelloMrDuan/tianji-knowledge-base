@@ -1,4 +1,4 @@
-"""Sealed-only real regression: original 24 reviewed scenes and both public routes; exact 19-scene extension identity."""
+"""Sealed-only real regression: original 24 reviewed scenes and both public routes; exact third/fourth extension identity."""
 import unittest
 from pathlib import Path
 from fastapi.testclient import TestClient
@@ -8,6 +8,7 @@ from tianji_kb.knowledge import validate_knowledge
 from test_menglin_first_batch_real import OLD, QUOTES as FIRST_QUOTES
 from test_menglin_first_batch_matcher import CASES as FIRST, PREFIX
 from test_menglin_second_batch_matcher import CASES as SECOND
+from test_menglin_fourth_batch_matcher import SPECS as FOURTH
 
 ROOT=Path(__file__).resolve().parents[1]
 QUOTES={'sudden_strong_wind':'忽起大風','eaves_water_freezes':'簷水滴成冰',
@@ -51,7 +52,7 @@ class MenglinSecondRealTests(unittest.TestCase):
         model=validate_knowledge(ROOT)
         b=next(b for b in model['bundles'] if b['domain']=='dream')
         ids=['dream.term.'+k for k in OLD]+[PREFIX+k for k in FIRST_QUOTES]+[PREFIX+k for k in QUOTES]
-        # The original ordered 24 remain the prefix; the third batch is an exact extension.
+        # The original ordered 24 remain the prefix; the third and fourth batches are exact extensions.
         ids += [
             'dream.term.menglin_cat_catches_mouse',
             'dream.term.menglin_cat_swallows_live_fish',
@@ -72,6 +73,11 @@ class MenglinSecondRealTests(unittest.TestCase):
             'dream.term.menglin_lay_bedding',
             'dream.term.menglin_hall_collapses',
             'dream.term.menglin_outsider_sits_as_hall_host',
+            'dream.term.menglin_imperial_exam_list',
+            'dream.term.menglin_house_interior_fire',
+            'dream.term.menglin_neighbor_fire_spreads_to_own_room',
+            'dream.term.menglin_carry_torch_while_walking',
+            'dream.term.menglin_thief_enters_room_and_leaves',
         ]
         self.assertEqual([t['id'] for t in b['terms']],ids)
         concept=next(c for c in b['concepts'] if c['id']=='dream.concept.traditional_variant_v1')
@@ -139,3 +145,47 @@ class MenglinSecondRealTests(unittest.TestCase):
                         self.assertNotIn(forbidden,response.text)
                     tested+=1
         self.assertEqual(tested,376)
+
+    def test_fourth_batch_exact_policy_and_real_cultural_routes(self):
+        # Pure matcher success is not proof of reachability: assert the actual
+        # source-reviewed policy, retrieval, published result, and refusal.
+        client = TestClient(create_app(admin_read_token='sealed-fixture'))
+        ids = {PREFIX + key for key in FOURTH}
+        labels = {'科举看榜', '自家屋内起火', '邻火延烧自家', '持火把行路', '盗贼入室后离开'}
+        checked = 0
+        for key, (_, positives, negatives) in FOURTH.items():
+            for text in positives + negatives:
+                expected = {PREFIX + key} if text in positives else set()
+                if key == 'neighbor_fire_spreads_to_own_room' and text == '梦见我家屋内起火':
+                    expected = {PREFIX + 'house_interior_fire'}
+                with self.subTest(key=key, text=text):
+                    out = retrieve(text)
+                    rows = [x for x in out['interpretation_candidates'] if x['term_id'] in ids]
+                    self.assertEqual({x['term_id'] for x in rows}, expected)
+                    self.assertFalse(out['ai_enabled'])
+                    for row in rows:
+                        self.assertFalse(row['personal_prediction'])
+                        self.assertEqual(row['evidence_level'], 'C')
+                        refs = [out['evidence'][eid] for eid in row['evidence_ids']]
+                        self.assertTrue(any(ref['original_text'] == row['original_text_short_quote'] for ref in refs))
+                        self.assertEqual(refs[0]['classic_title'], '梦林玄解')
+                        self.assertTrue(all(ref['sha256'] and ref['locator'] for ref in refs))
+                    for route, field in (('/api/v1/dream/culture', 'matches'),
+                                         ('/api/v1/dream/interpret', 'symbols')):
+                        response = client.post(route, json={'dream_text': text})
+                        self.assertEqual(response.status_code, 200)
+                        self.assertEqual(response.headers['cache-control'], 'no-store')
+                        data = response.json()
+                        self.assertFalse(data['ai_enabled'])
+                        self.assertFalse(data['personal_prediction'])
+                        if expected:
+                            self.assertEqual(len(data[field]), 1)
+                            self.assertEqual(data[field][0]['scene'], rows[0]['scene'])
+                            self.assertEqual(data[field][0]['short_quote'], rows[0]['original_text_short_quote'])
+                            self.assertEqual(data[field][0]['source_title'], '梦林玄解')
+                        self.assertEqual({x['scene'] for x in data[field] if x['scene'] in labels}, {r['scene'] for r in rows})
+                        self.assertTrue(all(x['evidence_level'] == 'C' for x in data[field] if x['scene'] in labels))
+                        for forbidden in ('data/canonical/', 'source_id', 'input_spans', 'pdf_sha256'):
+                            self.assertNotIn(forbidden, response.text)
+                    checked += 1
+        self.assertEqual(checked, 40)
