@@ -221,7 +221,7 @@ Scenario：`bazi-profile`；已执行=True；现有结构公开标志=True；AI=
 
 缺失能力 / 依赖 / 下一批：
 
-- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，真太阳时未实现；旧表权重不作通用结论。
+- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，专业八字已提供按需真太阳时研究对照，须明确经度和时区，仅比较日柱与时柱，不替换公开标准时间排盘；未核历史时段拒绝推定；旧表权重不作通用结论。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/0/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-ten-gods`：映射不等于组合、位置、透藏、月令条件下的解释；须补原典规则、限制及反例。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/6/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
@@ -443,7 +443,7 @@ Scenario：`daily`；已执行=True；现有结构公开标志=False；AI=false�
 
 缺失能力 / 依赖 / 下一批：
 
-- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，真太阳时未实现；旧表权重不作通用结论。
+- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，专业八字已提供按需真太阳时研究对照，须明确经度和时区，仅比较日柱与时柱，不替换公开标准时间排盘；未核历史时段拒绝推定；旧表权重不作通用结论。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/0/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-strength`：已有十四条已审执行规则；显式任氏研究 bazi-strength-adjudication-v1 在木月卯纯印比有根实际生扶、木月亥印比生扶（从旺口径，TJ-011.2 扩围，有专项真实日期用例覆盖）或木月酉无根无扶透辛的充分语境可判 strong/weak，其余 indeterminate，四类固定 Golden 同口径覆盖。整体仍 PARTIAL：仅有限研究范围，不是全覆盖分类；分日体系 BLOCKED，其他根型和一般作用未完成，无 balanced、评分或计票，格局/喜用/行运/前台及 AI 仍关闭。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/2/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
@@ -663,7 +663,7 @@ Scenario：`weekly`；已执行=True；现有结构公开标志=False；AI=false
 
 缺失能力 / 依赖 / 下一批：
 
-- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，真太阳时未实现；旧表权重不作通用结论。
+- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，专业八字已提供按需真太阳时研究对照，须明确经度和时区，仅比较日柱与时柱，不替换公开标准时间排盘；未核历史时段拒绝推定；旧表权重不作通用结论。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/0/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-strength`：已有十四条已审执行规则；显式任氏研究 bazi-strength-adjudication-v1 在木月卯纯印比有根实际生扶、木月亥印比生扶（从旺口径，TJ-011.2 扩围，有专项真实日期用例覆盖）或木月酉无根无扶透辛的充分语境可判 strong/weak，其余 indeterminate，四类固定 Golden 同口径覆盖。整体仍 PARTIAL：仅有限研究范围，不是全覆盖分类；分日体系 BLOCKED，其他根型和一般作用未完成，无 balanced、评分或计票，格局/喜用/行运/前台及 AI 仍关闭。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/2/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
@@ -884,7 +884,7 @@ Scenario：`monthly`；已执行=True；现有结构公开标志=False；AI=fals
 
 缺失能力 / 依赖 / 下一批：
 
-- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，真太阳时未实现；旧表权重不作通用结论。
+- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，专业八字已提供按需真太阳时研究对照，须明确经度和时区，仅比较日柱与时柱，不替换公开标准时间排盘；未核历史时段拒绝推定；旧表权重不作通用结论。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/0/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-strength`：已有十四条已审执行规则；显式任氏研究 bazi-strength-adjudication-v1 在木月卯纯印比有根实际生扶、木月亥印比生扶（从旺口径，TJ-011.2 扩围，有专项真实日期用例覆盖）或木月酉无根无扶透辛的充分语境可判 strong/weak，其余 indeterminate，四类固定 Golden 同口径覆盖。整体仍 PARTIAL：仅有限研究范围，不是全覆盖分类；分日体系 BLOCKED，其他根型和一般作用未完成，无 balanced、评分或计票，格局/喜用/行运/前台及 AI 仍关闭。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/2/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
@@ -1105,7 +1105,7 @@ Scenario：`yearly`；已执行=True；现有结构公开标志=False；AI=false
 
 缺失能力 / 依赖 / 下一批：
 
-- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，真太阳时未实现；旧表权重不作通用结论。
+- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，专业八字已提供按需真太阳时研究对照，须明确经度和时区，仅比较日柱与时柱，不替换公开标准时间排盘；未核历史时段拒绝推定；旧表权重不作通用结论。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/0/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-strength`：已有十四条已审执行规则；显式任氏研究 bazi-strength-adjudication-v1 在木月卯纯印比有根实际生扶、木月亥印比生扶（从旺口径，TJ-011.2 扩围，有专项真实日期用例覆盖）或木月酉无根无扶透辛的充分语境可判 strong/weak，其余 indeterminate，四类固定 Golden 同口径覆盖。整体仍 PARTIAL：仅有限研究范围，不是全覆盖分类；分日体系 BLOCKED，其他根型和一般作用未完成，无 balanced、评分或计票，格局/喜用/行运/前台及 AI 仍关闭。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/2/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
@@ -1346,7 +1346,7 @@ Scenario：`romance`；已执行=True；现有结构公开标志=False；AI=fals
 
 缺失能力 / 依赖 / 下一批：
 
-- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，真太阳时未实现；旧表权重不作通用结论。
+- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，专业八字已提供按需真太阳时研究对照，须明确经度和时区，仅比较日柱与时柱，不替换公开标准时间排盘；未核历史时段拒绝推定；旧表权重不作通用结论。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/0/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-strength`：已有十四条已审执行规则；显式任氏研究 bazi-strength-adjudication-v1 在木月卯纯印比有根实际生扶、木月亥印比生扶（从旺口径，TJ-011.2 扩围，有专项真实日期用例覆盖）或木月酉无根无扶透辛的充分语境可判 strong/weak，其余 indeterminate，四类固定 Golden 同口径覆盖。整体仍 PARTIAL：仅有限研究范围，不是全覆盖分类；分日体系 BLOCKED，其他根型和一般作用未完成，无 balanced、评分或计票，格局/喜用/行运/前台及 AI 仍关闭。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/2/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
@@ -1566,7 +1566,7 @@ Scenario：`career`；已执行=True；现有结构公开标志=False；AI=false
 
 缺失能力 / 依赖 / 下一批：
 
-- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，真太阳时未实现；旧表权重不作通用结论。
+- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，专业八字已提供按需真太阳时研究对照，须明确经度和时区，仅比较日柱与时柱，不替换公开标准时间排盘；未核历史时段拒绝推定；旧表权重不作通用结论。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/0/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-ten-gods`：映射不等于组合、位置、透藏、月令条件下的解释；须补原典规则、限制及反例。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/6/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
@@ -1818,7 +1818,7 @@ Scenario：`compatibility`；已执行=True；现有结构公开标志=False；A
 
 缺失能力 / 依赖 / 下一批：
 
-- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，真太阳时未实现；旧表权重不作通用结论。
+- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，专业八字已提供按需真太阳时研究对照，须明确经度和时区，仅比较日柱与时柱，不替换公开标准时间排盘；未核历史时段拒绝推定；旧表权重不作通用结论。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/0/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-strength`：已有十四条已审执行规则；显式任氏研究 bazi-strength-adjudication-v1 在木月卯纯印比有根实际生扶、木月亥印比生扶（从旺口径，TJ-011.2 扩围，有专项真实日期用例覆盖）或木月酉无根无扶透辛的充分语境可判 strong/weak，其余 indeterminate，四类固定 Golden 同口径覆盖。整体仍 PARTIAL：仅有限研究范围，不是全覆盖分类；分日体系 BLOCKED，其他根型和一般作用未完成，无 balanced、评分或计票，格局/喜用/行运/前台及 AI 仍关闭。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/2/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
@@ -2065,7 +2065,7 @@ Scenario：`life`；已执行=True；现有结构公开标志=False；AI=false�
 
 缺失能力 / 依赖 / 下一批：
 
-- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，真太阳时未实现；旧表权重不作通用结论。
+- `bazi-foundation`：十干阴阳五行、生克方向及四柱/日主/十神/藏干已有审核短引、执行与 Golden；仍缺十二长生、季节实际效力及基础结构到个人结论的条件规则，专业八字已提供按需真太阳时研究对照，须明确经度和时区，仅比较日柱与时柱，不替换公开标准时间排盘；未核历史时段拒绝推定；旧表权重不作通用结论。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/0/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
 - `bazi-strength`：已有十四条已审执行规则；显式任氏研究 bazi-strength-adjudication-v1 在木月卯纯印比有根实际生扶、木月亥印比生扶（从旺口径，TJ-011.2 扩围，有专项真实日期用例覆盖）或木月酉无根无扶透辛的充分语境可判 strong/weak，其余 indeterminate，四类固定 Golden 同口径覆盖。整体仍 PARTIAL：仅有限研究范围，不是全覆盖分类；分日体系 BLOCKED，其他根型和一般作用未完成，无 balanced、评分或计票，格局/喜用/行运/前台及 AI 仍关闭。
   下一批从 `data/canonical/classics/bazi/ditiansui_chanwei_v1.json#/sections/2/text` 核短引、条件和反例；全文命中仅是待审定位，不是 Evidence。
@@ -2104,7 +2104,7 @@ Scenario：`dream`；已执行=False；现有结构公开标志=False；AI=false
 
 缺失能力 / 依赖 / 下一批：
 
-- `dream-traditional`：已沿用既有 Phase1 模型审核二十四个具体场景，新增乘龙入水、群鱼游水、屋宅更新、兄弟相打、拾得钱物、见人死自死、死人复活、齿自落、虎入宅中、将棺入宅、行路逢雨、天火烧门、蛇行水内；梦林玄解新增桥跨大河、古代会试、婚礼称贺三窄场景，不扩大通用考试或结婚；二批仅增忽起大风、檐水滴成冰、明确梦见已故亲友且自述思念三个文化场景，古籍观察只保留或然、不推断原因或诊断；C级文化检索 helper 返回独立 matched_interpretations，有限相邻句式可辨单蛇追我后咬我，被追只记输入观察。通用梦象、组合解释、版本独立性和现代心理仍缺，公开 Scenario 与 AI 未开放，不把实体出现当梦义或作个人预测。
+- `dream-traditional`：已沿用既有 Phase1 模型审核四十三个狭义文化场景，新增乘龙入水、群鱼游水、屋宅更新、兄弟相打、拾得钱物、见人死自死、死人复活、齿自落、虎入宅中、将棺入宅、行路逢雨、天火烧门、蛇行水内；梦林玄解新增桥跨大河、古代会试、婚礼称贺三窄场景，不扩大通用考试或结婚；二批仅增忽起大风、檐水滴成冰、明确梦见已故亲友且自述思念三个文化场景，古籍观察只保留或然、不推断原因或诊断；第三批新增经双馆同刻逐条核对的十九个狭义场景，旧二十四条的匹配与拒判保持；生活入口和独立原典查阅均支持已核内容，不扩大未审通用梦义；C级文化检索 helper 返回独立 matched_interpretations，有限相邻句式可辨单蛇追我后咬我，被追只记输入观察。通用梦象、组合解释、版本独立性和现代心理仍缺，个性化梦境占断与 AI 未开放，不把实体出现当梦义或作个人预测。
   下一批复核现有 `dream.source.menglin-harvard-v2`, `dream.source.menglin-harvard-v4`, `dream.source.menglin-harvard-v6`, `dream.source.zhougong-scenes`，沿原模型补规则条件及 Golden。
 - `dream-psychology`：dream-modern-psychology 已有独立学术来源调查清单，含可核查研究及许可信息；尚未入既有 Source/Review 模型，未形成已审核证据或执行。文化梦书研究不作临床心理证据，不从梦诊断精神疾病、怀孕或预测必然未来。
   下一批先登记来源及权利，保存 RAW/Quarantine；无审核引文时保持未支持。
