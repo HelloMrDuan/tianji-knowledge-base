@@ -201,3 +201,19 @@ html[data-theme="night"] .professional-note {
     display: none;
   }
 }
+
+/* The day/week/month return cards retain the reviewed light scroll surface
+   in both themes. Avoid inheriting night pale-gold text onto that surface. */
+.public-app :is(.daily-return,.period-return) p {
+  color: #435d50;
+}
+html[data-theme="night"] .public-app :is(.daily-return,.period-return) h2 {
+  color: #24382e;
+}
+html[data-theme="night"] .public-app :is(.daily-return,.period-return) .eyebrow {
+  color: #86612e;
+}
+html[data-theme="night"] .public-app .daily-return .button.outlined {
+  color: #24382e;
+  border-color: #657a6a;
+}
