@@ -308,6 +308,7 @@ export function QuestionPage() {
       )}
 
       {result && <LiuyaoLiveReport
+        locateOnArrival
         result={result}
         input={{ value: `${date}T${time}:00+08:00`, yao_values: yaoValues as number[] }}
         question={question}

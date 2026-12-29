@@ -316,7 +316,7 @@ function PeriodStructureContent({ mode, search }: { mode: PeriodMode; search: st
         <section className="period-result">
           <DualLayer printable>
           <DualLayerToggle />
-          <CoreInterpretation eyebrow={title} title={isWeekly ? `${period.start_date || "—"} → ${period.end_date || "—"}` : period.target_month || targetMonth}>
+          <CoreInterpretation locateOnArrival eyebrow={title} title={isWeekly ? `${period.start_date || "—"} → ${period.end_date || "—"}` : period.target_month || targetMonth}>
             <p className="dual-core-lead">{periodCoreLead}</p>
             {periodCorePoints.map((line, index) => <p key={index}>{line}</p>)}
           </CoreInterpretation>

@@ -31,8 +31,12 @@
 .report-navigator-list li svg { margin-left: auto; flex: 0 0 auto; }
 .dual-layer [data-report-section] { scroll-margin-top: 84px; }
 .dual-layer [data-report-section]:focus-visible { outline: 2px solid var(--gold, #86612e); outline-offset: 4px; }
+/* Reserve room for a two-row mobile directory even before its asynchronous
+ * chapter collection has rendered it. The same margin applies to explicit
+ * chapter jumps and initial report arrival. */
+@media (max-width: 600px) { .dual-layer [data-report-section] { scroll-margin-top: 144px; } }
 @media (max-width: 500px) { .report-navigator-list ol { grid-template-columns: minmax(0,1fr); } }
-@media (max-width: 260px) { .report-navigator-bar { gap: 2px; } .report-directory-toggle { flex-basis: 100%; } .report-quick-jump { flex: 1; padding: 5px 2px; } .dual-layer [data-report-section] { scroll-margin-top: 126px; } }
+@media (max-width: 260px) { .report-navigator-bar { gap: 2px; } .report-directory-toggle { flex-basis: 100%; } .report-quick-jump { flex: 1; padding: 5px 2px; } .dual-layer [data-report-section] { scroll-margin-top: 168px; } }
 
 /* Disclosure hint follows actual native expanded state, not the selected mode. */
 .dual-professional-hint .when-open,

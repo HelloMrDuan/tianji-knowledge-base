@@ -904,7 +904,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
           <DualLayer printable>
           <DualLayerToggle />
           {/* TJ-031.22：核心解读在第一屏——只组合本次已返回的计算字段。 */}
-          <CoreInterpretation eyebrow="八字 · 四柱已算出" title="四柱与日主，先看清这几句">
+          <CoreInterpretation locateOnArrival eyebrow="八字 · 四柱已算出" title="四柱与日主，先看清这几句">
             <p className="dual-core-lead">{corePillars ? `四柱为${corePillars}。` : "四柱已算出。"}</p>
             {coreDayMaster && <p>{coreDayMaster}</p>}
             <BaziPillarOverview pillars={pillars} />

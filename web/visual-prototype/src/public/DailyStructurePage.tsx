@@ -362,7 +362,7 @@ function DailyStructureContent({ search }: { search: string }) {
         <section className="daily-result">
           <DualLayer printable>
           <DualLayerToggle />
-          <CoreInterpretation eyebrow="今日运势" title={`${target.ganzhi || "—"} · ${target.date || targetDate}`}>
+          <CoreInterpretation locateOnArrival eyebrow="今日运势" title={`${target.ganzhi || "—"} · ${target.date || targetDate}`}>
             <p className="dual-core-lead">{dailyCoreLead}</p>
             <DailyObservationContext day={target} flowYear={flowYearLinkage?.flow_year} flowMonth={flowMonthLinkage} hourLayer={hourLayer} />
             {dailyCorePoints.map((line, index) => <p key={index}>{line}</p>)}

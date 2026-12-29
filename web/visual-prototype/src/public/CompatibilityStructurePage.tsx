@@ -606,7 +606,7 @@ export function CompatibilityStructurePage() {
             ]}
           />
           <BoundaryNote sources={[result.limitations]} />
-          <CoreInterpretation eyebrow="核心解读" title="先看两人的命理结构">
+          <CoreInterpretation locateOnArrival eyebrow="核心解读" title="先看两人的命理结构">
             <p className="dual-core-lead">{compatCoreLead}</p>
             {compatCoreTenGodMeaning && <p>{compatCoreTenGodMeaning}</p>}
             <p>{compatCoreHits}</p>
