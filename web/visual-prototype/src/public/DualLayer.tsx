@@ -116,13 +116,40 @@ export function CoreInterpretation({
   // interpretation-mode, or late evidence update never repositions the reader.
   useEffect(() => {
     if (!locateOnArrival) return;
-    const frame = window.requestAnimationFrame(() => {
+    let frame = 0;
+    let cancelled = false;
+    let remainingFrames = 3;
+    const inputs = ["pointerdown", "touchstart", "wheel", "keydown"] as const;
+    const stop = () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frame);
+      for (const name of inputs) window.removeEventListener(name, stop, true);
+    };
+    for (const name of inputs) window.addEventListener(name, stop, { capture: true, passive: true });
+    const verifyArrival = () => {
       const core = coreRef.current;
-      if (!core?.isConnected) return;
+      if (cancelled || !core?.isConnected || document.activeElement !== core) return stop();
+      // The new directory and browser scroll anchoring can settle after the
+      // first frame. Correct an obscured result only during initial arrival,
+      // never while the reader is interacting or after the bounded window.
+      const heading = core.querySelector("h2")?.getBoundingClientRect();
+      const directory = core.closest(".dual-layer")?.querySelector(".report-navigator")?.getBoundingClientRect();
+      const mobileNav = document.querySelector(".mobile-bottom-nav")?.getBoundingClientRect();
+      const bottom = mobileNav && mobileNav.height > 0 && mobileNav.top > 0 ? Math.min(window.innerHeight, mobileNav.top) : window.innerHeight;
+      if (heading && (heading.top < Math.max(0, directory?.bottom ?? 0) || heading.bottom > bottom)) {
+        core.scrollIntoView({ block: "start", behavior: "instant" });
+      }
+      if (--remainingFrames > 0) frame = window.requestAnimationFrame(verifyArrival);
+      else stop();
+    };
+    frame = window.requestAnimationFrame(() => {
+      const core = coreRef.current;
+      if (cancelled || !core?.isConnected) return stop();
       core.focus({ preventScroll: true });
       core.scrollIntoView({ block: "start", behavior: "instant" });
+      frame = window.requestAnimationFrame(verifyArrival);
     });
-    return () => window.cancelAnimationFrame(frame);
+    return stop;
   }, [locateOnArrival]);
   return (
     <section ref={coreRef} tabIndex={locateOnArrival ? -1 : undefined} className="dual-core" aria-label="核心解读" data-report-section="核心解读" data-report-kind="core" data-testid="core-interpretation">
