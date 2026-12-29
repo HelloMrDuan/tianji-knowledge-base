@@ -83,8 +83,10 @@ test("live daily API and displayed four-pillar facts agree for hit and no-hit da
   await page.goto("/daily-structure");
   await page.getByLabel("出生日期").fill("2000-01-07");
   await page.getByLabel("出生时间").fill("12:00");
-  const seen:number[]=[];
-  for(const selected of ["2026-10-04","2026-12-03"]){
+  // On the trusted backend the former first date 2026-10-04 was also a zero-hit day.
+  // Verified 2026-12-04 has 六合/六冲, 2026-12-05 has 六合/六害, 2026-12-03 has zero.
+  const seen:number[]=[];const seenKinds=new Set<string>();
+  for(const selected of ["2026-12-04","2026-12-05","2026-12-03"]){
     await page.getByLabel("查看日期").fill(selected);
     const observed=page.waitForResponse(res=>new URL(res.url()).pathname.endsWith("/scenarios/public")&&res.request().method()==="POST");
     await submit(page);
@@ -92,6 +94,7 @@ test("live daily API and displayed four-pillar facts agree for hit and no-hit da
     const data=await response.json(), result=data.result, block=result.day_branch_interactions;
     expect(result.target_day.date).toBe(selected);
     expect(block.evaluated_pairs).toBe(4);
+    for(const hit of block.hits)seenKinds.add(hit.relation_type);
     const pillars=["year","month","day","hour"],names:Record<string,string>={year:"年柱",month:"月柱",day:"日柱",hour:"时柱"};
     const labels:Record<string,string>={six_harmony:"六合",harm:"六害",clash:"六冲"};
     const quick=page.getByRole("region",{name:"今日四柱关系速览"});
@@ -122,5 +125,6 @@ test("live daily API and displayed four-pillar facts agree for hit and no-hit da
       }
     }
   }
-  expect(seen.some(n=>n>0)).toBe(true);expect(seen).toContain(0);
+  expect(seen).toEqual([2,2,0]);
+  expect([...seenKinds].sort()).toEqual(["clash","harm","six_harmony"]);
 });
