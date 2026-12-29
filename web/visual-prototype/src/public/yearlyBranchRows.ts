@@ -12,7 +12,15 @@ const stem=(v:unknown):v is string=>typeof v==="string"&&v.length===1&&stems.inc
 const relation=(v:unknown):v is Relation=>typeof v==="string"&&Object.hasOwn(annualRelationNames,v);
 const pillar=(v:unknown):v is Pillar=>typeof v==="string"&&(annualPillars as readonly string[]).includes(v);
 export function readAnnualBranchRows(annual:any,natal:any,block:any,targetYear:number):Complete|null {
-  if(!annual||annual.year!==targetYear||!stem(annual.stem)||!branch(annual.branch)||annual.ganzhi!==annual.stem+annual.branch||
+  return annual?.year===targetYear ? readReturnedBranchRows(annual,natal,block) : null;
+}
+/** Daily uses the same backend _annual_branch_structure, bound to the returned day. */
+export function readDailyBranchRows(day:any,natal:any,block:any,targetDate:string):Complete|null {
+  return typeof targetDate==="string" && /^\d{4}-\d{2}-\d{2}$/.test(targetDate) && day?.date===targetDate
+    ? readReturnedBranchRows(day,natal,block) : null;
+}
+function readReturnedBranchRows(annual:any,natal:any,block:any):Complete|null {
+  if(!annual||!stem(annual.stem)||!branch(annual.branch)||annual.ganzhi!==annual.stem+annual.branch||
      !block||block.flow_branch!==annual.branch||block.interpretation_allowed!==false||block.evaluated_pairs!==4||
      !Array.isArray(block.natal_branches_checked)||block.natal_branches_checked.length!==4||
      !Array.isArray(natal?.pillars)||natal.pillars.length!==4||!Array.isArray(block.hits)||

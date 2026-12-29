@@ -15,6 +15,7 @@ import { joinSentences, dayMasterLine } from "./plainSummary";
 import { captureBirthProfileAutoSaveGuard, readSavedBirthProfile, saveBirthProfile } from "./birthProfile";
 import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLunar, fromSolarEdit, withUpdatedTime } from "./birthProfile";
 import "./daily-structure.css";
+import { annualRelationNames, readDailyBranchRows } from "./yearlyBranchRows";
 import { DailyObservationContext, HourNatalComparisons } from "./DailyObservationContext";
 
 
@@ -195,8 +196,7 @@ function DailyStructureContent({ search }: { search: string }) {
         .filter((row): row is NonNullable<typeof row> => row !== null)
     : [];
   const evidenceById = new Map(evidence.map((row) => [row.id, row]));
-  const branchStructure = payload.day_branch_interactions;
-  const branchHits: Array<any> = Array.isArray(branchStructure?.hits) ? branchStructure.hits : [];
+  const branchRows = readDailyBranchRows(target, natal, payload.day_branch_interactions, targetDate);
 
   // B1/B2 联动事实层：后端 _daily 返回的六个公开键；缺失时各块只
   // 显示后端原话或“未列”，不补算、不推导。
@@ -246,11 +246,11 @@ function DailyStructureContent({ search }: { search: string }) {
       ? `当日天干${target.stem}，相对日主${dailyDayMaster}为${target.stem_ten_god}。十神是按五行生克与阴阳，把这根天干相对日主归入的类别，只表示关系命中，不判定吉凶。`
       : null,
     `咸池查表：年支与日支两个基准中，命中 ${hitCount} 项。命中只表示当天地支等于查出的固定目标支，不等于桃花或感情事件一定发生。`,
-    branchStructure
-      ? branchHits.length > 0
-        ? `当日地支${branchStructure.flow_branch}与出生四柱对照，命中 ${branchHits.length} 条已审核的六合、六害或六冲。六合、六害、六冲是三类已审核的地支成对结构关系，命中不代表吉凶或事件必然发生。`
+    branchRows
+      ? branchRows.total > 0
+        ? `当日地支${branchRows.flow}与出生四柱逐一对照，命中 ${branchRows.total} 条已审核的六合、六害或六冲。六合、六害、六冲是三类已审核的地支成对结构关系，命中不代表吉凶或事件必然发生。`
         : "当日地支与出生四柱对照，未命中本版审核的六合、六害或六冲。"
-      : null,
+      : "本次当日地支与原局四柱的对照资料未返回或不完整，暂不可核对，不认作未命中。",
   ].filter((line): line is string => line !== null);
 
   return (
@@ -366,6 +366,14 @@ function DailyStructureContent({ search }: { search: string }) {
             <p className="dual-core-lead">{dailyCoreLead}</p>
             <DailyObservationContext day={target} flowYear={flowYearLinkage?.flow_year} flowMonth={flowMonthLinkage} hourLayer={hourLayer} />
             {dailyCorePoints.map((line, index) => <p key={index}>{line}</p>)}
+            {branchRows && <section className="daily-branch-quick" aria-label="今日四柱关系速览">
+              <div className="daily-branch-quick-head"><h3>四柱关系速览</h3><span>当日地支 {branchRows.flow} · 已核 4 组 · 命中 {branchRows.total} 条</span></div>
+              <ul>{branchRows.rows.map(row => <li key={row.pillar} data-daily-quick-pillar={row.pillar}>
+                <b>{pillarNames[row.pillar]} · {row.branch}</b>
+                <span>{row.hits.length ? row.hits.map(hit => annualRelationNames[hit.relation_type]).join("、") : "本组未命中"}</span>
+              </li>)}</ul>
+              <small>只列已审核的六合、六害、六冲；逐柱事实及本条原典依据见专业详解。</small>
+            </section>}
             {/* TJ-031.24 (R2): natal pillars, with palace labels — the
                 chart the day's branches are checked against. */}
             {Array.isArray(natal.pillars) && natal.pillars.length === 4 && (
@@ -429,43 +437,45 @@ function DailyStructureContent({ search }: { search: string }) {
             </div>
           </section>
 
-          {branchStructure && (
-            <section className="daily-section daily-branch-structure" aria-label="日地支与原局关系">
-              <div className="result-section-heading">
-                <div><span>支</span><h2>今日地支 × 出生四柱</h2></div>
-                <small>已核四组关系 · 命中 {branchHits.length} 条</small>
+          <section className="daily-section daily-branch-structure" aria-label="日地支与原局关系">
+            <div className="result-section-heading">
+              <div><span>支</span><h2>今日地支 × 出生四柱</h2></div>
+            </div>
+            {!branchRows ? <p role="note">本次当日地支与原局四柱的对照资料未返回或不完整，暂不可核对；不认作未命中。</p> : <>
+              <p>今天的地支 <strong>{branchRows.flow}</strong> 与四柱逐一对照。已核四组关系 · 命中 {branchRows.total} 条；只呈现已审核的六合、六害、六冲。</p>
+              <div className="daily-branch-hits" aria-label="当日对照原局四柱逐柱事实">
+                {branchRows.rows.map(row => (
+                  <article key={row.pillar} data-daily-pillar={row.pillar} aria-label={pillarNames[row.pillar] + "地支对照"}>
+                    <h3 className="daily-branch-row-title">{pillarNames[row.pillar]} · {row.branch}</h3>
+                    <p>当日地支 {branchRows.flow} ↔ 原局地支 {row.branch}</p>
+                    {row.hits.length === 0 ? <p>本组未命中本版审核的六合、六害或六冲。</p> : row.hits.map(hit => {
+                      const linked = (hit.evidence_ids || []).map(id => evidenceById.get(id))
+                        .filter((source): source is NonNullable<typeof source> => source !== undefined);
+                      return (
+                        <div className="daily-branch-hit" key={hit.relation_type}>
+                          <b>{annualRelationNames[hit.relation_type]}</b>
+                          <strong>{hit.flow_branch} ↔ {hit.natal_branch}</strong>
+                          <TechnicalOnly>{hit.rule_id && <span>{hit.rule_id}</span>}</TechnicalOnly>
+                          {linked.length ? (
+                            <details>
+                              <summary>对应原典依据（{linked.length}）</summary>
+                              {linked.map(ref => (
+                                <blockquote key={ref.id}>
+                                  <small>{ref.title} · 证据等级 {ref.grade}</small>
+                                  <p>{ref.quote}{ref.excerpt ? "（节选）" : ""}</p>
+                                </blockquote>
+                              ))}
+                            </details>
+                          ) : <p>暂无可核验的原典短引，不追加解释。</p>}
+                        </div>
+                      );
+                    })}
+                  </article>
+                ))}
               </div>
-              <p>今天的地支 <strong>{branchStructure.flow_branch}</strong> 与四柱逐一对照；只呈现已审核的六合、六害、六冲结构。</p>
-              {branchHits.length ? (
-                <div className="daily-branch-hits">
-                  {branchHits.map((hit, index) => {
-                    const linked = Array.isArray(hit.evidence_ids)
-                      ? hit.evidence_ids.map((id: string) => evidenceById.get(id)).filter((ref: any) => ref !== undefined)
-                      : [];
-                    return (
-                      <article key={hit.rule_id + "-" + hit.natal_pillar + "-" + index}>
-                        <b>{relationNames[hit.relation_type] || hit.relation_type}</b>
-                        <strong>{hit.flow_branch} ↔ {hit.natal_branch}</strong>
-                        <span>{pillarNames[hit.natal_pillar] || hit.natal_pillar}<TechnicalOnly>{` · ${hit.rule_id}`}</TechnicalOnly></span>
-                        {linked.length ? (
-                          <details>
-                            <summary>对应原典依据（{linked.length}）</summary>
-                            {linked.map((ref: any) => (
-                              <blockquote key={ref.id}>
-                                <small>{ref.title} · 证据等级 {ref.grade}</small>
-                                <p>{ref.quote}{ref.excerpt ? "（节选）" : ""}</p>
-                              </blockquote>
-                            ))}
-                          </details>
-                        ) : <p>暂无可核验的原典短引，不追加解释。</p>}
-                      </article>
-                    );
-                  })}
-                </div>
-              ) : <p>当前未命中审核范围内的六合、六害、六冲；不代表没有其他关系。</p>}
-              <p className="daily-note">结构命中不是吉凶、宜忌、婚期或投资建议。</p>
-            </section>
-          )}
+            </>}
+            <p className="daily-note">结构命中不是吉凶、宜忌、婚期或投资建议。</p>
+          </section>
           </ProfessionalSection>
 
           {/* TJ-031.28 渲染层：B1/B2 联动事实层。六个公开键只陈列已
