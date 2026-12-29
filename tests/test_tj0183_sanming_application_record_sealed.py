@@ -174,7 +174,7 @@ class ApplicationRecordSealedTest(unittest.TestCase):
             "menglin_chongzhen_v4_reviewed_excerpts.txt":
                 "9679fa932d22248191c9b80b45f88bbb228cdc5d45a1d351ff2eb48a99cdfdf0",
             "menglin_chongzhen_v6_reviewed_excerpts.txt":
-                "4ed2d93f821e016c9725855e8f2ced4d330d9f59b06fda526cab81de8331f327",
+                "2ef70888e5ded3b117c22ec3fa51ea118f3c20c90dc3024a8696adafd7d5d57a",
             "menglin_chongzhen_v7_reviewed_excerpts.txt":
                 "b851915c35ac3897b612f03bf55fedaec885c6b7895a948336c2ee46164c2add",
             "menglin_chongzhen_v8_reviewed_excerpts.txt":
@@ -191,6 +191,9 @@ class ApplicationRecordSealedTest(unittest.TestCase):
         original_prefix = (harvard / "menglin_chongzhen_v2_reviewed_excerpts.txt").read_bytes()[:70]
         self.assertEqual(hashlib.sha256(original_prefix).hexdigest(),
                          "991b524146200f22559203e05f2b3ea26cadd52ac7f90788e9477560adc2342d")
+        # 第四批仅同册v6追加，保留旧67字节前缀，不新增来源数/文件数。
+        self.assertEqual(hashlib.sha256((harvard / "menglin_chongzhen_v6_reviewed_excerpts.txt").read_bytes()[:67]).hexdigest(),
+                         "4ed2d93f821e016c9725855e8f2ced4d330d9f59b06fda526cab81de8331f327")
         # 组装树的 data/product/knowledge_coverage.json 与
         # knowledge_dependencies.json 由 build_product_coverage 在
         # 组装后原地重生，字节与快照原件不同，全树字节求和不等于

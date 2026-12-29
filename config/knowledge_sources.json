@@ -2208,12 +2208,12 @@
       "retrieved_at": "2026-12-26",
       "content_path": "data/quarantine/public_domain_snapshots/harvard/menglin_chongzhen_v6_reviewed_excerpts.txt",
       "content_format": "text",
-      "sha256": "4ed2d93f821e016c9725855e8f2ced4d330d9f59b06fda526cab81de8331f327",
+      "sha256": "2ef70888e5ded3b117c22ec3fa51ea118f3c20c90dc3024a8696adafd7d5d57a",
       "blob_sha": null,
       "evidence_level": "C",
       "kind": "classical",
       "rights_basis": "1628–1644明刻古籍原文。Commons文件API本轮实查Public domain、Copyrighted=False、UsageTerms=Public domain、AttributionRequired=false、Restrictions为空。只录极短前现代原文字句，不分发机械扫描件、现代校注。",
-      "review_scope": "用户2026-12-26授权逐条审定；固定PDF本轮重新下载SHA匹配、1800px人工复核。卷十政事部一 PDF p2 左半葉科第→考試之正文場景「夢應會試」；p23 右半葉嘉禮「結姻稱賀」及正文「受人慶賀」。不录邻近断语。 单馆藏单刊刻见证，C级，不投独立刊刻票，整书不晋级。"
+      "review_scope": "用户2026-12-26授权逐条审定；固定PDF本轮重新下载SHA匹配、1800px人工复核。卷十政事部一 PDF p2 左半葉科第→考試之正文場景「夢應會試」；p23 右半葉嘉禮「結姻稱賀」及正文「受人慶賀」。不录邻近断语。 单馆藏单刊刻见证，C级，不投独立刊刻票，整书不晋级。 第四批仅增同册卷十科第看榜（p4右）、卷十一火盜家內火起/鄰舍火起（p33右）、持火照物（p34右）、盜賊入室（p34左）动作短摘；Harvard与国图同页同刻交叉核对，不录吉凶、不作现实消防、财产或考试预测。旧67字节前缀原样保留，来源数不变。"
     },
     {
       "source_id": "bazi.source.sanming-nlc-wanli-v1",

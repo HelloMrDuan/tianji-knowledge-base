@@ -48,7 +48,10 @@ export function DreamCulturePage() {
 
   function chooseExample(value: string) {
     changeDream(value);
-    textareaRef.current?.focus();
+    // Long mobile catalogues must not start a competing smooth scroll when
+    // the user selects consecutive cards. Keep keyboard focus and position.
+    textareaRef.current?.focus({ preventScroll: true });
+    textareaRef.current?.scrollIntoView({ behavior: "instant", block: "center" });
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
