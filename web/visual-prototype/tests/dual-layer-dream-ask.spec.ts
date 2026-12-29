@@ -608,3 +608,37 @@ for (const route of ["/ask","/liuyao","/liuyao/result"]) {
   }
  });
 }
+
+// Presentation contract: newly submitted results arrive in the actual
+// viewport without a test-induced scroll. Mode changes must not steal focus.
+for (const entry of [
+  {path:"/dream-interpret", submit:"解读梦境", stub:stubDreamInterpret},
+  {path:"/dream-culture", submit:"查阅梦境文化", stub:stubDreamCulture},
+]) {
+  test(`live report arrival is visible and keyboard-addressable ${entry.path}`, async ({page}) => {
+    await stubAiStatusOff(page);
+    await entry.stub(page);
+    for (const viewport of [{width:360,height:800},{width:1440,height:900}]) {
+      await page.setViewportSize(viewport);
+      await page.goto(entry.path);
+      const core=page.getByTestId("core-interpretation");
+      await expect(core).toHaveCount(0);
+      await page.getByLabel("梦境叙述").fill("我梦见一条蛇咬住我的手");
+      await page.locator('form button[type="submit"]').click();
+      await expect(core).toBeFocused();
+      await expect.poll(() => core.locator("h2").evaluate(e=>{
+        const r=e.getBoundingClientRect();
+        const nav=document.querySelector(".report-navigator")?.getBoundingClientRect();
+        const bottom=document.querySelector(".mobile-bottom-nav")?.getBoundingClientRect();
+        const limit=bottom && bottom.height && bottom.top>0 ? Math.min(innerHeight,bottom.top) : innerHeight;
+        return r.top>=Math.max(0,nav?.bottom??0) && r.bottom<=limit;
+      })).toBe(true);
+      const mode=page.getByRole("tab",{name:"专业详解"});
+      await mode.click();
+      await expect(mode).toBeFocused();
+      await expect(core).not.toBeFocused();
+      await page.getByLabel("梦境叙述").fill("我梦见考试");
+      await expect(core).toHaveCount(0);
+    }
+  });
+}

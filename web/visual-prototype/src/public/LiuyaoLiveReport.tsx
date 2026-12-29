@@ -63,8 +63,8 @@ function displayEvidence(evidence: Record<string, any>) {
 }
 
 // Same audited response renderer for life-scenario and professional entry.
-export function LiuyaoLiveReport({ result, input, question = "", professional = false }: {
-  result: ExecuteResponse; input: LiuyaoChartInput; question?: string; professional?: boolean;
+export function LiuyaoLiveReport({ result, input, question = "", professional = false, locateOnArrival = false }: {
+  result: ExecuteResponse; input: LiuyaoChartInput; question?: string; professional?: boolean; locateOnArrival?: boolean;
 }) {
   const chart = result.chart || {};
   const original = chart.original || {};
@@ -188,7 +188,7 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
             {result.calendar?.month_ganzhi && <p>后端历法：月柱 {result.calendar.month_ganzhi} · 日柱 {result.calendar.day_ganzhi || "未返回"}</p>}
             {palace && <p>世爻 {labels[palace.shi - 1]} · 应爻 {labels[palace.ying - 1]}</p>}
           </section>}
-          <CoreInterpretation title="核心解读">
+          <CoreInterpretation locateOnArrival={locateOnArrival} title="核心解读">
             <p className="dual-core-lead">{`本次起卦，本卦为${originalName}，变卦为${changedName}。`}</p>
             <p>
               {joinSentences([

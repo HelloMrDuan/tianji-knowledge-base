@@ -1313,7 +1313,7 @@ export function CareerWealthStructurePage() {
           <DualLayer printable>
           <DualLayerToggle />
           {/* TJ-031.22：核心解读在第一屏——只组合本次已返回的计算字段。 */}
-          <CoreInterpretation eyebrow="事业财运 · 本次已算出" title="先看这几句：日主、流年、大运">
+          <CoreInterpretation locateOnArrival eyebrow="事业财运 · 本次已算出" title="先看这几句：日主、流年、大运">
             <p className="dual-core-lead">日主 {natal.day_master?.stem || "—"}，{targetYear} 年流年干支 {flowYear.ganzhi || "—"}。日主是日柱的天干。</p>
             <p>{tenGodMeaningLine()} {wealthAuthorityMeaningLine()} {hiddenStemMeaningLine()}</p>
             {coreDayun && <p>{coreDayun}</p>}
