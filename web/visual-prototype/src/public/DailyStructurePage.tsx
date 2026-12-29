@@ -442,7 +442,7 @@ function DailyStructureContent({ search }: { search: string }) {
               <div><span>支</span><h2>今日地支 × 出生四柱</h2></div>
             </div>
             {!branchRows ? <p role="note">本次当日地支与原局四柱的对照资料未返回或不完整，暂不可核对；不认作未命中。</p> : <>
-              <p>今天的地支 <strong>{branchRows.flow}</strong> 与四柱逐一对照。已核 4 组结构 · 命中 {branchRows.total} 条；只呈现已审核的六合、六害、六冲。</p>
+              <p>今天的地支 <strong>{branchRows.flow}</strong> 与四柱逐一对照。已核四组关系 · 命中 {branchRows.total} 条；只呈现已审核的六合、六害、六冲。</p>
               <div className="daily-branch-hits" aria-label="当日对照原局四柱逐柱事实">
                 {branchRows.rows.map(row => (
                   <article key={row.pillar} data-daily-pillar={row.pillar} aria-label={pillarNames[row.pillar] + "地支对照"}>
