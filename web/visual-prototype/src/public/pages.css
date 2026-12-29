@@ -397,3 +397,28 @@
   .template-result--detail .submitted-details dd { display:inline; font-size:13px; }
   .template-result--detail .result-field-slots { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Professional calculation method: readable name first, original identifier preserved. */
+.template-result .professional-method-id {
+  display: block;
+  margin-top: 3px;
+  color: var(--panel-muted);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.template-result .professional-scope {
+  margin-block: 10px;
+  padding-block-start: 10px;
+  border-top: 1px solid var(--panel-border);
+  color: var(--panel-ink);
+  overflow-wrap: anywhere;
+}
+.template-result .professional-scope > strong { font-size: 14px; }
+.template-result .professional-scope ul {
+  padding-inline-start: 20px;
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.template-result .professional-scope li + li { margin-top: 4px; }
