@@ -9,7 +9,12 @@ const day=fixture().result.target_day;
 const publicBasis=()=>{const f=fixture();return readDailyPairBasis(f.result.day_branch_interactions,f.evidence);};
 const basis=publicBasis();
 const stemFact=(a:string,b:string,element:string|null=null)=>({day_stem:a,flow_stem:b,same_stem:a===b,five_combination:{matched:element!==null,stems:[a,b],traditional_result_element:element,transformation_effectiveness_assessed:false,rule_id:null}});
-const hit={relation_type:"six_harmony",rule_id:fixture().result.day_branch_interactions.rule_ids[0],day_branch:"未",flow_branch:"午",branches:["未","午"],evidence_ids:["E08"],traditional_result_element:"土",transformation_effectiveness_assessed:false};
+// This exact disputed value is preserved by the existing reviewed backend and
+// archived weekly response. The cross-layer fixture adapts only its identity
+// field names (day/flow in place of flow/natal), not its evidence or result.
+const weeklyArchive=JSON.parse(readFileSync("tests/fixtures/dual-layer-fortune-weekly.json","utf8"));
+const archivedDispute=weeklyArchive.result.week.days.find((r:any)=>r.date==="2026-09-30").branch_interactions.hits.find((r:any)=>r.relation_type==="six_harmony"&&r.flow_branch==="未"&&r.natal_branch==="午");
+const hit={relation_type:"six_harmony",rule_id:fixture().result.day_branch_interactions.rule_ids[0],day_branch:"未",flow_branch:"午",branches:["未","午"],evidence_ids:["E08"],traditional_result_element:archivedDispute.traditional_result_element,transformation_effectiveness_assessed:false};
 test("daily context facts distinguish returned no-hit, unknown, wrong pair and malformed facts",()=>{
   expect(stemPairText(stemFact("辛","丙","水"),"辛","丙")).toContain("辛 ↔ 丙：五合结构：辛丙合");
   expect(stemPairText(stemFact("辛","己"),"辛","己")).toBe("辛 ↔ 己：无五合、无同干");
@@ -19,7 +24,11 @@ test("daily context facts distinguish returned no-hit, unknown, wrong pair and m
     expect(readDailyStemPair(malformed,"辛","己")).toBeNull();
   }
   expect(branchPairText([],"未","午",basis)).toBe("未 ↔ 午：无命中配对");
-  expect(branchPairText([hit],"未","午",basis)).toContain("未 ↔ 午：六合（传统配属化土；成化与否未评估）");
+  expect(archivedDispute.traditional_result_element).toBe("火/土(有争议)");
+  expect(branchPairText([hit],"未","午",basis)).toContain("未 ↔ 午：六合（传统配属：火/土(有争议)；成化与否未评估）");
+  expect(branchPairText([{...hit,day_branch:"子",flow_branch:"丑",branches:["子","丑"],traditional_result_element:"土"}],"子","丑",basis)).toContain("子 ↔ 丑：六合（传统配属化土；成化与否未评估）");
+  expect(readDailyPairHits([{...hit,traditional_result_element:"土"}],"未","午",basis)).toBeNull();
+  expect(readDailyPairHits([{...hit,day_branch:"子",flow_branch:"丑",branches:["子","丑"]}],"子","丑",basis)).toBeNull();
   for(const malformed of [undefined,null,{},[{}],[{...hit,branches:["午","未"]}],[{...hit,flow_branch:"子"}],
     [{...hit,rule_id:"unknown"}],[{...hit,rule_id:"bazi.phase2.branch_six_harmonies"}],[{...hit,rule_id:"R02"}],[{...hit,evidence_ids:[]}],[{...hit,evidence_ids:["E01"]}],[{...hit,evidence_ids:["E08","E08"]}],[{...hit,transformation_effectiveness_assessed:true}],[hit,hit]]){
     expect(readDailyPairHits(malformed,"未","午",basis)).toBeNull();
@@ -81,7 +90,7 @@ test("daily contextual report shows actual pair labels and no-hit separately fro
   await expect(year).toContainText("辛 ↔ 丙：五合结构");
   await expect(year).toContainText("亥 ↔ 午：无命中配对");
   await expect(month).toContainText("辛 ↔ 己：无五合、无同干");
-  await expect(hour).toContainText("未 ↔ 午：六合");
+  await expect(hour).toContainText("未 ↔ 午：六合（传统配属：火/土(有争议)；成化与否未评估）");
   await expect(hour).toContainText("未 ↔ 亥：无命中配对");
   const xianchi=page.locator(".daily-xianchi-grid");
   await expect(xianchi.getByText("未命中",{exact:true})).toHaveCount(2);
@@ -109,6 +118,10 @@ test("live daily context identities and facts agree with actual backend without 
   const year=result.flow_year_linkage,month=result.flow_month_linkage,hour=result.hour_layer,day=result.target_day;
   expect(month.status).toBe("resolved");expect(hour.status).toBe("computed");
   expect(result.dayun_linkage.status).toBe("traditional_role_not_given");
+  // The actual hour 14 is 未, and the returned flow-year branch is 午.
+  // Real live output must preserve the backend dispute, never collapse it to 土.
+  expect(hour.hour_branch).toBe("未");expect(year.flow_year.branch).toBe("午");
+  expect(hour.branch_pair_hits.flow_year).toEqual(expect.arrayContaining([expect.objectContaining({relation_type:"six_harmony",traditional_result_element:"火/土(有争议)",transformation_effectiveness_assessed:false})]));
   await openLinkage(page);
   const y=page.locator('article[aria-label="流年对照"]'),m=page.locator('article[aria-label="流月对照"]'),h=page.locator('article[aria-label="时辰对照"]');
   for(const [el,label,block,left,right] of [[y,"日支与流年支",year.branch_pair_hits,day.branch,year.flow_year.branch],[m,"日支与月支",month.branch_pair_hits,day.branch,month.flow_month.branch],[h,"时支与日支",hour.branch_pair_hits.day,hour.hour_branch,day.branch],[h,"时支与流年支",hour.branch_pair_hits.flow_year,hour.hour_branch,year.flow_year.branch],[h,"时支与流月支",hour.branch_pair_hits.flow_month,hour.hour_branch,month.flow_month.branch]] as const){
@@ -118,6 +131,7 @@ test("live daily context identities and facts agree with actual backend without 
     if(block.length===0)await expect(paragraph).toContainText("无命中配对");
     await expect(paragraph).not.toContainText("暂不可核对");
   }
+  await expect(h).toContainText("传统配属：火/土(有争议)；成化与否未评估");
   for(const [el,label,block,left,right] of [[y,"日干与流年干",year.stem_pair,day.stem,year.flow_year.stem],[m,"日干与月干",month.stem_pair,day.stem,month.flow_month.stem]] as const){
     const p=el.locator("p").filter({hasText:label+"："});await expect(p).toContainText(left+" ↔ "+right);
     await expect(p).toContainText(block.same_stem?"同干":block.five_combination.matched?"五合结构":"无五合、无同干");

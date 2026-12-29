@@ -37,6 +37,14 @@ export function readDailyStemPair(pair:any,left:unknown,right:unknown):StemPair|
     (c.matched?(!element(c.traditional_result_element)||pair.same_stem):c.traditional_result_element!==null)) return null;
   return {same:pair.same_stem,combination:c.matched,text:`${left} ↔ ${right}：${pair.same_stem?"同干":c.matched?`五合结构：${left}${right}合，传统配属化${c.traditional_result_element}；成化与否未评估。`:"无五合、无同干"}`};
 }
+// Existing reviewed contract preserves 午未的火/土异说 as one exact
+// string; treating it as a malformed one-element value hides a real fact.
+// Check the returned scope without calculating any pair or choosing a result.
+const disputedHarmonyElement="火/土(有争议)";
+function validHarmonyElement(value:unknown,left:string,right:string):boolean {
+  const disputed=(left==="午"&&right==="未")||(left==="未"&&right==="午");
+  return disputed?value===disputedHarmonyElement:element(value);
+}
 export function readDailyPairHits(hits:any,left:unknown,right:unknown,basis:PairBasis|null):BranchPair[]|null {
   if(!basis||!branch(left)||!branch(right)||!Array.isArray(hits))return null;
   const out:BranchPair[]=[];
@@ -48,8 +56,8 @@ export function readDailyPairHits(hits:any,left:unknown,right:unknown,basis:Pair
       new Set(hit.evidence_ids).size!==hit.evidence_ids.length||
       hit.evidence_ids.some((id:unknown)=>typeof id!=="string"||!basis.evidence.has(id))||
       out.some(row=>row.kind===kind)||
-      (kind==="six_harmony"&&(!element(hit.traditional_result_element)||hit.transformation_effectiveness_assessed!==false)))return null;
-    out.push({kind,text:relationNames[kind]+(kind==="six_harmony"?`（传统配属化${hit.traditional_result_element}；成化与否未评估）`:"")});
+      (kind==="six_harmony"&&(!validHarmonyElement(hit.traditional_result_element,left,right)||hit.transformation_effectiveness_assessed!==false)))return null;
+    out.push({kind,text:relationNames[kind]+(kind==="six_harmony"?`（传统配属${hit.traditional_result_element===disputedHarmonyElement?"：":"化"}${hit.traditional_result_element}；成化与否未评估）`:"")});
   }
   return out;
 }
