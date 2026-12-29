@@ -372,6 +372,13 @@ class BaziFourNameCultureRequest(BaseModel):
     name: StrictStr
 
 
+class LiurenMonthGeneralCultureRequest(BaseModel):
+    model_config=ConfigDict(extra='forbid',strict=True)
+    kind: StrictStr
+    name: StrictStr
+    branch: StrictStr
+
+
 class LiurenHeavenlyGeneralsCultureRequest(BaseModel):
     model_config=ConfigDict(extra='forbid',strict=True)
     term: StrictStr
@@ -581,6 +588,14 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
             raise HTTPException(422,detail='请选择印、食、官、财四类之一')
         return JSONResponse(content=lookup(request.name,load_catalog(ROOT)['model']),
                             headers={'Cache-Control':'no-store'})
+
+    @app.post('/api/v1/liuren/month-general-culture',tags=['public-culture'])
+    def liuren_month_general_culture(request: LiurenMonthGeneralCultureRequest):
+        from .liuren_month_general_culture import lookup, is_valid_pair
+        if not is_valid_pair(request.kind, request.name, request.branch):
+            raise HTTPException(422,detail='请选择名称和地支均严格匹配的月将文化名目')
+        result=lookup(request.kind,request.name,request.branch,load_catalog(ROOT)['model'])
+        return JSONResponse(content=result,headers={'Cache-Control':'no-store'})
 
     @app.post('/api/v1/liuren/heavenly-generals-culture',tags=['public-culture'])
     def liuren_heavenly_generals_culture(request: LiurenHeavenlyGeneralsCultureRequest):

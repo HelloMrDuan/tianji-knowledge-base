@@ -984,6 +984,14 @@
       "authority_status": "unverified",
       "grade_ceiling": "C",
       "review_basis": "公版扫描源逐字复核，四个古代命名短引与原页列位置；同一古书不同刊式不视为独立学说。"
+    },
+    {
+      "source_id": "liuren.source.zhinan-nlc-1925-month-general-culture-v1",
+      "lineage_group": "liuren-zhinan-NLC416-12jh005348-45347",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "2026-12-29 业主批准十二月将逐条审定；同一NLC416-12jh005348-45347/1925书影的新月将名目短引范围，共享原天将lineage，零新增独立见证份额；C级上限。"
     }
   ],
   "claim_comparisons": [

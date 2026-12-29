@@ -1037,3 +1037,29 @@ export async function lookupBazhaiCulture(trigram: string): Promise<BazhaiCultur
   })) invalidResponse();
   return data as BazhaiCultureResult;
 }
+
+/** Independent historical nomenclature lookup; never execute a calendar/chart. */
+export const monthGeneralPairs = [["登明","亥"],["河魁","戌"],["从魁","酉"],["传送","申"],["小吉","未"],["胜光","午"],["太乙","巳"],["天罡","辰"],["太冲","卯"],["功曹","寅"],["大吉","丑"],["神后","子"]] as const;
+export type MonthGeneralPair = typeof monthGeneralPairs[number];
+export function bindMonthGeneral(value:unknown):MonthGeneralPair|null {
+  if (!isRecord(value)) return null;
+  return monthGeneralPairs.find(([name,branch])=>value.name===name&&value.branch===branch)??null;
+}
+export type MonthGeneralCultureResult = {
+  status:"reviewed_culture_lookup";kind:"historical_month_general";name:string;branch:string;
+  historical_term:string;historical_star_segment:string;edition:string;locator:string;grade:"C";
+  evidence_fragments:string[];fragments_contiguous:boolean;scope:string;ai_enabled:false;personal_prediction:false;
+};
+export async function lookupMonthGeneralCulture(pair:MonthGeneralPair):Promise<MonthGeneralCultureResult>{
+  const [name,branch]=pair;
+  const data=await requestJson("/api/v1/liuren/month-general-culture",{kind:"historical_month_general",name,branch});
+  if (!isRecord(data)||!cultureKeys(data,["status","kind","name","branch","historical_term","historical_star_segment","edition","locator","grade","evidence_fragments","fragments_contiguous","scope","ai_enabled","personal_prediction"])||
+    data.status!=="reviewed_culture_lookup"||data.kind!=="historical_month_general"||data.name!==name||data.branch!==branch||
+    data.ai_enabled!==false||data.personal_prediction!==false||data.grade!=="C"||
+    data.edition!=="六壬指南（国图1925校勘本）"||!cultureText(data.locator,55)||!/^PDF 12；书内卷一二；正文c[1-8](?:–c[1-8])?$/.test(String(data.locator))||
+    !cultureText(data.historical_term,8)||!cultureText(data.historical_star_segment,10)||
+    !cultureText(data.scope,180)||!Array.isArray(data.evidence_fragments)||
+    data.evidence_fragments.length!==(name==="神后"?2:1)||!data.evidence_fragments.every(x=>cultureText(x,70))||
+    data.fragments_contiguous!==(data.evidence_fragments.length===1)) invalidResponse();
+  return data as MonthGeneralCultureResult;
+}
