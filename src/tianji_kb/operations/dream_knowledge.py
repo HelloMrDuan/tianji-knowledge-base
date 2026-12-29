@@ -419,18 +419,38 @@ _MENGLIN4_SCENES = {
 }
 
 
+# Fifth-batch candidates: exact affirmative dream scene, not a general
+# interpretation of crying. Canonical and reviewed provenance must separately
+# authorize both terms before the retrieval layer can expose either.
+# A temporal connector may precede an explicitly first-person dream.
+# Never use a bare "then dreamed" to resolve another person's account.
+_MENGLIN5_FRAME = re.compile(
+    r'^(?:(?:然后|随后|接着|后来)?(?:我|自己)(?:又|也)?梦|梦)(?:见|到|里|中)')
+_MENGLIN5_EXPLICIT_SELF = re.compile(r'^(?:然后|随后|接着|后来)?(?:我|自己)(?:又|也)?梦')
+_MENGLIN5_SCENES = {
+    'dream.term.menglin_face_to_face_weeping': re.compile(
+        r'(?:我|自己)?(?:与|和|跟)(?:一个|一位)?人(?:面对面坐着|面对面坐下|相对而坐|对坐)'
+        r'(?:流泪|落泪|哭泣流泪|哭着流泪)'),
+    'dream.term.menglin_cry_aloud_tears_flowing': re.compile(
+        r'(?:我|自己)?(?:放声大哭|放声哭泣|大声哭泣|大声哭)'
+        r'(?:且|并且|并|而且)?(?:泪流满面|眼泪直流|泪水直流|涕泪交垂|流着眼泪|流泪)'),
+}
+
+
 def _menglin3_matches(term_id, clauses, *, patterns=_MENGLIN3_SCENES,
-                      method="bounded_menglin3_scene_after_dream_frame"):
+                      method="bounded_menglin3_scene_after_dream_frame",
+                      frame_pattern=_MENGLIN2_FRAME,
+                      explicit_self_pattern=re.compile(r'^(?:我|自己)梦')):
     hits = []
     pattern = patterns[term_id]
     for i, clause in enumerate(clauses):
-        frame = _MENGLIN2_FRAME.match(clause['text'])
+        frame = frame_pattern.match(clause['text'])
         if frame is None:
             continue
         remainder = clause['text'][frame.end():]
         if not pattern.fullmatch(remainder):
             continue
-        explicit_self = bool(re.match(r'^(?:我|自己)梦', clause['text']))
+        explicit_self = bool(explicit_self_pattern.match(clause['text']))
         if i > 0 and not explicit_self and (
                 clauses[i-1]['reported_context'] or _OTHER_SUBJECT.search(clauses[i-1]['text'])):
             continue
@@ -458,6 +478,11 @@ def _menglin3_matches(term_id, clauses, *, patterns=_MENGLIN3_SCENES,
 
 
 def _scene_matches(term_id, attrs, clauses):
+    if term_id in _MENGLIN5_SCENES:
+        return _menglin3_matches(term_id, clauses, patterns=_MENGLIN5_SCENES,
+                                 method="bounded_menglin5_scene_after_dream_frame",
+                                 frame_pattern=_MENGLIN5_FRAME,
+                                 explicit_self_pattern=_MENGLIN5_EXPLICIT_SELF)
     if term_id in _MENGLIN4_SCENES:
         return _menglin3_matches(term_id, clauses, patterns=_MENGLIN4_SCENES,
                                  method="bounded_menglin4_scene_after_dream_frame")

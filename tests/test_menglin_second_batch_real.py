@@ -78,11 +78,13 @@ class MenglinSecondRealTests(unittest.TestCase):
             'dream.term.menglin_neighbor_fire_spreads_to_own_room',
             'dream.term.menglin_carry_torch_while_walking',
             'dream.term.menglin_thief_enters_room_and_leaves',
+            'dream.term.menglin_face_to_face_weeping',
+            'dream.term.menglin_cry_aloud_tears_flowing',
         ]
         self.assertEqual([t['id'] for t in b['terms']],ids)
         concept=next(c for c in b['concepts'] if c['id']=='dream.concept.traditional_variant_v1')
         self.assertEqual(concept['attributes']['reviewed_term_ids'],ids)
-        self.assertEqual(len(b['rules']),48)
+        self.assertEqual(len(b['rules']),50)
         self.assertTrue(all(rule['execution_status']=='partially_structured' for rule in b['rules']))
         self.assertTrue(all(not t['attributes']['ai_enabled'] and not t['attributes']['public_enabled'] for t in b['terms']))
         for key in ('v2','v4','v6'):
