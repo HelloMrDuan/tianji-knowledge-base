@@ -620,7 +620,7 @@ export function YearlyStructurePage() {
       {result && (
         <section className="yearly-result">
           <DualLayerToggle />
-          <CoreInterpretation eyebrow="流年运势" title={`${targetYear} ${annual.ganzhi || "—"}`}>
+          <CoreInterpretation locateOnArrival eyebrow="流年运势" title={`${targetYear} ${annual.ganzhi || "—"}`}>
             <p className="dual-core-lead">{yearlyCoreLead}</p>
             {branchRows && <section className="yearly-branch-quick" aria-label="流年四柱关系速览">
               <div className="yearly-branch-quick-head"><h3>四柱关系速览</h3><span>流年地支 {branchRows.flow} · 已核 4 组 · 命中 {branchRows.total} 条</span></div>

@@ -188,7 +188,7 @@ export function DreamInterpretPage() {
             <span>{result.symbols.length} 个梦象</span>
           </div>
 
-          <CoreInterpretation title="核心解读">
+          <CoreInterpretation locateOnArrival title="核心解读">
             {result.symbols.length === 0 ? (
               <>
                 <p className="dual-core-lead">本次没有查到与你描述严格匹配的已审核梦象。</p>

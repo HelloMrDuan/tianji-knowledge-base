@@ -261,7 +261,7 @@ export function RomanceStructurePage() {
           <DualLayer printable>
           <DualLayerToggle />
           {/* TJ-031.22：核心解读在第一屏——只组合本次已返回的计算字段。 */}
-          <CoreInterpretation eyebrow="桃花姻缘 · 本次已算出" title="两套咸池结果，先看这几句">
+          <CoreInterpretation locateOnArrival eyebrow="桃花姻缘 · 本次已算出" title="两套咸池结果，先看这几句">
             <p className="dual-core-lead">年支咸池目标 {targets.year_branch || "—"}，日支咸池目标 {targets.day_branch || "—"}；{targetYear} 年流年 {flowYear.ganzhi || "—"}。</p>
             <p>{xianchiMeaningLine()}</p>
             <p>年支起查：原局{natalSignal(reviewed.yearBasis)}，{targetYear} 流年{annualSignal(reviewed.yearBasis)}；日支起查：原局{natalSignal(reviewed.dayBasis)}，{targetYear} 流年{annualSignal(reviewed.dayBasis)}。</p>

@@ -104,13 +104,28 @@ export function CoreInterpretation({
   eyebrow,
   title,
   children,
+  locateOnArrival = false,
 }: {
   eyebrow?: string;
   title: string;
   children: ReactNode;
+  locateOnArrival?: boolean;
 }) {
+  const coreRef = useRef<HTMLElement>(null);
+  // Only pages that mount a newly requested live report opt in. A theme,
+  // interpretation-mode, or late evidence update never repositions the reader.
+  useEffect(() => {
+    if (!locateOnArrival) return;
+    const frame = window.requestAnimationFrame(() => {
+      const core = coreRef.current;
+      if (!core?.isConnected) return;
+      core.focus({ preventScroll: true });
+      core.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [locateOnArrival]);
   return (
-    <section className="dual-core" aria-label="核心解读" data-report-section="核心解读" data-report-kind="core" data-testid="core-interpretation">
+    <section ref={coreRef} tabIndex={locateOnArrival ? -1 : undefined} className="dual-core" aria-label="核心解读" data-report-section="核心解读" data-report-kind="core" data-testid="core-interpretation">
       {eyebrow ? <span className="eyebrow">{eyebrow}</span> : null}
       <h2>{title}</h2>
       <div className="dual-core-body">{children}</div>

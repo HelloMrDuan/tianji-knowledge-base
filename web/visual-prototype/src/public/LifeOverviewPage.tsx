@@ -1336,7 +1336,7 @@ export function LifeOverviewPage() {
               </ProfessionalSection>
             );
           })()}
-          <CoreInterpretation eyebrow="核心解读" title="一句话看总览">
+          <CoreInterpretation locateOnArrival eyebrow="核心解读" title="一句话看总览">
             <p className="dual-core-lead">{lifeCoreLead}</p>
             {integrated?.headline && (
               <p>四柱：{formatPillars(pillars) || "—"}。{dayMasterLine(profile.day_master?.stem) || ""}</p>
