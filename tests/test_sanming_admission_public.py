@@ -26,6 +26,10 @@ FOUR_NAME_AUDIT="298718f5338e1748f2fe2db83e2f2e1b8bef52c4239a5170e62dd3e518f2bd0
 ADMITTED_OTHER_IDS=['fengshui.source.bazhai-saoye-v1', 'fengshui.source.yangzhai-tianyige-wanli-v1', 'liuren.source.mengxi-nlc-ming-heavenly-generals-v1', 'liuren.source.zhinan-nlc-1925-heavenly-generals-v1']
 ADMITTED_OTHER_SOURCE='89dc7c60aafa67f5741d2f1f7f9a341d3ca0e3d725adb1f4242490935fd07046'
 ADMITTED_OTHER_AUDIT='de9fb1591a36af90147026ade362afbca4746a6e3901290afe8a12b5327c0ca2'
+MONTH_ID="liuren.source.zhinan-nlc-1925-month-general-culture-v1"
+MONTH_IDS={MONTH_ID}
+MONTH_SOURCE="589f6840858f5e3424546029a4ee04429dff1c0d46a1854156ed31bc6d28f97c"
+MONTH_AUDIT="87993483ebb468df134acf7202f65a5cd93c8ecfb2331cbdfee38fb421493aba"
 PINS={
 "bazi.source.sanming-nlc-wanli-v1":("NLC892-411999029701-67139","c86de59f4225cba980d2b28b401b93ab7082195e7a56487ae32b6ea2a25ef6ae","2f85ae87aaf72114d4e08581fc15f2d7be7e2abb208089b44b1d4a6ba67cf458"),
 "bazi.source.sanming-harvard-yongzheng-v1":("DRS 53262215 v.1","af48a02807222915574a7b03f2bcda1dea2810f69fe7112ee8c40967bc8de2d5","346f1b3bc1f81e392f29c97198abc0108240392fb4a2ecbe1bbb87afb9534043"),
@@ -35,20 +39,27 @@ PINS={
 def read(path):return json.loads((ROOT/path).read_text())
 def digest(rows):return hashlib.sha256(json.dumps(sorted(rows,key=lambda x:x["source_id"]),sort_keys=True,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
 def verify_registry(src,audit):
-    for obj,key,h1,h2,h3,h4,h5,h6 in [(src,"sources",OLD_SOURCE,DREAM_SOURCE,ADMITTED_OTHER_SOURCE,DREAM_THIRD_SOURCE,GANZHI_SOURCE,FOUR_NAME_SOURCE),(audit,"lineages",OLD_AUDIT,DREAM_AUDIT,ADMITTED_OTHER_AUDIT,DREAM_THIRD_AUDIT,GANZHI_AUDIT,FOUR_NAME_AUDIT)]:
+    for obj,key,h1,h2,h3,h4,h5,h6,h7 in [(src,"sources",OLD_SOURCE,DREAM_SOURCE,ADMITTED_OTHER_SOURCE,DREAM_THIRD_SOURCE,GANZHI_SOURCE,FOUR_NAME_SOURCE,MONTH_SOURCE),(audit,"lineages",OLD_AUDIT,DREAM_AUDIT,ADMITTED_OTHER_AUDIT,DREAM_THIRD_AUDIT,GANZHI_AUDIT,FOUR_NAME_AUDIT,MONTH_AUDIT)]:
         rows=obj[key];by_id={r["source_id"]:r for r in rows}
-        assert len(rows)==len(by_id)==122
-        assert all(s in by_id for s in DREAM_IDS|set(PINS)|set(ADMITTED_OTHER_IDS)|DREAM_THIRD_IDS|GANZHI_IDS|FOUR_NAME_IDS)
-        assert digest([r for sid,r in by_id.items() if sid not in DREAM_IDS|set(PINS)|set(ADMITTED_OTHER_IDS)|DREAM_THIRD_IDS|GANZHI_IDS|FOUR_NAME_IDS])==h1
+        assert len(rows)==len(by_id)==123
+        assert all(s in by_id for s in DREAM_IDS|set(PINS)|set(ADMITTED_OTHER_IDS)|DREAM_THIRD_IDS|GANZHI_IDS|FOUR_NAME_IDS|MONTH_IDS)
+        assert digest([r for sid,r in by_id.items() if sid not in DREAM_IDS|set(PINS)|set(ADMITTED_OTHER_IDS)|DREAM_THIRD_IDS|GANZHI_IDS|FOUR_NAME_IDS|MONTH_IDS])==h1
         assert digest([by_id[s] for s in DREAM_IDS])==h2
         assert digest([by_id[s] for s in ADMITTED_OTHER_IDS])==h3
         assert digest([by_id[s] for s in DREAM_THIRD_IDS])==h4
         assert digest([by_id[s] for s in GANZHI_IDS])==h5
         assert digest([by_id[s] for s in FOUR_NAME_IDS])==h6
+        assert digest([by_id[s] for s in MONTH_IDS])==h7
     by_id={r["source_id"]:r for r in src["sources"]}
     audit_by={r["source_id"]:r for r in audit["lineages"]}
     assert set(by_id)==set(audit_by)
-    assert collections.Counter(r["evidence_level"] for r in by_id.values())=={"C":116,"D":6}
+    assert collections.Counter(r["evidence_level"] for r in by_id.values())=={"C":117,"D":6}
+    month=by_id[MONTH_ID]; old=by_id["liuren.source.zhinan-nlc-1925-heavenly-generals-v1"]
+    assert audit_by[MONTH_ID]["lineage_group"]==audit_by[old["source_id"]]["lineage_group"]
+    assert audit_by[MONTH_ID]["grade_ceiling"]=="C" and audit_by[MONTH_ID]["edition_status"]==audit_by[MONTH_ID]["authority_status"]=="unverified"
+    assert all(month[k]==old[k] for k in ("catalog_id","pdf_sha256","public_domain","provenance_kind","evidence_level","kind"))
+    assert all(month[k]!=old[k] for k in ("sha256","content_path"))
+    assert month["commit"] is None and month["blob_sha"] is None
     for sid,pin in PINS.items():
         s=by_id[sid];a=audit_by[sid]
         assert (s["catalog_id"],s["pdf_sha256"],s["sha256"])==pin
@@ -76,7 +87,7 @@ class FormalSourceTest(unittest.TestCase):
         Draft202012Validator(read(Path("schemas/knowledge/sources.schema.json"))).validate(self.src)
         verify_registry(self.src,self.audit)
     def test_no_old_or_dream_mutation(self):
-        for sid in ("bazi.source.sanmingtonghui","dream.source.menglin-harvard-v2","dream.source.menglin-harvard-v4","dream.source.menglin-harvard-v6","fengshui.source.bazhai-saoye-v1","liuren.source.mengxi-nlc-ming-heavenly-generals-v1",*sorted(DREAM_THIRD_IDS),*sorted(GANZHI_IDS)):
+        for sid in ("bazi.source.sanmingtonghui","dream.source.menglin-harvard-v2","dream.source.menglin-harvard-v4","dream.source.menglin-harvard-v6","fengshui.source.bazhai-saoye-v1","liuren.source.mengxi-nlc-ming-heavenly-generals-v1",*sorted(DREAM_THIRD_IDS),*sorted(GANZHI_IDS),MONTH_ID):
             src=copy.deepcopy(self.src)
             next(x for x in src["sources"] if x["source_id"]==sid)["title"]="unexpected mutation"
             with self.assertRaises(AssertionError):verify_registry(src,self.audit)

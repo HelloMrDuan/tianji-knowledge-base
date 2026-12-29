@@ -40,7 +40,7 @@ class DreamSourceReviewTests(unittest.TestCase):
         # （登记表共 103 条），同上口径。
         # 2026-12-26 梦林玄解新登记两分册C级同谱系来源：103→105、C97→99，D6不变；旧来源不变。
         # 2026-12-27 三命四条维持109/103；梦林第二批+1、八宅+2、六壬+2，独立C级来源合计109→114、C103→108，D6不变。
-        self.assertEqual(report['_audit']['source_grades'], {'C': 116, 'D': 6})
+        self.assertEqual(report['_audit']['source_grades'], {'C': 117, 'D': 6})
         self.assertTrue((ROOT / 'data/canonical/dream/phase1_knowledge.json').exists())
         candidate = next(c for c in report['_audit']['staged_source_candidates']
                          if c['source_path'] == '易藏/术数/周公解梦.txt')

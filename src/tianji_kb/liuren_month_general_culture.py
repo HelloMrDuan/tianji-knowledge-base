@@ -8,7 +8,7 @@ SOURCE = "liuren.source.zhinan-nlc-1925-month-general-culture-v1"
 CLASSIC = "liuren.classic.month-general-culture-v1.zhinan"
 CHAPTER = "liuren.chapter.month-general-culture-v1.zhinan"
 SOURCE_PDF = 'b2c24631dcc855bd0e2b1578b1050b26c792bc8e52b7bab6dbeae6ed2bc3db5d'
-SOURCE_HASH = 'a15650c00cc4d3ee6fab8777fdf2fb35c3856ec3c0e2800ef0dd1dfdd5400e22'
+SOURCE_HASH = '0bcf5560ed83bd7421b7b4f539fdab4fc7cf0ba04be9cef1113c95032c8e51b1'
 SCOPE = "只查本版古籍的月将名称、历史中气名和星次，不据此重新排盘、换算现代星座、推算中气交界或占断。"
 # Existing reviewed term identities mapped to pinned, separately admitted source sections.
 # Not a month-general assignment table: no dates or solar-term calculation is provided.
