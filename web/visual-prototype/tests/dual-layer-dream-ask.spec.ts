@@ -559,6 +559,7 @@ for (const route of ["/ask","/liuyao","/liuyao/result"]) {
   await page.route("**/api/v1/public/execute",r=>{calls.push(r.request().postDataJSON());return r.fulfill({json:LIUYAO_EXECUTE});});
   const date="2000-01-07",time="12:00",value=date+"T"+time+":00+08:00",values=[9,7,7,7,7,7];
   if(route==="/ask"){
+   await page.setViewportSize({width:360,height:800});
    await page.goto(route);await page.locator(".question-workspace textarea").fill("公开合成测试事项");
    await page.getByLabel("起卦日期",{exact:true}).fill(date);await page.getByLabel("起卦时间",{exact:true}).fill(time);
    for(const [i,n] of ["初爻","二爻","三爻","四爻","五爻","上爻"].entries())await page.getByLabel(n+"结果",{exact:true}).selectOption(String(values[i]));
@@ -573,6 +574,16 @@ for (const route of ["/ask","/liuyao","/liuyao/result"]) {
   const report=page.locator(".liuyao-live-report");
   await expect(report).toBeVisible();await expect(report.getByTestId("core-interpretation")).toContainText("乾为天");await expect(report.getByTestId("core-interpretation")).toContainText("天风姤");
   expect(calls).toHaveLength(1);expect(calls[0].input).toEqual({value,yao_values:values});
+  if(route==="/ask"){
+   const core=report.getByTestId("core-interpretation");
+   await expect(core).toBeFocused();
+   await expect.poll(()=>core.evaluate(e=>{
+    const nav=e.closest(".dual-layer")?.querySelector(".report-navigator")?.getBoundingClientRect();
+    const heading=e.querySelector("h2")!.getBoundingClientRect();
+    const bottom=document.querySelector(".mobile-bottom-nav")?.getBoundingClientRect();
+    return e.getBoundingClientRect().top>=Math.max(0,nav?.bottom??0) && heading.bottom<=Math.min(innerHeight,bottom&&bottom.height&&bottom.top>0?bottom.top:innerHeight);
+   })).toBe(true);
+  }
   const switcher=page.getByRole("button",{name:/切换为(米白宣纸|深青夜景)主题/}),toggle=report.getByTestId("dual-layer-toggle");
   const modeText=new Map<string,string>();
   const selectors=[".dual-core h2",".dual-core-body p",".dual-professional-title",".dual-professional-summary",".dual-professional-hint",".live-summary-grid strong",".live-summary-grid small",".live-summary-grid span",".live-lines .live-line > span",".live-lines .live-line > strong",".live-section h2",".live-evidence strong",".live-evidence blockquote",".live-evidence>div>span",".live-rule strong",".live-rule p",".live-muted",".dual-professional-body ol li",".dual-professional-body ol li span",".live-limit",".live-warning",".live-result-head p",".question-classical-report header .eyebrow",".question-classical-report header small",".question-classic-grid article>span",".question-classic-grid h4",".question-classic-grid strong",".question-classic-grid blockquote",".question-classic-grid article>small",".question-moving-classics blockquote strong",".question-moving-classics blockquote p",".question-moving-classics>p",".question-classical-limit",".liuyao-input-facts p"];
@@ -631,7 +642,7 @@ for (const entry of [
         const nav=document.querySelector(".report-navigator")?.getBoundingClientRect();
         const bottom=document.querySelector(".mobile-bottom-nav")?.getBoundingClientRect();
         const limit=bottom && bottom.height && bottom.top>0 ? Math.min(innerHeight,bottom.top) : innerHeight;
-        return r.top>=Math.max(0,nav?.bottom??0) && r.bottom<=limit;
+        return (e.closest(".dual-core")?.getBoundingClientRect().top??r.top)>=Math.max(0,nav?.bottom??0) && r.bottom<=limit;
       })).toBe(true);
       const mode=page.getByRole("tab",{name:"专业详解"});
       await mode.click();

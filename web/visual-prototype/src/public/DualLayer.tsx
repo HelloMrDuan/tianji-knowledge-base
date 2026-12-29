@@ -121,6 +121,15 @@ export function CoreInterpretation({
       if (!core?.isConnected) return;
       core.focus({ preventScroll: true });
       core.scrollIntoView({ block: "start", behavior: "instant" });
+      // The report directory can wrap to two rows, especially on narrow
+      // screens. Keep the complete conclusion card below its actual edge.
+      const navigator = core.closest(".dual-layer")
+        ?.querySelector<HTMLElement>(":scope > .report-navigator");
+      if (navigator?.getClientRects().length) {
+        const bottom = navigator.getBoundingClientRect().bottom;
+        const overlap = Math.ceil(bottom + 12 - core.getBoundingClientRect().top);
+        if (overlap > 0) window.scrollBy({ top: -overlap, behavior: "instant" });
+      }
     });
     return () => window.cancelAnimationFrame(frame);
   }, [locateOnArrival]);
