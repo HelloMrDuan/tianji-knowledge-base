@@ -5,6 +5,7 @@ import { Link, useSearch } from "../shared/router";
 import { dailyHref, periodHref, readNavigationDate, validNavigationDate } from "./periodNavigation";
 import "./period-navigation.css";
 import { layoutPeriodCalendar, weekdayNames } from "./periodCalendar";
+import {readPeriodXianchi,readMonthXianchi,periodXianchiBasisText} from "./periodXianchiFacts";
 import {
   executeMonthlyScenario,
   executeWeeklyScenario,
@@ -163,8 +164,8 @@ function PeriodStructureContent({ mode, search }: { mode: PeriodMode; search: st
   const calendar = layoutPeriodCalendar<any>(mode, period, days);
   const summary = payload.summary || {};
   const counts = summary.structure_group_counts || {};
-  const xianchiDates = Array.isArray(summary.xianchi_hit_dates) ? summary.xianchi_hit_dates : [];
-  const hitSet = new Set(xianchiDates.map((item: any) => item.date));
+  const xianchiFacts=readPeriodXianchi(days,summary.xianchi_hit_dates,calendar!==null&&calendar.actualCount===calendar.expectedCount);
+  const xianchiDates=xianchiFacts.hitDates;
   const branchDates: Array<any> = Array.isArray(summary.branch_relation_dates) ? summary.branch_relation_dates : [];
   const branchCounts = summary.branch_relation_counts || {};
   const verifiedEvidence = result?.evidence || {};
@@ -211,7 +212,7 @@ function PeriodStructureContent({ mode, search }: { mode: PeriodMode; search: st
       .filter(Boolean)));
   const periodCorePoints = [
     `十神结构分布：${tenGodDistribution}。十神是按五行生克与阴阳，把每天的天干相对日主归入的类别，这里只数分布，不判定吉凶。`,
-    `咸池查表命中 ${xianchiDates.length} 天。命中只表示当天干支等于固定查表目标，不等于感情事件一定发生。`,
+    xianchiDates===null ? "咸池查表命中日汇总暂不可核对：日期或两基准对应资料未齐、或汇总与逐日资料不一致。不视为零命中。" : `咸池查表命中 ${xianchiDates.length} 天。命中只表示当天干支等于固定查表目标，不等于感情事件一定发生。`,
     summary.branch_relation_counts
       ? `六合 ${branchCounts.six_harmony || 0} 条、六害 ${branchCounts.harm || 0} 条、六冲 ${branchCounts.clash || 0} 条，出现于 ${branchDates.length} 个日期。六合、六害、六冲是三类已审核的地支成对结构关系，这里只数出现情况，不判断作用效力。`
       : null,
@@ -381,7 +382,7 @@ function PeriodStructureContent({ mode, search }: { mode: PeriodMode; search: st
                 <span> · </span>
                 共 <strong>{days.length}</strong> 天
                 <span> · </span>
-                咸池结构命中日 <strong>{xianchiDates.length}</strong> 天
+                咸池结构命中日 {xianchiDates===null?<strong>暂不可核对</strong>:<><strong>{xianchiDates.length}</strong> 天</>}
               </p>
             </div>
             <span className="period-limited">{title}</span>
@@ -404,7 +405,7 @@ function PeriodStructureContent({ mode, search }: { mode: PeriodMode; search: st
           <section className="period-section period-calendar" data-report-section={isWeekly ? "七日结构" : "月度日历结构"}>
             <div className="result-section-heading">
               <div><span>一</span><h2>{isWeekly ? "七日结构" : "月度日历结构"}</h2></div>
-              <small>金色标记 = 咸池查表命中日；选日期继续查看日结构</small>
+              <small>金色标记 = 当日两基准资料核对、有咸池命中；选日期继续查看日结构</small>
             </div>
             {!calendar ? (
               <p className="period-calendar-missing" role="status">返回日期不完整或不一致，无法安全排列日历。请重新查看；不补造日结构。</p>
@@ -423,19 +424,16 @@ function PeriodStructureContent({ mode, search }: { mode: PeriodMode; search: st
                       <h3>{isWeekly ? "本周" : `第 ${week.index + 1} 周`} · {week.first.slice(5)} 至 {week.last.slice(5)}</h3>
                       <div className="period-week-grid">
                         {week.slots.map((item, column) => item ? (
-                <article key={item.date} data-period-date={item.date} data-weekday={weekdayNames[column]} className={hitSet.has(item.date) ? "xianchi-hit" : ""}>
+                <article key={item.date} data-period-date={item.date} data-weekday={weekdayNames[column]} className={(xianchiFacts.byDate.get(item.date)?.count??0)>0 ? "xianchi-hit" : ""}>
                   <small className="period-card-date">{item.date.slice(5)} <span>{weekdayNames[column]}</span></small>
                   <strong>{item.ganzhi}</strong>
                   <span>{item.stem_ten_god}</span>
                   <em>{item.structure_group_label || "—"}</em>
                   {/* TJ-031.24 (R2): per-day xianchi activation targets,
                       computed but previously unshown. */}
-                  {item.xianchi_activation && (
-                    <span>
-                      咸池年支目标 {item.xianchi_activation.year_branch_basis?.target_branch || "—"}（{item.xianchi_activation.year_branch_basis?.matched ? "命中" : "未命中"}）· 咸池日支目标 {item.xianchi_activation.day_branch_basis?.target_branch || "—"}（{item.xianchi_activation.day_branch_basis?.matched ? "命中" : "未命中"}）
-                    </span>
-                  )}
-                  {item.xianchi_hit_count > 0 && <b>咸池 {item.xianchi_hit_count}</b>}
+                  <span>咸池年支目标 {periodXianchiBasisText(xianchiFacts.byDate.get(item.date)?.year)} · 咸池日支目标 {periodXianchiBasisText(xianchiFacts.byDate.get(item.date)?.day)}</span>
+                  {(xianchiFacts.byDate.get(item.date)?.count??0)>0 && <b>咸池 {xianchiFacts.byDate.get(item.date)?.count}</b>}
+                  {xianchiFacts.byDate.get(item.date)?.count==null && <small>本日两基准或命中计数未齐，暂不可核对。</small>}
                   {item.branch_interactions?.hits?.length > 0 && <b>冲合害 {item.branch_interactions.hits.length}</b>}
                   {validNavigationDate(item.date) && <Link className="period-day-drill" href={dailyHref(item.date, mode)} aria-label={`查看 ${item.date} 日结构`}>查看日结构 <Icon name="chevron" size={14} /></Link>}
                 </article>
@@ -448,7 +446,7 @@ function PeriodStructureContent({ mode, search }: { mode: PeriodMode; search: st
             )}
           </section>
 
-          {xianchiDates.length > 0 && (
+          {xianchiDates!==null && xianchiDates.length > 0 && (
             <section className="period-section" data-report-section="咸池结构命中日期">
               <div className="result-section-heading">
                 <div><span>二</span><h2>咸池结构命中日期</h2></div>
@@ -529,6 +527,7 @@ function PeriodStructureContent({ mode, search }: { mode: PeriodMode; search: st
                   <div className="period-liuyue-months">
                     {flowMonths.map((item: any) => {
                       const fm = item.flow_month || {};
+                      const monthXianchi=readMonthXianchi(fm,item.xianchi_month);
                       const presence = item.xiyong_presence || {};
                       const branchHits: Array<any> = Array.isArray(item.month_branch_structure?.hits)
                         ? item.month_branch_structure.hits : [];
@@ -576,8 +575,8 @@ function PeriodStructureContent({ mode, search }: { mode: PeriodMode; search: st
                               </li>
                             )) : <li>月支{fm.branch}与原局四支无命中配对</li>}
                             <li>
-                              咸池年支目标 {item.xianchi_month?.year_target_branch || "—"}（{item.xianchi_month?.year_target_hit ? "命中" : "未命中"}）·
-                              咸池日支目标 {item.xianchi_month?.day_target_branch || "—"}（{item.xianchi_month?.day_target_hit ? "命中" : "未命中"}）
+                              咸池年支目标 {periodXianchiBasisText(monthXianchi.year)} ·
+                              咸池日支目标 {periodXianchiBasisText(monthXianchi.day)}
                             </li>
                             <li>
                               月干{fm.stem}与流年干{item.flow_year_pair?.stem_pair?.flow_year_stem || "—"}：{stemPairText(item.flow_year_pair?.stem_pair)}；
