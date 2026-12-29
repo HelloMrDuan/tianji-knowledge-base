@@ -90,7 +90,7 @@ LLM 负责解释
 | fengshui | 0/8 | 26 | 45 | 3/4/1 | 0/0/11/1 | phase1_complete |
 | liuren | 0/5 | 63 | 42 | 4/10/0 | 0/0/5/1 | phase1_complete |
 | bazi | 2/13 | 300 | 96 | 39/11/1 | 0/0/17/0 | phase1_complete |
-| dream | 0/2 | 59 | 48 | 0/48/0 | 0/0/8/0 | phase1_complete |
+| dream | 0/2 | 62 | 50 | 0/50/0 | 0/0/8/0 | phase1_complete |
 
 经典正式/隔离按 `body_stage` 分开计数；隔离经典也可拥有逐段审核通过的正式短引，
 并不表示其整本已晋级。经典实体包括《周易》《易传》等传世文献单元，

@@ -55,6 +55,8 @@ export const DREAM_SCENE_EXAMPLES = [
   {"label": "邻火延烧自家", "scene": "邻火延烧自家", "category": "家宅", "glyph": "火", "hint": "邻家火延烧至自己房屋", "example": "梦见邻居家起火蔓延到我家房子"},
   {"label": "持火把行路", "scene": "持火把行路", "category": "动作", "glyph": "火", "hint": "手持火把赶路，不是手电筒", "example": "梦见自己举着火把在路上行走"},
   {"label": "盗贼入室后离开", "scene": "盗贼入室后离开", "category": "家宅", "glyph": "舍", "hint": "盗贼进入房间后明确离开", "example": "梦见小偷进入我家房间后又离开"},
+  { label: "与人对坐流泪", scene: "与人对坐流泪", category: "人物", glyph: "泪", hint: "本人和他人相对而坐并流泪", example: "梦见和人对坐流泪" },
+  { label: "放声大哭且流泪", scene: "放声大哭且流泪", category: "动作", glyph: "泪", hint: "本人放声大哭并有泪流下，非泛哭泣", example: "梦见自己放声大哭泪流满面" },
 ] as const;
 
 type Example = typeof DREAM_SCENE_EXAMPLES[number];
