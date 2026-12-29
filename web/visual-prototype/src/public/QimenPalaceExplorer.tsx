@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ExecuteResponse } from "./api";
 import "./qimen-palace-explorer.css";
 import { QimenReturnedFacts } from "./QimenReturnedFacts";
+import { QimenBureauEvidence } from "./QimenBureauEvidence";
 
 // Published nine-palace reading orientation, matching the existing diagram.
 // This is a layout key only, not a plate-generation formula.
@@ -62,7 +63,7 @@ export function QimenPalaceExplorer({result,chartAnchorId}:{result:ExecuteRespon
       {flags(id)&&<span className="qimen-palace-marker">{flags(id)}</span>}
     </>;
   }
-  return <section className="qimen-palace-explorer" aria-label="九宫查阅">
+  return <><section className="qimen-palace-explorer" aria-label="九宫查阅">
     <QimenReturnedFacts result={result} />
     <h3>本次九宫实盘</h3>
     <p>南上北下，按宫位查阅天地盘干、星、门、神与值符值使。以下只整理本次真实起局返回的符号，不作方位吉凶判断。</p>
@@ -82,5 +83,5 @@ export function QimenPalaceExplorer({result,chartAnchorId}:{result:ExecuteRespon
     <details className="qimen-palace-source"><summary>本次可公开的已审典籍依据（{evidence.length}）</summary>
       {evidence.length?evidence.map((row,index)=><blockquote key={index}><strong>{row.title} · C{row.titleExcerpt ? " · 书名截取" : ""}{row.textExcerpt ? " · 原文截取" : ""}</strong><p>{row.quote}</p></blockquote>):<p>本次响应未返回完整C级短引，不补写来源。</p>}
     </details>
-  </section>;
+  </section><QimenBureauEvidence result={result}/></>;
 }
