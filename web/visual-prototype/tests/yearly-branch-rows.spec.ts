@@ -5,7 +5,7 @@ const fixture=JSON.parse(readFileSync(new URL("./fixtures/dual-layer-fortune-yea
 const clone=()=>structuredClone(fixture) as any;
 const quick=(page:Page)=>page.getByRole("region",{name:"流年四柱关系速览"});
 const full=(page:Page)=>page.locator(".yearly-branch-section");
-async function submit(page:Page,response:any){
+async function submit(page:Page,response:any,expectRejected=false){
   await page.route("**/api/v1/ai/status",r=>r.fulfill({json:{ai_enabled:false,vendor_available:false,vendors:[]}}));
   await page.route("**/api/v1/scenarios/public",r=>{
     expect(r.request().postDataJSON().scenario_id).toBe("yearly");
@@ -16,7 +16,10 @@ async function submit(page:Page,response:any){
   await page.getByRole("button",{name:"填入示例"}).click();
   await page.getByLabel("目标年份").fill("2026");
   await page.getByRole("button",{name:"查看 2026 流年结构"}).click();
-  await expect(page.locator(".yearly-result-head")).toContainText("2026 丙午");
+  if(expectRejected){
+    await expect(page.getByRole("alert")).toContainText("返回年份与本次查看的年份不一致或缺失");
+    await expect(page.locator(".yearly-result")).toHaveCount(0);
+  }else await expect(page.locator(".yearly-result-head")).toContainText("2026 丙午");
 }
 async function openProfessional(page:Page){
   await page.getByTestId("dual-layer-toggle").getByRole("tab",{name:"专业详解"}).click();
@@ -83,8 +86,14 @@ const badCases:[string,(r:any)=>void][]=[
   ["interpretation allowed",r=>r.result.annual_branch_interactions.interpretation_allowed=true],
 ];
 for(const [name,mutate] of badCases) test(`inconsistent or missing: ${name} must never claim reviewed non-hit`,async({page})=>{
-  const bad=clone();mutate(bad);await submit(page,bad);
+  const bad=clone();mutate(bad);await submit(page,bad,name==="wrong target year");
   const core=page.getByTestId("core-interpretation");
+  if(name==="wrong target year"){
+    // The envelope itself is now rejected; no core, professional facts or
+    // apparent reviewed non-hit can appear for a different returned year.
+    await expect(core).toHaveCount(0);await expect(quick(page)).toHaveCount(0);await expect(full(page)).toHaveCount(0);
+    return;
+  }
   await expect(core).toContainText("暂不可核对，不认作未命中");
   await expect(quick(page)).toHaveCount(0);
   await openProfessional(page);
