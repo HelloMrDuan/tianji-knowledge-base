@@ -97,7 +97,13 @@
 .dream-culture-results .dual-core,
 .dream-culture-results .dual-professional,
 .dream-culture-results .dual-evidence {
-  background: #fffdf680;
+  /* These three book-paper surfaces stay light in both global themes.
+     Their inherited night-mode muted/gold tokens were pale on pale.
+     Keep the local paper palette explicit; don't recolor other reports. */
+  --panel-ink: #24382e;
+  --panel-muted: #435d50;
+  --gold: #86612e;
+  background: #fffdf6;
   border-color: #d5ddce;
 }
 .dream-culture-results .dual-core h2 {
@@ -130,7 +136,7 @@
 }
 .dream-culture-evidence-list li strong { color: #3b5d4d; }
 .dream-culture-evidence-list li span { color: #677365; }
-.dream-culture-evidence-list li small { color: #8a8f81; }
+.dream-culture-evidence-list li small { color: #435d50; }
 
 /* Night theme readability (TJ-021.3): paper result cards need dark ink text
    on opaque paper in night mode, same treatment as other paper cards in
