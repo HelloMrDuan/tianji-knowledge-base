@@ -49,7 +49,16 @@ test("actual rendered geometry follows returned north-crossing and half-open bou
     expect(ownPath).not.toEqual(otherPath);
     if(degrees===359.99) expect(ownPath).toEqual(previous);
     previous=ownPath;
+    await page.setViewportSize({width:360,height:844});
     await page.getByRole("link",{name:"查看完整结果页",exact:true}).click();
+    const core=page.getByTestId("core-interpretation");
+    await expect(core).toBeFocused();
+    await expect.poll(()=>core.evaluate(e=>{
+     const nav=e.closest(".dual-layer")?.querySelector(".report-navigator")?.getBoundingClientRect();
+     const heading=e.querySelector("h2")!.getBoundingClientRect();
+     const bottom=document.querySelector(".mobile-bottom-nav")?.getBoundingClientRect();
+     return heading.top>=Math.max(0,nav?.bottom??0) && heading.bottom<=Math.min(innerHeight,bottom&&bottom.height&&bottom.top>0?bottom.top:innerHeight);
+    })).toBe(true);
     await expect(view(page)).toBeVisible();
     await expect(view(page).locator("[data-sector=own]")).toHaveAttribute("d",ownPath!);
     await expect(view(page).locator("[data-sector=opposite]")).toHaveAttribute("d",otherPath!);
