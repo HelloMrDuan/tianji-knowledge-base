@@ -217,12 +217,14 @@ export function DreamCulturePage() {
             <EvidenceSection
               id="dream-culture-evidence"
               title="典籍依据"
-              summary={`每条梦象都附有典籍出处与审核等级，共 ${Array.from(new Set(result.matches.map((item) => item.source_title))).length} 处来源。`}
+              summary={`本次返回 ${result.matches.length} 条已审核梦象短引，按场景逐条列出；同一书名不代表独立版本。`}
             >
               <ul className="dream-culture-evidence-list">
-                {Array.from(new Map(result.matches.map((item) => [item.source_title, item])).values()).map((item) => (
-                  <li key={item.source_title || item.scene}>
-                    <strong>{item.source_title || "未标注"}</strong>
+                {/* Return one citation per matched scene. Identical source titles do not
+                    make two distinct quotations or scenes interchangeable. */}
+                {result.matches.map((item, index) => (
+                  <li key={`${item.scene}-${index}`}>
+                    <strong>{item.scene} · {item.source_title || "书名未标注"}</strong>
                     <span>“{item.short_quote}”</span>
                     <small>审核证据等级 {item.evidence_level}</small>
                   </li>
