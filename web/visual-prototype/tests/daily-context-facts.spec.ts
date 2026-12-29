@@ -2,12 +2,14 @@
  * mutations below are controlled contract fixtures, not live measurements. */
 import { test,expect,type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { readDailyStemPair,readDailyPairHits,readDailyDayunRows,readDailyXianchi,stemPairText,branchPairText } from "../src/public/dailyLinkageFacts";
+import { readDailyStemPair,readDailyPairHits,readDailyDayunRows,readDailyPairBasis,readDailyXianchi,stemPairText,branchPairText } from "../src/public/dailyLinkageFacts";
 const fixture=()=>JSON.parse(readFileSync("tests/fixtures/dual-layer-fortune-daily.json","utf8"));
 const date="2026-12-03";
 const day=fixture().result.target_day;
+const publicBasis=()=>{const f=fixture();return readDailyPairBasis(f.result.day_branch_interactions,f.evidence);};
+const basis=publicBasis();
 const stemFact=(a:string,b:string,element:string|null=null)=>({day_stem:a,flow_stem:b,same_stem:a===b,five_combination:{matched:element!==null,stems:[a,b],traditional_result_element:element,transformation_effectiveness_assessed:false,rule_id:null}});
-const hit={relation_type:"six_harmony",rule_id:"bazi.phase2.branch_six_harmonies",day_branch:"未",flow_branch:"午",branches:["未","午"],evidence_ids:["E08"],traditional_result_element:"土",transformation_effectiveness_assessed:false};
+const hit={relation_type:"six_harmony",rule_id:fixture().result.day_branch_interactions.rule_ids[0],day_branch:"未",flow_branch:"午",branches:["未","午"],evidence_ids:["E08"],traditional_result_element:"土",transformation_effectiveness_assessed:false};
 test("daily context facts distinguish returned no-hit, unknown, wrong pair and malformed facts",()=>{
   expect(stemPairText(stemFact("辛","丙","水"),"辛","丙")).toContain("辛 ↔ 丙：五合结构：辛丙合");
   expect(stemPairText(stemFact("辛","己"),"辛","己")).toBe("辛 ↔ 己：无五合、无同干");
@@ -16,12 +18,18 @@ test("daily context facts distinguish returned no-hit, unknown, wrong pair and m
     {...stemFact("辛","丙","水"),five_combination:{...stemFact("辛","丙","水").five_combination,transformation_effectiveness_assessed:true}}]){
     expect(readDailyStemPair(malformed,"辛","己")).toBeNull();
   }
-  expect(branchPairText([],"未","午")).toBe("未 ↔ 午：无命中配对");
-  expect(branchPairText([hit],"未","午")).toContain("未 ↔ 午：六合（传统配属化土；成化与否未评估）");
+  expect(branchPairText([],"未","午",basis)).toBe("未 ↔ 午：无命中配对");
+  expect(branchPairText([hit],"未","午",basis)).toContain("未 ↔ 午：六合（传统配属化土；成化与否未评估）");
   for(const malformed of [undefined,null,{},[{}],[{...hit,branches:["午","未"]}],[{...hit,flow_branch:"子"}],
-    [{...hit,rule_id:"unknown"}],[{...hit,evidence_ids:[]}],[{...hit,transformation_effectiveness_assessed:true}],[hit,hit]]){
-    expect(readDailyPairHits(malformed,"未","午")).toBeNull();
+    [{...hit,rule_id:"unknown"}],[{...hit,rule_id:"bazi.phase2.branch_six_harmonies"}],[{...hit,rule_id:"R02"}],[{...hit,evidence_ids:[]}],[{...hit,evidence_ids:["E01"]}],[{...hit,evidence_ids:["E08","E08"]}],[{...hit,transformation_effectiveness_assessed:true}],[hit,hit]]){
+    expect(readDailyPairHits(malformed,"未","午",basis)).toBeNull();
   }
+  expect(basis?.rules).toEqual({six_harmony:"R01",harm:"R02",clash:"R03"});
+  expect(readDailyPairHits([hit],"未","午",null)).toBeNull();
+  const f=fixture();const block=f.result.day_branch_interactions;
+  for(const wrong of [{...block,rule_ids:["R01","R02","R02"]},{...block,rule_ids:["private.rule","R02","R03"]},{...block,evidence_ids:["E99"]}])expect(readDailyPairBasis(wrong,f.evidence)).toBeNull();
+  const shifted={...block,rule_ids:["R09","R11","R18"]};const shiftedBasis=readDailyPairBasis(shifted,f.evidence);
+  expect(readDailyPairHits([{...hit,rule_id:"R09"}],"未","午",shiftedBasis)).toHaveLength(1);expect(readDailyPairHits([hit],"未","午",shiftedBasis)).toBeNull();
   const real=fixture().result.xianchi;
   expect(readDailyXianchi(day,real,date)).toMatchObject({known:2,total:0,rows:[{matched:false,target:"子"},{matched:false,target:"酉"}]});
   const positive=structuredClone(real);positive.targets.year_branch=day.branch;positive.target_day_activation.year_branch_basis={target_branch:day.branch,target_day_branch:day.branch,matched:true};
@@ -36,11 +44,11 @@ test("daily context facts distinguish returned no-hit, unknown, wrong pair and m
   // The public API is roleless; this synthetic listed branch tests defensive rendering only.
   const rows=["乙丑","乙卯","乙巳","乙未","丁丑","丁卯","丁巳","丁未"].map((ganzhi,i)=>({period_index:i+1,ganzhi,stem:ganzhi[0],branch:ganzhi[1],stem_pair:stemFact("辛",ganzhi[0]),branch_pair_hits:[]}));
   const listed={status:"listed",current_period:"not_determined",periods:rows};
-  expect(readDailyDayunRows(day,listed)?.length).toBe(8);
-  expect(readDailyDayunRows(day,listed)?.every(row=>!row.hasHit)).toBe(true);
-  expect(readDailyDayunRows(day,{...listed,periods:rows.slice(0,7)})).toBeNull();
-  expect(readDailyDayunRows(day,{...listed,current_period:1})).toBeNull();
-  expect(readDailyDayunRows(day,{...listed,periods:[...rows.slice(0,7),{...rows[7],branch_pair_hits:undefined}]})).toBeNull();
+  expect(readDailyDayunRows(day,listed,basis)?.length).toBe(8);
+  expect(readDailyDayunRows(day,listed,basis)?.every(row=>!row.hasHit)).toBe(true);
+  expect(readDailyDayunRows(day,{...listed,periods:rows.slice(0,7)},basis)).toBeNull();
+  expect(readDailyDayunRows(day,{...listed,current_period:1},basis)).toBeNull();
+  expect(readDailyDayunRows(day,{...listed,periods:[...rows.slice(0,7),{...rows[7],branch_pair_hits:undefined}]},basis)).toBeNull();
 });
 function controlled(){
   const f=fixture(),r=f.result;

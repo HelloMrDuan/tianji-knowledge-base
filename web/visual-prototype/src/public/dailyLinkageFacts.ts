@@ -5,11 +5,25 @@ const stem=(v:unknown):v is string=>one(v,stems);
 const branch=(v:unknown):v is string=>one(v,branches);
 const element=(v:unknown):v is string=>one(v,elements);
 const relationNames={six_harmony:"六合",harm:"六害",clash:"六冲"} as const;
-const ruleIds={six_harmony:"bazi.phase2.branch_six_harmonies",harm:"bazi.phase2.branch_six_harms",clash:"bazi.phase2.branch_six_clashes"} as const;
 type Kind=keyof typeof relationNames;
 const relation=(v:unknown):v is Kind=>typeof v==="string"&&Object.hasOwn(relationNames,v);
 type StemPair={same:boolean; combination:boolean; text:string};
 type BranchPair={kind:Kind;text:string};
+type PairBasis={rules:Record<Kind,string>;evidence:ReadonlySet<string>};
+/** _annual_branch_structure returns the three reviewed rule IDs in fixed
+ * six_harmony, harm, clash order. Public projection replaces them with
+ * response-local aliases, preserving list order. Never match private IDs or
+ * assume any particular R01/R02/R03 value; validate this response's registry. */
+export function readDailyPairBasis(block:any,evidence:unknown):PairBasis|null {
+  if(block?.evaluated_pairs!==4||block.interpretation_allowed!==false||
+    !Array.isArray(block.rule_ids)||block.rule_ids.length!==3||new Set(block.rule_ids).size!==3||
+    !block.rule_ids.every((id:unknown)=>typeof id==="string"&&/^R\d{2,}$/.test(id))||
+    !Array.isArray(block.evidence_ids)||!block.evidence_ids.length||new Set(block.evidence_ids).size!==block.evidence_ids.length||
+    !evidence||typeof evidence!=="object"||Array.isArray(evidence)||
+    !block.evidence_ids.every((id:unknown)=>typeof id==="string"&&/^E\d{2,}$/.test(id)&&Object.hasOwn(evidence,id)))return null;
+  return {rules:{six_harmony:block.rule_ids[0],harm:block.rule_ids[1],clash:block.rule_ids[2]},evidence:new Set<string>(block.evidence_ids)};
+}
+
 export const unverifiedPair="对照资料未返回或不完整，暂不可核对。";
 function validGanzhi(v:any):boolean {
   return v!=null&&stem(v.stem)&&branch(v.branch)&&v.ganzhi===v.stem+v.branch;
@@ -23,17 +37,18 @@ export function readDailyStemPair(pair:any,left:unknown,right:unknown):StemPair|
     (c.matched?(!element(c.traditional_result_element)||pair.same_stem):c.traditional_result_element!==null)) return null;
   return {same:pair.same_stem,combination:c.matched,text:`${left} ↔ ${right}：${pair.same_stem?"同干":c.matched?`五合结构：${left}${right}合，传统配属化${c.traditional_result_element}；成化与否未评估。`:"无五合、无同干"}`};
 }
-export function readDailyPairHits(hits:any,left:unknown,right:unknown):BranchPair[]|null {
-  if(!branch(left)||!branch(right)||!Array.isArray(hits))return null;
+export function readDailyPairHits(hits:any,left:unknown,right:unknown,basis:PairBasis|null):BranchPair[]|null {
+  if(!basis||!branch(left)||!branch(right)||!Array.isArray(hits))return null;
   const out:BranchPair[]=[];
   for(const hit of hits){
-    if(!hit||!relation(hit.relation_type)||hit.day_branch!==left||hit.flow_branch!==right||
+    const kind:unknown=hit?.relation_type;
+    if(!hit||!relation(kind)||hit.day_branch!==left||hit.flow_branch!==right||
       !Array.isArray(hit.branches)||hit.branches.length!==2||hit.branches[0]!==left||hit.branches[1]!==right||
-      hit.rule_id!==ruleIds[hit.relation_type]||!Array.isArray(hit.evidence_ids)||!hit.evidence_ids.length||
-      hit.evidence_ids.some((id:unknown)=>typeof id!=="string"||!id.trim())||
-      out.some(row=>row.kind===hit.relation_type)||
-      (hit.relation_type==="six_harmony"&&(!element(hit.traditional_result_element)||hit.transformation_effectiveness_assessed!==false)))return null;
-    const kind:Kind=hit.relation_type;
+      hit.rule_id!==basis.rules[kind]||!Array.isArray(hit.evidence_ids)||!hit.evidence_ids.length||
+      new Set(hit.evidence_ids).size!==hit.evidence_ids.length||
+      hit.evidence_ids.some((id:unknown)=>typeof id!=="string"||!basis.evidence.has(id))||
+      out.some(row=>row.kind===kind)||
+      (kind==="six_harmony"&&(!element(hit.traditional_result_element)||hit.transformation_effectiveness_assessed!==false)))return null;
     out.push({kind,text:relationNames[kind]+(kind==="six_harmony"?`（传统配属化${hit.traditional_result_element}；成化与否未评估）`:"")});
   }
   return out;
@@ -41,13 +56,13 @@ export function readDailyPairHits(hits:any,left:unknown,right:unknown):BranchPai
 export function stemPairText(pair:any,left:unknown,right:unknown):string {
   return readDailyStemPair(pair,left,right)?.text??unverifiedPair;
 }
-export function branchPairText(hits:any,left:unknown,right:unknown):string {
-  const read=readDailyPairHits(hits,left,right);
+export function branchPairText(hits:any,left:unknown,right:unknown,basis:PairBasis|null):string {
+  const read=readDailyPairHits(hits,left,right,basis);
   return read===null?unverifiedPair:`${left} ↔ ${right}：${read.length?read.map(row=>row.text).join("、"):"无命中配对"}`;
 }
 type PeriodRow={index:number;ganzhi:string;stemText:string;branchText:string;hasHit:boolean};
 /** Public daily is roleless; if a listed contract is ever supplied, it is accepted only as an entire eight-row fact list. */
-export function readDailyDayunRows(day:any,linkage:any):PeriodRow[]|null {
+export function readDailyDayunRows(day:any,linkage:any,basis:PairBasis|null):PeriodRow[]|null {
   if(!validGanzhi(day)||linkage?.status!=="listed"||linkage.current_period!=="not_determined"||
     !Array.isArray(linkage.periods)||linkage.periods.length!==8)return null;
   const rows:PeriodRow[]=[];
@@ -55,9 +70,9 @@ export function readDailyDayunRows(day:any,linkage:any):PeriodRow[]|null {
     const row=linkage.periods[i];
     if(!validGanzhi(row)||row.period_index!==i+1||rows.some(item=>item.ganzhi===row.ganzhi))return null;
     const s=readDailyStemPair(row.stem_pair,day.stem,row.stem);
-    const b=readDailyPairHits(row.branch_pair_hits,day.branch,row.branch);
+    const b=readDailyPairHits(row.branch_pair_hits,day.branch,row.branch,basis);
     if(s===null||b===null)return null;
-    rows.push({index:i+1,ganzhi:row.ganzhi,stemText:s.text,branchText:branchPairText(row.branch_pair_hits,day.branch,row.branch),hasHit:s.same||s.combination||b.length>0});
+    rows.push({index:i+1,ganzhi:row.ganzhi,stemText:s.text,branchText:branchPairText(row.branch_pair_hits,day.branch,row.branch,basis),hasHit:s.same||s.combination||b.length>0});
   }
   return rows;
 }

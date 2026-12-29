@@ -17,7 +17,7 @@ import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLu
 import "./daily-structure.css";
 import { annualRelationNames, readDailyBranchRows } from "./yearlyBranchRows";
 import { DailyObservationContext, HourNatalComparisons } from "./DailyObservationContext";
-import { stemPairText, branchPairText, readDailyDayunRows, readDailyXianchi } from "./dailyLinkageFacts";
+import { stemPairText, branchPairText, readDailyDayunRows, readDailyPairBasis, readDailyXianchi } from "./dailyLinkageFacts";
 
 
 function beijingToday() {
@@ -194,7 +194,8 @@ function DailyStructureContent({ search }: { search: string }) {
     ));
     return present.map((role: any) => roleLabels[role] || role).join("、") || "无角色";
   })();
-  const dayunRows = readDailyDayunRows(target, dayunLinkage);
+  const pairBasis = branchRows && result ? readDailyPairBasis(payload.day_branch_interactions, result.evidence) : null;
+  const dayunRows = readDailyDayunRows(target, dayunLinkage, pairBasis);
   const hitCount = xianchiFacts.total;
   // TJ-031.22 Lane A: 核心解读只组合本次真实返回的字段，不推断、不编造。
   // 释义句只转述已审页面文字或纯结构事实：日主是日柱天干（见
@@ -470,7 +471,7 @@ function DailyStructureContent({ search }: { search: string }) {
                     <p>立春区间：{intervalText(flowYearLinkage.flow_year.lichun_interval?.start_inclusive, flowYearLinkage.flow_year.lichun_interval?.end_exclusive)}。{flowYearLinkage.flow_year.derivation_note || ""}</p>
                     <p>{flowYearLinkage.flow_year.boundary_cross_checked ? "已与立春区间交叉核对。" : "立春区间交叉核对未完成，仅列日历值。"}</p>
                     <p>日干与流年干：{stemPairText(flowYearLinkage.stem_pair, target.stem, flowYearLinkage.flow_year.stem)}</p>
-                    <p>日支与流年支：{branchPairText(flowYearLinkage.branch_pair_hits, target.branch, flowYearLinkage.flow_year.branch)}</p>
+                    <p>日支与流年支：{branchPairText(flowYearLinkage.branch_pair_hits, target.branch, flowYearLinkage.flow_year.branch, pairBasis)}</p>
                     {flowYearLinkage.ten_god_parallel && (
                       <p>当日天干十神{flowYearLinkage.ten_god_parallel.day_stem_ten_god}、流年干十神{flowYearLinkage.ten_god_parallel.flow_year_stem_ten_god}：{flowYearLinkage.ten_god_parallel.note}</p>
                     )}
@@ -486,7 +487,7 @@ function DailyStructureContent({ search }: { search: string }) {
                     <p>流月干相对日主为{flowMonthLinkage.ten_god_parallel?.flow_month_stem_ten_god || "—"}。</p>
                     <p>节气月区间：{intervalText(flowMonthLinkage.flow_month.start_inclusive, flowMonthLinkage.flow_month.end_exclusive)}。{flowMonthLinkage.flow_month.derivation_note || ""}</p>
                     <p>日干与月干：{stemPairText(flowMonthLinkage.stem_pair, target.stem, flowMonthLinkage.flow_month.stem)}</p>
-                    <p>日支与月支：{branchPairText(flowMonthLinkage.branch_pair_hits, target.branch, flowMonthLinkage.flow_month.branch)}</p>
+                    <p>日支与月支：{branchPairText(flowMonthLinkage.branch_pair_hits, target.branch, flowMonthLinkage.flow_month.branch, pairBasis)}</p>
                     {flowMonthLinkage.ten_god_parallel && (
                       <p>当日天干十神{flowMonthLinkage.ten_god_parallel.day_stem_ten_god}、流月干十神{flowMonthLinkage.ten_god_parallel.flow_month_stem_ten_god}：{flowMonthLinkage.ten_god_parallel.note}</p>
                     )}
@@ -534,9 +535,9 @@ function DailyStructureContent({ search }: { search: string }) {
                     <strong>{hourLayer.hour_ganzhi}</strong>
                     <p>所选时辰：{hourLayer.target_hour} 时（{hourLayer.hour_branch}时），流年、流月与时辰层已按该时辰统一计算。</p>
                     <p>时干相对日主为{hourLayer.hour_stem_ten_god}。</p>
-                    <p>时支与日支：{branchPairText(hourLayer.branch_pair_hits?.day, hourLayer.hour_branch, target.branch)}</p>
-                    <p>时支与流年支：{branchPairText(hourLayer.branch_pair_hits?.flow_year, hourLayer.hour_branch, flowYearLinkage?.flow_year?.branch)}</p>
-                    <p>时支与流月支：{flowMonthLinkage?.status === "resolved" ? branchPairText(hourLayer.branch_pair_hits?.flow_month, hourLayer.hour_branch, flowMonthLinkage.flow_month?.branch) : "流月未确定，本项未列。"}</p>
+                    <p>时支与日支：{branchPairText(hourLayer.branch_pair_hits?.day, hourLayer.hour_branch, target.branch, pairBasis)}</p>
+                    <p>时支与流年支：{branchPairText(hourLayer.branch_pair_hits?.flow_year, hourLayer.hour_branch, flowYearLinkage?.flow_year?.branch, pairBasis)}</p>
+                    <p>时支与流月支：{flowMonthLinkage?.status === "resolved" ? branchPairText(hourLayer.branch_pair_hits?.flow_month, hourLayer.hour_branch, flowMonthLinkage.flow_month?.branch, pairBasis) : "流月未确定，本项未列。"}</p>
                     <HourNatalComparisons day={target} flowYear={flowYearLinkage?.flow_year} natal={natal} hourLayer={hourLayer} evidence={evidenceById} />
                     <p>{hourLayer.note || ""}</p>
                   </>
