@@ -75,7 +75,10 @@ async function fill(page:Page){
 async function submit(page:Page){await page.getByRole("button",{name:"查看这一天的结构"}).click();await expect(page.locator(".daily-result")).toBeVisible();}
 async function openLinkage(page:Page){
   const details=page.locator("section[aria-label='流年 · 流月 · 大运 · 时辰对照'] > details");
-  if(await details.getAttribute("open")===null)await details.locator("summary").click();
+  const summary=details.locator(":scope > summary");
+  await expect(summary).toHaveCount(1);
+  if(await details.getAttribute("open")===null)await summary.click();
+  await expect(details).toHaveAttribute("open","");
 }
 test("daily contextual report shows actual pair labels and no-hit separately from damaged returns",async({page})=>{
   let response=controlled(),requests=0;const unhandled:string[]=[];
