@@ -154,6 +154,14 @@ test("reverse star index and D-level overview keep colocated stars distinct and 
  await page.setViewportSize({width:390,height:844});
  const href="/ziwei/result?value="+encodeURIComponent("1996-05-18T09:30:00+08:00")+"&year_boundary=lunar-new-year";
  await page.goto(href);const panel=page.getByRole("region",{name:"十二宫查阅"}),index=panel.getByRole("region",{name:"星曜反向定位与四化全览"});
+ const core=page.getByTestId("core-interpretation");
+ await expect(core).toBeFocused();
+ await expect.poll(()=>core.evaluate(e=>{
+  const nav=e.closest(".dual-layer")?.querySelector(".report-navigator")?.getBoundingClientRect();
+  const heading=e.querySelector("h2")!.getBoundingClientRect();
+  const bottom=document.querySelector(".mobile-bottom-nav")?.getBoundingClientRect();
+  return heading.top>=Math.max(0,nav?.bottom??0) && heading.bottom<=Math.min(innerHeight,bottom&&bottom.height&&bottom.top>0?bottom.top:innerHeight);
+ })).toBe(true);
  const select=index.getByLabel("选择星曜"),detail=panel.getByRole("region",{name:"所选宫位星曜"});
  await expect(select.locator("option")).toHaveCount(25);
  for(const name of ["左辅","右弼"]){

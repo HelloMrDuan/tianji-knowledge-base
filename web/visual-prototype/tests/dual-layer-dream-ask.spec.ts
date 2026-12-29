@@ -569,12 +569,13 @@ for (const route of ["/ask","/liuyao","/liuyao/result"]) {
    for(const [i,v] of values.entries())await page.locator("#line-"+i).selectOption(String(v));
    await page.getByRole("button",{name:"确认资料"}).click();
   }else{
+   await page.setViewportSize({width:360,height:800});
    await page.goto(route+"?"+new URLSearchParams({value,yao_values:values.join(",")}));
   }
   const report=page.locator(".liuyao-live-report");
   await expect(report).toBeVisible();await expect(report.getByTestId("core-interpretation")).toContainText("乾为天");await expect(report.getByTestId("core-interpretation")).toContainText("天风姤");
   expect(calls).toHaveLength(1);expect(calls[0].input).toEqual({value,yao_values:values});
-  if(route==="/ask"){
+  if(route==="/ask"||route==="/liuyao/result"){
    const core=report.getByTestId("core-interpretation");
    await expect(core).toBeFocused();
    await expect.poll(()=>core.evaluate(e=>{
