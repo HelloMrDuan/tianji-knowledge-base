@@ -323,6 +323,31 @@ function PeriodStructureContent({ mode, search }: { mode: PeriodMode; search: st
           <DualLayerToggle />
           <CoreInterpretation locateOnArrival eyebrow={title} title={isWeekly ? `${period.start_date || "—"} → ${period.end_date || "—"}` : period.target_month || targetMonth}>
             <p className="dual-core-lead">{periodCoreLead}</p>
+            <section className="period-date-overview" aria-label={isWeekly ? "本周日期速览" : "本月日期速览"}>
+              <h3>日期速览</h3>
+              {!calendar ? <p role="status">日期资料不一致，暂不可核对。</p> : calendar.actualCount !== calendar.expectedCount ? (
+                <p role="status">仅返回 {calendar.actualCount}/{calendar.expectedCount} 日，完整速览暂不可核对；详见下方已返回日期。</p>
+              ) : <>
+                <div className="period-overview-grid period-overview-weekdays" aria-hidden="true">
+                  {weekdayNames.map(day => <span key={day}>{day}</span>)}
+                </div>
+                {calendar.weeks.map(week => <div className="period-overview-grid" key={week.index}>
+                  {week.slots.map((item,column) => {
+                    if (!item) return <span key={`blank-${column}`} className="period-overview-blank" aria-hidden="true">—</span>;
+                    const count = xianchiFacts.byDate.get(item.date)?.count;
+                    const state = count == null ? "unknown" : count > 0 ? "hit" : "none";
+                    const gz = typeof item.ganzhi === "string" && /^[甲乙丙丁戊己庚辛壬癸][子丑寅卯辰巳午未申酉戌亥]$/.test(item.ganzhi) && item.ganzhi === item.stem + item.branch ? item.ganzhi : "—";
+                    const mark = state === "hit" ? "●" : state === "unknown" ? "?" : "";
+                    const described = state === "hit" ? "查表命中" : state === "unknown" ? "资料未齐，暂不可核对" : "查表未命中";
+                    return <Link key={item.date} className={`period-overview-day${state === "hit" ? " is-hit" : ""}`} href={dailyHref(item.date,mode)}
+                      data-period-quick-date={item.date} data-period-quick-state={state} aria-label={`日期速览：查看 ${item.date} 日结构；${gz}；${described}`}>
+                      <span>{item.date.slice(-2)}{mark && <b aria-hidden="true">{mark}</b>}</span><small>{gz}</small>
+                    </Link>;
+                  })}
+                </div>)}
+                <p className="period-overview-note">点日期查看日结构。● 为咸池查表命中；? 为资料未齐。均不代表吉凶。</p>
+              </>}
+            </section>
             {periodCorePoints.map((line, index) => <p key={index}>{line}</p>)}
           </CoreInterpretation>
           <TimelineOverview

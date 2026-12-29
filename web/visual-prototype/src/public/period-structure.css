@@ -48,3 +48,19 @@
  .period-week-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .period-week-row + .period-week-row{border-top:1px solid var(--panel-border);padding-top:12px}
 }
+
+/* Compact returned-date navigation; detailed readout stays below. */
+.period-date-overview { max-width:640px; min-width:0; padding:10px; margin:10px 0 14px; border:1px solid var(--panel-border); border-radius:7px; background:var(--panel); color:var(--panel-ink); }
+.period-date-overview h3 { margin:0 0 6px; font-size:16px; line-height:1.45; color:var(--panel-ink); }
+.period-overview-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; margin-bottom:3px; }
+.period-overview-weekdays span { text-align:center; font-size:11px; color:var(--panel-muted); }
+.period-overview-day, .period-overview-blank { min-width:0; min-height:44px; border-radius:4px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:1px; box-sizing:border-box; }
+.period-overview-day { border:1px solid var(--panel-border); color:var(--panel-ink); text-decoration:none; background:var(--panel); font-size:13px; line-height:1.15; }
+.period-overview-day small { color:var(--panel-muted); font-size:11px; line-height:1.15; }
+.period-overview-day.is-hit { border:2px solid #aa8840; }
+.period-overview-day b { margin-left:2px; font-size:10px; color:var(--panel-ink); }
+.period-overview-day:focus-visible { outline:2px solid var(--panel-ink); outline-offset:-2px; }
+.period-overview-day:hover { text-decoration:underline; }
+.period-overview-blank { border:1px dashed var(--panel-border); color:var(--panel-muted); font-size:11px; }
+.dual-core-body .period-overview-note,.dual-core-body .period-date-overview [role=status] { margin:5px 0 0; font-size:11px; line-height:1.45; color:var(--panel-muted); }
+@media print { .period-date-overview { display:none !important; } }
