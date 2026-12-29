@@ -439,7 +439,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                 <div className="template-state" role="status">
                   <DualLayerToggle />
                   <CoreInterpretation locateOnArrival eyebrow="真实计算完成" title={coreHeadline()}>
-                    {(page.id === "qimen" || page.id === "ziwei") && <button type="button" className="professional-chart-jump" aria-controls={CURRENT_CHART_ANCHOR} data-tj-print-hidden onClick={() => {
+                    {(page.id === "qimen" || page.id === "ziwei") && <button type="button" className="professional-chart-jump" aria-controls={CURRENT_CHART_ANCHOR} onClick={() => {
                       // User-initiated jump to the existing response-backed chart; never select or recalculate a palace.
                       const target = document.getElementById(CURRENT_CHART_ANCHOR);
                       if (!target) return;

@@ -71,7 +71,7 @@
     background: white !important;
   }
   [data-tj-print-path] > :not([data-tj-print-path]):not([data-tj-print-root]),
-  [data-tj-print-root] :is([data-tj-print-hidden], .report-navigator, .dual-layer-toggle, .dual-professional-hint, .text-action, .ziwei-palace-views, .ziwei-star-controls, .yearly-dayun-switch, form, input, select, textarea),
+  [data-tj-print-root] :is([data-tj-print-hidden], .professional-chart-jump, .report-navigator, .dual-layer-toggle, .dual-professional-hint, .text-action, .ziwei-palace-views, .ziwei-star-controls, .yearly-dayun-switch, form, input, select, textarea),
   [data-tj-print-root] details:not([open]) > :not(summary) {
     display: none !important;
   }

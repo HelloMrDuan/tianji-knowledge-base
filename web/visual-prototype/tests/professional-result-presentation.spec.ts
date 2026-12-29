@@ -188,6 +188,9 @@ test("professional result print retains visible chart facts and excludes page na
   await expect(button).toBeVisible();
   const submitted=page.getByLabel("本次提交资料",{exact:true});
   await expect(submitted).toBeVisible();
+  const chartJump=page.getByRole("button",{name:"查看十二宫盘面资料"});
+  await expect(chartJump).toBeVisible();
+  await expect(page.locator("[data-tj-print-root],[data-tj-print-path],[data-tj-print-hidden]")).toHaveCount(0);
   const count=calls.length;
   page.once("dialog",dialog=>dialog.accept());
   await button.click();
@@ -198,11 +201,13 @@ test("professional result print retains visible chart facts and excludes page na
   await expect(page.getByTestId("report-navigator")).not.toBeVisible();
   await expect(page.locator(".ziwei-palace-cell").first()).toBeVisible();
   await expect(page.locator(".ziwei-palace-views").first()).not.toBeVisible();
+  await expect(chartJump).not.toBeVisible();
   await expect(page.locator(".template-result .text-action").first()).not.toBeVisible();
   await page.pdf({path:testInfo.outputPath("ziwei-report.pdf"),format:"A4",displayHeaderFooter:false,printBackground:true});
   await page.evaluate(()=>window.dispatchEvent(new Event("afterprint")));
   await page.emulateMedia({media:"screen"});
   await expect(page.locator(".template-result .breadcrumb")).toBeVisible();
+  await expect(chartJump).toBeVisible();
   await expect(page.locator("[data-tj-print-root],[data-tj-print-path],[data-tj-print-hidden]")).toHaveCount(0);
   expect(calls).toHaveLength(count);
 });
