@@ -341,7 +341,6 @@ function DailyStructureContent({ search }: { search: string }) {
           <CoreInterpretation locateOnArrival eyebrow="今日运势" title={`${target.ganzhi || "—"} · ${target.date || targetDate}`}>
             <p className="dual-core-lead">{dailyCoreLead}</p>
             <DailyObservationContext day={target} flowYear={flowYearLinkage?.flow_year} flowMonth={flowMonthLinkage} hourLayer={hourLayer} />
-            {dailyCorePoints.map((line, index) => <p key={index}>{line}</p>)}
             {branchRows && <section className="daily-branch-quick" aria-label="今日四柱关系速览">
               <div className="daily-branch-quick-head"><h3>四柱关系速览</h3><span>当日地支 {branchRows.flow} · 已核 4 组 · 命中 {branchRows.total} 条</span></div>
               <ul>{branchRows.rows.map(row => <li key={row.pillar} data-daily-quick-pillar={row.pillar}>
@@ -350,6 +349,7 @@ function DailyStructureContent({ search }: { search: string }) {
               </li>)}</ul>
               <small>只列已审核的六合、六害、六冲；逐柱事实及本条原典依据见专业详解。</small>
             </section>}
+            {dailyCorePoints.map((line, index) => <p key={index}>{line}</p>)}
             {/* TJ-031.24 (R2): natal pillars, with palace labels — the
                 chart the day's branches are checked against. */}
             {Array.isArray(natal.pillars) && natal.pillars.length === 4 && (
