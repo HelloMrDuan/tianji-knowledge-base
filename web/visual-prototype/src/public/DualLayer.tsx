@@ -13,6 +13,7 @@
  */
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import "./dual-layer.css";
+import "./report-core-art.css";
 import { ReportNavigator } from "./ReportNavigator";
 
 export type DualLayerMode = "public" | "pro";
