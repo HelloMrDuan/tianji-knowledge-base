@@ -77,3 +77,50 @@ test("daily report shows four actual returned pillars, separates incomplete from
   await page.locator('section[aria-label="当日干支与地支对照"] > details > summary').click();await expect(details).toContainText("暂不可核对；不认作未命中");await expect(details.locator("[data-daily-pillar]")).toHaveCount(0);
   expect(state.requests).toBe(3);expect(state.unhandled).toEqual([]);
 });
+
+test("live daily API and displayed four-pillar facts agree for hit and no-hit days",async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto("/daily-structure");
+  await page.getByLabel("出生日期").fill("2000-01-07");
+  await page.getByLabel("出生时间").fill("12:00");
+  const seen:number[]=[];
+  for(const selected of ["2026-10-04","2026-12-03"]){
+    await page.getByLabel("查看日期").fill(selected);
+    const observed=page.waitForResponse(res=>new URL(res.url()).pathname.endsWith("/scenarios/public")&&res.request().method()==="POST");
+    await submit(page);
+    const response=await observed;expect(response.status()).toBe(200);
+    const data=await response.json(), result=data.result, block=result.day_branch_interactions;
+    expect(result.target_day.date).toBe(selected);
+    expect(block.evaluated_pairs).toBe(4);
+    const pillars=["year","month","day","hour"],names:Record<string,string>={year:"年柱",month:"月柱",day:"日柱",hour:"时柱"};
+    const labels:Record<string,string>={six_harmony:"六合",harm:"六害",clash:"六冲"};
+    const quick=page.getByRole("region",{name:"今日四柱关系速览"});
+    await expect(quick.locator("[data-daily-quick-pillar]")).toHaveCount(4);
+    await expect(quick).toContainText(`命中 ${block.hits.length} 条`);seen.push(block.hits.length);
+    await page.locator('section[aria-label="当日干支与地支对照"] > details > summary').click();
+    const rows=page.getByRole("region",{name:"日地支与原局关系"});
+    await expect(rows.locator("[data-daily-pillar]")).toHaveCount(4);
+    for(const pillar of pillars){
+      const [checked]=block.natal_branches_checked.filter((x:any)=>x.pillar===pillar);
+      const native=result.natal.pillars.find((x:any)=>x.name===pillar);expect(checked.branch).toBe(native.branch.value);
+      const hits=block.hits.filter((x:any)=>x.natal_pillar===pillar);
+      const q=quick.locator(`[data-daily-quick-pillar=${pillar}]`),row=rows.locator(`[data-daily-pillar=${pillar}]`);
+      await expect(q.locator("b")).toHaveText(`${names[pillar]} · ${checked.branch}`);
+      await expect(q.locator("span")).toHaveText(hits.length?hits.map((x:any)=>labels[x.relation_type]).join("、"):"本组未命中");
+      await expect(row).toContainText(`当日地支 ${block.flow_branch} ↔ 原局地支 ${checked.branch}`);
+      await expect(row.locator(".daily-branch-hit")).toHaveCount(hits.length);
+      for(const [i,hit] of hits.entries()){
+        const rendered=row.locator(".daily-branch-hit").nth(i);
+        await expect(rendered.locator("b")).toHaveText(labels[hit.relation_type]);
+        const ids=(hit.evidence_ids||[]).filter((id:string)=>typeof data.evidence[id]?.original_text==="string"&&data.evidence[id]?.original_text.trim()&&typeof data.evidence[id]?.classic_title==="string");
+        if(ids.length){
+          await rendered.locator("details > summary").click();
+          for(const [j,id] of ids.entries()){
+            const evidence=data.evidence[id];await expect(rendered.locator("blockquote p").nth(j)).toHaveText(evidence.original_text+(evidence.original_text_excerpt||evidence.classic_title_excerpt?"（节选）":""));
+          }
+        }
+      }
+    }
+  }
+  expect(seen.some(n=>n>0)).toBe(true);expect(seen).toContain(0);
+});
