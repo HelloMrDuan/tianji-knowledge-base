@@ -2622,6 +2622,30 @@
       "kind": "classical",
       "rights_basis": "Commons PD/PDM 公版古籍，只录历史短引，不转发原 PDF、书影或馆方水印。",
       "review_scope": "仅《三命通会》卷五印、食、官、财四类传统名目的历史解释；不提供个人测算、现代性别关系判断、吉凶或完整十神规则。"
+    },
+    {
+      "source_id": "liuren.source.zhinan-nlc-1925-month-general-culture-v1",
+      "title": "六壬指南（国图1925校勘本）",
+      "author": "陳公獻原撰；秦慎安校勘",
+      "era": "1925文明書局",
+      "repository": "National Library of China",
+      "url": "https://commons.wikimedia.org/wiki/File:NLC416-12jh005348-45347_六壬指南.pdf",
+      "commit": null,
+      "provenance_kind": "library_scan",
+      "catalog_id": "NLC416-12jh005348-45347",
+      "pdf_sha256": "b2c24631dcc855bd0e2b1578b1050b26c792bc8e52b7bab6dbeae6ed2bc3db5d",
+      "path": "NLC416-12jh005348-45347_六壬指南.pdf",
+      "license": "Public-Domain (pre-modern short excerpts only)",
+      "public_domain": true,
+      "retrieved_at": "2026-12-27",
+      "content_path": "data/quarantine/public_domain_snapshots/liuren_culture/zhinan-month-general-culture-v1.json",
+      "content_format": "json",
+      "sha256": "0bcf5560ed83bd7421b7b4f539fdab4fc7cf0ba04be9cef1113c95032c8e51b1",
+      "blob_sha": null,
+      "evidence_level": "C",
+      "kind": "classical",
+      "rights_basis": "Commons PD-scan 中国公版扫描，页面缺美国许可标签；仅独立核定的前现代古文字短引，1925发行已逾95年；美国版权局 Circular 22/38B 与中国著作权法第23条核查；不收录现代校勘、注释、图像或馆方水印。",
+      "review_scope": "2026-12-29 业主批准十二月将逐条审定；仅该版本月将古名、名支对应及历史星次短引，不作现代天文换算、不改月将中气时间、不排天将、不作占断。"
     }
   ]
 }

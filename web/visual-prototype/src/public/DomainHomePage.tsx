@@ -1,5 +1,6 @@
 import { ProfessionalTimeNavigation } from "./ProfessionalTimeNavigation";
 import { LiurenHeavenlyGeneralsCulture } from "./LiurenHeavenlyGeneralsCulture";
+import { LiurenMonthGeneralCulture } from "./LiurenMonthGeneralCulture";
 import { LiurenPlateExplorer } from "./LiurenPlateExplorer";
 import { QimenPalaceExplorer } from "./QimenPalaceExplorer";
 import { ZiweiPalaceExplorer } from "./ZiweiPalaceExplorer";
@@ -819,6 +820,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                 <p>仅盘面结构，不作吉凶推断。</p>
               </CoreInterpretation>
               <ProfessionalTimeNavigation domain="liuren" query={resultHref.split("?")[1] || ""} />
+              <p><a href="#liuren-month-general-culture">独立查阅本次月将的古籍</a></p>
               <LiurenPlateExplorer result={result} />
               <ProfessionalSection
                 id="liuren-chart"
@@ -1218,7 +1220,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
           </Link>
         </aside>
       </div>
-      {page.id === "liuren" && <LiurenHeavenlyGeneralsCulture />}
+      {page.id === "liuren" && <><LiurenMonthGeneralCulture monthGeneral={result?.chart.month_general}/><LiurenHeavenlyGeneralsCulture /></>}
       {page.id === "yijing" && <YijingClassicLibrary />}
       {page.id === "fengshui" && <FengshuiBazhaiCulture />}
       <section className="entry-guide">

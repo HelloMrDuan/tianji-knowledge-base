@@ -121,18 +121,18 @@ class SourceRecordTests(unittest.TestCase):
         # C 级）后来源普查由 C:96 变 C:97（登记表共 103 条），同上口径。
         # 2026-12-26 梦林玄解新登记两分册C级同谱系来源：103→105、C97→99，D6不变；旧来源不变。
         # 2026-12-27 三命四条维持109/103；梦林第二批+1、八宅+2、六壬+2，独立C级来源合计109→114、C103→108，D6不变。
-        self.assertEqual(len(obj['sources']), 122)
+        self.assertEqual(len(obj['sources']), 123)
         self.assertEqual(
             Counter(s['evidence_level'] for s in obj['sources']),
-            Counter({'C': 116, 'D': 6}))
+            Counter({'C': 117, 'D': 6}))
         self.assertEqual(
-            len({s['source_id'] for s in obj['sources']}), 122)
+            len({s['source_id'] for s in obj['sources']}), 123)
 
     def test_audit_lineage_row(self):
         audit = json.loads((ROOT / 'config' / 'phase2_source_audit.json')
                            .read_text(encoding='utf-8'))
         rows = {r['source_id']: r for r in audit['lineages']}
-        self.assertEqual(len(rows), 122)
+        self.assertEqual(len(rows), 123)
         row = rows['bazi.source.zipingzhenquan']
         self.assertEqual(row['lineage_group'], 'NLC416-11jh010455-35296')
         self.assertEqual(row['edition_status'], 'unverified')

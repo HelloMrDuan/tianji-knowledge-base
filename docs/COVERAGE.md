@@ -88,7 +88,7 @@ LLM 负责解释
 | qimen | 0/2 | 33 | 44 | 4/1/1 | 0/0/2/2 | phase1_complete |
 | ziwei | 0/1 | 44 | 48 | 2/9/0 | 0/0/1/1 | phase1_complete |
 | fengshui | 0/8 | 26 | 45 | 3/4/1 | 0/0/11/1 | phase1_complete |
-| liuren | 0/4 | 51 | 42 | 4/10/0 | 0/0/4/1 | phase1_complete |
+| liuren | 0/5 | 63 | 42 | 4/10/0 | 0/0/5/1 | phase1_complete |
 | bazi | 2/13 | 300 | 96 | 39/11/1 | 0/0/17/0 | phase1_complete |
 | dream | 0/2 | 59 | 48 | 0/48/0 | 0/0/8/0 | phase1_complete |
 

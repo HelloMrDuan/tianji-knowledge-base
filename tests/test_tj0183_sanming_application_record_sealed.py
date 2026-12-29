@@ -167,7 +167,8 @@ class ApplicationRecordSealedTest(unittest.TestCase):
         # B081: 仅新添梦林v7/v8/v9/v10四份独立短摘，旧v2追加不增文件数。
         # Subsequent Sanming gloss admission adds two source excerpts only; old seven Menglin files remain pinned.
         # Four-name lookup adds exactly two reviewed source files, with no removals.
-        self.assertEqual(len(files), 258)
+        # B113: twelve month-general citations add one reviewed source snapshot.
+        self.assertEqual(len(files), 259)
         expected_menglin = {
             "menglin_chongzhen_v2_reviewed_excerpts.txt":
                 "119deba755d92f33b7b23c098b93dd5af75107bf4b6b59a99b3f50d511ca4203",

@@ -296,6 +296,14 @@ EXPECTED_LIBRARY_SCANS = {
         'cc8412f0a9c1d0bdd3fe25fcc8622440cfba2c2bb0e02b2e13d79f9c26123fb6'),
     'bazi.source.sanming-four-name-nlc-v1': ('National Library of China', 'NLC892-411999029701-67240_三命通會_第9冊.pdf', 'NLC892-411999029701-67240', '0e67d177f4fe346988f67df33fe82df9df1bdecbd21d359f07716b6b95eda5d1', 'data/quarantine/public_domain_snapshots/sanming_four_name/nlc-v1.json', '67a7325a1860a71c015869f7be416e040e8c6adff7a3c821f5c5e2efde001310'),
     'bazi.source.sanming-four-name-harvard-v1': ('Harvard-Yenching Library', 'Harvard_drs_53262215_三命通會_v.5卷之五.pdf', 'DRS 53262215 v.5', 'ecf33909cf47822f144f315935e377fd1bc8475533db7497230a2a819b191831', 'data/quarantine/public_domain_snapshots/sanming_four_name/harvard-v1.json', 'd46b099349a2eca345e8357e45e1dc94e6047cd64cf0d78e2d51162321e095ea'),
+    # Dec 29: reviewed twelve historical month-general names, same NLC edition but distinct scope.
+    'liuren.source.zhinan-nlc-1925-month-general-culture-v1': (
+        'National Library of China',
+        'NLC416-12jh005348-45347_六壬指南.pdf',
+        'NLC416-12jh005348-45347',
+        'b2c24631dcc855bd0e2b1578b1050b26c792bc8e52b7bab6dbeae6ed2bc3db5d',
+        'data/quarantine/public_domain_snapshots/liuren_culture/zhinan-month-general-culture-v1.json',
+        '0bcf5560ed83bd7421b7b4f539fdab4fc7cf0ba04be9cef1113c95032c8e51b1'),
 }
 LIBRARY_SCAN_NO_BLOB = set(EXPECTED_LIBRARY_SCANS)
 SCAN_PIN_FIELDS = ("repository", "path", "catalog_id", "pdf_sha256", "content_path", "sha256")
@@ -412,7 +420,7 @@ class Tj0181SourceBlobShaTests(unittest.TestCase):
         by_id = {s["source_id"]: s for s in sources}
         self.assertEqual({s["source_id"] for s in sources
                           if s.get("provenance_kind") == "library_scan"}, LIBRARY_SCAN_NO_BLOB)
-        self.assertEqual(len(LIBRARY_SCAN_NO_BLOB), 20)
+        self.assertEqual(len(LIBRARY_SCAN_NO_BLOB), 21)
         for sid in sorted(LIBRARY_SCAN_NO_BLOB):
             with self.subTest(source_id=sid):
                 self.assertTrue(library_scan_matches_pin(by_id[sid]))

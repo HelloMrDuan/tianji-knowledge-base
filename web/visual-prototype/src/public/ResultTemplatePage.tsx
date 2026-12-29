@@ -1,4 +1,5 @@
 import { ProfessionalTimeNavigation } from "./ProfessionalTimeNavigation";
+import { LiurenMonthGeneralCulture } from "./LiurenMonthGeneralCulture";
 import { LiurenPlateExplorer } from "./LiurenPlateExplorer";
 import { QimenPalaceExplorer } from "./QimenPalaceExplorer";
 import { ZiweiPalaceExplorer } from "./ZiweiPalaceExplorer";
@@ -448,7 +449,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                   {page.id === "ziwei" && <ZiweiPalaceExplorer result={result} />}
                   {(page.id === "qimen" || page.id === "liuren") && <ProfessionalTimeNavigation domain={page.id} query={query} />}
                   {page.id === "qimen" && <QimenPalaceExplorer result={result} />}
-                  {page.id === "liuren" && <LiurenPlateExplorer result={result} />}
+                  {page.id === "liuren" && <><LiurenPlateExplorer result={result} /><LiurenMonthGeneralCulture monthGeneral={result.chart.month_general}/></>}
                   {page.id === "yijing" && yijingInput && <YijingClassicalExcerpts chart={result.chart} moving={yijingInput.changing_lines} />}
                   <ResultWarnings warnings={result.warnings} />
                   <Link className="text-action" href={"/" + page.id}>
