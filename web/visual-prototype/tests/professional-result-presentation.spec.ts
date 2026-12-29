@@ -211,3 +211,38 @@ test("professional result print retains visible chart facts and excludes page na
   await expect(page.locator("[data-tj-print-root],[data-tj-print-path],[data-tj-print-hidden]")).toHaveCount(0);
   expect(calls).toHaveLength(count);
 });
+
+// Exact matching is important: a future or unregistered variant must never
+// receive the name of another calculation method. Original limits are retained.
+test("professional method names match exact response variants and preserve boundaries", async({page})=>{
+  const methods: Record<string, [string,string]> = {
+    yijing:["bottom-up-six-lines-v1","周易六爻卦象结构（自下而上）"],
+    liuren:["daquan-nine-methods-lodged-stems-v1","大六壬九宗门取传口径"],
+    ziwei:["quanshu-lunar-iztro-mutagen-v1","紫微斗数农历安星口径"],
+    qimen:["qfdk-exact-term-midnight-v2","奇门时家转盘（节气、午夜换日）"],
+    fengshui:["compass-half-open-explicit-epoch-v1","二十四山方位扇区口径"],
+  };
+  let unknown = false;
+  await page.route("**/api/v1/ai/status",r=>r.fulfill({json:{ai_enabled:false}}));
+  await page.route("**/api/v1/public/execute",r=>{
+    const {domain}=r.request().postDataJSON();
+    const data=response(domain);
+    return r.fulfill({json:{...data,variant:unknown?"future-variant":methods[domain][0],limitations:["本次边界甲","本次边界乙"],chart:{...data.chart,...(domain==="liuren"?{limitations:["本次边界甲","六壬独有限界"]}:{})}}});
+  });
+  await page.setViewportSize({width:390,height:844});
+  for(const [domain,[variant,name]] of Object.entries(methods)){
+    await detail(page,domain);
+    await expect(page.locator(".basic-grid strong").filter({hasText:name})).toBeVisible();
+    await expect(page.locator(".professional-method-id")).toHaveText("版本："+variant);
+    const scope=page.getByLabel("本次计算范围与限制",{exact:true});
+    await expect(scope.getByText("本次边界甲",{exact:true})).toHaveCount(1);
+    await expect(scope.getByText("本次边界乙",{exact:true})).toBeVisible();
+    if(domain==="liuren")await expect(scope.getByText("六壬独有限界",{exact:true})).toBeVisible();
+    if(domain==="yijing")await expect(scope.getByText("仅卦象结构，不作吉凶推断。",{exact:true})).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  }
+  unknown=true;await detail(page,"qimen");
+  await expect(page.locator(".basic-grid")).toContainText("服务返回口径（未登记名称）");
+  await expect(page.locator(".professional-method-id")).toHaveText("版本：future-variant");
+  await expect(page.locator(".basic-grid")).not.toContainText(methods.qimen[1]);
+});
