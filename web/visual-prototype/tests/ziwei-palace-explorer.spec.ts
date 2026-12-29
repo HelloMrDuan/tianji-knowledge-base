@@ -241,3 +241,35 @@ for(const theme of ["night","paper"] as const){
   }
  });
 }
+
+test("mobile real detail reaches returned palace cells or an honest unavailable state",async({page})=>{
+ let requests=0;let incomplete=false;
+ await page.route("**/api/v1/public/execute",r=>{requests++;const payload=structuredClone(fixture) as any;if(incomplete)delete payload.chart.palaces["命宫"];return r.fulfill({json:payload});});
+ await page.setViewportSize({width:360,height:844});
+ await page.goto("/ziwei/result");
+ const jump=page.getByRole("button",{name:"查看十二宫盘面资料",exact:true});
+ await expect(jump).toHaveCount(0);expect(requests).toBe(0);
+ const href="/ziwei/result?value="+encodeURIComponent("1996-05-18T09:30:00+08:00")+"&year_boundary=lunar-new-year";
+ await page.goto(href);
+ const fits=async (loc: import("@playwright/test").Locator) => loc.evaluate(e=>{
+  const r=e.getBoundingClientRect();const top=e.closest(".dual-layer")?.querySelector(".report-navigator")?.getBoundingClientRect();
+  const bottom=document.querySelector(".mobile-bottom-nav")?.getBoundingClientRect();
+  return r.top>=Math.max(0,top?.bottom??0) && r.bottom<=Math.min(innerHeight,bottom&&bottom.height&&bottom.top>0?bottom.top:innerHeight) && r.left>=0 && r.right<=innerWidth;
+ });
+ const core=page.getByTestId("core-interpretation");await expect(core).toBeFocused();
+ await expect(core.getByRole("heading",{level:2})).toContainText("命宫 子");
+ await expect.poll(()=>fits(jump)).toBe(true);
+ await expect(jump).toHaveAttribute("aria-controls","professional-current-chart");
+ await jump.focus();await page.keyboard.press("Enter");
+ const target=page.locator("#professional-current-chart");
+ await expect(target).toBeFocused();
+ const cell=target.getByRole("button",{name:"查阅命宫",exact:true});
+ await expect.poll(()=>fits(cell.locator("strong"))).toBe(true);
+ await expect(cell).toHaveAttribute("data-branch","子");
+ await expect(target.locator("[data-palace]")).toHaveCount(12);expect(requests).toBe(1);
+ await cell.click();await expect(page.getByRole("region",{name:"所选宫位星曜"})).toContainText("命宫 · 子");expect(requests).toBe(1);
+ incomplete=true;await page.goto(href);
+ await expect(jump).toBeVisible();await jump.click();await expect(target).toBeFocused();
+ await expect(target).toContainText("十二宫资料不完整");await expect(target.locator("[data-palace]")).toHaveCount(0);
+ expect(requests).toBe(2);
+});

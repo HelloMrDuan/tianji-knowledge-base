@@ -38,6 +38,14 @@
 @media (max-width: 500px) { .report-navigator-list ol { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 260px) { .report-navigator-bar { gap: 2px; } .report-directory-toggle { flex-basis: 100%; } .report-quick-jump { flex: 1; padding: 5px 2px; } .dual-layer [data-report-section] { scroll-margin-top: 168px; } }
 
+/* A direct, keyboard-accessible jump from the real result to its existing plate.
+ * Match the same sticky-directory clearance as the report chapter controls. */
+.professional-chart-jump { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:8px 12px; margin:0 0 8px; max-width:100%; border:1px solid var(--gold,#86612e); color:var(--panel-ink,#24382e); background:var(--panel,#fffdf6); font:inherit; font-size:14px; font-weight:600; border-radius:6px; cursor:pointer; }
+.professional-chart-jump:focus-visible,.dual-layer [data-professional-chart-target]:focus-visible { outline:2px solid var(--gold,#86612e); outline-offset:3px; }
+.dual-layer [data-professional-chart-target] { scroll-margin-top:84px; }
+@media (max-width:600px) { .dual-layer [data-professional-chart-target] { scroll-margin-top:144px; } }
+@media (max-width:260px) { .dual-layer [data-professional-chart-target] { scroll-margin-top:168px; } }
+
 /* Disclosure hint follows actual native expanded state, not the selected mode. */
 .dual-professional-hint .when-open,
 :is(.dual-professional,.dual-evidence) > details[open] > summary .when-closed { display: none; }
