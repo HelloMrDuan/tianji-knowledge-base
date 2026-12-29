@@ -75,7 +75,7 @@ function LiuyaoLiveDetail({ query }: { query: string }) {
       <h1>六爻 · 本次排盘</h1>
       {!input ? <p className="question-error" role="alert">六爻结果参数不完整或无效，请返回录入页。未进行排盘。</p>
         : error ? <><p className="question-error" role="alert">{error}</p><button type="button" className="button outlined" onClick={() => setRetry(v => v + 1)}>重新计算</button></>
-        : result ? <LiuyaoLiveReport result={result} input={input} professional />
+        : result ? <LiuyaoLiveReport result={result} input={input} professional locateOnArrival />
         : <p role="status">正在请求真实六爻排盘…</p>}
       <div className="liuyao-detail-actions"><Link href="/liuyao" className="button outlined">返回专业录入</Link></div>
     </div>
