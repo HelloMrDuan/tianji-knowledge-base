@@ -15,6 +15,7 @@ function controlledLifeResponse(targetYear: number) {
     deterministic: true,
     result: {
       release_scope: "deterministic_aggregate_only",
+      target_year: targetYear,
       profile: {
         day_master: { stem: "甲" },
         pillars: [
@@ -25,9 +26,9 @@ function controlledLifeResponse(targetYear: number) {
         ],
       },
       yearly: { target_year: { year: targetYear, ganzhi: gz, stem_ten_god: "食神" } },
-      romance: { xianchi: { targets: { year_branch: "酉", day_branch: "酉" } },
+      romance: { target_year: { year: targetYear }, xianchi: { targets: { year_branch: "酉", day_branch: "酉" } },
         target_year_activation: {} },
-      career: { structure_groups: {}, interpretation_cards: [], target_year: { structure_group: "output" } },
+      career: { structure_groups: {}, interpretation_cards: [], target_year: { year: targetYear, structure_group: "output" } },
       highlights: [],
     },
     evidence: {}, rule_matches: [], trace: [], warnings: [], limitations: [],
@@ -59,6 +60,7 @@ test("TJ-025.3 home → life → detail; year switch invalidates old result and 
   await expect(page).toHaveURL(/\/life-overview$/);
 
   await page.getByRole("button", { name: "填入示例", exact: true }).click();
+  await page.getByLabel("观察年份").fill("2026");
   await page.locator(".life-submit").click();
   await expect(page.locator(".life-result")).toBeVisible();
   expect(years).toHaveLength(1);
@@ -85,6 +87,7 @@ test("TJ-025.3 clearing profile invalidates the result and never fabricates a ve
   await interceptLife(page, years);
   await page.goto("/life-overview");
   await page.getByRole("button", { name: "填入示例", exact: true }).click();
+  await page.getByLabel("观察年份").fill("2026");
   await page.locator(".life-submit").click();
   await expect(page.locator(".life-result")).toBeVisible();
   await expect(page.locator(".life-boundary")).toContainText("不是完整人生预测");
@@ -105,6 +108,7 @@ test("TJ-025.3 controlled API: 360/390/768/1440px life result has no horizontal 
     await page.setViewportSize({ width, height: width >= 768 ? 900 : 844 });
     await page.goto("/life-overview");
     await page.getByRole("button", { name: "填入示例", exact: true }).click();
+    await page.getByLabel("观察年份").fill("2026");
     await page.locator(".life-submit").click();
     await expect(page.locator(".life-result")).toBeVisible();
     const diff = await page.evaluate(() =>

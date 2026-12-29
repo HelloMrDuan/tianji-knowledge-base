@@ -45,6 +45,9 @@ jobs:
       - name: Run daily report date identity guard (no sealed backend required)
         working-directory: web/visual-prototype
         run: CI=true npm test -- tests/daily-response-date-identity.spec.ts --workers=1 --retries=0
+      - name: Run annual consumer report response identity guard (no sealed backend required)
+        working-directory: web/visual-prototype
+        run: CI=true npm test -- tests/consumer-annual-response-identity.spec.ts tests/tj03141-narrative-render.spec.ts --workers=1 --retries=0
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

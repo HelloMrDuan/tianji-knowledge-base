@@ -219,7 +219,7 @@ const CAREER_STUB: any = {
       resource: { label: "印星", ten_gods: ["正印", "偏印"], visible_count: 0, hidden_count: 0, occurrences: [] },
       peers: { label: "比劫", ten_gods: ["比肩", "劫财"], visible_count: 2, hidden_count: 0, occurrences: [] },
     },
-    target_year: { ganzhi: "丙午", stem: "丙", stem_ten_god: "偏印", structure_group: "resource", structure_group_label: "印星" },
+    target_year: { year: 2026, ganzhi: "丙午", stem: "丙", stem_ten_god: "偏印", structure_group: "resource", structure_group_label: "印星" },
     interpretation_cards: [],
     annual_reading: {
       headline: "丙午流年：印星当值",
@@ -355,6 +355,7 @@ const CAREER_STUB: any = {
 async function submitCareer(page: Page) {
   await page.goto("/career-wealth-structure");
   await page.getByRole("button", { name: "填入示例" }).click();
+  await page.getByLabel("观察年份").fill("2026");
   await page.getByRole("button", { name: "查看事业财运结构" }).click();
   await expect(page.locator(".career-result")).toBeVisible();
 }
@@ -491,6 +492,7 @@ const ROMANCE_STUB: any = {
 async function submitRomance(page: Page) {
   await page.goto("/romance-structure");
   await page.getByRole("button", { name: "填入示例" }).click();
+  await page.getByLabel("观察年份").fill("2026");
   await page.getByRole("button", { name: "查看桃花结构" }).click();
   await expect(page.locator(".romance-result")).toBeVisible();
 }
@@ -1037,7 +1039,7 @@ const LIFE_STUB: any = {
         source_rule_ids: ["fixture-rule-1"],
       },
     },
-    target_year: { ganzhi: "丙午", stem: "丙", stem_ten_god: "食神" },
+    target_year: 2026,
     integrated_reading: {
       headline: "2026年：日主甲木，流年丙午，食神当值。",
       foundation: "夹具综合：命盘因素一句话。",
@@ -1074,9 +1076,9 @@ const LIFE_STUB: any = {
         evidence_ids: ["ev1"],
       },
     ],
-    yearly: { ganzhi: "丙午", stem_ten_god: "食神", target_year: { ganzhi: "丙午", stem: "丙", stem_ten_god: "食神" } },
-    romance: { spouse_palace_relation: "six_harmony" },
-    career: { structure_group_label: "印星" },
+    yearly: { ganzhi: "丙午", stem_ten_god: "食神", target_year: { year: 2026, ganzhi: "丙午", stem: "丙", stem_ten_god: "食神" } },
+    romance: { target_year: { year: 2026 }, spouse_palace_relation: "six_harmony" },
+    career: { target_year: { year: 2026 }, structure_group_label: "印星" },
     life_presentation: null,
     dayun_presentation: null,
     // E0434: the year-layer facts at result level only (the fallback
@@ -1111,6 +1113,7 @@ test.describe("life presentation layer (TJ-031.24)", () => {
     });
     await page.goto("/life-overview");
     await page.getByRole("button", { name: "填入示例", exact: true }).click();
+    await page.getByLabel("观察年份").fill("2026");
     await page.locator(".life-submit").click();
     await expect(page.locator(".life-result")).toBeVisible();
     await expect(page.getByTestId("undecided-note")).toHaveCount(1);
@@ -1207,6 +1210,7 @@ for (const entry of ownershipCases) {
         await settings.getByRole("button", { name: "保存资料", exact: true }).click();
         await expect.poll(read).toMatchObject({year: 2000, month: 1, day: 7});
         await page.goto(entry.path);
+        if (["career","romance","life"].includes(entry.scenario)) await page.getByLabel("观察年份").fill("2026");
         const edited = variant !== "unchanged-foreign";
         if (entry.scenario === "bazi") {
           await page.locator(".birth-date-row select").nth(2).selectOption("8");

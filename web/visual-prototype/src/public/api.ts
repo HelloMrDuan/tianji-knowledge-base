@@ -126,6 +126,23 @@ function assertScenarioResponse(data: unknown, scenarioId: string): ScenarioExec
   return data as ScenarioExecuteResponse;
 }
 
+// Annual reports render the requested year next to the returned Ganzhi and
+// persist that year/profile on success. A stale or incomplete response must
+// not acquire the new request's label or trigger either storage write. The
+// aggregate life report also repeats the target in its three source sections.
+// Compare returned numeric identities only; do not calculate Ganzhi here.
+function assertAnnualObservationYear(response: ScenarioExecuteResponse, year: number): ScenarioExecuteResponse {
+  const payload = response.result;
+  const identities = response.scenario_id === "life"
+    ? [payload.target_year, payload.yearly?.target_year?.year,
+       payload.romance?.target_year?.year, payload.career?.target_year?.year]
+    : [payload.target_year?.year];
+  if (!Number.isInteger(year) || !identities.every(value => value === year)) {
+    throw new Error("返回的观察年份与请求不一致，未生成本次报告。请重试。");
+  }
+  return response;
+}
+
 async function requestJson(path: string, body: unknown, extraHeaders: Record<string, string> = {}): Promise<unknown> {
   const controller = new AbortController();
   // Hold the deadline through response BODY consumption, not only HTTP headers.
@@ -344,7 +361,7 @@ export async function executeRomanceScenario(input: {
       scenario_id: "romance",
       input,
   });
-  return assertScenarioResponse(data, "romance");
+  return assertAnnualObservationYear(assertScenarioResponse(data, "romance"), input.target_year);
 }
 
 
@@ -479,7 +496,7 @@ export async function executeCareerScenario(input: {
       scenario_id: "career",
       input,
   });
-  return assertScenarioResponse(data, "career");
+  return assertAnnualObservationYear(assertScenarioResponse(data, "career"), input.target_year);
 }
 
 
@@ -495,7 +512,7 @@ export async function executeLifeScenario(input: {
       scenario_id: "life",
       input,
   });
-  return assertScenarioResponse(data, "life");
+  return assertAnnualObservationYear(assertScenarioResponse(data, "life"), input.target_year);
 }
 
 
