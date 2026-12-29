@@ -97,9 +97,6 @@ export function DreamInterpretPage() {
   const exploreExamples = DREAM_SCENE_EXAMPLES.filter(
     (item) => !matchedScenes.includes(item.scene),
   );
-  const distinctSources = result
-    ? Array.from(new Map(result.symbols.map((s) => [s.source_title, s])).values())
-    : [];
 
   return (
     <div className="dream-interpret-page">
@@ -279,12 +276,13 @@ export function DreamInterpretPage() {
             <EvidenceSection
               id="dream-interpret-evidence"
               title="解释所引的典籍"
-              summary={`本次解读引用了 ${distinctSources.length} 处典籍的已审核短引。`}
+              summary={`本次返回 ${result.symbols.length} 条已审核梦象短引，按场景逐条列出；同一书名不代表独立版本。`}
             >
               <ul>
-                {distinctSources.map((item) => (
-                  <li key={item.source_title || item.scene}>
-                    <strong>{item.source_title || "未标注"}</strong>
+                {/* A shared source title is provenance only; keep all exact evidence. */}
+                {result.symbols.map((item, index) => (
+                  <li key={`${item.scene}-${index}`}>
+                    <strong>{item.scene} · {item.source_title || "书名未标注"}</strong>
                     <span>“{item.short_quote}”</span>
                     <small>审核证据等级 {item.evidence_level}</small>
                   </li>

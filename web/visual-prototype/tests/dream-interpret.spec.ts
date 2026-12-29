@@ -133,3 +133,42 @@ test("three viewports render the real result page without horizontal overflow", 
     await page.screenshot({ path: `tests/screenshots/dream-interpret/result-${name}.png`, fullPage: true });
   }
 });
+
+// Real sealed API contract, not a manufactured multi-match fixture. Two scenes
+// sharing a book still have different reviewed quotations and must survive both readers.
+test("both dream reports preserve each distinct scene citation from the same classic", async ({ page }) => {
+  await page.setViewportSize({width:390,height:844});
+  const narrative="我梦见被蛇咬了，我梦见我捡到了钱";
+  for (const entry of [
+    {page:"/dream-culture",api:"/api/v1/dream/culture",button:"查阅梦象",field:"matches",section:"典籍依据"},
+    {page:"/dream-interpret",api:"/api/v1/dream/interpret",button:"解读梦境",field:"symbols",section:"解释所引的典籍"},
+  ]) {
+    await page.goto(entry.page);
+    await page.getByLabel("梦境叙述").fill(narrative);
+    const responsePromise=page.waitForResponse(res=>new URL(res.url()).pathname===entry.api&&res.request().method()==="POST");
+    await page.getByRole("button",{name:entry.button,exact:true}).click();
+    const response=await responsePromise;
+    expect(response.status()).toBe(200);
+    const result=await response.json();
+    const items=result[entry.field];
+    expect(items).toHaveLength(2);
+    expect(new Set(items.map((item:any)=>item.source_title)).size).toBe(1);
+    expect(items[0].source_title).toBeTruthy();
+    expect(new Set(items.map((item:any)=>item.short_quote)).size).toBe(2);
+    const panel=page.getByLabel(entry.section,{exact:true});
+    const disclosure=panel.locator("details");
+    await expect(panel.locator("summary")).toContainText("2 条已审核梦象短引");
+    if(!await disclosure.evaluate((el:HTMLDetailsElement)=>el.open)) await panel.locator("summary").click();
+    const rows=panel.locator("li");
+    await expect(rows).toHaveCount(2);
+    for (const [index,item] of items.entries()) {
+      await expect(rows.nth(index)).toContainText(item.scene);
+      await expect(rows.nth(index)).toContainText(item.source_title);
+      await expect(rows.nth(index)).toContainText(item.short_quote);
+      await expect(rows.nth(index)).toContainText(item.evidence_level);
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await page.getByLabel("梦境叙述").fill("梦见考试");
+    await expect(panel).toHaveCount(0);
+  }
+});
