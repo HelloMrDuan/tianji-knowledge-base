@@ -16,12 +16,10 @@
  * (dual-layer-fortune.spec.ts) stays LOCAL ONLY and is never wired to CI.
  *
  * Date pinning, stated plainly: the daily fixture is pinned to
- * 2026-12-03 — the page under test submits today's date, the stub answers
- * with the recorded Dec-3 response, and every assertion below reads its
- * expected values from the fixture, not from the wall clock. The result
- * shown is therefore the recorded Dec-3 day, which is exactly what a
- * replay fixture means; it does not prove the live daily computation for
- * any other date.
+ * 2026-12-03 — explicitly submit the recorded date, assert the actual
+ * request matches it, and read expected values from the recorded response.
+ * A mismatched request/response date is not a valid rendering replay.
+ * This does not prove the live daily computation for any other date.
  *
  * What it proves per page (same contract as the live spec):
  * - the dual-layer toggle exists, defaults to public, and flips data-mode;
@@ -240,9 +238,18 @@ test("daily dual-layer (stubbed): core from recorded response, clean public mode
   const apiCalls = await stubFortuneApis(page);
   await page.goto("/daily-structure");
   await page.getByRole("button", { name: "填入示例" }).click();
+  const recordedDate = FIXTURES.daily.result.target_day.date;
+  expect(recordedDate).toBe("2026-12-03");
+  await page.getByLabel("查看日期").fill(recordedDate);
+  const requestPromise = page.waitForRequest((r) =>
+    new URL(r.url()).pathname === "/api/v1/scenarios/public" && r.method() === "POST");
   const data = await submitScenario(page);
+  const request = (await requestPromise).postDataJSON();
+  expect(request.scenario_id).toBe("daily");
+  expect(request.input.target_date).toBe(recordedDate);
   expect(data.scenario_id).toBe("daily");
   const day = data.result.target_day || {};
+  expect(day.date).toBe(recordedDate);
   const natal = data.result.natal || {};
   expect(day.ganzhi).toBeTruthy();
   expect(natal.day_master?.stem).toBeTruthy();
