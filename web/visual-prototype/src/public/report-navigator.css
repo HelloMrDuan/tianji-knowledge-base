@@ -35,6 +35,21 @@
  * chapter collection has rendered it. The same margin applies to explicit
  * chapter jumps and initial report arrival. */
 @media (max-width: 600px) { .dual-layer [data-report-section] { scroll-margin-top: 144px; } }
+/* At the supported mobile widths, keep the four primary actions on one
+ * touch-sized row: the directory retains its chapter count and accessible
+ * expansion state, while the decorative chevron yields space. Preserve the
+ * existing wrapping/focus clearance below 360px. */
+@media (min-width: 360px) and (max-width: 600px) {
+  .report-navigator-bar { gap: 4px; }
+  .report-directory-toggle { flex: 1 1 96px; min-width: 96px; gap: 4px; padding: 5px 4px; }
+  .report-directory-toggle > span { font-size: 12px; white-space: nowrap; overflow-wrap: normal; }
+  .report-directory-toggle small { margin-left: 4px; font-size: 10px; }
+  .report-directory-toggle svg:first-child { flex: 0 0 14px; width: 14px; }
+  .report-directory-toggle svg:last-child { display: none; }
+  .report-navigator .report-quick-jump { min-width: 44px; padding: 6px; white-space: nowrap; font-size: 12px; }
+  .report-navigator-bar > [role="status"] { flex-basis: 100%; }
+  .dual-layer [data-report-section] { scroll-margin-top: 96px; }
+}
 @media (max-width: 500px) { .report-navigator-list ol { grid-template-columns: minmax(0,1fr); } }
 @media (max-width: 260px) { .report-navigator-bar { gap: 2px; } .report-directory-toggle { flex-basis: 100%; } .report-quick-jump { flex: 1; padding: 5px 2px; } .dual-layer [data-report-section] { scroll-margin-top: 168px; } }
 

@@ -200,3 +200,44 @@ test("static six-yao demonstration does not offer real-result printing",async({p
   await expect(navigation(page)).toBeVisible();
   await expect(page.getByRole('button',{name:'打印当前解读或另存 PDF'})).toHaveCount(0);
 });
+
+test("compact mobile directory keeps chapter, core, evidence and print on one readable touch row",async({page})=>{
+  await page.setViewportSize({width:360,height:800});
+  const calls=await stub(page,fixture('dual-layer-fortune-monthly'));
+  await page.goto('/monthly-structure');
+  await page.locator('input[type=date]').first().fill('2000-01-07');
+  await page.locator('input[type=time]').first().fill('12:00');
+  await page.locator('input[type=month]').first().fill('2026-10');
+  await page.locator('form button[type=submit]').first().click();
+  const nav=navigation(page), core=page.getByTestId('core-interpretation');
+  await expect(core).toBeVisible();
+  const requests=calls.posts.length;
+  for(const width of [360,390,430,600,320]){
+    await page.setViewportSize({width,height:800});
+    const buttons=nav.locator('.report-navigator-bar > button');
+    await expect(buttons).toHaveCount(4);
+    const row=await buttons.evaluateAll(nodes=>nodes.map(e=>{
+      const x=e.getBoundingClientRect();
+      return {top:Math.round(x.top),left:x.left,right:x.right,width:x.width,height:x.height};
+    }));
+    const box=await nav.boundingBox();expect(box).not.toBeNull();
+    for(const b of row){
+      expect(b.height).toBeGreaterThanOrEqual(44);
+      if(width>=360)expect(b.width).toBeGreaterThanOrEqual(44);
+      expect(b.left).toBeGreaterThanOrEqual(box!.x-1);
+      expect(b.right).toBeLessThanOrEqual(box!.x+box!.width+1);
+    }
+    if(width>=360){expect(new Set(row.map(b=>b.top)).size).toBe(1);expect(box!.height).toBeLessThanOrEqual(64);}
+    await nav.getByRole('button',{name:'跳转到核心解读'}).click();
+    await expect(core).toBeFocused();
+    await expect.poll(async()=>{
+      const heading=await core.locator('h2').boundingBox(),n=await nav.boundingBox();
+      return !!heading && !!n && heading.y>=n.y+n.height-1 && heading.y+heading.height<740;
+    }).toBe(true);
+    await expect(nav.getByRole('button',{name:/报告目录/})).toContainText(/\d+\s*节/);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  }
+  await page.setViewportSize({width:360,height:800});
+  await drill(page,'月度日历结构');
+  expect(calls.posts.length).toBe(requests);expect(calls.unhandled).toEqual([]);
+});
