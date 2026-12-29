@@ -12,10 +12,20 @@ test("public excerpt renders exact returned text and moving positions on both ro
  const group=page.getByRole("group",{name:"多动爻选择"});for(const n of ["上爻","初爻","三爻"])await group.getByRole("checkbox",{name:n,exact:true}).check();await page.getByRole("button",{name:"确认资料",exact:true}).click();
  const pane=page.getByRole("region",{name:"周易原典查阅"});
  for(let i=0;i<2;i++){
+  if(i===1){
+   const core=page.getByTestId("core-interpretation");
+   await expect(core).toBeFocused();
+   await expect.poll(()=>core.evaluate(e=>{
+    const nav=e.closest(".dual-layer")?.querySelector(".report-navigator")?.getBoundingClientRect();
+    const heading=e.querySelector("h2")!.getBoundingClientRect();
+    const bottom=document.querySelector(".mobile-bottom-nav")?.getBoundingClientRect();
+    return heading.top>=Math.max(0,nav?.bottom??0) && heading.bottom<=Math.min(innerHeight,bottom&&bottom.height&&bottom.top>0?bottom.top:innerHeight);
+   })).toBe(true);
+  }
   await expect(pane.locator("[data-original-judgment]")).toHaveText("合成卦辞甲");await expect(pane.locator("[data-original-image]")).toHaveText("合成象辞");await expect(pane.locator("[data-changed-judgment]")).toHaveText("合成卦辞乙");
   await expect(pane.locator("[data-moving-line]")).toHaveCount(3);for(const n of [1,3,6])await expect(pane.locator(`[data-moving-line='${n}'] blockquote`)).toHaveText("合成爻辞"+n);
   for(const width of [360,390,1280]){await page.setViewportSize({width,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
-  if(i===0)await page.getByRole("link",{name:"查看完整结果页",exact:true}).click();
+  if(i===0){await page.setViewportSize({width:360,height:844});await page.getByRole("link",{name:"查看完整结果页",exact:true}).click();}
  }
  expect(seen).toHaveLength(2);expect(seen[0]).toEqual(seen[1]);
 });

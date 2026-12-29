@@ -41,10 +41,20 @@ test("fixed civil arithmetic: rollover, limits, ambiguous and invalid queries re
 for(const domain of domains){
   test(domain+" step and back issue exact new request; preserve variant, no explanation",async({page})=>{
     const calls=await stub(page);
+    await page.setViewportSize({width:360,height:844});
     await page.goto(timeResultHref(domain,before));
+    const core=page.getByTestId("core-interpretation");
+    await expect(core).toBeFocused();
+    await expect.poll(()=>core.evaluate(e=>{
+      const nav=e.closest(".dual-layer")?.querySelector(".report-navigator")?.getBoundingClientRect();
+      const heading=e.querySelector("h2")!.getBoundingClientRect();
+      const bottom=document.querySelector(".mobile-bottom-nav")?.getBoundingClientRect();
+      return e.getBoundingClientRect().top>=Math.max(0,nav?.bottom??0) && heading.bottom<=Math.min(innerHeight,bottom&&bottom.height&&bottom.top>0?bottom.top:innerHeight);
+    })).toBe(true);
     await expect(nav(page)).toContainText(before.replace("T"," "));
     const first=calls[0]; expect(first.domain).toBe(domain);
     await next(page).click();
+    await expect(core).toBeFocused();
     await expect(nav(page)).toContainText(after.replace("T"," "));
     await expect(page.getByLabel("本次提交资料",{exact:true})).toContainText(after.replace("T"," "));
     expect(calls).toHaveLength(2);

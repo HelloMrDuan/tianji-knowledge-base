@@ -436,7 +436,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
               {realMode && result ? (
                 <div className="template-state" role="status">
                   <DualLayerToggle />
-                  <CoreInterpretation eyebrow="真实计算完成" title={coreHeadline()}>
+                  <CoreInterpretation locateOnArrival eyebrow="真实计算完成" title={coreHeadline()}>
                     {coreBody() ? <p>{coreBody()}</p> : null}
                     {page.id === "fengshui" && <>
                       <p>本向 {result.chart.mountain}：{formatSector(result.chart.sector)}</p>
