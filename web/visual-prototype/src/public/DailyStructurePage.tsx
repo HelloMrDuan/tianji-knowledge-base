@@ -17,6 +17,7 @@ import { toApiValue, toApiZone, fromLegacy, toSolarDateString, isConvertedFromLu
 import "./daily-structure.css";
 import { annualRelationNames, readDailyBranchRows } from "./yearlyBranchRows";
 import { DailyObservationContext, HourNatalComparisons } from "./DailyObservationContext";
+import { stemPairText, branchPairText, readDailyDayunRows, readDailyPairBasis, readDailyXianchi } from "./dailyLinkageFacts";
 
 
 function beijingToday() {
@@ -33,7 +34,6 @@ function beijingToday() {
 }
 
 
-const relationNames: Record<string, string> = {six_harmony: "六合", harm: "六害", clash: "六冲"};
 const pillarNames: Record<string, string> = {year: "年柱", month: "月柱", day: "日柱", hour: "时柱"};
 
 // B1/B2 联动事实层（TJ-031.28 渲染层）：只转述后端已计算的公开
@@ -46,29 +46,6 @@ function presenceWord(value: unknown): string {
   if (value === true) return "在";
   if (value === false) return "不在";
   return "暂不可比";
-}
-
-function stemPairText(pair: any): string {
-  if (!pair) return "—";
-  if (pair.same_stem) return "同干";
-  const combo = pair.five_combination || {};
-  if (combo.matched) {
-    const stems = Array.isArray(combo.stems) ? combo.stems.join("") : "";
-    const element = combo.traditional_result_element || "—";
-    return `五合结构：${stems}合，传统配属化${element}；成化与否未评估。`;
-  }
-  return "无五合、无同干";
-}
-
-function branchHitsText(hits: any): string {
-  if (!Array.isArray(hits) || hits.length === 0) return "无命中配对";
-  return hits.map((hit: any) => {
-    const name = relationNames[hit.relation_type] || hit.relation_type;
-    if (hit.relation_type === "six_harmony" && hit.traditional_result_element) {
-      return `${name}（传统配属化${hit.traditional_result_element}；成化与否未评估）`;
-    }
-    return name;
-  }).join("、");
 }
 
 // 立春区间 / 节气月区间：保留后端返回的具体交节时间，不截断为仅
@@ -190,7 +167,7 @@ function DailyStructureContent({ search }: { search: string }) {
   const target = payload.target_day || {};
   const natal = payload.natal || {};
   const xianchi = payload.xianchi || {};
-  const activation = xianchi.target_day_activation || {};
+  const xianchiFacts = readDailyXianchi(target, xianchi, targetDate);
   const evidence = result
     ? Object.entries(result.evidence).map(([id, value]) => displayEvidence(id, value))
         .filter((row): row is NonNullable<typeof row> => row !== null)
@@ -217,18 +194,9 @@ function DailyStructureContent({ search }: { search: string }) {
     ));
     return present.map((role: any) => roleLabels[role] || role).join("、") || "无角色";
   })();
-  // 大运逐运列举只列命中配对的运；其余各运无命中配对（与后端摘要
-  // 句口径一致）。当期运未定位，永不指定当期。
-  const dayunHitPeriods: Array<any> = Array.isArray(dayunLinkage?.periods)
-    ? dayunLinkage.periods.filter((row: any) =>
-        (Array.isArray(row.branch_pair_hits) && row.branch_pair_hits.length > 0) ||
-        row.stem_pair?.same_stem ||
-        row.stem_pair?.five_combination?.matched)
-    : [];
-  const hitCount =
-    Number(Boolean(activation.year_branch_basis?.matched)) +
-    Number(Boolean(activation.day_branch_basis?.matched));
-
+  const pairBasis = branchRows && result ? readDailyPairBasis(payload.day_branch_interactions, result.evidence) : null;
+  const dayunRows = readDailyDayunRows(target, dayunLinkage, pairBasis);
+  const hitCount = xianchiFacts.total;
   // TJ-031.22 Lane A: 核心解读只组合本次真实返回的字段，不推断、不编造。
   // 释义句只转述已审页面文字或纯结构事实：日主是日柱天干（见
   // BaziProfilePage.tsx:1126 日主与干支的对照写法）；十神是五行生克与
@@ -245,7 +213,9 @@ function DailyStructureContent({ search }: { search: string }) {
     target.stem && target.stem_ten_god && dailyDayMaster
       ? `当日天干${target.stem}，相对日主${dailyDayMaster}为${target.stem_ten_god}。十神是按五行生克与阴阳，把这根天干相对日主归入的类别，只表示关系命中，不判定吉凶。`
       : null,
-    `咸池查表：年支与日支两个基准中，命中 ${hitCount} 项。命中只表示当天地支等于查出的固定目标支，不等于桃花或感情事件一定发生。`,
+    xianchiFacts.known === 2
+      ? `咸池查表：年支与日支两个基准中，命中 ${hitCount} 项。命中只表示当天地支等于查出的固定目标支，不等于桃花或感情事件一定发生。`
+      : `咸池查表：仅 ${xianchiFacts.known}/2 个基准资料可核对；未齐全，不将缺失认作未命中。`,
     branchRows
       ? branchRows.total > 0
         ? `当日地支${branchRows.flow}与出生四柱逐一对照，命中 ${branchRows.total} 条已审核的六合、六害或六冲。六合、六害、六冲是三类已审核的地支成对结构关系，命中不代表吉凶或事件必然发生。`
@@ -500,8 +470,8 @@ function DailyStructureContent({ search }: { search: string }) {
                     <p>流年干相对日主为{flowYearLinkage.flow_year.stem_ten_god}。</p>
                     <p>立春区间：{intervalText(flowYearLinkage.flow_year.lichun_interval?.start_inclusive, flowYearLinkage.flow_year.lichun_interval?.end_exclusive)}。{flowYearLinkage.flow_year.derivation_note || ""}</p>
                     <p>{flowYearLinkage.flow_year.boundary_cross_checked ? "已与立春区间交叉核对。" : "立春区间交叉核对未完成，仅列日历值。"}</p>
-                    <p>日干与流年干：{stemPairText(flowYearLinkage.stem_pair)}</p>
-                    <p>日支与流年支：{branchHitsText(flowYearLinkage.branch_pair_hits)}</p>
+                    <p>日干与流年干：{stemPairText(flowYearLinkage.stem_pair, target.stem, flowYearLinkage.flow_year.stem)}</p>
+                    <p>日支与流年支：{branchPairText(flowYearLinkage.branch_pair_hits, target.branch, flowYearLinkage.flow_year.branch, pairBasis)}</p>
                     {flowYearLinkage.ten_god_parallel && (
                       <p>当日天干十神{flowYearLinkage.ten_god_parallel.day_stem_ten_god}、流年干十神{flowYearLinkage.ten_god_parallel.flow_year_stem_ten_god}：{flowYearLinkage.ten_god_parallel.note}</p>
                     )}
@@ -516,8 +486,8 @@ function DailyStructureContent({ search }: { search: string }) {
                     <strong>{flowMonthLinkage.flow_month.ganzhi}</strong>
                     <p>流月干相对日主为{flowMonthLinkage.ten_god_parallel?.flow_month_stem_ten_god || "—"}。</p>
                     <p>节气月区间：{intervalText(flowMonthLinkage.flow_month.start_inclusive, flowMonthLinkage.flow_month.end_exclusive)}。{flowMonthLinkage.flow_month.derivation_note || ""}</p>
-                    <p>日干与月干：{stemPairText(flowMonthLinkage.stem_pair)}</p>
-                    <p>日支与月支：{branchHitsText(flowMonthLinkage.branch_pair_hits)}</p>
+                    <p>日干与月干：{stemPairText(flowMonthLinkage.stem_pair, target.stem, flowMonthLinkage.flow_month.stem)}</p>
+                    <p>日支与月支：{branchPairText(flowMonthLinkage.branch_pair_hits, target.branch, flowMonthLinkage.flow_month.branch, pairBasis)}</p>
                     {flowMonthLinkage.ten_god_parallel && (
                       <p>当日天干十神{flowMonthLinkage.ten_god_parallel.day_stem_ten_god}、流月干十神{flowMonthLinkage.ten_god_parallel.flow_month_stem_ten_god}：{flowMonthLinkage.ten_god_parallel.note}</p>
                     )}
@@ -539,19 +509,20 @@ function DailyStructureContent({ search }: { search: string }) {
                 <h3>大运</h3>
                 {dayunLinkage?.status === "listed" ? (
                   <>
-                    {dayunHitPeriods.length > 0 ? (
-                      <ul>
-                        {dayunHitPeriods.map((row: any) => (
-                          <li key={row.period_index}>
-                            第{row.period_index}运{row.ganzhi}：
-                            {row.stem_pair?.same_stem ? "日干与运干同干" : row.stem_pair?.five_combination?.matched ? `日干与运干${stemPairText(row.stem_pair)}` : ""}
-                            {Array.isArray(row.branch_pair_hits) && row.branch_pair_hits.length > 0
-                              ? `日支与运支${branchHitsText(row.branch_pair_hits)}`
-                              : ""}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : <p>大运逐运对照：8 运均无命中配对。</p>}
+                    {dayunRows ? (
+                      <>
+                        <p>{dayunRows.some(row => row.hasHit) ? "大运逐运对照：列出八运的返回事实。" : "大运逐运对照：8 运均无命中配对。"}</p>
+                        <ol aria-label="大运八运逐项对照">
+                          {dayunRows.map(row => (
+                            <li key={row.index}>
+                              <strong>第{row.index}运 {row.ganzhi}</strong>
+                              <p>日干与运干：{row.stemText}</p>
+                              <p>日支与运支：{row.branchText}</p>
+                            </li>
+                          ))}
+                        </ol>
+                      </>
+                    ) : <p>大运逐运对照资料未返回或未齐全，暂不可核对，不认作八运均未命中。</p>}
                     <p>当期运未定位；{dayunLinkage.note || ""}</p>
                   </>
                 ) : <p>{dayunLinkage?.note || "本维未列：后端未返回大运联动事实。"}{dayunLinkage?.reason ? `（${dayunLinkage.reason}）` : ""}</p>}
@@ -564,9 +535,9 @@ function DailyStructureContent({ search }: { search: string }) {
                     <strong>{hourLayer.hour_ganzhi}</strong>
                     <p>所选时辰：{hourLayer.target_hour} 时（{hourLayer.hour_branch}时），流年、流月与时辰层已按该时辰统一计算。</p>
                     <p>时干相对日主为{hourLayer.hour_stem_ten_god}。</p>
-                    <p>时支与日支：{branchHitsText(hourLayer.branch_pair_hits?.day)}</p>
-                    <p>时支与流年支：{branchHitsText(hourLayer.branch_pair_hits?.flow_year)}</p>
-                    <p>时支与流月支：{hourLayer.branch_pair_hits?.flow_month ? branchHitsText(hourLayer.branch_pair_hits.flow_month) : "流月未确定，本项未列。"}</p>
+                    <p>时支与日支：{branchPairText(hourLayer.branch_pair_hits?.day, hourLayer.hour_branch, target.branch, pairBasis)}</p>
+                    <p>时支与流年支：{branchPairText(hourLayer.branch_pair_hits?.flow_year, hourLayer.hour_branch, flowYearLinkage?.flow_year?.branch, pairBasis)}</p>
+                    <p>时支与流月支：{flowMonthLinkage?.status === "resolved" ? branchPairText(hourLayer.branch_pair_hits?.flow_month, hourLayer.hour_branch, flowMonthLinkage.flow_month?.branch, pairBasis) : "流月未确定，本项未列。"}</p>
                     <HourNatalComparisons day={target} flowYear={flowYearLinkage?.flow_year} natal={natal} hourLayer={hourLayer} evidence={evidenceById} />
                     <p>{hourLayer.note || ""}</p>
                   </>
@@ -595,23 +566,17 @@ function DailyStructureContent({ search }: { search: string }) {
             <section className="daily-section" data-report-section="今日桃花结构">
               <div className="result-section-heading">
                 <div><span>一</span><h2>今日桃花结构</h2></div>
-                <small>{hitCount} 个基准命中</small>
+                <small>{xianchiFacts.known === 2 ? `${hitCount} 个基准命中` : `${xianchiFacts.known}/2 个基准可核`}</small>
               </div>
               <div className="daily-xianchi-grid">
-                {[
-                  ["year_branch_basis", "年支基准"],
-                  ["day_branch_basis", "日支基准"],
-                ].map(([key, label]) => {
-                  const item = activation[key] || {};
-                  return (
-                    <article key={key} className={item.matched ? "matched" : ""}>
-                      <small>{label}</small>
-                      <strong>{item.target_branch || "—"}</strong>
-                      <span>今日地支 {item.target_day_branch || target.branch || "—"}</span>
-                      <em>{item.matched ? "结构命中" : "未命中"}</em>
-                    </article>
-                  );
-                })}
+                {xianchiFacts.rows.map(item => (
+                  <article key={item.key} data-xianchi-basis={item.key} className={item.matched === true ? "matched" : ""}>
+                    <small>{item.label}</small>
+                    <strong>{item.target ?? "—"}</strong>
+                    <span>今日地支 {item.actual ?? "—"}</span>
+                    <em>{item.matched === null ? "资料未齐 · 暂不可核" : item.matched ? "结构命中" : "未命中"}</em>
+                  </article>
+                ))}
               </div>
               <p className="daily-note">结构命中不等于今天一定有桃花、恋爱或关系事件。</p>
               <Link className="text-action" href="/romance-structure">查看桃花结构 <Icon name="arrow" size={15} /></Link>
