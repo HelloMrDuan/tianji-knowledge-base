@@ -37,6 +37,8 @@ import {
 } from "./DualLayer";
 import "./pages.css";
 
+const CURRENT_CHART_ANCHOR = "professional-current-chart";
+
 const resultSections: Record<string, [string, string[]]> = {
   bazi: ["四柱关系", ["四柱与藏干", "五行分布", "十神关系", "起运口径"]],
   qimen: [
@@ -437,6 +439,13 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                 <div className="template-state" role="status">
                   <DualLayerToggle />
                   <CoreInterpretation locateOnArrival eyebrow="真实计算完成" title={coreHeadline()}>
+                    {(page.id === "qimen" || page.id === "ziwei") && <button type="button" className="professional-chart-jump" aria-controls={CURRENT_CHART_ANCHOR} data-tj-print-hidden onClick={() => {
+                      // User-initiated jump to the existing response-backed chart; never select or recalculate a palace.
+                      const target = document.getElementById(CURRENT_CHART_ANCHOR);
+                      if (!target) return;
+                      target.focus({preventScroll:true});
+                      target.scrollIntoView({block:"start",behavior:"instant"});
+                    }}>查看{page.id === "qimen" ? "九宫" : "十二宫"}盘面资料 <Icon name="arrow" size={16} /></button>}
                     {coreBody() ? <p>{coreBody()}</p> : null}
                     {page.id === "fengshui" && <>
                       <p>本向 {result.chart.mountain}：{formatSector(result.chart.sector)}</p>
@@ -446,9 +455,9 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                     <p>先看核心结论，再按各栏核对盘面；详细推演过程见下方折叠区。</p>
                   </CoreInterpretation>
                   {page.id === "fengshui" && <FengshuiCompassView chart={result.chart} />}
-                  {page.id === "ziwei" && <ZiweiPalaceExplorer result={result} />}
+                  {page.id === "ziwei" && <ZiweiPalaceExplorer result={result} chartAnchorId={CURRENT_CHART_ANCHOR} />}
                   {(page.id === "qimen" || page.id === "liuren") && <ProfessionalTimeNavigation domain={page.id} query={query} />}
-                  {page.id === "qimen" && <QimenPalaceExplorer result={result} />}
+                  {page.id === "qimen" && <QimenPalaceExplorer result={result} chartAnchorId={CURRENT_CHART_ANCHOR} />}
                   {page.id === "liuren" && <><LiurenPlateExplorer result={result} /><LiurenMonthGeneralCulture monthGeneral={result.chart.month_general}/></>}
                   {page.id === "yijing" && yijingInput && <YijingClassicalExcerpts chart={result.chart} moving={yijingInput.changing_lines} />}
                   <ResultWarnings warnings={result.warnings} />

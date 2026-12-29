@@ -120,3 +120,35 @@ for(const theme of ["night","paper"] as const){
   }
  });
 }
+
+test("mobile real detail opens the existing nine-palace grid without recalculation",async({page})=>{
+ let requests=0;
+ await page.route("**/api/v1/public/execute",r=>{requests++;return r.fulfill({json:qimenFixture});});
+ await page.setViewportSize({width:360,height:844});
+ await page.goto("/qimen/result");
+ const jump=page.getByRole("button",{name:"查看九宫盘面资料",exact:true});
+ await expect(jump).toHaveCount(0);
+ expect(requests).toBe(0);
+ await page.goto("/qimen/result?value="+encodeURIComponent("2026-10-03T09:30:00+08:00"));
+ const fits=async (loc: import("@playwright/test").Locator) => loc.evaluate(e=>{
+  const r=e.getBoundingClientRect();const top=e.closest(".dual-layer")?.querySelector(".report-navigator")?.getBoundingClientRect();
+  const bottom=document.querySelector(".mobile-bottom-nav")?.getBoundingClientRect();
+  return r.top>=Math.max(0,top?.bottom??0) && r.bottom<=Math.min(innerHeight,bottom&&bottom.height&&bottom.top>0?bottom.top:innerHeight) && r.left>=0 && r.right<=innerWidth;
+ });
+ const core=page.getByTestId("core-interpretation");
+ await expect(core).toBeFocused();
+ await expect(core.getByRole("heading",{level:2})).toContainText("值符 天心");
+ await expect.poll(()=>fits(jump)).toBe(true);
+ await expect(jump).toHaveAttribute("aria-controls","professional-current-chart");
+ await jump.focus();await page.keyboard.press("Enter");
+ const target=page.locator("#professional-current-chart");
+ await expect(target).toBeFocused();
+ const cell=target.getByRole("button",{name:"查阅巽4宫",exact:true});
+ await expect.poll(()=>fits(cell.locator("strong"))).toBe(true);
+ await expect(cell).toContainText("地盘干：辛");
+ await expect(cell).toContainText("值符星");
+ expect(requests).toBe(1);
+ await cell.click();
+ await expect(page.getByRole("region",{name:"所选九宫资料"})).toContainText("巽 · 4宫");
+ expect(requests).toBe(1);
+});

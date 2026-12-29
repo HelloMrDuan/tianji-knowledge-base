@@ -36,7 +36,7 @@ function publicEvidence(result: ExecuteResponse) {
       typeof quote === "string" && quote.trim() ? [{title,quote,titleExcerpt:row.classic_title_excerpt===true,textExcerpt:row.original_text_excerpt===true}] : [];
   });
 }
-export function ZiweiPalaceExplorer({result}: {result: ExecuteResponse}) {
+export function ZiweiPalaceExplorer({result,chartAnchorId}: {result: ExecuteResponse;chartAnchorId?:string}) {
   const [selected, setSelected] = useState<string>("命宫");
   const [focusedStar,setFocusedStar]=useState("");
   const detail=useRef<HTMLDivElement>(null);
@@ -66,7 +66,7 @@ export function ZiweiPalaceExplorer({result}: {result: ExecuteResponse}) {
   const verified = palaces && new Set(Object.values(palaces)).size === 12 &&
     palaces["命宫"] === chart.life_palace && BRANCHES.includes(chart.body_palace);
   const evidence = publicEvidence(result);
-  if (!verified || !palaces) return <section ref={panel} className="ziwei-palace-explorer" aria-label="十二宫查阅"><h3>十二宫查阅</h3><p>本次返回的十二宫资料不完整，暂不组合宫位与星曜。</p></section>;
+  if (!verified || !palaces) return <section ref={panel} className="ziwei-palace-explorer" aria-label="十二宫查阅" id={chartAnchorId} tabIndex={chartAnchorId ? -1 : undefined} data-professional-chart-target={chartAnchorId ? "" : undefined}><h3>十二宫查阅</h3><p>本次返回的十二宫资料不完整，暂不组合宫位与星曜。</p></section>;
   const branch = palaces[selected] || palaces["命宫"];
   function starNames(stars: Record<string,string> | null, branch: string, kind: string) {
     if (!stars) return kind+"资料未完整返回";
@@ -123,9 +123,10 @@ export function ZiweiPalaceExplorer({result}: {result: ExecuteResponse}) {
     </div>
     {layout==="chart" && !wide && <p className="ziwei-chart-hint">盘面可左右滑动，或切换宫位列表查看全部星曜。</p>}
     <div className={"ziwei-palace-scroll"+(layout==="chart" ? " ziwei-palace-scroll--chart" : "")}
-      role={layout==="chart"&&!wide ? "region" : undefined}
-      aria-label={layout==="chart"&&!wide ? "可横向查阅的十二宫盘面" : undefined}
-      tabIndex={layout==="chart"&&!wide ? 0 : undefined}>
+      id={chartAnchorId} data-professional-chart-target={chartAnchorId ? "" : undefined}
+      role={layout==="chart"&&!wide || chartAnchorId ? "region" : undefined}
+      aria-label={layout==="chart"&&!wide ? "可横向查阅的十二宫盘面" : chartAnchorId ? "十二宫盘面资料" : undefined}
+      tabIndex={layout==="chart"&&!wide ? 0 : chartAnchorId ? -1 : undefined}>
       <div className={"ziwei-palace-grid ziwei-palace-grid--"+layout} aria-label="十二宫实际星盘" data-layout={layout}>
         {(layout==="chart" ? CHART_BRANCHES.map(branch=>PALACES.find(name=>palaces[name]===branch)!) : PALACES).map(name => {
           const [row,column] = CHART_POSITION[palaces[name]];
