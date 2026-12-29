@@ -36,6 +36,9 @@ jobs:
       - name: Run reviewed dream reader controlled-contract subset (no sealed backend required)
         working-directory: web/visual-prototype
         run: CI=true npm test -- tests/dream-independent-reader.spec.ts tests/dream-reviewed-explorer.spec.ts tests/dream-scene-discovery.spec.ts --grep 'refuses malformed and stale catalogue replies|verified scene cards remain readable and accessible on mobile|discovers all 43 reviewed scenes' --workers=1
+      - name: Run daily four-pillar controlled facts (no sealed backend required)
+        working-directory: web/visual-prototype
+        run: CI=true npm test -- tests/daily-four-pillar-facts.spec.ts --grep 'daily four-pillar facts|daily report shows four' --workers=1
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
