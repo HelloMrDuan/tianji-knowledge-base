@@ -50,3 +50,35 @@ class HistoricalMonthGeneral(unittest.TestCase):
                 self.assertEqual(client.post(url,json=valid).status_code,503)
         with patch("tianji_kb.api.load_catalog",side_effect=RuntimeUnavailable("unavailable")):
             self.assertEqual(client.post(url,json=valid).status_code,503)
+
+from pathlib import Path
+import json
+
+ROOT=Path(__file__).resolve().parents[1]
+@unittest.skipUnless((ROOT/"data/canonical/liuren/phase1_knowledge.json").is_file(),
+                     "requires trusted sealed knowledge, not public fixture")
+class HistoricalMonthGeneralSealed(unittest.TestCase):
+    def test_real_source_and_twelve_reports(self):
+        # No mock, no provider, the same reviewed runtime used by the public API.
+        sources=json.loads((ROOT/"config/knowledge_sources.json").read_text())["sources"]
+        s=next(x for x in sources if x["source_id"]==culture.SOURCE)
+        raw=(ROOT/s["content_path"]).read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),culture.SOURCE_HASH)
+        full=json.loads(raw)
+        self.assertEqual(full["pdf_sha256"],culture.SOURCE_PDF)
+        rows={x["section_id"]:x for x in full["entries"]}
+        self.assertEqual(len(rows),12)
+        c=TestClient(create_app(admin_db_path=":memory:"))
+        for name,branch,tid,sid,digest,title_digest,locator in culture.PINS:
+            with self.subTest(name=name):
+                req=dict(kind=culture.KIND,name=name,branch=branch)
+                r=c.post("/api/v1/liuren/month-general-culture",json=req)
+                self.assertEqual(r.status_code,200)
+                b=r.json()
+                self.assertEqual((b["name"],b["branch"],b["locator"],b["grade"]),(name,branch,locator,"C"))
+                self.assertEqual("\n".join(b["evidence_fragments"]),rows[sid]["text"])
+                self.assertEqual(hashlib.sha256(rows[sid]["text"].encode()).hexdigest(),digest)
+                title="|".join(("月将原版名目",name,branch,b["historical_term"],b["historical_star_segment"]))
+                self.assertEqual(hashlib.sha256(title.encode()).hexdigest(),title_digest)
+                self.assertFalse(b["ai_enabled"]);self.assertFalse(b["personal_prediction"])
+                self.assertEqual(c.post("/api/v1/liuren/month-general-culture",json={**req,"branch":"亥" if branch!="亥" else "子"}).status_code,422)

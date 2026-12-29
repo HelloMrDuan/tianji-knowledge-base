@@ -17,6 +17,7 @@ class LiurenPhase1Tests(unittest.TestCase):
             for citation in meta["source_refs"]:
                 if citation["source_id"] in {
                     "liuren.source.zhinan-nlc-1925-heavenly-generals-v1",
+                    "liuren.source.zhinan-nlc-1925-month-general-culture-v1",
                     "liuren.source.mengxi-nlc-ming-heavenly-generals-v1",
                 }:
                     self.assertIsNone(citation["commit"])
