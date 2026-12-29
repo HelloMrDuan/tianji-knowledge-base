@@ -39,6 +39,21 @@ import "./pages.css";
 
 const CURRENT_CHART_ANCHOR = "professional-current-chart";
 
+// Only exact registered domain/variant pairs have a reader-facing name.
+// This is presentation metadata, not a fallback rule or a calculation.
+const PROFESSIONAL_METHODS: Record<string, readonly [string, string]> = {
+  yijing: ["bottom-up-six-lines-v1", "周易六爻卦象结构（自下而上）"],
+  liuren: ["daquan-nine-methods-lodged-stems-v1", "大六壬九宗门取传口径"],
+  ziwei: ["quanshu-lunar-iztro-mutagen-v1", "紫微斗数农历安星口径"],
+  qimen: ["qfdk-exact-term-midnight-v2", "奇门时家转盘（节气、午夜换日）"],
+  fengshui: ["compass-half-open-explicit-epoch-v1", "二十四山方位扇区口径"],
+};
+
+function methodName(domain: string, variant: string): string {
+  const item = PROFESSIONAL_METHODS[domain];
+  return item?.[0] === variant ? item[1] : "服务返回口径（未登记名称）";
+}
+
 const resultSections: Record<string, [string, string[]]> = {
   bazi: ["四柱关系", ["四柱与藏干", "五行分布", "十神关系", "起运口径"]],
   qimen: [
@@ -329,21 +344,20 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
       return `${result.chart.dun || "—"}第${result.chart.bureau || "—"}局 · 值符 ${(result.chart.chief_star?.names || []).join(" / ") || "—"} · 值使 ${result.chart.chief_door?.name || "—"}`;
     return `${result.chart.degrees ?? "—"}° · ${result.chart.mountain || "—"}（${result.chart.mountain_element || "—"}） · 对向 ${result.chart.opposite || "—"}`;
   }
-  // TJ-031.22 remediation Lane E：核心正文先给一句白话说明（各派生项
-  // 是怎样从本卦、本局、测量角度得出的，见 DomainHomePage 的
-  // TOOL_CORE_EXPLAIN），再给原有的边界/限界行。coreHeadline 仍是
-  // <h2> 标题，只承载本次计算的关键字段值，不再拉长。
+  // 核心标题只承载真实关键字段。固定白话解释与本次返回的范围、
+  // 限制分开排版，避免把证据边界连成一长段。
   function coreBody(): string {
     if (!result) return "";
-    const explain = TOOL_CORE_EXPLAIN[page.id] || "";
-    const rest =
-      page.id === "yijing"
-        ? "仅卦象结构，不作吉凶推断。"
-        : page.id === "liuren"
-          ? (result.chart.limitations || []).join("；")
-          : (result.limitations || []).join("；");
-    return [explain, rest].filter(Boolean).join("");
+    return TOOL_CORE_EXPLAIN[page.id] || "";
   }
+  // Preserve all real response limitations verbatim, including the separate
+  // Liuren chart limitations; identical text is shown once, never paraphrased.
+  const resultLimitations = result ? [...new Set([
+    ...(page.id === "yijing" ? ["仅卦象结构，不作吉凶推断。"] : []),
+    ...(result.limitations || []),
+    ...(page.id === "liuren" && Array.isArray(result.chart.limitations)
+      ? result.chart.limitations.filter((v: unknown): v is string => typeof v === "string") : []),
+  ])] : [];
   return (
     <div className={"template-result" + (detailMode ? " template-result--detail" : "")}>
       <div className="breadcrumb">
@@ -404,8 +418,9 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
               <div>
                 <span>采用口径</span>
                 <strong>
-                  {realMode && result ? result.variant : "随真实结果返回"}
+                  {realMode && result ? methodName(page.id, result.variant) : "随真实结果返回"}
                 </strong>
+                {realMode && result && <small className="professional-method-id">版本：{result.variant}</small>}
               </div>
               <div>
                 <span>
@@ -447,6 +462,10 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                       target.scrollIntoView({block:"start",behavior:"instant"});
                     }}>查看{page.id === "qimen" ? "九宫" : "十二宫"}盘面资料 <Icon name="arrow" size={16} /></button>}
                     {coreBody() ? <p>{coreBody()}</p> : null}
+                    {resultLimitations.length > 0 && <div className="professional-scope" aria-label="本次计算范围与限制">
+                      <strong>本次计算范围与限制</strong>
+                      <ul>{resultLimitations.map(line => <li key={line}>{line}</li>)}</ul>
+                    </div>}
                     {page.id === "fengshui" && <>
                       <p>本向 {result.chart.mountain}：{formatSector(result.chart.sector)}</p>
                       <p>对向 {result.chart.opposite}：{formatSector(result.chart.opposite_sector)}</p>
@@ -566,7 +585,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
               </div>
               <p>
                 {realMode && result && number === "三"
-                  ? `采用口径：${result.variant}。${(result.limitations || []).join("；")}`
+                  ? `采用口径：${methodName(page.id, result.variant)}。${resultLimitations.length > 0 ? "范围与限制见核心解读。" : "本次未返回额外限制。"}`
                   : note}
               </p>
             </section>
