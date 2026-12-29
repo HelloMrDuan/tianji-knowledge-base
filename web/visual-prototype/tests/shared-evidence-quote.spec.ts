@@ -46,13 +46,17 @@ for(const row of [
     const synthetic={classic_title:"合成排版校验（非典籍）",original_text:"第一行  两空格\n第二行"+"甲".repeat(95),evidence_level:"C"};
     fixture.evidence["layout-probe"]=synthetic;
     await aiOff(page);
-    await page.route("**/api/v1/scenarios/public",r=>r.fulfill({json:fixture}));
+    await page.route("**/api/v1/scenarios/public",r=>{
+      if(row.id==="daily")expect(r.request().postDataJSON().input.target_date).toBe(fixture.result.target_day.date);
+      return r.fulfill({json:fixture});
+    });
     await page.goto(row.url);
     if(row.anchor){
       await page.getByLabel("出生日期").fill("2000-01-07");
       await page.getByLabel("出生时间").fill("12:00");
       await page.getByLabel(row.anchor).fill(row.value!);
     }else await page.getByRole("button",{name:"填入示例"}).click();
+    if(row.id==="daily")await page.getByLabel("查看日期").fill(fixture.result.target_day.date);
     await page.locator('form button[type="submit"]').click();
     const panel=await openEvidence(page,row.panel);
     for(const source of spaced){

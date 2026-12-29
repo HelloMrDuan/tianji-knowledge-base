@@ -16,11 +16,16 @@ for(const theme of ["night","paper"]){
   test(`${theme} ${row.id} return card readable at both mobile and desktop sizes`,async({page})=>{
    await page.addInitScript(t=>localStorage.setItem("tianji.theme",t),theme);
    await page.route("**/api/v1/ai/status",r=>r.fulfill({json:{api_version:"v1",ai_enabled:false,vendor_available:false,vendors:[]}}));
-   await page.route("**/api/v1/scenarios/public",r=>r.fulfill({json:load(row.id)}));
+   const fixture=load(row.id);
+   await page.route("**/api/v1/scenarios/public",r=>{
+    if(row.id==="daily")expect(r.request().postDataJSON().input.target_date).toBe(fixture.result.target_day.date);
+    return r.fulfill({json:fixture});
+   });
    await page.goto(row.url);
    if(row.label){
     await page.getByLabel("出生日期").fill("2000-01-07");await page.getByLabel("出生时间").fill("12:00");await page.getByLabel(row.label).fill(row.value!);
    }else await page.getByRole("button",{name:"填入示例"}).click();
+   if(row.id==="daily")await page.getByLabel("查看日期").fill(fixture.result.target_day.date);
    await page.locator('form button[type="submit"]').click();
    const card=page.locator(row.card);await expect(card).toBeVisible();
    await expect(page.locator("html")).toHaveAttribute("data-theme",theme);

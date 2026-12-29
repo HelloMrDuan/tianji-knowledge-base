@@ -142,6 +142,12 @@ function DailyStructureContent({ search }: { search: string }) {
         birth_zone: toApiZone(currentProfile),
       });
       if (version !== requestVersion.current) return;
+      // A successful HTTP envelope is not enough: the returned report must
+      // belong to the exact civil date requested, before saving or displaying it.
+      // Never relabel another day's facts using the requested date.
+      if (!validNavigationDate(targetDate) || next.result?.target_day?.date !== targetDate) {
+        throw new Error("返回日期与本次查看日期不一致或缺失，请重新查看。");
+      }
       (() => {
         if (!canAutoSave()) return;
         const initialSolar = toSolarDateString(currentProfile);

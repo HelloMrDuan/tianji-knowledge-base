@@ -576,6 +576,8 @@ for (const entry of [
       await expect(page.getByLabel("出生日期", { exact: true })).toHaveValue("2000-01-07");
       if (entry.scenario === "yearly") {
         await page.getByLabel("目标年份").fill("2026");
+      } else {
+        await page.getByLabel("查看日期").fill(FIXTURES.daily.result.target_day.date);
       }
       const edited = variant !== "unchanged-foreign";
       if (edited) await page.getByLabel("出生日期", { exact: true }).fill("2000-01-08");
@@ -583,6 +585,7 @@ for (const entry of [
       await page.locator('form button[type="submit"]').click();
       await requestCaptured;
       expect(posted).toHaveLength(1);
+      if (entry.scenario === "daily") expect(posted[0].target_date).toBe(FIXTURES.daily.result.target_day.date);
       expect(posted[0].birth_value).toContain(edited ? "2000-01-08T12:00" : "2000-01-07T12:00");
       expect(JSON.stringify(posted[0])).not.toContain("_saveRevision");
       const initialSaved = await read();
