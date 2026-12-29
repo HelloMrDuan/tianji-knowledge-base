@@ -30,7 +30,7 @@ function starsAt(map:Record<string,string>|null,palace:string,kind:string){
   if(!map)return kind+"资料未完整返回";
   return Object.entries(map).filter(([,v])=>v===palace).map(([k])=>k).join("、") || "本口径中宫未布"+kind;
 }
-export function QimenPalaceExplorer({result}:{result:ExecuteResponse}){
+export function QimenPalaceExplorer({result,chartAnchorId}:{result:ExecuteResponse;chartAnchorId?:string}){
   const [selected,setSelected]=useState<string>("5");
   const chart=result.chart;
   const earth=completeBijection(chart.earth_plate,NUMBERS,STEMS);
@@ -67,7 +67,7 @@ export function QimenPalaceExplorer({result}:{result:ExecuteResponse}){
     <h3>本次九宫实盘</h3>
     <p>南上北下，按宫位查阅天地盘干、星、门、神与值符值使。以下只整理本次真实起局返回的符号，不作方位吉凶判断。</p>
     <p>地盘 {earth?"9宫":"未完整"} · 天盘 {sky?"9宫":"未完整"} · 星 {stars?"9星/8宫":"未完整"} · 门 {doors?"8门":"未完整"} · 神 {gods?"8神":"未完整"}。</p>
-    <div className="qimen-palace-grid" aria-label="九宫实际盘面">
+    <div className="qimen-palace-grid" aria-label="九宫实际盘面" id={chartAnchorId} role={chartAnchorId ? "region" : undefined} tabIndex={chartAnchorId ? -1 : undefined} data-professional-chart-target={chartAnchorId ? "" : undefined}>
       {PALACES.map(([id,name])=><button type="button" key={id} data-palace={id}
         className="qimen-palace-cell" aria-pressed={selected===id} aria-label={"查阅"+name+id+"宫"} onClick={()=>setSelected(id)}>
         <strong>{name} · {id}宫</strong>{fields(id)}
