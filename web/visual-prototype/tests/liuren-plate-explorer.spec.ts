@@ -113,3 +113,21 @@ test("missing and mismatched sources fail closed with no prior quote",async({pag
   await submit.click();await expect(panel.getByRole("alert")).toBeVisible();
   await expect(panel.locator("article")).toHaveCount(0);
 });
+
+// Direct detail navigation must preserve the actual result and avoid a second calculation.
+test("mobile detail jumps to four actual lessons or an explicit incomplete state without recalculation",async({page})=>{
+ let requests=0,incomplete=false;
+ await page.route("**/api/v1/public/execute",r=>{requests++;const f=fixture() as any;if(incomplete){delete f.chart.four_lessons;delete f.chart.sky_plate;}return r.fulfill({json:f});});
+ await page.setViewportSize({width:360,height:844});
+ await page.goto("/liuren/result");const jump=page.getByRole("button",{name:"查看四课三传盘面资料",exact:true});
+ await expect(jump).toHaveCount(0);expect(requests).toBe(0);
+ const href="/liuren/result?value="+encodeURIComponent("2025-02-24T21:30:00+08:00");
+ await page.goto(href);
+ const fits=async(loc:import("@playwright/test").Locator)=>loc.evaluate(e=>{const r=e.getBoundingClientRect();const top=e.closest(".dual-layer")?.querySelector(".report-navigator")?.getBoundingClientRect(),bottom=document.querySelector(".mobile-bottom-nav")?.getBoundingClientRect();return r.top>=Math.max(0,top?.bottom??0)&&r.bottom<=Math.min(innerHeight,bottom&&bottom.height&&bottom.top>0?bottom.top:innerHeight)&&r.left>=0&&r.right<=innerWidth;});
+ await expect(page.getByTestId("core-interpretation")).toBeFocused();await expect.poll(()=>fits(jump)).toBe(true);
+ await expect(jump).toHaveAttribute("aria-controls","professional-current-chart");await jump.focus();await page.keyboard.press("Enter");
+ const target=page.locator("#professional-current-chart");await expect(target).toBeFocused();const first=target.locator("[data-lesson='1']");
+ await expect.poll(()=>fits(first.locator("strong"))).toBe(true);await expect(first).toContainText("上神：寅");await expect(first).toContainText("下神：甲");await expect(target.locator("[data-lesson]")).toHaveCount(4);
+ await first.click();await expect(page.getByRole("region",{name:"所选天地盘"})).toContainText("天盘 寅");expect(requests).toBe(1);
+ incomplete=true;await page.goto(href);await expect(jump).toBeVisible();await jump.click();await expect(target).toBeFocused();await expect(target).toContainText("本次四课资料未完整返回");await expect(target.locator("[data-lesson]")).toHaveCount(0);expect(requests).toBe(2);
+});
