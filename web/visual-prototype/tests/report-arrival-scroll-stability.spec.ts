@@ -3,8 +3,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 const response = JSON.parse(readFileSync('tests/fixtures/dual-layer-fortune-weekly.json','utf8'));
-async function open(page:Page, cancel:boolean, delayFrames=1) {
-  await page.addInitScript(({cancel,delayFrames})=>{
+async function open(page:Page, cancel:boolean, delayFrames=1, deeper=false) {
+  await page.addInitScript(({cancel,delayFrames,deeper})=>{
     const old=Element.prototype.scrollIntoView;
     let n=0;
     Element.prototype.scrollIntoView=function(...args){
@@ -15,7 +15,7 @@ async function open(page:Page, cancel:boolean, delayFrames=1) {
           let frames=delayFrames;
           const rollback=()=>{
             if(--frames>0){requestAnimationFrame(rollback);return;}
-          window.scrollTo({top:28,behavior:'instant'});
+          window.scrollTo({top:deeper?document.body.scrollHeight:28,behavior:'instant'});
           if(cancel) window.dispatchEvent(new Event('wheel'));
           (window as any).__reportRollbackDone=true;
           };
@@ -23,7 +23,7 @@ async function open(page:Page, cancel:boolean, delayFrames=1) {
         }
       }
     };
-  },{cancel,delayFrames});
+  },{cancel,delayFrames,deeper});
   await page.route('**/api/v1/ai/status',r=>r.fulfill({json:{ai_enabled:false}}));
   await page.route('**/api/v1/scenarios/public',r=>r.fulfill({json:response}));
   await page.setViewportSize({width:360,height:800});
@@ -69,4 +69,12 @@ test('reader interaction cancels correction even during the later settling frame
   await page.waitForTimeout(450);
   expect(await page.evaluate(()=>(window as any).__reportArrivalCalls)).toBe(1);
   expect(await page.evaluate(()=>scrollY)).toBeLessThan(100);
+});
+
+test('a deeper scroll after initial arrival is not pulled back to the core', async({page})=>{
+  await open(page,false,8,true);
+  await expect.poll(()=>page.evaluate(()=>(window as any).__reportRollbackDone)).toBe(true);
+  await page.waitForTimeout(450);
+  expect(await page.evaluate(()=>(window as any).__reportArrivalCalls)).toBe(1);
+  expect(await page.evaluate(()=>scrollY+innerHeight>=document.body.scrollHeight-2)).toBe(true);
 });

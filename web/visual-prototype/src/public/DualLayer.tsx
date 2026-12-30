@@ -121,6 +121,7 @@ export function CoreInterpretation({
     let cancelled = false;
     let remainingFrames = 24;
     let deadline = 0;
+    let alignedY = 0;
     const inputs = ["pointerdown", "touchstart", "wheel", "keydown"] as const;
     const stop = () => {
       cancelled = true;
@@ -139,8 +140,13 @@ export function CoreInterpretation({
       const directory = core.closest(".dual-layer")?.querySelector(".report-navigator")?.getBoundingClientRect();
       const mobileNav = document.querySelector(".mobile-bottom-nav")?.getBoundingClientRect();
       const bottom = mobileNav && mobileNav.height > 0 && mobileNav.top > 0 ? Math.min(window.innerHeight, mobileNav.top) : window.innerHeight;
+      // Once the reader or an explicit navigation has gone deeper than the
+      // freshly aligned heading, do not pull the page back to the core.
+      // A rollback towards the form remains eligible for bounded correction.
+      if (heading && window.scrollY > alignedY + 1 && heading.bottom <= Math.max(0, directory?.bottom ?? 0)) return stop();
       if (heading && (heading.top < Math.max(0, directory?.bottom ?? 0) || heading.bottom > bottom || (lead && lead.top + 16 > bottom))) {
         core.scrollIntoView({ block: "start", behavior: "instant" });
+        alignedY = window.scrollY;
       }
       if (--remainingFrames > 0 && performance.now() < deadline) frame = window.requestAnimationFrame(verifyArrival);
       else stop();
@@ -151,6 +157,7 @@ export function CoreInterpretation({
       deadline = performance.now() + 400;
       core.focus({ preventScroll: true });
       core.scrollIntoView({ block: "start", behavior: "instant" });
+      alignedY = window.scrollY;
       frame = window.requestAnimationFrame(verifyArrival);
     });
     return stop;
