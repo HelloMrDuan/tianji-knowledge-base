@@ -119,7 +119,8 @@ export function CoreInterpretation({
     if (!locateOnArrival) return;
     let frame = 0;
     let cancelled = false;
-    let remainingFrames = 3;
+    let remainingFrames = 24;
+    let deadline = 0;
     const inputs = ["pointerdown", "touchstart", "wheel", "keydown"] as const;
     const stop = () => {
       cancelled = true;
@@ -134,18 +135,20 @@ export function CoreInterpretation({
       // first frame. Correct an obscured result only during initial arrival,
       // never while the reader is interacting or after the bounded window.
       const heading = core.querySelector("h2")?.getBoundingClientRect();
+      const lead = core.querySelector(".dual-core-lead")?.getBoundingClientRect();
       const directory = core.closest(".dual-layer")?.querySelector(".report-navigator")?.getBoundingClientRect();
       const mobileNav = document.querySelector(".mobile-bottom-nav")?.getBoundingClientRect();
       const bottom = mobileNav && mobileNav.height > 0 && mobileNav.top > 0 ? Math.min(window.innerHeight, mobileNav.top) : window.innerHeight;
-      if (heading && (heading.top < Math.max(0, directory?.bottom ?? 0) || heading.bottom > bottom)) {
+      if (heading && (heading.top < Math.max(0, directory?.bottom ?? 0) || heading.bottom > bottom || (lead && lead.top + 16 > bottom))) {
         core.scrollIntoView({ block: "start", behavior: "instant" });
       }
-      if (--remainingFrames > 0) frame = window.requestAnimationFrame(verifyArrival);
+      if (--remainingFrames > 0 && performance.now() < deadline) frame = window.requestAnimationFrame(verifyArrival);
       else stop();
     };
     frame = window.requestAnimationFrame(() => {
       const core = coreRef.current;
       if (cancelled || !core?.isConnected) return stop();
+      deadline = performance.now() + 400;
       core.focus({ preventScroll: true });
       core.scrollIntoView({ block: "start", behavior: "instant" });
       frame = window.requestAnimationFrame(verifyArrival);
