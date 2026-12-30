@@ -956,6 +956,30 @@ export async function lookupFourNameCulture(name:FourNameCultureKey):Promise<Fou
   return data as FourNameCultureResult;
 }
 
+export const officerWealthCultureKeys = ["正官","偏官","正财","偏财"] as const;
+export type OfficerWealthCultureKey = typeof officerWealthCultureKeys[number];
+export type OfficerWealthCultureResult = {
+  status:"reviewed_culture_lookup"; scope:string; key:OfficerWealthCultureKey; historical_name:string;
+  gloss:string; edition_note:string; editions:BaziCultureCitation[]; ai_enabled:false;
+};
+export async function lookupOfficerWealthCulture(name:OfficerWealthCultureKey):Promise<OfficerWealthCultureResult>{
+  if(!officerWealthCultureKeys.includes(name))invalidResponse();
+  const data=await requestJson("/api/v1/bazi/officer-wealth-culture",{name});
+  const editions=["国图明万历刻本","哈佛燕京约1735补刊本"];
+  const names={正官:"正官",偏官:"偏官",正财:"正財",偏财:"偏財"};
+  const scope="仅《三命通会》卷五正官、偏官、正财、偏财四篇传统名目与原典所举天干示例；不提供个人测算、十神完整规则、职业财富预测或吉凶。";
+  const chapter="卷五·論"+names[name];
+  if(!isRecord(data)||!cultureKeys(data,["status","scope","key","historical_name","gloss","edition_note","editions","ai_enabled"])||
+      data.status!=="reviewed_culture_lookup"||data.scope!==scope||data.key!==name||data.historical_name!==names[name]||data.ai_enabled!==false||
+      !cultureText(data.gloss,180)||!cultureText(data.edition_note,160)||!Array.isArray(data.editions)||data.editions.length!==2||
+      !data.editions.every((v,j)=>isRecord(v)&&cultureKeys(v,["edition","chapter","locator","text","grade"])&&
+        v.edition===editions[j]&&v.chapter===chapter&&v.grade==="C"&&
+        cultureText(v.locator,80)&&new RegExp("^PDF [1-9][0-9]?[LR]，論"+names[name]+"题名后正文首句$").test(v.locator)&&
+        cultureText(v.text,24)&&/^[\u3400-\u9fff]+$/.test(v.text))||
+      data.editions[0].text!==data.editions[1].text)invalidResponse();
+  return data as OfficerWealthCultureResult;
+}
+
 export const liurenCultureTerms = ["贵人","腾蛇","朱雀","六合","勾陈","青龙","天空","白虎","太常","玄武","太阴","天后","天乙","真武"];
 type HeavenlyEvidence = {text:string;locator:string;grade:"C"};
 export type LiurenHeavenlyCultureResult = {

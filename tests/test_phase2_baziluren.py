@@ -78,9 +78,9 @@ class LurenRegistrationTests(unittest.TestCase):
         # E0352 (governance tiaohou Canonical construction): +1 classic (qiongtong), +11 chapters, +110 sections (s075-s184), +1 term (tiaohou), +10 rules (r042-r051), +1 contract step, +30 Golden cases (210).
         # E0382 (TJ-012.3《子平真詮》准入): +1 chapter, +1 section (s185),
         # no new terms/rules.
-        self.assertEqual(len(self.bundle['sections']), 300)
-        self.assertEqual(len(self.bundle['chapters']), 55)
-        self.assertEqual(len(self.bundle['terms']), 96)
+        self.assertEqual(len(self.bundle['sections']), 308)
+        self.assertEqual(len(self.bundle['chapters']), 63)
+        self.assertEqual(len(self.bundle['terms']), 100)
         self.assertEqual(len(self.bundle['rules']), 51)
         self.assertEqual(len(self.contract['rules']), 43)
         for section_id in (LU_SECTION, YR_SECTION):

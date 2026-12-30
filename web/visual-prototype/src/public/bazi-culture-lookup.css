@@ -17,3 +17,9 @@
 #bazi-four-name-culture .bazi-culture-control select,
 #bazi-four-name-culture .bazi-culture-control button{min-height:44px;max-width:100%}
 @media(max-width:480px){#bazi-four-name-culture .bazi-culture-control label{flex-basis:100%}#bazi-four-name-culture .bazi-culture-control select{flex:1 1 100%}}
+
+/* The independent officer/wealth panel uses the same proven touch layout. */
+#bazi-officer-wealth-culture summary{min-height:44px}
+#bazi-officer-wealth-culture .bazi-culture-control select,
+#bazi-officer-wealth-culture .bazi-culture-control button{min-height:44px;max-width:100%}
+@media(max-width:480px){#bazi-officer-wealth-culture .bazi-culture-control label{flex-basis:100%}#bazi-officer-wealth-culture .bazi-culture-control select{flex:1 1 100%}}

@@ -17,6 +17,19 @@ class FormalSealedTest(unittest.TestCase):
     def test_bazi_old_new_precise_counts(self):
         m=self.resolver.model
         b=next(b for b in m["bundles"] if b["domain"]=="bazi")
+        # Fifth group is a separately admitted add-only culture scope.
+        fifth={"classics":2,"chapters":8,"sections":8,"terms":4,"rules":0,"concepts":0}
+        prior_pins={'classics': '88bff00175a1092fab551d8f1b970c62a9ff3b51b6aba15671620c1a9551c5bb', 'chapters': '4ad174906458faf3d2fad899a4f621bfc13ade116b6f8a0ef706c8886a93bd9d', 'sections': 'bd898d625cc7d4a25e2fcbc120d744f8cc78d6a026100b60bc47a701e62ce4aa', 'terms': '8d435008b6096606836098a00129fa49a6fb98b601b94a4479d7d0d933b7e55c', 'rules': '7b27d0e5ec36621ddf094584fc70ae1991bb823a9127a6e85cd372916b7a302a', 'concepts': '56ae695e71c49a6c7e8052b265463d4beda9e05598785270e7530a1bb3fc4844'}
+        prior=dict(b)
+        for k,count in fifth.items():
+            group=[x for x in b[k] if ".sanming-officer-wealth-v1." in x["id"]]
+            self.assertEqual(len(group),count)
+            self.assertEqual(len({x["id"] for x in b[k]}),len(b[k]))
+            if count:
+                self.assertEqual(b[k][-count:],group)
+            prior[k]=b[k][:-count] if count else b[k]
+            self.assertEqual(hashlib.sha256(json.dumps(prior[k],ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest(),prior_pins[k])
+        b=prior
         old={"classics":7,"chapters":45,"sections":185,"terms":39,"rules":51,"concepts":18}
         inc={"classics":4,"chapters":4,"sections":63,"terms":31,"rules":0,"concepts":0}
         third={"classics":2,"chapters":4,"sections":44,"terms":22,"rules":0,"concepts":0}
