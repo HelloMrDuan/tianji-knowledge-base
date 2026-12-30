@@ -23,7 +23,7 @@ function validLessons(value:unknown):Lesson[]|null{
 function validTransmissions(value:unknown):string[]|null{
  return Array.isArray(value)&&value.length===3&&value.every(branch)?value:null;
 }
-export function LiurenPlateExplorer({result}:{result:ExecuteResponse}){
+export function LiurenPlateExplorer({result,chartAnchorId}:{result:ExecuteResponse;chartAnchorId?:string}){
  const {chart}=result;
  const sky=validSky(chart.sky_plate),lessons=validLessons(chart.four_lessons),transmissions=validTransmissions(chart.transmissions);
  const [selected,setSelected]=useState("子");
@@ -38,7 +38,7 @@ export function LiurenPlateExplorer({result}:{result:ExecuteResponse}){
  return <><section className="liuren-plate-explorer" aria-label="四课三传天地盘查阅">
   <h3>天地盘与四课三传联查</h3>
   <p>点击四课的上神或本次三传，定位其在已返回天盘中的位置；也可逐支查看地盘与天盘。定位并非另推取传法，不补算寄宫或天将。</p>
-  <div className="liuren-plate-lessons" aria-label="四课实算">
+  <div className="liuren-plate-lessons" aria-label="四课实算" id={chartAnchorId} role={chartAnchorId ? "region" : undefined} tabIndex={chartAnchorId ? -1 : undefined} data-professional-chart-target={chartAnchorId ? "" : undefined}>
    {lessons?lessons.map((l,i)=><button type="button" key={i} data-lesson={i+1} aria-label={"查阅"+LESSONS[i]} disabled={!sky} onClick={()=>focus(l.upper)}>
     <strong>{LESSONS[i]}</strong><span>上神：{l.upper}</span><span>下神：{l.lower}</span>
     <span>{sky?"上神落地盘："+locate(l.upper):"天地盘资料未完整返回"}</span>
