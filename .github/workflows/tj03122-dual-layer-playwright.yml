@@ -48,6 +48,9 @@ jobs:
       - name: Run four-report artwork accessibility and controlled visual tests (no sealed backend required)
         working-directory: web/visual-prototype
         run: CI=true npm test -- tests/report-core-art.spec.ts --workers=1 --retries=0
+      - name: Run Qimen bureau association controlled public evidence tests (no sealed backend required)
+        working-directory: web/visual-prototype
+        run: CI=true npm test -- tests/qimen-bureau-evidence.spec.ts --workers=1 --retries=0
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
