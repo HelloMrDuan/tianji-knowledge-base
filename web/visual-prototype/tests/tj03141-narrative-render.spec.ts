@@ -133,7 +133,7 @@ function careerEnvelope(group: Group, withNarrative = true): any {
         resource: emptyGroup("印星", ["正印", "偏印"]),
         peers: emptyGroup("比劫", ["比肩", "劫财"]),
       },
-      target_year: { ganzhi: "丙午", stem: "丙", stem_ten_god: g.flowTenGod, structure_group: g.flowGroup, structure_group_label: g.flowLabel },
+      target_year: { year: 2026, ganzhi: "丙午", stem: "丙", stem_ten_god: g.flowTenGod, structure_group: g.flowGroup, structure_group_label: g.flowLabel },
       interpretation_cards: [],
       annual_reading: null,
       strength_presentation: null,
@@ -169,14 +169,14 @@ function lifeEnvelope(group: Group, withNarrative = true): any {
         pillars: pillarRows(group),
         strength_context: null,
       },
-      target_year: { ganzhi: "丙午", stem: "丙", stem_ten_god: g.flowTenGod },
+      target_year: 2026,
       integrated_reading: null,
       integration_provenance: { all_natal_charts_identical: true, all_target_years_identical: true },
       cross_rule_audit: null,
       condition_markers: [],
-      yearly: { ganzhi: "丙午", stem_ten_god: g.flowTenGod, target_year: { ganzhi: "丙午", stem: "丙", stem_ten_god: g.flowTenGod } },
-      romance: {},
-      career: { structure_group_label: g.flowLabel },
+      yearly: { ganzhi: "丙午", stem_ten_god: g.flowTenGod, target_year: { year: 2026, ganzhi: "丙午", stem: "丙", stem_ten_god: g.flowTenGod } },
+      romance: { target_year: { year: 2026 } },
+      career: { target_year: { year: 2026 }, structure_group_label: g.flowLabel },
       life_presentation: {
         variant: "life-presentation-v1",
         page: "life-overview",
@@ -322,10 +322,26 @@ async function expectNoArtifacts(page: Page, selector: string) {
   expect(text).not.toMatch(/(^|\s)null(\s|$)/);
 }
 
-async function expectNarrativeVerbatim(page: Page, testId: string, sentences: string[]) {
+// Legacy raw fixtures predate TJ-031.43 public wording. Keep exact
+// sentence and occurrence checks, but independently spell out the six
+// reviewed wording substitutions appearing in these raw sample sentences.
+// Never call the production formatter in the expected-value path.
+function expectedPublicNarrativeSentence(sentence: string): string {
+  return sentence
+    .replaceAll("Q3-A 工程模型口径", "现代模型口径")
+    .replaceAll("score_adjustment 恒为 0", "不作调整")
+    .replaceAll("（TJ-017.2）", "")
+    .replaceAll("（TJ-023.3）", "")
+    .replaceAll("wealth_peer_officer", "财—比劫—官杀对")
+    .replaceAll("foodwound_seal_wealth", "食伤—印—财对");
+}
+
+async function expectNarrativeVerbatim(page: Page, testId: string, rawSentences: string[]) {
+  const sentences = rawSentences.map(expectedPublicNarrativeSentence);
   const section = page.getByTestId(testId);
   await expect(section).toBeVisible();
   const text = await section.evaluate((el) => (el as HTMLElement).innerText || "");
+  expect(text).not.toMatch(/Q3-A|score_adjustment|TJ-017\.2|TJ-023\.3|wealth_peer_officer|foodwound_seal_wealth/);
   for (const sentence of sentences) {
     expect(text, `verbatim sentence: ${sentence.slice(0, 40)}`).toContain(sentence);
     // Occurrence count equals the backend's own count (the backend
@@ -395,6 +411,7 @@ test.describe("career narrative rendering (TJ-031.41)", () => {
     await page.goto("/career-wealth-structure");
     await fillBirth(page, "A");
     await selectRole(page, "male");
+    await page.getByLabel("观察年份").fill("2026");
     await page.getByRole("button", { name: "查看事业财运结构" }).click();
     await expect(page.locator(".career-result")).toBeVisible();
     await expect(page.getByTestId("cross-layer-narrative")).toHaveCount(0);
@@ -451,6 +468,7 @@ test.describe("life narrative rendering (TJ-031.41)", () => {
     await page.goto("/life-overview");
     await fillBirth(page, "A");
     await selectRole(page, "male");
+    await page.getByLabel("观察年份").fill("2026");
     await page.locator(".life-submit").click();
     await expect(page.locator(".life-result")).toBeVisible();
     await expect(page.getByTestId("cross-layer-narrative")).toHaveCount(0);

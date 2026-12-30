@@ -222,6 +222,7 @@ function lifeResponse(targetYear: number) {
     deterministic: true,
     result: {
       release_scope: "deterministic_aggregate_only",
+      target_year: targetYear,
       profile: {
         day_master: { stem: "甲" },
         pillars: [
@@ -263,6 +264,7 @@ function lifeResponse(targetYear: number) {
         },
       },
       romance: {
+        target_year: { year: targetYear },
         xianchi: { targets: { year_branch: "酉", day_branch: "酉" } },
         target_year_activation: {
           year_branch_basis: { matched: true },
@@ -295,7 +297,7 @@ function lifeResponse(targetYear: number) {
             evidence_ids: ["ev1"],
           },
         ],
-        target_year: { structure_group: "output" },
+        target_year: { year: targetYear, structure_group: "output" },
       },
       highlights: [
         { id: "foundation", title: "命盘基础", text: "夹具要点：四柱已排定，日主甲木。" },
@@ -525,6 +527,7 @@ test("life-overview: core first, toggle works, pro sections collapsed, public te
   await installFixtures(page);
   await page.goto("/life-overview");
   await page.getByRole("button", { name: "填入示例", exact: true }).click();
+  await page.getByLabel("观察年份").fill("2026");
   await page.locator(".life-submit").click();
   await expect(page.locator(".life-result")).toBeVisible();
 
@@ -582,6 +585,7 @@ test("life-overview: four threads share one birth instant + target year; scene j
   await installFixtures(page, lifeRequests);
   await page.goto("/life-overview");
   await page.getByRole("button", { name: "填入示例", exact: true }).click();
+  await page.getByLabel("观察年份").fill("2026");
   await page.locator(".life-submit").click();
   await expect(page.locator(".life-result")).toBeVisible();
   expect(lifeRequests).toHaveLength(1);
@@ -613,6 +617,7 @@ test("life-overview: no horizontal overflow at 390px in public mode", async ({ p
   await installFixtures(page);
   await page.goto("/life-overview");
   await page.getByRole("button", { name: "填入示例", exact: true }).click();
+  await page.getByLabel("观察年份").fill("2026");
   await page.locator(".life-submit").click();
   await expect(page.locator(".life-result")).toBeVisible();
   await assertNoOverflow(page, 390);
@@ -628,6 +633,7 @@ test("life-overview: screen 1 detail blocks collapsed in public, complete in pro
   await installFixtures(page);
   await page.goto("/life-overview");
   await page.getByRole("button", { name: "填入示例", exact: true }).click();
+  await page.getByLabel("观察年份").fill("2026");
   await page.locator(".life-submit").click();
   await expect(page.locator(".life-result")).toBeVisible();
   await page.getByRole("tab", { name: "① 命盘概况" }).click();
@@ -656,6 +662,7 @@ test("life-overview: dayun heading does not claim current when handover is ambig
   await installFixtures(page);
   await page.goto("/life-overview");
   await page.getByRole("button", { name: "填入示例", exact: true }).click();
+  await page.getByLabel("观察年份").fill("2026");
   await page.locator("#life-dayun-role").selectOption("male");
   await page.locator(".life-submit").click();
   await expect(page.locator(".life-result")).toBeVisible();
@@ -676,6 +683,7 @@ test("life-overview chapter directory follows the selected screen without a new 
   await installFixtures(page,posts);
   await page.goto("/life-overview");
   await page.getByRole("button", {name:"填入示例",exact:true}).click();
+  await page.getByLabel("观察年份").fill("2026");
   await page.locator(".life-submit").click();
   const nav=page.getByRole("navigation",{name:"本报告章节导航"});
   await expect(nav).toBeVisible();
