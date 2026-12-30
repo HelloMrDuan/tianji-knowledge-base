@@ -1,0 +1,69 @@
+/**
+ * Frozen night-ink reference: restore the four core reports' distinct paper
+ * artwork, using the same existing assets as their home entry cards.
+ * This is decoration only: no generated verdict, score, auspicious seal or
+ * data overlay. Scope to each page's existing result shell and direct core
+ * card; do not change other reports or the shared result/print logic.
+ *
+ * Reserve only the heading's right column, never the core body. At a narrow
+ * or enlarged-font layout below 20rem, in forced-colors, and in print,
+ * leave the original text-first layout in place.
+ */
+@media screen and (min-width: 20rem) and (forced-colors: none) {
+  .daily-result > .dual-layer > .dual-core {
+    --report-core-art: url("../assets/night-home/art-sunrise.jpg");
+  }
+  .romance-result > .dual-layer > .dual-core {
+    --report-core-art: url("../assets/night-home/art-peach.jpg");
+  }
+  .career-result > .dual-layer > .dual-core {
+    --report-core-art: url("../assets/night-home/art-horse.jpg");
+  }
+  .yearly-result > .dual-core {
+    --report-core-art: url("../assets/night-home/art-mountains.jpg");
+  }
+
+  :is(.daily-result > .dual-layer, .romance-result > .dual-layer,
+      .career-result > .dual-layer, .yearly-result) > .dual-core {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(3.25rem, 15vw, 6.5rem);
+    grid-template-areas:
+      "eyebrow art"
+      "heading art"
+      "body body";
+    column-gap: clamp(0.625rem, 2vw, 1.125rem);
+  }
+  :is(.daily-result > .dual-layer, .romance-result > .dual-layer,
+      .career-result > .dual-layer, .yearly-result) > .dual-core > .eyebrow {
+    grid-area: eyebrow;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  :is(.daily-result > .dual-layer, .romance-result > .dual-layer,
+      .career-result > .dual-layer, .yearly-result) > .dual-core > h2 {
+    grid-area: heading;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    /* Prefer punctuation boundaries in Chinese titles. The anywhere
+       fallback remains for unexpectedly long tokens or headings. */
+    word-break: keep-all;
+    text-wrap: balance;
+  }
+  :is(.daily-result > .dual-layer, .romance-result > .dual-layer,
+      .career-result > .dual-layer, .yearly-result) > .dual-core > .dual-core-body {
+    grid-area: body;
+    min-width: 0;
+  }
+  :is(.daily-result > .dual-layer, .romance-result > .dual-layer,
+      .career-result > .dual-layer, .yearly-result) > .dual-core::before {
+    content: "";
+    grid-area: art;
+    align-self: start;
+    height: clamp(3rem, 12vw, 4.5rem);
+    box-sizing: border-box;
+    background: #e8d9b9 var(--report-core-art) center 18% / cover no-repeat;
+    border: 1px solid var(--panel-border);
+    border-radius: 5px;
+    pointer-events: none;
+  }
+}
