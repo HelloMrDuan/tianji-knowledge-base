@@ -9,7 +9,7 @@ import { YijingClassicLibrary } from "./YijingClassicLibrary";
 import { FengshuiBazhaiCulture } from "./FengshuiBazhaiCulture";
 import { MOUNTAINS, formatSector } from "./fengshuiPublic";
 import { FengshuiCompassView } from "./FengshuiCompassView";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent } from "react";
 import { Icon } from "../shared/Icon";
 import { Link } from "../shared/router";
@@ -361,6 +361,29 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
   const [error, setError] = useState("");
   const [linesOpen, setLinesOpen] = useState(false);
   const requestVersion = useRef(0);
+  const switcherRef = useRef<HTMLElement>(null);
+  // Preserve the compact single-row tool bar, but reveal the current tool
+  // on direct entry or width changes. Never scroll the document, move focus,
+  // or reset an intentional horizontal swipe merely because results render.
+  useLayoutEffect(() => {
+    const nav = switcherRef.current;
+    const active = nav?.querySelector<HTMLElement>('a[aria-current="page"]');
+    if (!nav || !active) return;
+    const reveal = () => {
+      if (nav.scrollWidth <= nav.clientWidth) return;
+      const bounds = nav.getBoundingClientRect();
+      const link = active.getBoundingClientRect();
+      const left = bounds.left + nav.clientLeft;
+      const right = left + nav.clientWidth;
+      if (link.left < left) nav.scrollLeft += Math.floor(link.left - left);
+      else if (link.right > right) nav.scrollLeft += Math.ceil(link.right - right);
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(nav);
+    observer.observe(active);
+    return () => observer.disconnect();
+  }, [page.id]);
   // PublicApp keys this page by domain; unmount invalidates pending callbacks.
   useEffect(() => () => { requestVersion.current += 1; }, []);
   function invalidateResult() {
@@ -518,7 +541,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
         <Icon name="chevron" size={12} />
         <span>{page.name}</span>
       </div>
-      <nav className="domain-switcher" aria-label="工具切换">
+      <nav ref={switcherRef} className="domain-switcher" aria-label="工具切换">
         {domainPages.map((item) => (
           <Link
             key={item.id}
