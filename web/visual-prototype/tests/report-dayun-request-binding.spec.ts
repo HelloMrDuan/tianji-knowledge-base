@@ -5,12 +5,12 @@ import { readFileSync } from "node:fs";
 const profileFixture = JSON.parse(readFileSync(new URL("./fixtures/tj0173-q1-scenario.json", import.meta.url), "utf8"));
 const envelope = { deterministic: true, warnings: [], limitations: [], evidence: {}, rule_matches: [], trace: [] };
 
-function mainFixture(scenario: "career" | "life") {
+function mainFixture(scenario: "career" | "life", year: number) {
   return {
     ...envelope, scenario_id: scenario, status: "production_limited", public_release: false,
     result: scenario === "career"
-      ? { release_scope: "career_wealth_structure_only", natal: {}, structure_groups: {} }
-      : { release_scope: "deterministic_aggregate_only", profile: {}, yearly: {}, career: {}, romance: {} },
+      ? { release_scope: "career_wealth_structure_only", target_year: { year }, natal: {}, structure_groups: {} }
+      : { release_scope: "deterministic_aggregate_only", target_year: year, profile: {}, yearly: { target_year: { year } }, career: { target_year: { year } }, romance: { target_year: { year } } },
   };
 }
 
@@ -37,7 +37,7 @@ for (const scenario of ["career", "life"] as const) {
           const body = route.request().postDataJSON();
           if (body.scenario_id === scenario) {
             mainInputs.push(body.input);
-            await route.fulfill({ json: mainFixture(scenario) });
+            await route.fulfill({ json: mainFixture(scenario, body.input.target_year) });
           } else if (body.scenario_id === "bazi-profile") {
             await new Promise<void>((release) => pending.push({ route, input: body.input, release }));
           } else {

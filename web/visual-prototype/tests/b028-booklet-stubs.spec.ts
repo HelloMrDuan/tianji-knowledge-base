@@ -346,6 +346,7 @@ function lifeStub() {
     deterministic: true,
     result: {
       release_scope: "deterministic_aggregate_only",
+      target_year: 2026,
       profile: {
         pillars: [
           { name: "year", ganzhi: "己卯" },
@@ -381,11 +382,12 @@ function lifeStub() {
         annual_branch_interactions: { evaluated_pairs: 4, hits: [] },
       },
       romance: {
+        target_year: { year: 2026 },
         xianchi: { targets: { year_branch: "子", day_branch: "酉" } },
         target_year_activation: {},
         spouse_palace_year_relations: null,
       },
-      career: { structure_groups: {}, interpretation_cards: [], target_year: {} },
+      career: { structure_groups: {}, interpretation_cards: [], target_year: { year: 2026 } },
       highlights: [],
     },
     rule_matches: [],
