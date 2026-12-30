@@ -764,7 +764,9 @@ test("daily-structure: deterministic result readable, AI honestly not enabled, z
   await installDeterministic(page);
   await page.goto("/daily-structure");
   await page.getByRole("button", { name: "填入示例" }).click();
-  await page.getByRole("button", { name: "查看今日结构" }).click();
+  // The synthetic daily result has a fixed date; send the same date.
+  await page.getByLabel("查看日期").fill("2026-12-02");
+  await page.locator('form button[type="submit"]').click();
   await expect(page.locator(".daily-result")).toBeVisible();
   await expect(page.locator(".daily-result-head")).toContainText("丙午");
   await expect(page.locator(".daily-result")).toContainText("日主");
@@ -855,7 +857,9 @@ test("daily-structure: interpret request carries a stable UUID v4 X-Tianji-Anon 
   await installDeterministic(page);
   await page.goto("/daily-structure");
   await page.getByRole("button", { name: "填入示例" }).click();
-  await page.getByRole("button", { name: "查看今日结构" }).click();
+  // The synthetic daily result has a fixed date; send the same date.
+  await page.getByLabel("查看日期").fill("2026-12-02");
+  await page.locator('form button[type="submit"]').click();
   await expect(page.locator(".daily-result")).toBeVisible();
   await page.getByRole("button", { name: "生成 AI 解读" }).click();
   await expect(page.getByRole("button", { name: "再试一次" })).toBeVisible();

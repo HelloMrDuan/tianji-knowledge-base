@@ -852,12 +852,16 @@ test.describe("daily / yearly / weekly presentation layer (TJ-031.24)", () => {
       daily.trace[0] = { ...daily.trace[0], facts: [{ label: "夹具事实", value: "夹具值" }] };
     }
     await page.route("**/api/v1/scenarios/public", async (route) => {
-      const body = route.request().postDataJSON() as { scenario_id?: string };
-      if (body?.scenario_id === "daily") return route.fulfill({ status: 200, json: daily });
+      const body = route.request().postDataJSON() as { scenario_id?: string; input?: { target_date?: string } };
+      if (body?.scenario_id === "daily") {
+        expect(body.input?.target_date).toBe(daily.result.target_day.date);
+        return route.fulfill({ status: 200, json: daily });
+      }
       return route.abort();
     });
     await page.goto("/daily-structure");
     await page.getByRole("button", { name: "填入示例" }).click();
+    await page.getByLabel("查看日期").fill(daily.result.target_day.date);
     await page.locator('form button[type="submit"]').click();
     await expect(page.getByTestId("core-interpretation")).toBeVisible();
     for (const pillar of pillars) {

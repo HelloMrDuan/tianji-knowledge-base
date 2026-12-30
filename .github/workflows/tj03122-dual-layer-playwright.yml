@@ -39,6 +39,12 @@ jobs:
       - name: Run daily four-pillar controlled facts (no sealed backend required)
         working-directory: web/visual-prototype
         run: CI=true npm test -- tests/daily-four-pillar-facts.spec.ts --grep 'daily four-pillar facts|daily report shows four' --workers=1
+      - name: Run daily context controlled facts (no sealed backend required)
+        working-directory: web/visual-prototype
+        run: CI=true npm test -- tests/daily-context-facts.spec.ts --grep 'daily context facts distinguish|daily contextual report shows' --workers=1
+      - name: Run daily report date identity guard (no sealed backend required)
+        working-directory: web/visual-prototype
+        run: CI=true npm test -- tests/daily-response-date-identity.spec.ts --workers=1 --retries=0
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

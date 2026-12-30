@@ -74,6 +74,7 @@ for(const item of cases){
     const date=page.locator('input[type=date]').first();if(!(await date.inputValue()))await date.fill('2000-01-07');
     const time=page.locator('input[type=time]').first();if(!(await time.inputValue()))await time.fill('12:00');
     if(item.id==='monthly')await page.locator('input[type=month]').first().fill('2026-10');
+    if(item.id==='daily')await page.getByLabel("查看日期").fill(data.result.target_day.date);
     await page.locator('form button[type=submit]').first().click();
     await expect(page.getByTestId("core-interpretation")).toBeVisible();
     const requests=calls.posts.length;
