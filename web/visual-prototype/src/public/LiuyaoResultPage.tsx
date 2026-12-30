@@ -99,7 +99,7 @@ function LiuyaoSamplePage({
   const line = sampleLines.find((item) => item.position === selectedLine);
   const evidence = matchedEvidence.find((item) => item.id === selectedEvidence);
   return (
-    <div className="result-page">
+    <div className="result-page result-page--sample">
       <div className="breadcrumb">
         <Link href="/">推演工具</Link>
         <Icon name="chevron" size={12} />

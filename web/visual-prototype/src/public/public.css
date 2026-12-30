@@ -2130,3 +2130,25 @@
     margin-left: auto;
   }
 }
+
+/* B140: the fixed six-yao example keeps the reviewed paper chart palette
+   on its opaque card surfaces. Previously night gold fell on translucent
+   grey cards. Do not restyle the live result component. */
+html[data-theme="night"] .result-page--sample :is(.result-basic,.chart-panel,.result-toc) {
+  --ink: #173f36;
+  --ink-soft: #435d50;
+  --gold: #86612e;
+  --hair: #dddcd1;
+  background: #fffdf6;
+  color: #24382e;
+  border-color: #dddcd1;
+}
+html[data-theme="night"] .result-page--sample :is(.result-basic,.chart-panel,.result-toc) :is(.result-section-heading h2,.basic-grid strong,.chart-summary h3,.result-toc h3,.result-toc nav a) {
+  color: #24382e;
+}
+html[data-theme="night"] .result-page--sample :is(.result-basic,.chart-panel,.result-toc) :is(.basic-grid span,.sample-note,.result-section-heading small,.small-label,.chart-summary small,.chart-table-head,.line-position,.line-relative small,.line-marker:not(.has-marker),.chart-legend,.chart-bottom,.result-toc p) {
+  color: #435d50;
+}
+html[data-theme="night"] .result-page--sample :is(.result-basic,.chart-panel,.result-toc) :is(.result-section-heading > div > span,.change-label,.motion-symbol,.result-toc .eyebrow,.result-toc nav a > span) {
+  color: #86612e;
+}

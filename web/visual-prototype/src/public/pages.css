@@ -422,3 +422,41 @@
   line-height: 1.6;
 }
 .template-result .professional-scope li + li { margin-top: 4px; }
+
+/* B140: night library cards previously mixed pale text with hardcoded paper.
+   Use semantic night surfaces only here; paper theme and data remain intact. */
+html[data-theme="night"] .library-page :is(.library-empty,.journal-row,.library-toolbar label,.library-toolbar select) {
+  background: var(--panel);
+  color: var(--panel-ink);
+  border-color: var(--panel-border);
+}
+html[data-theme="night"] .library-page .library-empty p,
+html[data-theme="night"] .library-page .journal-row p,
+html[data-theme="night"] .library-page .library-toolbar input::placeholder {
+  color: var(--panel-muted);
+  opacity: 1;
+}
+html[data-theme="night"] .library-page .library-toolbar input {
+  color: var(--panel-ink);
+}
+html[data-theme="night"] .library-page .library-toolbar select option {
+  background: var(--panel);
+  color: var(--panel-ink);
+}
+html[data-theme="night"] .library-page :is(.journal-glyph,.journal-save[aria-pressed="true"]) {
+  color: #24382e;
+  background: #e9ede3;
+}
+html[data-theme="night"] .library-page .journal-save:not([aria-pressed="true"]) {
+  color: var(--panel-ink);
+  border-color: var(--panel-border);
+}
+
+/* B140: compact the mobile library shell so its actual state is visible
+   before the fixed navigation, rather than just the decorative icon. */
+@media (max-width: 420px) {
+  .library-page .library-heading { padding: 16px 0; }
+  .library-page .library-heading h1 { margin: 8px 0; }
+  .library-page .library-toolbar { margin: 16px 0; }
+  .library-page .library-empty { padding: 20px 16px; }
+}
