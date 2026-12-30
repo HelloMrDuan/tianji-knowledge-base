@@ -103,7 +103,7 @@ export function DreamInterpretPage() {
       <div className="breadcrumb">
         <Link href="/">生活场景</Link>
         <Icon name="chevron" size={12} />
-        <span>AI 解梦</span>
+        <span>梦境解读</span>
       </div>
 
       <section className="dream-interpret-hero">

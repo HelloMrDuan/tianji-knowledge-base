@@ -23,6 +23,9 @@ test("homepage entry opens the dream interpretation page", async ({ page }) => {
   // only) and links to the new page; two card variants share the href.
   await page.locator('a[href="/dream-interpret"]').first().click();
   await expect(page.getByRole("heading", { name: "解读你的梦境" })).toBeVisible();
+  await expect(page).toHaveTitle("梦境解读 · 有据可寻");
+  await expect(page.locator(".dream-interpret-page .breadcrumb")).toContainText("梦境解读");
+  await expect(page.locator(".dream-interpret-page .breadcrumb")).not.toContainText("AI 解梦");
   await expect(page.getByText("AI 解读：未启用")).toBeVisible();
   await expect(page.getByLabel("梦境叙述")).toBeVisible();
   await expect(page.getByRole("button", { name: "解读梦境" })).toBeVisible();
