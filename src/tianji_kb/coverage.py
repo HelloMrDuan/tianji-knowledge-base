@@ -15,9 +15,26 @@ PENDING = {
     'ziwei': ['壬年府/辅疑字待刊本；四化、亮度、长生及完整排盘仍保留版本差异。'],
     'fengshui': ['八宅两著八卦东/西四名目仅为 C 级文化查阅，不作命宅或吉凶判断；1864锚点/20年九运年份表为 D，显式研究模式；古籍与时间边界待核。'],
     'liuren': ['九宗门已有独立专项验收；两部古籍天将名目异说仅为 C 级文化查阅，贵人两表、天后位置、排将及断占仍须独立核定。'],
-    'dream': ['仅四十八个具体传统梦场景按已审 C 级来源提供双入口文化查阅；不声称广义梦象、现代心理或预测，AI 未开放。'],
     'bazi': ['生产范围含四柱、日主、十神、藏干；咸池、五合/六合/六害/六冲/三合、日支传统配偶宫结构位及用户显式选择的传统配偶星候选位置已核；配偶星口径差异已设受限边界，三刑/自刑已登记为未裁定流派冲突且禁止统一 executable；跨盘三合、旺衰、格局、喜用、调候、大运起运及婚恋解释尚未裁定。'],
 }
+
+
+def _dream_pending_evidence(bundle: dict) -> list[str]:
+    """Report the runtime's explicit reviewed-scene whitelist, not all terms."""
+    policies = [c for c in bundle["concepts"]
+                if c["id"] == "dream.concept.traditional_variant_v1"]
+    if len(policies) != 1:
+        raise ValueError("Expected one reviewed dream policy")
+    reviewed = policies[0]["attributes"]["reviewed_term_ids"]
+    eligible = {t["id"] for t in bundle["terms"]
+                if t.get("domain") == "dream" and
+                t.get("variant") == "traditional_chinese_dream"}
+    if (not isinstance(reviewed, list) or not reviewed or
+            not all(isinstance(item, str) and item in eligible for item in reviewed) or
+            len(set(reviewed)) != len(reviewed)):
+        raise ValueError("Invalid reviewed dream scene whitelist")
+    return [f"仅 {len(reviewed)} 个具体传统梦场景按已审 C 级来源提供双入口文化查阅；"
+            "不声称广义梦象、现代心理或预测，AI 未开放。"]
 
 
 def build_coverage(root: Path) -> dict:
@@ -65,7 +82,7 @@ def build_coverage(root: Path) -> dict:
             'rules': {s: rules[s] for s in ('executable', 'partially_structured', 'descriptive_only')},
             'sources': {g: grades[g] for g in 'ABCD'}, 'source_ids': sorted(source_ids),
             'tests': test_count, 'production_chunks': len(indexed),
-            'completion_criteria': criteria, 'pending_evidence': PENDING[domain],
+            'completion_criteria': criteria, 'pending_evidence': _dream_pending_evidence(bundle) if domain == 'dream' else PENDING[domain],
             'status': 'phase1_complete' if all(criteria.values()) else 'in_progress',
         })
     return report

@@ -82,7 +82,7 @@ export function PublicApp() {
           : path === "/dream-culture"
             ? "梦象文化查阅"
           : path === "/dream-interpret"
-            ? "AI 解梦"
+            ? "梦境解读"
           : path === "/bazi-profile"
             ? "八字基础档案"
             : path === "/yearly-structure"
