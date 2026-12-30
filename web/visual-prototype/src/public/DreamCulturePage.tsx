@@ -17,13 +17,13 @@ import "./dream-culture.css";
 
 import { DREAM_SCENE_EXAMPLES, DreamSceneExplorer } from "./DreamSceneExplorer";
 
-// TJ-019.1: incomplete demand topics; exam and marriage now have only one reviewed narrow scene each.
+// TJ-019.1: incomplete demand topics; exam has two reviewed narrow ancient scenes, marriage one.
 // in WBS listing order (static priority). No demand-count data exists,
 // so no dynamic ranking is claimed and no counts are shown.
 const MATRIX_TOPICS = [
   { label: "被追" },
   { label: "故人", partial: true, detail: "限梦见已故亲友且明确自述思念；其他场景尚缺" },
-  { label: "考试", partial: true, detail: "限古代科举会试；现代考试及其他场景尚缺" },
+  { label: "考试", partial: true, detail: "限古代科举会试、科举看榜；现代考试及其他场景尚缺" },
   { label: "结婚", partial: true, detail: "限本人婚礼受人庆贺；其他场景尚缺" },
   { label: "怀孕" },
   { label: "工作" },

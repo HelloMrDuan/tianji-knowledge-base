@@ -4,7 +4,7 @@
  * No backend is required: the matrix is a static frontend section on the
  * dream-culture page (visible without submitting a query). This spec
  * verifies the RENDERING contract — seven categories in WBS order, each
- * marked unreviewed with an explicit no-interpretation declaration, and
+ * marked unreviewed or partially reviewed with explicit narrow scope, and
  * no fortune/medical verdict text inside the matrix section.
  *
  * The REAL no-interpretation discipline of the backend (unreviewed
@@ -36,6 +36,14 @@ test("dream matrix lists seven categories in WBS order, with honest coverage", a
       await expect(item).toContainText("无精确动作原典，不产解释");
     }
   }
+  // Both reviewed ancient exam scenes are reachable in the existing library.
+  // Modern exams and other descriptions remain explicitly outside coverage.
+  const exam = items.nth(MATRIX_ORDER.indexOf("考试"));
+  await expect(exam.locator("small")).toHaveText("限古代科举会试、科举看榜；现代考试及其他场景尚缺");
+  const library = page.getByRole("region", { name: "已审核梦象示例" });
+  await library.getByLabel("场景分类").selectOption("文化");
+  await expect(library.getByText("古代会试", { exact: true })).toBeVisible();
+  await expect(library.getByText("科举看榜", { exact: true })).toBeVisible();
 });
 
 test("dream matrix carries no verdict text and does not overflow", async ({
