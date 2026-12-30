@@ -214,6 +214,12 @@ export function YearlyStructurePage() {
         birth_zone,
       });
       if (version !== requestVersion.current) return;
+      // The scenario envelope must identify the requested year. Do not
+      // relabel another year's facts under the local year input or save
+      // edited birth details on a mismatched response.
+      if (response.result?.target_year?.year !== year) {
+        throw new Error("返回年份与本次查看的年份不一致或缺失，请重新查看。");
+      }
       (() => {
         if (!canAutoSave()) return;
         const initialSolar = toSolarDateString(currentProfile);

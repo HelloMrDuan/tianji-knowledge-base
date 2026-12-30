@@ -358,6 +358,7 @@ test("yearly dual-layer (stubbed): core from recorded response, rule ids gated t
   const apiCalls = await stubFortuneApis(page);
   await page.goto("/yearly-structure");
   await page.getByRole("button", { name: "填入示例" }).click();
+  await page.getByLabel("目标年份").fill(String(FIXTURES.yearly.result.target_year.year));
   const data = await submitScenario(page);
   expect(data.scenario_id).toBe("yearly");
   const annual = data.result.target_year || {};

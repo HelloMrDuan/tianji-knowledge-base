@@ -73,8 +73,10 @@ for(const item of cases){
     if(await sample.count())await sample.click();
     const date=page.locator('input[type=date]').first();if(!(await date.inputValue()))await date.fill('2000-01-07');
     const time=page.locator('input[type=time]').first();if(!(await time.inputValue()))await time.fill('12:00');
-    if(item.id==='monthly')await page.locator('input[type=month]').first().fill('2026-10');
+    if(item.id==='monthly')await page.getByLabel('查看月份').fill(data.result.month.target_month);
+    if(item.id==='weekly')await page.getByLabel('本周参考日期').fill(data.result.week.anchor_date);
     if(item.id==='daily')await page.getByLabel("查看日期").fill(data.result.target_day.date);
+    if(item.id==='yearly')await page.getByLabel("目标年份").fill(String(data.result.target_year.year));
     await page.locator('form button[type=submit]').first().click();
     await expect(page.getByTestId("core-interpretation")).toBeVisible();
     const requests=calls.posts.length;

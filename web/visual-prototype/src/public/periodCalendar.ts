@@ -13,6 +13,19 @@ function mondayIndex(ms: number) {
   return (new Date(ms).getUTCDay() + 6) % 7;
 }
 
+// Bind the result envelope to the actual submitted civil date/month before
+// showing any report or saving edited birth details. The existing calendar
+// layout still independently validates returned day rows and partial data.
+export function periodResponseMatchesRequest(mode: "monthly" | "weekly", period: unknown, requested: string): boolean {
+  if (period === null || typeof period !== "object" || Array.isArray(period)) return false;
+  const p = period as Record<string, unknown>;
+  if (mode === "monthly") return validNavigationDate(requested + "-01") && p.target_month === requested;
+  return validNavigationDate(requested) && p.anchor_date === requested
+    && validNavigationDate(p.start_date) && validNavigationDate(p.end_date)
+    && p.start_date <= requested && requested <= p.end_date
+    && layoutPeriodCalendar("weekly", p, []) !== null;
+}
+
 // Civil calendar placement only. The returned rows are never rewritten,
 // recomputed or extrapolated. Empty slots have no date, facts or link.
 export function layoutPeriodCalendar<T extends DateRow>(

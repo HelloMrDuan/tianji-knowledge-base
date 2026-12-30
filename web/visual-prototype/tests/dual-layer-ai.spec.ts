@@ -236,7 +236,7 @@ function periodDays(start: string, count: number) {
 
 function weeklyStub() {
   return limitedScenario("weekly", "weekly_structure_only", {
-    week: { start_date: "2026-11-30", end_date: "2026-12-06", days: periodDays("2026-11-30", 7) },
+    week: { anchor_date: "2026-12-02", start_date: "2026-11-30", end_date: "2026-12-06", days: periodDays("2026-11-30", 7) },
     summary: {
       structure_group_counts: { wealth: 1, authority: 1, output: 1, resource: 2, peers: 2 },
       xianchi_hit_dates: [{ date: "2026-12-02" }],
@@ -809,6 +809,7 @@ test("yearly-structure: deterministic result readable, AI honestly not enabled, 
   await installDeterministic(page);
   await page.goto("/yearly-structure");
   await page.getByRole("button", { name: "填入示例" }).click();
+  await page.getByLabel("目标年份").fill("2026");
   await page.getByRole("button", { name: "查看 2026 流年结构" }).click();
   await expect(page.locator(".yearly-result")).toBeVisible();
   await expect(page.locator(".yearly-result-head")).toContainText("丙午");

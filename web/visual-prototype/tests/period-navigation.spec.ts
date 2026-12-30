@@ -9,6 +9,9 @@ async function stub(page:Page){
    if(path!=="/api/v1/scenarios/public"){blocked.push(path);return r.abort();}
    const request=r.request().postDataJSON();posts.push(request);const data=fixture(request.scenario_id);
    if(request.scenario_id==="daily")data.result.target_day.date=request.input.target_date;
+   // The same recorded week can be requested through any of its seven dates.
+   // Echo only that actual request identity; its stored day facts are unchanged.
+   if(request.scenario_id==="weekly"){const w=data.result.week;expect(request.input.anchor_date>=w.start_date&&request.input.anchor_date<=w.end_date).toBe(true);w.anchor_date=request.input.anchor_date;}
    return r.fulfill({json:data});
  });return {posts,blocked};
 }
