@@ -38,7 +38,7 @@ PINS={
 }
 def read(path):return json.loads((ROOT/path).read_text())
 def digest(rows):return hashlib.sha256(json.dumps(sorted(rows,key=lambda x:x["source_id"]),sort_keys=True,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
-def verify_registry(src,audit):
+def _verify_registry_before_officer_wealth(src,audit):
     for obj,key,h1,h2,h3,h4,h5,h6,h7 in [(src,"sources",OLD_SOURCE,DREAM_SOURCE,ADMITTED_OTHER_SOURCE,DREAM_THIRD_SOURCE,GANZHI_SOURCE,FOUR_NAME_SOURCE,MONTH_SOURCE),(audit,"lineages",OLD_AUDIT,DREAM_AUDIT,ADMITTED_OTHER_AUDIT,DREAM_THIRD_AUDIT,GANZHI_AUDIT,FOUR_NAME_AUDIT,MONTH_AUDIT)]:
         rows=obj[key];by_id={r["source_id"]:r for r in rows}
         assert len(rows)==len(by_id)==123
@@ -80,6 +80,34 @@ def verify_registry(src,audit):
         assert all(by_id[sid][k]==by_id[old][k] for k in ("public_domain","provenance_kind","evidence_level","kind"))
         assert all(by_id[sid][k]!=by_id[old][k] for k in ("catalog_id","pdf_sha256","sha256","content_path"))
         assert by_id[sid]["commit"] is None and by_id[sid]["blob_sha"] is None
+OFFICER_WEALTH_IDS={"bazi.source.sanming-officer-wealth-nlc-v1","bazi.source.sanming-officer-wealth-harvard-v1"}
+OFFICER_WEALTH_SOURCE="10807ae84915cecbb32f4b055d0ee3849430f4f1a56ed78f6a6364fbfa4ffe16"
+OFFICER_WEALTH_AUDIT="c8228db58319dce9243e859da2bcfc6f2f63c17942d94560a4a5391360039bde"
+
+def verify_registry(src,audit):
+    # Never weaken the complete previous 123-row gate. The two new entries
+    # are separate excerpt scopes using the exact previously reviewed scans.
+    source_rows=src["sources"]; audit_rows=audit["lineages"]
+    by_id={row["source_id"]:row for row in source_rows}
+    audit_by={row["source_id"]:row for row in audit_rows}
+    assert len(source_rows)==len(by_id)==len(audit_rows)==len(audit_by)==125
+    assert set(by_id)==set(audit_by) and OFFICER_WEALTH_IDS<=set(by_id)
+    assert collections.Counter(r["evidence_level"] for r in source_rows)=={"C":119,"D":6}
+    assert digest([by_id[sid] for sid in OFFICER_WEALTH_IDS])==OFFICER_WEALTH_SOURCE
+    assert digest([audit_by[sid] for sid in OFFICER_WEALTH_IDS])==OFFICER_WEALTH_AUDIT
+    old_src=dict(src,sources=[r for r in source_rows if r["source_id"] not in OFFICER_WEALTH_IDS])
+    old_audit=dict(audit,lineages=[r for r in audit_rows if r["source_id"] not in OFFICER_WEALTH_IDS])
+    _verify_registry_before_officer_wealth(old_src,old_audit)
+    for sid in OFFICER_WEALTH_IDS:
+        old_sid=sid.replace("sanming-officer-wealth","sanming-four-name")
+        row=by_id[sid]; previous=by_id[old_sid]
+        assert all(row[k]==previous[k] for k in ("repository","path","url","catalog_id","pdf_sha256","public_domain","provenance_kind","evidence_level","kind"))
+        assert row["sha256"]!=previous["sha256"] and row["content_path"]!=previous["content_path"]
+        assert row["commit"] is None and row["blob_sha"] is None
+        a=audit_by[sid]; old_a=audit_by[old_sid]
+        assert a["lineage_group"]==old_a["lineage_group"]
+        assert a["grade_ceiling"]=="C" and a["edition_status"]==a["authority_status"]=="unverified"
+
 class FormalSourceTest(unittest.TestCase):
     def setUp(self):
         self.src=read(Path("config/knowledge_sources.json"));self.audit=read(Path("config/phase2_source_audit.json"))
@@ -110,4 +138,18 @@ class FormalSourceTest(unittest.TestCase):
         src=copy.deepcopy(self.src)
         next(x for x in src["sources"] if x["source_id"] in PINS)["commit"]="0"*40
         with self.assertRaises(AssertionError):verify_registry(src,self.audit)
+    def test_officer_wealth_new_scope_and_tamper(self):
+        for sid in OFFICER_WEALTH_IDS:
+            for field in ("sha256","pdf_sha256","review_scope","content_path","evidence_level"):
+                src=copy.deepcopy(self.src)
+                next(x for x in src["sources"] if x["source_id"]==sid)[field]="unexpected mutation"
+                with self.assertRaises(AssertionError): verify_registry(src,self.audit)
+            for field in ("lineage_group","grade_ceiling","review_basis"):
+                aud=copy.deepcopy(self.audit)
+                next(x for x in aud["lineages"] if x["source_id"]==sid)[field]="unexpected mutation"
+                with self.assertRaises(AssertionError): verify_registry(self.src,aud)
+        src=copy.deepcopy(self.src)
+        src["sources"].append(copy.deepcopy(src["sources"][-1]))
+        with self.assertRaises(AssertionError): verify_registry(src,self.audit)
+
 if __name__=="__main__":unittest.main()

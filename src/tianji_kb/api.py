@@ -589,6 +589,14 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
         return JSONResponse(content=lookup(request.name,load_catalog(ROOT)['model']),
                             headers={'Cache-Control':'no-store'})
 
+    @app.post('/api/v1/bazi/officer-wealth-culture',tags=['public-culture'])
+    def bazi_officer_wealth_culture(request: BaziFourNameCultureRequest):
+        from .bazi_officer_wealth_culture import lookup, valid
+        if not valid(request.name):
+            raise HTTPException(422,detail='请选择正官、偏官、正财、偏财之一')
+        return JSONResponse(content=lookup(request.name,load_catalog(ROOT)['model']),
+                            headers={'Cache-Control':'no-store'})
+
     @app.post('/api/v1/liuren/month-general-culture',tags=['public-culture'])
     def liuren_month_general_culture(request: LiurenMonthGeneralCultureRequest):
         from .liuren_month_general_culture import lookup, is_valid_pair

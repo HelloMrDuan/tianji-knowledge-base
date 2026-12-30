@@ -58,7 +58,7 @@ class CanonicalBuildTests(unittest.TestCase):
         # E0348: +1 classic (bazi.classic.shenfeng).
         # E0352: +1 classic (bazi.classic.qiongtong).
         # E0382: +1 classic (bazi.classic.zipingzhenquan).
-        self.assertEqual(len(bundle['classics']), 15)
+        self.assertEqual(len(bundle['classics']), 17)
         # E0335 (TJ-018.3 execution-binding batch 2): +2 chapters
         # and +2 sections for the two juan-2 ganzhi sections
         # (s061/s062) and +3 rules (r032/r033/r034).
@@ -81,9 +81,9 @@ class CanonicalBuildTests(unittest.TestCase):
         # (r042-r051).
         # E0382 (TJ-012.3《子平真詮》准入): +1 chapter and
         # +1 section (s185, ziping zaqi).
-        self.assertEqual(len(bundle['chapters']), 55)
-        self.assertEqual(len(bundle['sections']), 300)
-        self.assertEqual(len(bundle['terms']), 96)
+        self.assertEqual(len(bundle['chapters']), 63)
+        self.assertEqual(len(bundle['sections']), 308)
+        self.assertEqual(len(bundle['terms']), 100)
         # E0333 (TJ-018.3 execution-binding batch 1): +1 rule for
         # bazi.rule.r031 (sanxing structural facts); E0335 adds
         # r032/r033/r034 on top.

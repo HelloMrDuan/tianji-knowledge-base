@@ -28,7 +28,12 @@ class FourNameSealedTest(unittest.TestCase):
         for k,v in {"classics":2,"chapters":2,"sections":8,"terms":4,"rules":0,"concepts":0}.items():
             group=[r for r in b[k] if "."+MARK+"." in r["id"]]
             self.assertEqual(len(group),v,k)
-            if v:self.assertEqual(b[k][-v:],group)
+            fifth_count={"classics":2,"chapters":8,"sections":8,"terms":4,"rules":0,"concepts":0}[k]
+            fifth_group=[r for r in b[k] if ".sanming-officer-wealth-v1." in r["id"]]
+            self.assertEqual(len(fifth_group),fifth_count)
+            if fifth_count:self.assertEqual(b[k][-fifth_count:],fifth_group)
+            prior=b[k][:-fifth_count] if fifth_count else b[k]
+            if v:self.assertEqual(prior[-v:],group)
     def test_missing_source_or_tamper_fails_closed(self):
         original=self.resolver.model
         for sid in SIDS:

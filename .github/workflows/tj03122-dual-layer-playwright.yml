@@ -60,6 +60,9 @@ jobs:
       - name: Run compact period calendar controlled tests (no sealed backend required)
         working-directory: web/visual-prototype
         run: CI=true npm test -- tests/period-date-overview.spec.ts --workers=1 --retries=0
+      - name: Run officer wealth controlled contract tests (no sealed backend required)
+        working-directory: web/visual-prototype
+        run: CI=true npm test -- tests/bazi-officer-wealth-culture-controlled.spec.ts --workers=1 --retries=0
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
