@@ -84,6 +84,10 @@ test('live weekly and monthly Xianchi calendar and flow-month facts match actual
   for(const [mode,value,expected] of [['weekly','2026-09-30',1],['monthly','2026-10',6]] as const){
     await fill(page,mode,value);const observed=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/scenarios/public')&&r.request().method()==='POST');await submit(page);const rsp=await observed;expect(rsp.status()).toBe(200);const body=await rsp.json();const period=body.result[mode==='weekly'?'week':'month'],hits=body.result.summary.xianchi_hit_dates;
     expect(hits.length).toBe(expected);const checked=readPeriodXianchi(period.days,hits,true);expect(checked.hitDates).toEqual(hits);
+    const quick=page.getByRole('region',{name:mode==='weekly'?'本周日期速览':'本月日期速览'}),links=quick.locator('a[data-period-quick-date]');
+    await expect(links).toHaveCount(period.days.length);
+    expect(await links.evaluateAll(es=>es.map(e=>e.getAttribute('data-period-quick-date')))).toEqual(period.days.map((d:any)=>d.date));
+    for(const [i,day] of period.days.entries()){const link=links.nth(i);await expect(link).toContainText(day.ganzhi);await expect(link).toHaveAttribute('data-period-quick-state',hits.includes(day.date)?'hit':'none');await expect(link).toHaveAttribute('href',`/daily-structure?date=${day.date}&from=${mode}`);}
     await expect(page.locator('.period-calendar article.xianchi-hit')).toHaveCount(hits.length);await expect(page.locator('.period-result-head')).toContainText(`咸池结构命中日 ${hits.length} 天`);
     for(const day of period.days){const row=card(page,day.date);for(const key of ['year','day'] as const){const item=day.xianchi_activation[`${key}_branch_basis`];expect(typeof item.matched).toBe('boolean');await expect(row).toContainText(`咸池${key==='year'?'年支':'日支'}目标 ${item.target_branch}（${item.matched?'命中':'未命中'}）`);}}
     if(mode==='monthly'){
