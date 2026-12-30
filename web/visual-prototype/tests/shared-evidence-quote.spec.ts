@@ -48,6 +48,7 @@ for(const row of [
     await aiOff(page);
     await page.route("**/api/v1/scenarios/public",r=>{
       if(row.id==="daily")expect(r.request().postDataJSON().input.target_date).toBe(fixture.result.target_day.date);
+      if(row.id==="yearly")expect(r.request().postDataJSON().input.target_year).toBe(fixture.result.target_year.year);
       return r.fulfill({json:fixture});
     });
     await page.goto(row.url);
@@ -57,6 +58,7 @@ for(const row of [
       await page.getByLabel(row.anchor).fill(row.value!);
     }else await page.getByRole("button",{name:"填入示例"}).click();
     if(row.id==="daily")await page.getByLabel("查看日期").fill(fixture.result.target_day.date);
+    if(row.id==="yearly")await page.getByLabel("目标年份").fill(String(fixture.result.target_year.year));
     await page.locator('form button[type="submit"]').click();
     const panel=await openEvidence(page,row.panel);
     for(const source of spaced){

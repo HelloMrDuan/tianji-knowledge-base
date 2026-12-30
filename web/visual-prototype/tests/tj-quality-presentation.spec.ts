@@ -1221,9 +1221,13 @@ for (const entry of ownershipCases) {
           await expect(date).toHaveValue("2000-01-07");
           await date.fill("2000-01-08");
         }
+        if (entry.scenario === "weekly") await page.getByLabel("本周参考日期").fill(entry.fixture.result.week.anchor_date);
+        if (entry.scenario === "monthly") await page.getByLabel("查看月份").fill(entry.fixture.result.month.target_month);
         await page.locator('form button[type="submit"]').first().click();
         await started;
         const oldInput = requests[0].input;
+        if (entry.scenario === "weekly") expect(oldInput.anchor_date).toBe(entry.fixture.result.week.anchor_date);
+        if (entry.scenario === "monthly") expect(oldInput.target_month).toBe(entry.fixture.result.month.target_month);
         const date = oldInput.birth_value ?? oldInput.value ?? oldInput.person_a_birth_value;
         expect(date).toContain(edited ? "2000-01-08T12:00" : "2000-01-07T12:00");
         if (variant !== "edited-normal") {

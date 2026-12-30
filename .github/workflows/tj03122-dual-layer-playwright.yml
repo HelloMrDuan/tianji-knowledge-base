@@ -51,6 +51,12 @@ jobs:
       - name: Run Qimen bureau association controlled public evidence tests (no sealed backend required)
         working-directory: web/visual-prototype
         run: CI=true npm test -- tests/qimen-bureau-evidence.spec.ts --workers=1 --retries=0
+      - name: Run period and yearly response identity controlled tests (no sealed backend required)
+        working-directory: web/visual-prototype
+        run: CI=true npm test -- tests/period-response-identity.spec.ts tests/yearly-response-identity.spec.ts --workers=1 --retries=0
+      - name: Run period Xianchi controlled facts (no sealed backend required)
+        working-directory: web/visual-prototype
+        run: CI=true npm test -- tests/period-xianchi-facts.spec.ts --grep 'period calendar preserves|period Xianchi returned facts|monthly calendar verifies' --workers=1 --retries=0
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
