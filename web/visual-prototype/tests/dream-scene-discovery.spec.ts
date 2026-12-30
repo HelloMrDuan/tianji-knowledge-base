@@ -24,11 +24,20 @@ const CHECKED_EXAMPLES = [
   ["盗贼入室后离开", "梦见小偷进入我家房间后又离开"],
   ["与人对坐流泪", "梦见和人对坐流泪"],
   ["放声大哭且流泪", "梦见自己放声大哭泪流满面"],
+  ["屋内乘船", "梦见我在房间里坐船"],
+  ["乘船看日月", "梦见我乘船看日月"],
+  ["登舟渡关津", "梦见登舟渡关津"],
+  ["船中饮酒", "梦见我在船上喝酒"],
+  ["身卧小舟", "梦见我躺在小船里"],
+  ["船舱漏水沾衣", "梦见船舱漏水弄湿我的衣服"],
+  ["江中覆舟获另一船救上岸", "梦见我在江里翻船后被另一艘船救上岸"],
+  ["顺帆达岸", "梦见顺帆达岸"],
 ] as const;
 
 for (const route of PAGES) {
   test(`${route.url} discovers all 50 reviewed scenes, filters and submits without canned results`, async ({ page }) => {
     const posted: string[] = [];
+    await page.route("**/api/v1/ai/status", r => r.fulfill({json:{api_version:"v1",ai_enabled:false,vendor_available:false,vendors:[],message:"AI 解读尚未启用"}}));
     // Simulated unavailable backend: proves only the frontend request and
     // honest failure state, not knowledge coverage or inference.
     await page.route("**" + route.api, async (r) => {
@@ -38,9 +47,9 @@ for (const route of PAGES) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(route.url);
     const section = page.getByLabel(route.section);
-    await expect(section.getByRole("button", { name: /^填入.*梦境示例$/ })).toHaveCount(50);
-    await expect(section.getByRole("button", { name: /^独立查阅.*原典$/ })).toHaveCount(50);
-    await expect(section.getByRole("status")).toHaveText("显示 50 / 50 项");
+    await expect(section.getByRole("button", { name: /^填入.*梦境示例$/ })).toHaveCount(58);
+    await expect(section.getByRole("button", { name: /^独立查阅.*原典$/ })).toHaveCount(58);
+    await expect(section.getByRole("status")).toHaveText("显示 58 / 58 项");
     const inputBox = await page.getByLabel("梦境叙述").boundingBox();
     const sectionBox = await section.boundingBox();
     expect(inputBox!.y).toBeLessThan(sectionBox!.y);
@@ -72,8 +81,8 @@ for (const route of PAGES) {
       await page.setViewportSize({ width, height: 844 });
       await section.getByLabel("场景分类").selectOption("全部");
       await section.getByLabel("检索示例").fill("");
-      await expect(section.getByRole("button", { name: /^填入.*梦境示例$/ })).toHaveCount(50);
-    await expect(section.getByRole("button", { name: /^独立查阅.*原典$/ })).toHaveCount(50);
+      await expect(section.getByRole("button", { name: /^填入.*梦境示例$/ })).toHaveCount(58);
+    await expect(section.getByRole("button", { name: /^独立查阅.*原典$/ })).toHaveCount(58);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
   });

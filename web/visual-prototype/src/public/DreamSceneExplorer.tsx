@@ -57,6 +57,14 @@ export const DREAM_SCENE_EXAMPLES = [
   {"label": "盗贼入室后离开", "scene": "盗贼入室后离开", "category": "家宅", "glyph": "舍", "hint": "盗贼进入房间后明确离开", "example": "梦见小偷进入我家房间后又离开"},
   { label: "与人对坐流泪", scene: "与人对坐流泪", category: "人物", glyph: "泪", hint: "本人和他人相对而坐并流泪", example: "梦见和人对坐流泪" },
   { label: "放声大哭且流泪", scene: "放声大哭且流泪", category: "动作", glyph: "泪", hint: "本人放声大哭并有泪流下，非泛哭泣", example: "梦见自己放声大哭泪流满面" },
+  {"label": "屋内乘船", "scene": "屋内乘船", "category": "舟船", "glyph": "舟", "hint": "明确本人在房间内部乘船", "example": "梦见我在房间里坐船"},
+  {"label": "乘船看日月", "scene": "乘船看日月", "category": "舟船", "glyph": "舟", "hint": "乘船时观看太阳和月亮两者", "example": "梦见我乘船看日月"},
+  {"label": "登舟渡关津", "scene": "登舟渡关津", "category": "舟船", "glyph": "舟", "hint": "明确登舟并渡过关津，非泛乘船过河", "example": "梦见登舟渡关津"},
+  {"label": "船中饮酒", "scene": "船中饮酒", "category": "舟船", "glyph": "舟", "hint": "本人在船上饮酒", "example": "梦见我在船上喝酒"},
+  {"label": "身卧小舟", "scene": "身卧小舟", "category": "舟船", "glyph": "舟", "hint": "本人卧在小舟中，不是泛乘船", "example": "梦见我躺在小船里"},
+  {"label": "船舱漏水沾衣", "scene": "船舱漏水沾衣", "category": "舟船", "glyph": "舟", "hint": "船舱漏水并沾湿衣服", "example": "梦见船舱漏水弄湿我的衣服"},
+  {"label": "江中覆舟获另一船救上岸", "scene": "江中覆舟获另一船救上岸", "category": "舟船", "glyph": "舟", "hint": "本人江中覆舟，由另一船救扶上岸", "example": "梦见我在江里翻船后被另一艘船救上岸"},
+  {"label": "顺帆达岸", "scene": "顺帆达岸", "category": "舟船", "glyph": "舟", "hint": "明确帆船顺风并达岸", "example": "梦见顺帆达岸"},
 ] as const;
 
 type Example = typeof DREAM_SCENE_EXAMPLES[number];

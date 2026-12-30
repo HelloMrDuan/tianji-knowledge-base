@@ -2208,12 +2208,12 @@
       "retrieved_at": "2026-12-26",
       "content_path": "data/quarantine/public_domain_snapshots/harvard/menglin_chongzhen_v6_reviewed_excerpts.txt",
       "content_format": "text",
-      "sha256": "6efdbbb98ddd95260bc16f2d15026bd38f4253aaf537c1c8e0a73f019c86e46b",
+      "sha256": "882d06169fb7db6e6ba9584c6810d79cfae9e84883cb53973d863ae16498668d",
       "blob_sha": null,
       "evidence_level": "C",
       "kind": "classical",
       "rights_basis": "1628–1644明刻古籍原文。Commons文件API本轮实查Public domain、Copyrighted=False、UsageTerms=Public domain、AttributionRequired=false、Restrictions为空。只录极短前现代原文字句，不分发机械扫描件、现代校注。",
-      "review_scope": "用户2026-12-26授权逐条审定；固定PDF本轮重新下载SHA匹配、1800px人工复核。卷十政事部一 PDF p2 左半葉科第→考試之正文場景「夢應會試」；p23 右半葉嘉禮「結姻稱賀」及正文「受人慶賀」。不录邻近断语。 单馆藏单刊刻见证，C级，不投独立刊刻票，整书不晋级。 第四批仅增同册卷十科第看榜（p4右）、卷十一火盜家內火起/鄰舍火起（p33右）、持火照物（p34右）、盜賊入室（p34左）动作短摘；Harvard与国图同页同刻交叉核对，不录吉凶、不作现实消防、财产或考试预测。旧67字节前缀原样保留，来源数不变。 第五批固定Harvard v6 PDF p58（页图SHA256 cfef1d1757a3aba6efcdceb2ff794d1d41a3ce1597ea779176f63da4a9b1b427），日本国立公文书馆同刊刻系原集卷9–11 p92（PDF SHA256 83f0717d47bf1e4439fa97f3c3dd6c13c8ebb08093058eb86085da3623857602，页图SHA256 f36da77c71d94ebe6b423c62e8e4a7291c478a763ff1b5d216d9af96a28a43a5，馆藏3610736/3671659），卷十一起居哭泣题下两条窄场景；保留原233字节前缀，仅附题名及两动作短摘，不录命断，不覆盖泛哭泣、心理诊断或预测，非独立刊刻证据，C级及来源数不变。"
+      "review_scope": "用户2026-12-26授权逐条审定；固定PDF本轮重新下载SHA匹配、1800px人工复核。卷十政事部一 PDF p2 左半葉科第→考試之正文場景「夢應會試」；p23 右半葉嘉禮「結姻稱賀」及正文「受人慶賀」。不录邻近断语。 单馆藏单刊刻见证，C级，不投独立刊刻票，整书不晋级。 第四批仅增同册卷十科第看榜（p4右）、卷十一火盜家內火起/鄰舍火起（p33右）、持火照物（p34右）、盜賊入室（p34左）动作短摘；Harvard与国图同页同刻交叉核对，不录吉凶、不作现实消防、财产或考试预测。旧67字节前缀原样保留，来源数不变。 第五批固定Harvard v6 PDF p58（页图SHA256 cfef1d1757a3aba6efcdceb2ff794d1d41a3ce1597ea779176f63da4a9b1b427），日本国立公文书馆同刊刻系原集卷9–11 p92（PDF SHA256 83f0717d47bf1e4439fa97f3c3dd6c13c8ebb08093058eb86085da3623857602，页图SHA256 f36da77c71d94ebe6b423c62e8e4a7291c478a763ff1b5d216d9af96a28a43a5，馆藏3610736/3671659），卷十一起居哭泣题下两条窄场景；保留原233字节前缀，仅附题名及两动作短摘，不录命断，不覆盖泛哭泣、心理诊断或预测，非独立刊刻证据，C级及来源数不变。 第六批固定Harvard v6 PDF p59左、p60右及左（PDF SHA256 cf5a6179f32c75a24ac07fa31969c66451fdd173e0189c7665d7434a606d86a4）；日本国立公文书馆306-0010 原集卷12–14 p2左、p3右及左（PDF SHA256 b94e4762df77b6d6b38ce0f804c3b7f7e7dce6278f3d912f50b04c80810776f7）；中国国家图书馆CBM1498第7册 p2左、p3右及左（PDF SHA256 d384f873b035ae14939f2cc1e8facbe7974347088cd7a601bb3c59091b1fb9db）低清旁证。卷十二舟楫部八条窄场景，双馆彩色原页逐字复核；同刊刻系不投独立票，C级，原审核字节前缀全部保留，来源数不变。只录历史场景，不作个人吉凶、财富、健康、现实安全或行为建议。"
     },
     {
       "source_id": "bazi.source.sanming-nlc-wanli-v1",

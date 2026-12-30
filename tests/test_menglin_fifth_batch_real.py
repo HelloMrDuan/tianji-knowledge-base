@@ -19,15 +19,15 @@ class MenglinFifthRealTests(unittest.TestCase):
         m = validate_knowledge(ROOT)
         b = next(b for b in m['bundles'] if b['domain'] == 'dream')
         expected = [PREFIX + key for key in QUOTES]
-        self.assertEqual(len(b['terms']), 50)
-        self.assertEqual(len(b['rules']), 50)
-        self.assertEqual([t['id'] for t in b['terms'][-2:]], expected)
+        self.assertEqual(len(b['terms']), 58)
+        self.assertEqual(len(b['rules']), 58)
+        self.assertEqual([t['id'] for t in b['terms'][48:50]], expected)
         self.assertEqual(b['concepts'][0]['attributes']['reviewed_term_ids'], [t['id'] for t in b['terms']])
         source = m['sources'][SOURCE]
-        self.assertEqual(source['sha256'], '6efdbbb98ddd95260bc16f2d15026bd38f4253aaf537c1c8e0a73f019c86e46b')
+        self.assertEqual(source['sha256'], '882d06169fb7db6e6ba9584c6810d79cfae9e84883cb53973d863ae16498668d')
         self.assertEqual(source['evidence_level'], 'C')
         self.assertTrue(source['public_domain'])
-        for term, (quote, label) in zip(b['terms'][-2:], QUOTES.values()):
+        for term, (quote, label) in zip(b['terms'][48:50], QUOTES.values()):
             self.assertEqual(term['attributes']['scene'], label)
             self.assertEqual(term['source_refs'][0]['source_id'], SOURCE)
             self.assertEqual(term['source_refs'][0]['original_text'], quote)
