@@ -1,4 +1,5 @@
 import { ProfessionalTimeNavigation } from "./ProfessionalTimeNavigation";
+import { professionalReportStatus } from "./professionalReportStatus";
 import { LiurenMonthGeneralCulture } from "./LiurenMonthGeneralCulture";
 import { LiurenPlateExplorer } from "./LiurenPlateExplorer";
 import { QimenPalaceExplorer } from "./QimenPalaceExplorer";
@@ -566,28 +567,16 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
             </div>
             </ProfessionalSection>
           </section>
-          {[
-            ["三", "结构摘要", "待计算完成后展示本次盘面的结构说明。"],
-            [
-              "四",
-              "规则与依据",
-              "只展示本次结果命中的规则及允许公开的必要片段。",
-            ],
-            ["五", "AI 解读", "解读服务尚未接入。先核对盘面，再阅读解释。"],
-          ].map(([number, name, note]) => (
-            <section className="result-placeholder" key={number}>
+          {professionalReportStatus(realMode ? result : null,
+            detailMode && fetchError ? "failed" : realMode ? "pending" : "preview",
+            result ? methodName(page.id, result.variant) : "", resultLimitations.length > 0,
+          ).map(({number, title, status, note}) => (
+            <section className="result-placeholder" key={number} aria-label={title}>
               <div className="result-section-heading">
-                <div>
-                  <span>{number}</span>
-                  <h2>{name}</h2>
-                </div>
-                <small>{result && number === "三" ? "已返回" : detailMode && fetchError ? "未生成" : "待接入"}</small>
+                <div><span>{number}</span><h2>{title}</h2></div>
+                <small>{status}</small>
               </div>
-              <p>
-                {realMode && result && number === "三"
-                  ? `采用口径：${methodName(page.id, result.variant)}。${resultLimitations.length > 0 ? "范围与限制见核心解读。" : "本次未返回额外限制。"}`
-                  : note}
-              </p>
+              <p>{note}</p>
             </section>
           ))}
           <EvidenceSection
@@ -632,7 +621,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
             <Icon name="clock" size={16} />
           </Link>
           <p className="sample-note">
-            暂无真实推演记录。输入资料不会自动保存。
+            本次排盘不会自动加入本站历史记录。
           </p>
         </aside>
       </div>

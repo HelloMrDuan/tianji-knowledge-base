@@ -1,4 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { professionalReportStatus } from "../src/public/professionalReportStatus";
+import type { ExecuteResponse } from "../src/public/api";
 
 // Browser rendering and submitted-input binding only; these deliberately
 // synthetic API responses are not proof of sealed-engine calculations.
@@ -47,6 +49,11 @@ for(const theme of ["night","paper"] as const) for(const width of [390,1280]) {
       expect(calls).toHaveLength(2); expect(calls[1]).toEqual(calls[0]);
       await expect(page.locator(".template-result .breadcrumb")).toContainText("排盘结果");
       await expect(page.getByText("设计状态预览",{exact:true})).toHaveCount(0);
+      await expect(page.getByLabel("结构摘要",{exact:true})).toContainText("已返回");
+      await expect(page.getByLabel("规则与依据",{exact:true})).toContainText("无可核验记录");
+      await expect(page.getByLabel("AI 解读",{exact:true})).toContainText("未启用");
+      await expect(page.locator(".template-aside")).toContainText("本次排盘不会自动加入本站历史记录");
+      await expect(page.locator(".template-result")).not.toContainText("暂无真实推演记录");
       await expect(page.locator(".template-chart-body > [aria-hidden]")).toHaveCount(0);
       const submitted=page.getByLabel("本次提交资料",{exact:true});await expect(submitted).toBeVisible();
       const input=calls[1].input;
@@ -245,4 +252,28 @@ test("professional method names match exact response variants and preserve bound
   await expect(page.locator(".basic-grid")).toContainText("服务返回口径（未登记名称）");
   await expect(page.locator(".professional-method-id")).toHaveText("版本：future-variant");
   await expect(page.locator(".basic-grid")).not.toContainText(methods.qimen[1]);
+});
+
+
+test("professional status reports only actual returned record counts and AI state", () => {
+  const base=response("qimen") as ExecuteResponse;
+  const evidence={E1:{classic_title:"测试书名",original_text:"测试短引",evidence_level:"C"},
+    E2:{classic_title:"",original_text:"残缺",evidence_level:"C"},
+    E3:{classic_title:"实现",original_text:"实现表",evidence_level:"D"}};
+  const value={...base,rule_matches:[{rule_id:"R1",matched:true},{rule_id:"R2",matched:false},{rule_id:"invalid"}],evidence};
+  const report=professionalReportStatus(value,"preview","测试口径",true);
+  expect(report[1].status).toBe("已返回记录");
+  expect(report[1].note).toContain("2 条可核验规则记录、1 条含书名及原文短引的 C 级依据");
+  expect(report[1].note).toContain("其余规则记录格式无法核验");
+  expect(report[1].note).not.toContain("测试短引");
+  expect(report[1].note).not.toContain("invalid");
+  expect(report[2].status).toBe("未启用");
+  expect(professionalReportStatus({...base,explanation_status:"failed"},"preview")[2].status).toBe("未生成");
+  expect(professionalReportStatus({...base,explanation_status:"succeeded"},"preview")[2].status).toBe("本页不展示");
+  expect(professionalReportStatus({...base,explanation_status:undefined} as unknown as ExecuteResponse,"preview")[2].status).toBe("状态未确认");
+  for(const [state,status] of [["preview","尚未计算"],["pending","等待结果"],["failed","未生成"]] as const) {
+    const empty=professionalReportStatus(null,state);
+    expect(empty.slice(0,2).map(x=>x.status)).toEqual([status,status]);
+    expect(empty[1].note).not.toContain("条可核验规则记录");
+  }
 });
