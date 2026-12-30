@@ -57,6 +57,9 @@ jobs:
       - name: Run period Xianchi controlled facts (no sealed backend required)
         working-directory: web/visual-prototype
         run: CI=true npm test -- tests/period-xianchi-facts.spec.ts --grep 'period calendar preserves|period Xianchi returned facts|monthly calendar verifies' --workers=1 --retries=0
+      - name: Run compact period calendar controlled tests (no sealed backend required)
+        working-directory: web/visual-prototype
+        run: CI=true npm test -- tests/period-date-overview.spec.ts --workers=1 --retries=0
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
