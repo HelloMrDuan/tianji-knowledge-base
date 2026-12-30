@@ -251,7 +251,7 @@ const CAREER_STUB = {
       resource: { label: "印星", ten_gods: ["正印", "偏印"], visible_count: 0, hidden_count: 0, occurrences: [] },
       peers: { label: "比劫", ten_gods: ["比肩", "劫财"], visible_count: 2, hidden_count: 0, occurrences: [] },
     },
-    target_year: { ganzhi: "丙午", stem: "丙", stem_ten_god: "偏印", structure_group: "resource", structure_group_label: "印星" },
+    target_year: { year: 2026, ganzhi: "丙午", stem: "丙", stem_ten_god: "偏印", structure_group: "resource", structure_group_label: "印星" },
     interpretation_cards: [],
     annual_reading: null,
     strength_presentation: {
@@ -287,6 +287,7 @@ const CAREER_STUB = {
 async function submitCareer(page: Page) {
   await page.goto("/career-wealth-structure");
   await page.getByRole("button", { name: "填入示例" }).click();
+  await page.getByLabel("观察年份").fill("2026");
   await page.getByRole("button", { name: "查看事业财运结构" }).click();
   await expect(page.locator(".career-result")).toBeVisible();
 }
@@ -398,6 +399,7 @@ const ROMANCE_STUB = {
 async function submitRomance(page: Page) {
   await page.goto("/romance-structure");
   await page.getByRole("button", { name: "填入示例" }).click();
+  await page.getByLabel("观察年份").fill("2026");
   await page.getByRole("button", { name: "查看桃花结构" }).click();
   await expect(page.locator(".romance-result")).toBeVisible();
 }

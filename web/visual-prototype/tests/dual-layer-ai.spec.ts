@@ -308,6 +308,7 @@ function romanceStub(year: number) {
 // --- STUB: life (same shape as b028-booklet-stubs lifeStub) ---
 function lifeStub() {
   return limitedScenario("life", "deterministic_aggregate_only", {
+    target_year: 2026,
     profile: {
       pillars: PILLARS,
       day_master: { stem: "甲" },
@@ -338,11 +339,12 @@ function lifeStub() {
       annual_branch_interactions: { evaluated_pairs: 4, hits: [] },
     },
     romance: {
+      target_year: { year: 2026 },
       xianchi: { targets: { year_branch: "子", day_branch: "酉" } },
       target_year_activation: {},
       spouse_palace_year_relations: null,
     },
-    career: { structure_groups: {}, interpretation_cards: [], target_year: {} },
+    career: { structure_groups: {}, interpretation_cards: [], target_year: { year: 2026 } },
     highlights: [],
   });
 }
