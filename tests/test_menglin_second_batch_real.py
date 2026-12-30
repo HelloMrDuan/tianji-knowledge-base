@@ -81,10 +81,11 @@ class MenglinSecondRealTests(unittest.TestCase):
             'dream.term.menglin_face_to_face_weeping',
             'dream.term.menglin_cry_aloud_tears_flowing',
         ]
+        ids += ['dream.term.menglin_boat_inside_room', 'dream.term.menglin_boat_watch_sun_moon', 'dream.term.menglin_board_boat_cross_ferry', 'dream.term.menglin_drink_on_boat', 'dream.term.menglin_lie_in_small_boat', 'dream.term.menglin_cabin_leak_wets_clothes', 'dream.term.menglin_capsized_river_rescued_ashore', 'dream.term.menglin_favorable_sail_reaches_shore']
         self.assertEqual([t['id'] for t in b['terms']],ids)
         concept=next(c for c in b['concepts'] if c['id']=='dream.concept.traditional_variant_v1')
         self.assertEqual(concept['attributes']['reviewed_term_ids'],ids)
-        self.assertEqual(len(b['rules']),50)
+        self.assertEqual(len(b['rules']),58)
         self.assertTrue(all(rule['execution_status']=='partially_structured' for rule in b['rules']))
         self.assertTrue(all(not t['attributes']['ai_enabled'] and not t['attributes']['public_enabled'] for t in b['terms']))
         for key in ('v2','v4','v6'):

@@ -437,6 +437,20 @@ _MENGLIN5_SCENES = {
 }
 
 
+# Sixth-batch prospective exact boat scenes. This local candidate is not
+# admitted unless the verified private term and reviewed index authorize it.
+_MENGLIN6_SCENES = {
+    'dream.term.menglin_boat_inside_room': re.compile('(?:我|自己)?(?:在|于)?(?:房间|屋内|房内|室内)(?:里|中)?(?:乘船|坐船|乘舟)'),
+    'dream.term.menglin_boat_watch_sun_moon': re.compile('(?:我|自己)?(?:乘船|坐船|乘舟)(?:时|途中)?(?:看|观看)(?:见|到|着)?(?:太阳和月亮|日月|太阳与月亮)'),
+    'dream.term.menglin_board_boat_cross_ferry': re.compile('(?:我|自己)?(?:登舟|登船|上船)(?:后)?(?:渡过|渡|通过)(?:古代)?关津'),
+    'dream.term.menglin_drink_on_boat': re.compile('(?:我|自己)?(?:在|于)?(?:船上|船中|舟中)(?:喝酒|饮酒)'),
+    'dream.term.menglin_lie_in_small_boat': re.compile('(?:我|自己)?(?:躺|卧)(?:在|于)(?:一艘|一叶|一条)?(?:小舟|小船)(?:里|中|上)'),
+    'dream.term.menglin_cabin_leak_wets_clothes': re.compile('(?:我|自己)?(?:在)?船舱(?:里|中)?(?:漏水|水漏)(?:并且|并|且|后|而)?(?:弄湿|打湿|沾湿)(?:了)?(?:我|自己)?(?:的)?衣服'),
+    'dream.term.menglin_capsized_river_rescued_ashore': re.compile('(?:我|自己)?(?:在)?(?:江中|江里)(?:船翻了|翻船|覆舟)(?:后|随后|然后)?(?:被|由)(?:另一艘船|另一条船|别的船)(?:救上岸|救扶登岸|救到岸上)'),
+    'dream.term.menglin_favorable_sail_reaches_shore': re.compile('(?:我|自己)?(?:顺帆达岸|乘帆船顺风到岸|坐帆船顺风抵达岸边|乘帆船顺风靠岸)'),
+}
+
+
 def _menglin3_matches(term_id, clauses, *, patterns=_MENGLIN3_SCENES,
                       method="bounded_menglin3_scene_after_dream_frame",
                       frame_pattern=_MENGLIN2_FRAME,
@@ -478,6 +492,11 @@ def _menglin3_matches(term_id, clauses, *, patterns=_MENGLIN3_SCENES,
 
 
 def _scene_matches(term_id, attrs, clauses):
+    if term_id in _MENGLIN6_SCENES:
+        return _menglin3_matches(term_id, clauses, patterns=_MENGLIN6_SCENES,
+                                 method="bounded_menglin6_scene_after_dream_frame",
+                                 frame_pattern=_MENGLIN5_FRAME,
+                                 explicit_self_pattern=_MENGLIN5_EXPLICIT_SELF)
     if term_id in _MENGLIN5_SCENES:
         return _menglin3_matches(term_id, clauses, patterns=_MENGLIN5_SCENES,
                                  method="bounded_menglin5_scene_after_dream_frame",

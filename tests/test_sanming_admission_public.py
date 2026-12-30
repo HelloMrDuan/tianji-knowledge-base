@@ -10,10 +10,10 @@ ROOT=Path(__file__).resolve().parents[1]
 OLD_SOURCE="67bf9cfe4d8809b19a49540c7d163307c56567b0b849ba656cc39ae66455452c"
 OLD_AUDIT="44b0c00fbcbfae4269b6c6f517a37435878cd39b6e9773079aa6c238034b9fcc"
 DREAM_IDS={"dream.source.menglin-harvard-v2","dream.source.menglin-harvard-v6","dream.source.menglin-harvard-v4"}
-# Fifth batch: same v6 source; reviewed scope appended and excerpt pin updated only.
-DREAM_SOURCE="7d35758900192353c78c74edb13538e79b3279336d26f7c7fc19470d7749e3ec"
-# Fifth batch: same v6 source; reviewed scope appended and excerpt pin updated only.
-DREAM_AUDIT="13e9116f4d6cc8aca10906e3a98caf5bfce56b92228901ecd2b8553d0367f5d9"
+# Sixth batch: same v6 source; reviewed scope appended and excerpt pin updated only.
+DREAM_SOURCE="6f42a64354bd07973878719a13d78b154a980d301642e7b9598827595749d024"
+# Sixth batch: same v6 source; reviewed scope appended and excerpt pin updated only.
+DREAM_AUDIT="82e8178af6828cc9fb02e9ce0030454086cc1c463002681a6828b90111a237ef"
 DREAM_THIRD_IDS={"dream.source.menglin-harvard-"+v for v in ("v9","v10","v7","v8")}
 DREAM_THIRD_SOURCE="122ae1de7bcf792e58c7b2aee081e972202f6fb5a3809be23cddb224cafa7ca1"
 DREAM_THIRD_AUDIT="280716f5daf9602f6a61c7c6cca729e99f5f850edd63bbe3862f6f9b311212a1"
@@ -91,6 +91,13 @@ class FormalSourceTest(unittest.TestCase):
             src=copy.deepcopy(self.src)
             next(x for x in src["sources"] if x["source_id"]==sid)["title"]="unexpected mutation"
             with self.assertRaises(AssertionError):verify_registry(src,self.audit)
+        for key in ("sha256","review_scope"):
+            src=copy.deepcopy(self.src)
+            next(x for x in src["sources"] if x["source_id"]=="dream.source.menglin-harvard-v6")[key]="unexpected mutation"
+            with self.assertRaises(AssertionError):verify_registry(src,self.audit)
+        aud=copy.deepcopy(self.audit)
+        next(x for x in aud["lineages"] if x["source_id"]=="dream.source.menglin-harvard-v6")["review_basis"]="unexpected mutation"
+        with self.assertRaises(AssertionError):verify_registry(self.src,aud)
     def test_new_pdf_and_source_body_pin_tamper(self):
         for key in ("pdf_sha256","sha256"):
             src=copy.deepcopy(self.src)

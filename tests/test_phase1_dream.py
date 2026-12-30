@@ -18,8 +18,8 @@ class DreamKnowledgeTests(unittest.TestCase):
         cls.bundle = next(b for b in cls.model['bundles'] if b['domain'] == 'dream')
 
     def test_twelve_reviewed_scenes_extend_existing_model_without_a_chart_engine(self):
-        self.assertEqual(len(self.bundle['terms']), 50)
-        self.assertEqual(len(self.bundle['rules']), 50)
+        self.assertEqual(len(self.bundle['terms']), 58)
+        self.assertEqual(len(self.bundle['rules']), 58)
         self.assertEqual(self.bundle['classics'][0]['body_stage'], 'quarantine')
         self.assertNotIn('dream', PROVIDERS)
         self.assertTrue(all(r['execution_status'] == 'partially_structured' for r in self.bundle['rules']))

@@ -175,7 +175,7 @@ class ApplicationRecordSealedTest(unittest.TestCase):
             "menglin_chongzhen_v4_reviewed_excerpts.txt":
                 "9679fa932d22248191c9b80b45f88bbb228cdc5d45a1d351ff2eb48a99cdfdf0",
             "menglin_chongzhen_v6_reviewed_excerpts.txt":
-                "6efdbbb98ddd95260bc16f2d15026bd38f4253aaf537c1c8e0a73f019c86e46b",
+                "882d06169fb7db6e6ba9584c6810d79cfae9e84883cb53973d863ae16498668d",
             "menglin_chongzhen_v7_reviewed_excerpts.txt":
                 "b851915c35ac3897b612f03bf55fedaec885c6b7895a948336c2ee46164c2add",
             "menglin_chongzhen_v8_reviewed_excerpts.txt":

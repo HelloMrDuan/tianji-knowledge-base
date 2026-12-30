@@ -48,12 +48,12 @@ class Batch04RegistrationTests(unittest.TestCase):
     def test_reviewed_set_stays_at_twelve(self):
         model = validate_knowledge(ROOT)
         bundle = next(b for b in model['bundles'] if b['domain'] == 'dream')
-        self.assertEqual(len(bundle['terms']), 50)
-        self.assertEqual(len(bundle['rules']), 50)
+        self.assertEqual(len(bundle['terms']), 58)
+        self.assertEqual(len(bundle['rules']), 58)
         concept = next(c for c in bundle['concepts']
                        if c['id'] == 'dream.concept.traditional_variant_v1')
         ids = concept['attributes']['reviewed_term_ids']
-        self.assertEqual(len(ids), 50)
+        self.assertEqual(len(ids), 58)
         # TJ-031.57 batch 2a admitted six more narrow scenes (12 -> 18);
         # death/revival remain reviewed, the set now ends with the last
         # two batch-05 admissions.

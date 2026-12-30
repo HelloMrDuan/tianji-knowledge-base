@@ -50,6 +50,7 @@ for (const route of pages) {
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   });
   test(`${route.url} refuses malformed and stale catalogue replies`,async ({page})=>{
+    await page.route("**/api/v1/ai/status", r => r.fulfill({json:{api_version:"v1",ai_enabled:false,vendor_available:false,vendors:[],message:"AI 解读尚未启用"}}));
     await page.goto(route.url);
     const section = page.getByLabel(route.section);
     const opener=section.getByRole("button",{name:"独立查阅蛇咬人原典",exact:true});
