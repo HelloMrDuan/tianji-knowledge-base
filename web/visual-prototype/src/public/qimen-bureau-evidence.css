@@ -1,0 +1,26 @@
+.public-app .qimen-bureau-evidence {min-width:0;max-width:100%;margin:18px 0;padding:14px;border:1px solid var(--panel-border);border-radius:8px;background:var(--panel);color:var(--panel-ink);overflow-wrap:anywhere}
+.public-app .qimen-bureau-evidence :is(h3,p,dt,dd,summary,strong,small) {color:var(--panel-ink)}
+.public-app .qimen-bureau-evidence h3 {margin:0 0 8px;font-size:18px}
+.public-app .qimen-bureau-evidence p {margin:6px 0;font-size:13px;line-height:1.65}
+.public-app .qimen-bureau-evidence .qimen-bureau-facts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.public-app .qimen-bureau-facts>div {display:block;min-width:0;padding:8px;border:1px solid var(--panel-border);border-radius:5px}
+.public-app .qimen-bureau-facts dt {font-size:12px;line-height:1.5}
+.public-app .qimen-bureau-facts dd {display:block;margin:4px 0 0;font-size:15px;line-height:1.45;font-weight:600;overflow-wrap:anywhere}
+.public-app .qimen-bureau-facts dd:not([data-qimen-bureau-state="available"]) {font-size:12px;font-weight:400}
+.public-app .qimen-bureau-citations {border-top:1px solid var(--panel-border);padding-top:6px}
+.public-app .qimen-bureau-citations summary {cursor:pointer;min-height:44px;padding:12px 0;box-sizing:border-box;font-weight:600;line-height:1.5}
+.public-app .qimen-bureau-citations summary:focus-visible {outline:2px solid var(--gold);outline-offset:2px}
+.public-app .qimen-bureau-citations blockquote {margin:10px 0;border-left:2px solid var(--gold);padding:6px 10px;color:var(--panel-ink)}
+.public-app .qimen-bureau-citations blockquote :is(strong,p) {white-space:pre-wrap;overflow-wrap:anywhere}
+.public-app .qimen-bureau-citations small {display:block;font-size:12px;line-height:1.5}
+@media(max-width:420px) {
+ .public-app .qimen-bureau-evidence {padding:10px}
+ .public-app .qimen-bureau-evidence .qimen-bureau-facts {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+}
+@media(max-width:280px) {.public-app .qimen-bureau-evidence .qimen-bureau-facts {grid-template-columns:minmax(0,1fr)}}
+/* The input page embeds this semantic panel inside a paper form even at
+   night; the detail page uses its own muted paragraph defaults. */
+html[data-theme="night"] .public-app .entry-result .qimen-bureau-evidence h3,
+.public-app :is(.entry-result,.template-state) .qimen-bureau-evidence :is(p,dt,dd,summary,strong,small) {
+ color:var(--panel-ink)
+}
