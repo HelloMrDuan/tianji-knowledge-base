@@ -23,12 +23,12 @@ class MenglinSeventhRealTests(unittest.TestCase):
             self.assertEqual(term['attributes']['scene'],label);self.assertEqual(term['source_refs'][0]['source_id'],SOURCE);self.assertEqual(term['source_refs'][0]['original_text'],quote);self.assertEqual(term['attributes']['original_text_short_quote'],quote);self.assertIn(quote.encode('utf-8'),body);self.assertFalse(term['attributes']['ai_enabled']);self.assertFalse(term['attributes']['public_enabled'])
     def test_new_exact_scenes_and_near_misses_both_routes(self):
         client=TestClient(create_app(admin_read_token='sealed-fixture'));scenarios=[]
-        # Two negatives for the *new* scene intentionally preserve older
+        # Three negatives for the *new* scene intentionally preserve older
         # exact cultural matches. Pin their old identities, and use the
         # validated sealed records for their prior exact quote and scene.
         model=validate_knowledge(ROOT);bundle=next(b for b in model['bundles'] if b['domain']=='dream')
         old_by_id={t['id']:t for t in bundle['terms'][:58]}
-        legacy={'梦见群鱼游水':'dream.term.fish','梦见铺被褥':PREFIX+'lay_bedding'}
+        legacy={'梦见群鱼游水':'dream.term.fish','梦见铺被褥':PREFIX+'lay_bedding','梦见钓到一条大鱼':PREFIX+'caught_big_fish'}
         for key,(positives,negatives) in CASES.items():
             scenarios.extend((text,(key,)) for text in positives);scenarios.extend((text,()) for text in negatives)
         scenarios.append(('我梦见披被作衣裳，然后我又梦见将褥作被',('blanket_worn_as_clothing','mattress_used_as_quilt')))
