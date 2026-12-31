@@ -19,8 +19,8 @@ class MenglinFifthRealTests(unittest.TestCase):
         m = validate_knowledge(ROOT)
         b = next(b for b in m['bundles'] if b['domain'] == 'dream')
         expected = [PREFIX + key for key in QUOTES]
-        self.assertEqual(len(b['terms']), 58)
-        self.assertEqual(len(b['rules']), 58)
+        self.assertEqual(len(b['terms']), 63)
+        self.assertEqual(len(b['rules']), 63)
         self.assertEqual([t['id'] for t in b['terms'][48:50]], expected)
         self.assertEqual(b['concepts'][0]['attributes']['reviewed_term_ids'], [t['id'] for t in b['terms']])
         source = m['sources'][SOURCE]

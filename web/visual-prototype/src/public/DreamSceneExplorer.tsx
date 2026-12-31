@@ -65,6 +65,11 @@ export const DREAM_SCENE_EXAMPLES = [
   {"label": "船舱漏水沾衣", "scene": "船舱漏水沾衣", "category": "舟船", "glyph": "舟", "hint": "船舱漏水并沾湿衣服", "example": "梦见船舱漏水弄湿我的衣服"},
   {"label": "江中覆舟获另一船救上岸", "scene": "江中覆舟获另一船救上岸", "category": "舟船", "glyph": "舟", "hint": "本人江中覆舟，由另一船救扶上岸", "example": "梦见我在江里翻船后被另一艘船救上岸"},
   {"label": "顺帆达岸", "scene": "顺帆达岸", "category": "舟船", "glyph": "舟", "hint": "明确帆船顺风并达岸", "example": "梦见顺帆达岸"},
+  {"label": "大鱼在盆水中跳跃", "scene": "大鱼在盆水中跳跃", "category": "物品", "glyph": "盆", "hint": "鱼在盆里的水中跳跃，不等于鱼游泳、钓鱼或鱼跃出水面。", "example": "梦见一条大鱼在水盆里跳跃"},
+  {"label": "洗澡后挂浴巾于门上", "scene": "洗澡后挂浴巾于门上", "category": "物品", "glyph": "巾", "hint": "洗澡与把巾挂到门上均需明确；不匹配泛洗澡或单独挂巾场景。", "example": "梦见我洗澡后把浴巾挂在门上"},
+  {"label": "披被子当衣服", "scene": "披被子当衣服", "category": "物品", "glyph": "被", "hint": "将被子披作衣服，不能扩展为正常盖被、穿衣或被褥类泛释。", "example": "梦见披被作衣裳"},
+  {"label": "把褥子当被子盖", "scene": "把褥子当被子盖", "category": "物品", "glyph": "褥", "hint": "明确把褥子用作被子，不匹配反向使用、普通盖被或铺褥；不保留相邻吉凶字样。", "example": "梦见将褥作被"},
+  {"label": "与人相对举杯", "scene": "与人相对举杯", "category": "物品", "glyph": "杯", "hint": "明确彼此相向举杯，不意味着实际饮酒、祝酒、关系结果或现实事件。", "example": "梦见举杯相向"},
 ] as const;
 
 type Example = typeof DREAM_SCENE_EXAMPLES[number];

@@ -10,8 +10,8 @@ test("fifty verified dream example cards populate inputs without canned answers"
   });
   await page.goto("/dream-culture");
   const library = page.getByLabel("已审核梦象示例");
-  await expect(library.getByRole("button", { name: /^填入.*梦境示例$/ })).toHaveCount(58);
-    await expect(library.getByRole("button", { name: /^独立查阅.*原典$/ })).toHaveCount(58);
+  await expect(library.getByRole("button", { name: /^填入.*梦境示例$/ })).toHaveCount(63);
+    await expect(library.getByRole("button", { name: /^独立查阅.*原典$/ })).toHaveCount(63);
   expect(calls).toHaveLength(0);
 
   await page.getByRole("button", { name: "填入蛇咬梦境示例" }).click();
@@ -37,8 +37,8 @@ test("fifty verified dream example cards populate inputs without canned answers"
 test("verified scene cards remain readable and accessible on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 844 });
   await page.goto("/dream-culture");
-  await expect(page.getByLabel("已审核梦象示例").getByRole("button", { name: /^填入.*梦境示例$/ })).toHaveCount(58);
-    await expect(page.getByLabel("已审核梦象示例").getByRole("button", { name: /^独立查阅.*原典$/ })).toHaveCount(58);
+  await expect(page.getByLabel("已审核梦象示例").getByRole("button", { name: /^填入.*梦境示例$/ })).toHaveCount(63);
+    await expect(page.getByLabel("已审核梦象示例").getByRole("button", { name: /^独立查阅.*原典$/ })).toHaveCount(63);
   await page.getByRole("button", { name: "填入游鱼梦境示例" }).click();
   await expect(page.getByLabel("梦境叙述")).toHaveValue("我梦见一群鱼在水里游");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

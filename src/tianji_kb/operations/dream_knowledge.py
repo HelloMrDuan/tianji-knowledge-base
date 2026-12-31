@@ -451,6 +451,17 @@ _MENGLIN6_SCENES = {
 }
 
 
+# Seventh-batch prospective exact household scenes. Existing scene and
+# global affirmation guards are unchanged; canonical review still gates retrieval.
+_MENGLIN7_SCENES = {
+    'dream.term.menglin_big_fish_leaps_in_basin': re.compile('(?:我|自己)?(?:看见|看到)?(?:一条)?大鱼(?:在|于)(?:水盆|盆(?:里|中|内)的水)(?:里|中|内)?(?:跳跃|跃动|跳动)|(?:我|自己)?大鱼跃盆水中'),
+    'dream.term.menglin_bath_towel_on_door': re.compile('(?:我|自己)?(?:洗澡|沐浴)(?:完|后|之后|完后)?(?:又|并且|并|且|随后|然后)?(?:(?:把|将)(?:浴巾|帨巾|毛巾)(?:挂|掛)(?:在|到|于|於)门上|(?:挂|掛)(?:帨巾|浴巾|毛巾)(?:在|于|於)门上)'),
+    'dream.term.menglin_blanket_worn_as_clothing': re.compile('(?:我|自己)?(?:(?:披着|披上|披)(?:被子|被褥|被)(?:当作|当|作|作为)(?:衣服|衣裳)(?:穿)?|(?:把|将)(?:被子|被褥|被)(?:披在身上|披着)(?:当作|当|作|作为)(?:衣服|衣裳)(?:穿)?)'),
+    'dream.term.menglin_mattress_used_as_quilt': re.compile('(?:我|自己)?(?:把|将)(?:床褥|褥子|褥)(?:当作|当|作|作为)(?:被子|被)(?:盖)?'),
+    'dream.term.menglin_raise_cups_facing_each_other': re.compile('(?:举杯相向|(?:我|自己)?(?:与|和|跟)(?:一个|一位)?人(?:(?:面对面|相对)(?:一起|同时)?(?:举杯|举起杯子)|举杯相向))'),
+}
+
+
 def _menglin3_matches(term_id, clauses, *, patterns=_MENGLIN3_SCENES,
                       method="bounded_menglin3_scene_after_dream_frame",
                       frame_pattern=_MENGLIN2_FRAME,
@@ -492,6 +503,11 @@ def _menglin3_matches(term_id, clauses, *, patterns=_MENGLIN3_SCENES,
 
 
 def _scene_matches(term_id, attrs, clauses):
+    if term_id in _MENGLIN7_SCENES:
+        return _menglin3_matches(term_id, clauses, patterns=_MENGLIN7_SCENES,
+                                 method="bounded_menglin7_scene_after_dream_frame",
+                                 frame_pattern=_MENGLIN5_FRAME,
+                                 explicit_self_pattern=_MENGLIN5_EXPLICIT_SELF)
     if term_id in _MENGLIN6_SCENES:
         return _menglin3_matches(term_id, clauses, patterns=_MENGLIN6_SCENES,
                                  method="bounded_menglin6_scene_after_dream_frame",
