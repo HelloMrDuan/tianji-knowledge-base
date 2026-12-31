@@ -62,7 +62,7 @@ jobs:
         run: CI=true npm test -- tests/period-date-overview.spec.ts --workers=1 --retries=0
       - name: Run officer wealth controlled contract tests (no sealed backend required)
         working-directory: web/visual-prototype
-        run: CI=true npm test -- tests/bazi-officer-wealth-culture-controlled.spec.ts tests/bazi-shishang-culture-controlled.spec.ts tests/bazi-culture-result-order-controlled.spec.ts --workers=1 --retries=0
+        run: CI=true npm test -- tests/bazi-officer-wealth-culture-controlled.spec.ts tests/bazi-shishang-culture-controlled.spec.ts tests/bazi-yin-daoshi-culture-controlled.spec.ts tests/bazi-culture-result-order-controlled.spec.ts --workers=1 --retries=0
       - name: Run annual consumer report response identity guard (no sealed backend required)
         working-directory: web/visual-prototype
         run: CI=true npm test -- tests/consumer-annual-response-identity.spec.ts tests/tj03141-narrative-render.spec.ts --workers=1 --retries=0

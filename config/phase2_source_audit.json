@@ -1024,6 +1024,22 @@
       "authority_status": "unverified",
       "grade_ceiling": "C",
       "review_basis": "2026-12-31 两馆藏扫描原页逐字核对论傷官与论食神篇首，仅历史名目及天干示例。国图明万历第10册与哈佛卷五补刊本，沿用既有两馆lineage，不增加独立见证份额，C级上限。"
+    },
+    {
+      "source_id": "bazi.source.sanming-yin-daoshi-nlc-v1",
+      "lineage_group": "sanming-nlc-17605",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "2026-12-31 两馆藏原页逐字核对論印綬与論倒食篇首，仅历史名义及印绶原书举例。沿用国图明万历第10册与哈佛卷五补刊本既有两馆lineage，不增加独立见证份额，C级上限。"
+    },
+    {
+      "source_id": "bazi.source.sanming-yin-daoshi-harvard-v1",
+      "lineage_group": "sanming-harvard-53262215",
+      "edition_status": "unverified",
+      "authority_status": "unverified",
+      "grade_ceiling": "C",
+      "review_basis": "2026-12-31 两馆藏原页逐字核对論印綬与論倒食篇首，仅历史名义及印绶原书举例。沿用国图明万历第10册与哈佛卷五补刊本既有两馆lineage，不增加独立见证份额，C级上限。"
     }
   ],
   "claim_comparisons": [

@@ -77,10 +77,10 @@ class RegistrationTests(unittest.TestCase):
         # E0382 (TJ-012.3《子平真詮》准入): +1 classic (zipingzhenquan), +1 chapter, +1 section (s185).
         knowledge = read_json(
             ROOT / 'data/canonical/bazi/phase1_knowledge.json')
-        self.assertEqual(len(knowledge['classics']), 19)
-        self.assertEqual(len(knowledge['chapters']), 67)
-        self.assertEqual(len(knowledge['sections']), 312)
-        self.assertEqual(len(knowledge['terms']), 102)
+        self.assertEqual(len(knowledge['classics']), 21)
+        self.assertEqual(len(knowledge['chapters']), 71)
+        self.assertEqual(len(knowledge['sections']), 316)
+        self.assertEqual(len(knowledge['terms']), 104)
         self.assertEqual(len(knowledge['rules']), 51)
 
     def test_section_texts_are_verbatim_slices(self):

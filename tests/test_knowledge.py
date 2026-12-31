@@ -43,7 +43,7 @@ class KnowledgeGovernanceTests(unittest.TestCase):
         # C:96→C:97，非放宽断言。
         # 2026-12-26 梦林玄解新登记两分册C级同谱系来源：103→105、C97→99，D6不变；旧来源不变。
         # 2026-12-27 三命四条维持109/103；梦林第二批+1、八宅+2、六壬+2，独立C级来源合计109→114、C103→108，D6不变。
-        self.assertEqual(len(sources_obj['sources']), 127)
+        self.assertEqual(len(sources_obj['sources']), 129)
         validator.validate(sources_obj)
         base = copy.deepcopy(sources_obj['sources'][0])
 

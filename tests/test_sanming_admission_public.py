@@ -112,7 +112,7 @@ SHISHANG_IDS={'bazi.source.sanming-shishang-nlc-v1', 'bazi.source.sanming-shisha
 SHISHANG_SOURCE='74eb57492734e589908a459eb50346d5a89a5cb2903353d75d5c1ceca50e67b5'
 SHISHANG_AUDIT='5c0b5a1b97a8393662b4162350dcc964d63776285550ae318c108778ce58b579'
 
-def verify_registry(src,audit):
+def _verify_registry_before_yin_daoshi(src,audit):
     rows=src["sources"]; lineages=audit["lineages"]
     by_id={r["source_id"]:r for r in rows}; derived={r["source_id"]:r for r in lineages}
     assert len(rows)==len(by_id)==len(lineages)==len(derived)==127
@@ -131,6 +131,28 @@ def verify_registry(src,audit):
         else:
             assert row["catalog_id"]=="NLC892-411999029701-67241"
             assert all(row[k]!=prior[k] for k in ("catalog_id","path","pdf_sha256","url"))
+        assert row["commit"] is None and row["blob_sha"] is None
+        assert line["lineage_group"]==derived[prev]["lineage_group"] and line["grade_ceiling"]=="C"
+        assert line["edition_status"]==line["authority_status"]=="unverified"
+
+YIN_DAOSHI_IDS={'bazi.source.sanming-yin-daoshi-nlc-v1', 'bazi.source.sanming-yin-daoshi-harvard-v1'}
+YIN_DAOSHI_SOURCE='a1b7d8fc4eb21877fed43667d294304e31042fb1d8f3ed3c12576ec484061770'
+YIN_DAOSHI_AUDIT='b1977078113e992baea25cdfc7a88017bbc5a036ac1758b5df704f0e7f48c172'
+
+def verify_registry(src,audit):
+    rows=src["sources"]; lineages=audit["lineages"]
+    by_id={r["source_id"]:r for r in rows}; derived={r["source_id"]:r for r in lineages}
+    assert len(rows)==len(by_id)==len(lineages)==len(derived)==129
+    assert set(by_id)==set(derived) and YIN_DAOSHI_IDS<=set(by_id)
+    assert collections.Counter(r["evidence_level"] for r in rows)=={"C":123,"D":6}
+    assert digest([by_id[sid] for sid in YIN_DAOSHI_IDS])==YIN_DAOSHI_SOURCE
+    assert digest([derived[sid] for sid in YIN_DAOSHI_IDS])==YIN_DAOSHI_AUDIT
+    _verify_registry_before_yin_daoshi(dict(src,sources=[r for r in rows if r["source_id"] not in YIN_DAOSHI_IDS]),dict(audit,lineages=[r for r in lineages if r["source_id"] not in YIN_DAOSHI_IDS]))
+    for sid in YIN_DAOSHI_IDS:
+        prev=sid.replace("sanming-yin-daoshi","sanming-shishang")
+        row=by_id[sid]; prior=by_id[prev]; line=derived[sid]
+        assert all(row[k]==prior[k] for k in ("repository","public_domain","provenance_kind","evidence_level","kind","catalog_id","path","pdf_sha256","url"))
+        assert all(row[k]!=prior[k] for k in ("sha256","content_path","review_scope"))
         assert row["commit"] is None and row["blob_sha"] is None
         assert line["lineage_group"]==derived[prev]["lineage_group"] and line["grade_ceiling"]=="C"
         assert line["edition_status"]==line["authority_status"]=="unverified"
@@ -181,6 +203,16 @@ class FormalSourceTest(unittest.TestCase):
 
     def test_shishang_source_scope_tamper(self):
         for sid in SHISHANG_IDS:
+            for field in ("sha256","pdf_sha256","content_path","review_scope"):
+                src=copy.deepcopy(self.src)
+                next(x for x in src["sources"] if x["source_id"]==sid)[field]="tampered"
+                with self.assertRaises(AssertionError):verify_registry(src,self.audit)
+            aud=copy.deepcopy(self.audit)
+            next(x for x in aud["lineages"] if x["source_id"]==sid)["lineage_group"]="tampered"
+            with self.assertRaises(AssertionError):verify_registry(self.src,aud)
+
+    def test_yin_daoshi_exact_new_scope_tamper(self):
+        for sid in YIN_DAOSHI_IDS:
             for field in ("sha256","pdf_sha256","content_path","review_scope"):
                 src=copy.deepcopy(self.src)
                 next(x for x in src["sources"] if x["source_id"]==sid)[field]="tampered"

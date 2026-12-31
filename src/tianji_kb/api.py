@@ -605,6 +605,14 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
         return JSONResponse(content=lookup(request.name,load_catalog(ROOT)['model']),
                             headers={'Cache-Control':'no-store'})
 
+    @app.post('/api/v1/bazi/yin-daoshi-culture',tags=['public-culture'])
+    def bazi_yin_daoshi_culture(request: BaziFourNameCultureRequest):
+        from .bazi_yin_daoshi_culture import lookup, valid
+        if not valid(request.name):
+            raise HTTPException(422,detail='请选择印绶或倒食')
+        return JSONResponse(content=lookup(request.name,load_catalog(ROOT)['model']),
+                            headers={'Cache-Control':'no-store'})
+
     @app.post('/api/v1/liuren/month-general-culture',tags=['public-culture'])
     def liuren_month_general_culture(request: LiurenMonthGeneralCultureRequest):
         from .liuren_month_general_culture import lookup, is_valid_pair

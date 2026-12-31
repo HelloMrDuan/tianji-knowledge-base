@@ -17,6 +17,18 @@ class FormalSealedTest(unittest.TestCase):
     def test_bazi_old_new_precise_counts(self):
         m=self.resolver.model
         b=next(b for b in m["bundles"] if b["domain"]=="bazi")
+        # Seventh group: exact add-only scope, prior B144 rows independently pinned.
+        seventh={"classics":2,"chapters":4,"sections":4,"terms":2,"rules":0,"concepts":0}
+        seventh_prior_pins={'classics': '79e5f48fb2c5b01901b61c304e9f4aa6627f0503e2ddbff8f691a8741a099aed', 'chapters': '7c61158fb2b390ded195843c3da609462998fe63937f0dc6bb0194f644de2544', 'sections': '04f9e9d688ec0810116a87b6928df5f011edd1338fc7fd0edbc8aa044a9d59f4', 'terms': '5a48362aaafdfa0f2dbd4c542935c17e21f8b08604613c3927cb1872bc78cdb6', 'rules': '7b27d0e5ec36621ddf094584fc70ae1991bb823a9127a6e85cd372916b7a302a', 'concepts': '56ae695e71c49a6c7e8052b265463d4beda9e05598785270e7530a1bb3fc4844'}
+        before=dict(b)
+        for k,count in seventh.items():
+            group=[x for x in b[k] if ".sanming-yin-daoshi-v1." in x["id"]]
+            self.assertEqual(len(group),count)
+            self.assertEqual(len({x["id"] for x in b[k]}),len(b[k]))
+            if count:self.assertEqual(b[k][-count:],group)
+            before[k]=b[k][:-count] if count else b[k]
+            self.assertEqual(hashlib.sha256(json.dumps(before[k],ensure_ascii=False,sort_keys=True,separators=(",",":")).encode()).hexdigest(),seventh_prior_pins[k])
+        b=before
         # Sixth group: exact append, all prior canonical rows byte-canonical hash unchanged.
         sixth={"classics":2,"chapters":4,"sections":4,"terms":2,"rules":0,"concepts":0}
         sixth_prior_pins={'classics': 'b67d249bdc5c0683ce64d6846ebc3bb250549747ae32de3379b065990b9847c7', 'chapters': 'f2604d0a4ffff4bac52d653c73b10a2c904e785724dd3dc1a33c218f929366e6', 'sections': 'b44a98a014b73c2e58dc55c517752b61651e9b8c2e4427ab8607c0f9af2cc9c4', 'terms': 'f177300bbca762943a64acc49cdf99bc2c4f5ff6745157acdbcae998e0e6e0a8', 'rules': '7b27d0e5ec36621ddf094584fc70ae1991bb823a9127a6e85cd372916b7a302a', 'concepts': '56ae695e71c49a6c7e8052b265463d4beda9e05598785270e7530a1bb3fc4844'}

@@ -99,9 +99,9 @@ class RenRegistrationTests(unittest.TestCase):
         # E0352 (governance tiaohou Canonical construction): +1 classic (qiongtong), +11 chapters, +110 sections (s075-s184), +1 term (tiaohou), +10 rules (r042-r051), +1 contract step, +30 Golden cases (210).
         # E0382 (TJ-012.3《子平真詮》准入): +1 chapter, +1 section (s185),
         # no new terms/rules.
-        self.assertEqual(len(self.bundle['sections']), 312)
-        self.assertEqual(len(self.bundle['chapters']), 67)
-        self.assertEqual(len(self.bundle['terms']), 102)
+        self.assertEqual(len(self.bundle['sections']), 316)
+        self.assertEqual(len(self.bundle['chapters']), 71)
+        self.assertEqual(len(self.bundle['terms']), 104)
         self.assertEqual(len(self.bundle['rules']), 51)
         self.assertEqual(len(self.contract['rules']), 43)
         for section_id in (DEF_SECTION, PROC_SECTION, SEG_SECTION):

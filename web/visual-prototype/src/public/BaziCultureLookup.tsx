@@ -5,6 +5,7 @@ import {BaziGanzhiGlossLookup} from "./BaziGanzhiGlossLookup";
 import {BaziFourNameCulture} from "./BaziFourNameCulture";
 import {BaziOfficerWealthCulture} from "./BaziOfficerWealthCulture";
 import {BaziShishangCulture} from "./BaziShishangCulture";
+import {BaziYinDaoshiCulture} from "./BaziYinDaoshiCulture";
 
 export function BaziCultureLookup() {
   const [ganzhi, setGanzhi]=useState("");
@@ -66,5 +67,5 @@ export function BaziCultureLookup() {
         </section>
       </div>}
     </div>
-  </details><BaziGanzhiGlossLookup /><BaziFourNameCulture /><BaziOfficerWealthCulture /><BaziShishangCulture /></>;
+  </details><BaziGanzhiGlossLookup /><BaziFourNameCulture /><BaziOfficerWealthCulture /><BaziShishangCulture /><BaziYinDaoshiCulture /></>;
 }
