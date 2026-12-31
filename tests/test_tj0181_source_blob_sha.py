@@ -298,6 +298,8 @@ EXPECTED_LIBRARY_SCANS = {
     'bazi.source.sanming-four-name-harvard-v1': ('Harvard-Yenching Library', 'Harvard_drs_53262215_三命通會_v.5卷之五.pdf', 'DRS 53262215 v.5', 'ecf33909cf47822f144f315935e377fd1bc8475533db7497230a2a819b191831', 'data/quarantine/public_domain_snapshots/sanming_four_name/harvard-v1.json', 'd46b099349a2eca345e8357e45e1dc94e6047cd64cf0d78e2d51162321e095ea'),
     "bazi.source.sanming-officer-wealth-nlc-v1": ("National Library of China", "NLC892-411999029701-67240_三命通會_第9冊.pdf", "NLC892-411999029701-67240", "0e67d177f4fe346988f67df33fe82df9df1bdecbd21d359f07716b6b95eda5d1", "data/quarantine/public_domain_snapshots/sanming_officer_wealth/nlc-v1.json", "303f332f7dcd5ca5385df00855724f43e3042f652d9222f3558b6f697e8d5e39"),
     "bazi.source.sanming-officer-wealth-harvard-v1": ("Harvard-Yenching Library", "Harvard_drs_53262215_三命通會_v.5卷之五.pdf", "DRS 53262215 v.5", "ecf33909cf47822f144f315935e377fd1bc8475533db7497230a2a819b191831", "data/quarantine/public_domain_snapshots/sanming_officer_wealth/harvard-v1.json", "cf98c0baa75227ff4adc173e02a48c9788d34ab04b3a4f655e5cdc0d1353b452"),
+    'bazi.source.sanming-shishang-nlc-v1': ('National Library of China', 'NLC892-411999029701-67241_三命通會_第10冊.pdf', 'NLC892-411999029701-67241', 'dd89e728b1bd0e5e84e7696c1fefd199fb923c402a6b65c046003e688866b5b0', 'data/quarantine/public_domain_snapshots/sanming_shishang/nlc-v1.json', '9ee7bb571dfbd146b2b9eed7c409ebdecb5f690be536302e3ecd61b02dc3e8fe'),
+    'bazi.source.sanming-shishang-harvard-v1': ('Harvard-Yenching Library', 'Harvard_drs_53262215_三命通會_v.5卷之五.pdf', 'DRS 53262215 v.5', 'ecf33909cf47822f144f315935e377fd1bc8475533db7497230a2a819b191831', 'data/quarantine/public_domain_snapshots/sanming_shishang/harvard-v1.json', '55f3cfd81915e19a1bdf103674a331585299b760934e0a6b190be7a97c51b18d'),
     # Dec 29: reviewed twelve historical month-general names, same NLC edition but distinct scope.
     'liuren.source.zhinan-nlc-1925-month-general-culture-v1': (
         'National Library of China',
@@ -422,7 +424,7 @@ class Tj0181SourceBlobShaTests(unittest.TestCase):
         by_id = {s["source_id"]: s for s in sources}
         self.assertEqual({s["source_id"] for s in sources
                           if s.get("provenance_kind") == "library_scan"}, LIBRARY_SCAN_NO_BLOB)
-        self.assertEqual(len(LIBRARY_SCAN_NO_BLOB), 23)
+        self.assertEqual(len(LIBRARY_SCAN_NO_BLOB), 25)
         for sid in sorted(LIBRARY_SCAN_NO_BLOB):
             with self.subTest(source_id=sid):
                 self.assertTrue(library_scan_matches_pin(by_id[sid]))

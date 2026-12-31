@@ -355,7 +355,7 @@ class ScopeRegistrationTest(unittest.TestCase):
         # （C:96→C:97、D:6 不变）；本批本身不新增 Source。
         # 2026-12-26 梦林玄解新登记两分册C级同谱系来源：103→105、C97→99，D6不变；旧来源不变。
         # 2026-12-27 三命四条维持109/103；梦林第二批+1、八宅+2、六壬+2，独立C级来源合计109→114、C103→108，D6不变。
-        self.assertEqual(len(SOURCES), 125)
+        self.assertEqual(len(SOURCES), 127)
 
     def test_scope_fragments_present(self) -> None:
         by_id = {s["source_id"]: s for s in SOURCES}

@@ -23,3 +23,9 @@
 #bazi-officer-wealth-culture .bazi-culture-control select,
 #bazi-officer-wealth-culture .bazi-culture-control button{min-height:44px;max-width:100%}
 @media(max-width:480px){#bazi-officer-wealth-culture .bazi-culture-control label{flex-basis:100%}#bazi-officer-wealth-culture .bazi-culture-control select{flex:1 1 100%}}
+
+/* Food and hurting-officer cultural entries share the existing touch layout. */
+#bazi-shishang-culture summary{min-height:44px}
+#bazi-shishang-culture .bazi-culture-control select,
+#bazi-shishang-culture .bazi-culture-control button{min-height:44px;max-width:100%}
+@media(max-width:480px){#bazi-shishang-culture .bazi-culture-control label{flex-basis:100%}#bazi-shishang-culture .bazi-culture-control select{flex:1 1 100%}}

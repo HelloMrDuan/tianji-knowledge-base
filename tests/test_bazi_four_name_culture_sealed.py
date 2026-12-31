@@ -25,6 +25,13 @@ class FourNameSealedTest(unittest.TestCase):
                 self.assertEqual(digest({k:v for k,v in r.items() if k not in ("status","scope","ai_enabled")}),PINS[key])
     def test_exact_additions_and_not_rules(self):
         b=next(x for x in self.resolver.model["bundles"] if x["domain"]=="bazi")
+        before=dict(b)
+        for k,count in {"classics":2,"chapters":4,"sections":4,"terms":2,"rules":0,"concepts":0}.items():
+            group=[r for r in b[k] if ".sanming-shishang-v1." in r["id"]]
+            self.assertEqual(len(group),count)
+            if count:self.assertEqual(b[k][-count:],group)
+            before[k]=b[k][:-count] if count else b[k]
+        b=before
         for k,v in {"classics":2,"chapters":2,"sections":8,"terms":4,"rules":0,"concepts":0}.items():
             group=[r for r in b[k] if "."+MARK+"." in r["id"]]
             self.assertEqual(len(group),v,k)
