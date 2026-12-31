@@ -896,8 +896,7 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
         # calls. The deterministic result is never modified.
         from .ai_interpretation import (
             interpret_scene, is_ai_enabled, resolve_call_fn,
-            to_public_ai_interpretation)
-        from .ai_xiyong_refusal import A_SCENES
+            to_public_ai_interpretation, A_SCENES)
         from .ai_interpret_prompts import SCENES
         scene = request.scene
         if scene not in SCENES:
