@@ -56,3 +56,14 @@
 
 /* Preserve the projected source excerpt literally; wrap even on narrow screens. */
 .public-app .ziwei-palace-source blockquote :is(strong,p) { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* This interactive chart sits inside the fixed paper entry-result card.
+ * Keep both the surface and ink in that palette; avoid dark cards inheriting
+ * the entry's dark paragraph color. The independent full report is unaltered. */
+html[data-theme="night"] .entry-result .ziwei-palace-explorer {
+  --panel: #fffdf6;
+  --panel-ink: #24382e;
+  --panel-muted: #435d50;
+  --panel-border: #dddcd1;
+  --gold: #86612e;
+}

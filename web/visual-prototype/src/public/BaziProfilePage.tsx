@@ -887,7 +887,12 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
         </aside>
       </section>
 
-      <BaziCultureLookup />
+      <div className="bazi-culture-jump">
+        <a className="text-action" href="#bazi-classical-library">
+          独立查阅干支与十神原典 <Icon name="chevron" size={16} />
+        </a>
+        <span>无需填写出生资料</span>
+      </div>
 
       {!result && !loading && (
         <section className="bazi-empty">
@@ -1720,6 +1725,17 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
       {/* TJ-0422 phase 2 slice A: return from the yearly page lands on
           the session-shared timeline before any new calculation here. */}
       {!result && storedDayun && renderDayunSection(storedDayun, true)}
+
+      {/* Independent lookup is not part of this birth-profile result.
+          Keep it after the empty/actual report and preserve its own state. */}
+      <section id="bazi-classical-library" className="bazi-classical-library" aria-labelledby="bazi-classical-library-title" tabIndex={-1}>
+        <header>
+          <span className="eyebrow">典籍 · 历史名目</span>
+          <h2 id="bazi-classical-library-title">传统原典查阅</h2>
+          <p>独立选择干支或名目，查阅已经审定的古籍短引。这不是本次命盘的测算结论。</p>
+        </header>
+        <BaziCultureLookup />
+      </section>
     </div>
   );
 }

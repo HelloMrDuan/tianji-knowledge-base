@@ -606,13 +606,24 @@ test("bottom nav does not occlude results and the page scrolls to the bottom", a
   expect(boxes.navVisible).toBe(true);
   expect(boxes.auditBottom).toBeLessThanOrEqual(boxes.navTop!);
 
-  // 正常滚动到底：滚动位置到达文档底部附近，审计视图仍在视口内。
+  await expect(audit).toBeInViewport();
+
+  // 命盘审计视图仍可滚动到达且不被底栏遮挡；独立原典查阅现在位于其后。
+  const library = page.locator("#bazi-classical-library");
+  await expect(library.getByRole("heading", { name: "传统原典查阅" })).toBeVisible();
+  expect(await audit.evaluate((a) => !!(a.compareDocumentPosition(document.querySelector("#bazi-classical-library")!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  const finalLookup = library.locator("details > summary").last();
+  await expect(finalLookup).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
   const atBottom = await page.evaluate(
     () => window.scrollY + window.innerHeight >= document.body.scrollHeight - 2,
   );
   expect(atBottom).toBe(true);
+  await expect(finalLookup).toBeInViewport();
+  expect(await finalLookup.evaluate((el) => el.getBoundingClientRect().bottom <= document.querySelector(".mobile-bottom-nav")!.getBoundingClientRect().top)).toBe(true);
+  await audit.scrollIntoViewIfNeeded();
   await expect(audit).toBeInViewport();
+  expect(await audit.evaluate((el) => el.getBoundingClientRect().bottom <= document.querySelector(".mobile-bottom-nav")!.getBoundingClientRect().top)).toBe(true);
 });
 
 test("desktop viewport keeps the audit view reachable by scrolling", async ({ page }) => {
