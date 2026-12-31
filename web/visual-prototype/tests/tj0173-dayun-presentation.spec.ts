@@ -93,3 +93,32 @@ test("no role selected: role is not sent and the section is absent", async ({ pa
   expect(captured.scenarioInput?.traditional_role).toBeUndefined();
   await expect(page.locator(".bazi-dayun-presentation")).toHaveCount(0);
 });
+
+test("大运序列存在而当前定位未返回时不把首运冒作当前大运", async ({ page }) => {
+  const captured: { scenarioInput?: any } = {};
+  await stubApis(page, scenarioFixture, captured);
+  await fillQ1(page);
+  await page.locator("#bazi-dayun-role").selectOption("male");
+  await page.getByRole("button", { name: "生成基础档案" }).click();
+  const timeline = page.getByLabel("时间轴总览", { exact: true });
+  const current = timeline.locator("article").filter({ hasText: "当前大运" });
+  await expect(current).toContainText("本次未返回已定位的当期运，不能将首运当作当前大运。");
+  await expect(current).not.toContainText("第 1 运 辛酉");
+  await expect(page.locator(".bazi-dayun-presentation")).toContainText("第 1 运 辛酉");
+});
+
+test("当前定位返回已定位大运时仍如实显示后端的运序号和干支", async ({ page }) => {
+  const captured: { scenarioInput?: any } = {};
+  const located = JSON.parse(JSON.stringify(scenarioFixture));
+  // 仅为局部契约测试注入定位输出，不冒称真实命盘计算。
+  located.result.current_period = {
+    status: "determined", period_index: 3, period_ganzhi: "癸亥",
+    method: "sanming", observation: "1990-07-01T12:00:00+08:00",
+  };
+  await stubApis(page, located, captured);
+  await fillQ1(page);
+  await page.locator("#bazi-dayun-role").selectOption("male");
+  await page.getByRole("button", { name: "生成基础档案" }).click();
+  const timeline = page.getByLabel("时间轴总览", { exact: true });
+  await expect(timeline.locator("article").filter({ hasText: "当前大运" })).toContainText("按三命通会口径，第 3 运 癸亥");
+});

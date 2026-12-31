@@ -90,3 +90,30 @@ test("section is absent when the scenario response carries no presentation", asy
   await expect(page.locator(".bazi-pillars article")).toHaveCount(4);
   await expect(page.locator(".bazi-xiyong-presentation")).toHaveCount(0);
 });
+
+test("扶抑研究区使用病药中文对名并保留效力未裁定", async ({ page }) => {
+  await stubApis(page, scenarioFixture);
+  await submitG1(page);
+  await switchToPro(page);
+  const research = page.locator(".bazi-detail-section[aria-label='扶抑现代层研究']");
+  await expect(research).toContainText("两对结构候选，去病效力未裁定；已触发：第一对（财—比劫—官杀）");
+  await expect(research).not.toContainText("wealth_peer_officer");
+  await expect(research).not.toContainText("foodwound_seal_wealth");
+  await expect(research).toContainText("统一喜用结论暂不可判");
+});
+
+test("病药第二对及未知对只呈现可读标识，不增加效力判定", async ({ page }) => {
+  // 受控变形：只校验摘要转写，不代表真实计算可同时命中两对。
+  const response = JSON.parse(JSON.stringify(scenarioFixture));
+  const pairs = response.result.xiyong_presentation.blocks.bingyao.pairs;
+  pairs[1].status = "triggered";
+  pairs.push({ pair_id: "unknown_internal_pair", status: "triggered" });
+  await stubApis(page, response);
+  await submitG1(page);
+  await switchToPro(page);
+  const research = page.locator(".bazi-detail-section[aria-label='扶抑现代层研究']");
+  await expect(research).toContainText("已触发：第一对（财—比劫—官杀）、第二对（食伤—印—财）、未识别的病药对");
+  await expect(research).not.toContainText("unknown_internal_pair");
+  await expect(research).toContainText("去病效力未裁定");
+  await expect(research).toContainText("统一喜用结论暂不可判");
+});
