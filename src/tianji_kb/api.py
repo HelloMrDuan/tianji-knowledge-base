@@ -895,7 +895,9 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
         # response is the honest not_enabled shape with zero model
         # calls. The deterministic result is never modified.
         from .ai_interpretation import (
-            interpret_scene, is_ai_enabled, resolve_call_fn)
+            interpret_scene, is_ai_enabled, resolve_call_fn,
+            to_public_ai_interpretation)
+        from .ai_xiyong_refusal import A_SCENES
         from .ai_interpret_prompts import SCENES
         scene = request.scene
         if scene not in SCENES:
@@ -1006,6 +1008,18 @@ def create_app(provider=None,*,explanation_timeout=None,admin_read_token=None,ad
                 rate_store.refund(user_token=anon_token, scene=scene)
             except Exception:
                 pass
+        # The HTTP handler returns one complete, validated result,
+        # never raw provider chunks. Guard this final boundary as well
+        # as the service; a future malformed caller cannot bypass A.
+        if scene in A_SCENES:
+            try:
+                result = to_public_ai_interpretation(
+                    result, expected_scene=scene, deterministic=deterministic,
+                    evidence=evidence)
+            except ValueError:
+                raise HTTPException(503, detail={
+                    'code': 'invalid_ai_interpretation',
+                    'message': 'AI interpretation unavailable'}) from None
         response = AiInterpretResponse.model_validate(result)
         return JSONResponse(content=response.model_dump(),
                             headers={'Cache-Control': 'no-store'})

@@ -458,9 +458,14 @@ def project_execution(data):
         if _ai_candidate is not None:
             _ai_module = importlib.import_module(
                 '.ai_interpretation', __package__)
-            if _ai_module.is_valid_public_ai_interpretation(_ai_candidate):
+            _ai_scene = ("bazi" if data.get('scenario_id') == "bazi-profile"
+                         else data.get('scenario_id'))
+            _ai_context = dict(expected_scene=_ai_scene,
+                               deterministic=data['result'],
+                               evidence=data.get('evidence'))
+            if _ai_module.is_valid_public_ai_interpretation(_ai_candidate, **_ai_context):
                 scoped_ai_interpretation = \
-                    _ai_module.to_public_ai_interpretation(_ai_candidate)
+                    _ai_module.to_public_ai_interpretation(_ai_candidate, **_ai_context)
     aliases = _Aliases(data['evidence'])
     fact_data = data
     if data.get('scenario_id') == 'compatibility' and \

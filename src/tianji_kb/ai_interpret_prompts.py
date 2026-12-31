@@ -38,6 +38,11 @@ import copy
 import json
 import re
 
+from .ai_xiyong_refusal import (
+    A_SCENES, A_BOUNDARY_SENTENCES, admitted_fact_lines,
+    reviewed_quote_records, text_admitted,
+)
+
 # Scene -> deterministic source. Scenario scenes re-execute the real
 # scenario server-side (api.py); domain scenes re-execute the real
 # domain engine. The client never supplies the deterministic payload.
@@ -337,7 +342,30 @@ def build_interpret_prompt(scene, deterministic, *, evidence=None,
                 title = record.get("classic_title")
                 if isinstance(title, str) and title:
                     allowed_titles.add(title)
-        facts_text = json.dumps(facts, ensure_ascii=False)
+        # TJ-013.2 A: explicit output contract. Evidence from the
+        # public two-system presentation is separately bound by the
+        # deterministic builder; include its already-admitted titles
+        # and short quotes for the existing citation validator.
+        if scene in A_SCENES:
+            for record in reviewed_quote_records(deterministic, evidence).values():
+                evidence_texts.append(record["original_text"])
+                allowed_titles.add(record["classic_title"])
+                allowed_titles.add(record["classic_title"].removeprefix("《").removesuffix("》"))
+        if scene in A_SCENES:
+            # Do not transmit research_reference, raw strength/score or
+            # unsupported candidate values merely because they were
+            # included in a public presentation. Only the reviewed
+            # text units available for selection are model inputs.
+            facts_text = json.dumps({
+                "presentations": list(facts),
+                "allowed_boundary_sentences": list(A_BOUNDARY_SENTENCES),
+                "admitted_fact_lines": list(admitted_fact_lines(scene, deterministic)),
+                "source_titles": sorted(allowed_titles),
+                "reviewed_short_quotes": list(reviewed_quote_records(
+                    deterministic, evidence).values())[:24],
+            }, ensure_ascii=False)
+        else:
+            facts_text = json.dumps(facts, ensure_ascii=False)
         if len(facts_text) > _MAX_FACT_CHARS:
             facts_text = facts_text[:_MAX_FACT_CHARS] + "……"
         instruction = _PERIOD_SCENE_INSTRUCTIONS.get(scene)
@@ -346,6 +374,15 @@ def build_interpret_prompt(scene, deterministic, *, evidence=None,
                 "请把以上结果写成一段自然、完整、可读的中文解读：把算出的结构、"
                 "格局与用神含义讲清楚，讲清哪些是已算出的、哪些暂不可判断。"
                 "不要重复罗列字段，不要新增任何判断，不要预测财富、婚期与吉凶。"
+            )
+        if scene in A_SCENES:
+            # Do not instruct the model to explain "格局与用神" freely.
+            # Any new prose, including a new implied connection, is refused.
+            if scene not in _PERIOD_SCENE_INSTRUCTIONS:
+                instruction = "统一喜用结论恒拒判，不得根据局部强弱、调候或病药推定统一结论。"
+            instruction += (
+                "\n本场景只可完整复述上述边界句与已审事实原句，不得拼接半句、增写连接词或改写含义。"
+                "如引用已审原典，请先写不作个人判断的文化范围句，再用固定格式典籍原文：「原文」。"
             )
         user_prompt = (
             "[场景]" + label + "\n"
@@ -386,7 +423,8 @@ class InterpretValidationError(ValueError):
         super().__init__(message or code)
 
 
-def verify_interpretation_text(text, *, evidence_texts=(), allowed_titles=()):
+def verify_interpretation_text(text, *, evidence_texts=(), allowed_titles=(),
+                               scene=None, deterministic=None, evidence=None):
     """Validate model text against the hard rules.
 
     Returns the verified citations: ``[{quote, source_title}]`` for
@@ -430,6 +468,11 @@ def verify_interpretation_text(text, *, evidence_texts=(), allowed_titles=()):
                 "citation_not_verbatim",
                 "model text quotes text not present in the evidence")
         citations.append({"quote": span, "source_title": ""})
+    if scene in A_SCENES:
+        if not text_admitted(scene, clean, deterministic, evidence):
+            raise InterpretValidationError(
+                "unreviewed_bazi_ai_text",
+                "reply is outside the admitted Bazi-scene fact and refusal sentences")
     return citations
 
 
