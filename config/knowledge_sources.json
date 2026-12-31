@@ -2496,12 +2496,12 @@
       "retrieved_at": "2026-12-27",
       "content_path": "data/quarantine/public_domain_snapshots/harvard/menglin_chongzhen_v7_reviewed_excerpts.txt",
       "content_format": "text",
-      "sha256": "b851915c35ac3897b612f03bf55fedaec885c6b7895a948336c2ee46164c2add",
+      "sha256": "48f193fa21d8dd2b70cfa6e73fd290b9fad36b35a46dd94bf0573b8af5c0cad0",
       "blob_sha": null,
       "evidence_level": "C",
       "kind": "classical",
       "rights_basis": "1628–1644明刻古籍原文。Commons文件API本轮实查Public domain、Copyrighted=False、UsageTerms=Public domain、AttributionRequired=false、Restrictions为空。只录极短前现代原文字句，不分发机械扫描件、现代校注。",
-      "review_scope": "用户授权逐条审定；完整固定PDF重新下载哈希匹配，两馆同刻书影逐字核验，PDF页码 [4, 10]；仅极短窄场景题名及必要条件，不录断语。C级不投独立刊刻票。"
+      "review_scope": "用户授权逐条审定；完整固定PDF重新下载哈希匹配，两馆同刻书影逐字核验，PDF页码 [4, 10]；仅极短窄场景题名及必要条件，不录断语。C级不投独立刊刻票。 第七批固定Harvard v7 PDF p6左、p7左、p11左、p18飲部标题、p19右（PDF SHA256 1894b6747f7018112454d14515d5e81e42be6d43a41a0176bb99acbb8eaf55fe）；日本国立公文书馆306-0010 原集卷12–14 p37左、p38左、p42左、p49飲部标题、p50右（PDF SHA256 b94e4762df77b6d6b38ce0f804c3b7f7e7dce6278f3d912f50b04c80810776f7）；五条窄场景由同刊刻系双馆原页逐字复核，C级，不投独立刊刻票；原审核字节前缀及来源数量不变，只录传统文化场景名称，不录断语。"
     },
     {
       "source_id": "dream.source.menglin-harvard-v8",

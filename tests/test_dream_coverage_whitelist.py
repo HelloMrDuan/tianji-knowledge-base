@@ -11,7 +11,7 @@ class DreamCoverageWhitelistTests(TestCase):
                 "terms":terms}
 
     def test_counts_reviewed_not_all_terms(self):
-        for n in (48,50,58,59):
+        for n in (48,50,58,59,63):
             with self.subTest(n=n):
                 text = _dream_pending_evidence(self.fixture(n))[0]
                 self.assertIn(f"仅 {n} 个", text)

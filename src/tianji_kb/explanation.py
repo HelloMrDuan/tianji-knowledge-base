@@ -87,6 +87,15 @@ def validate_reply(reply,context):
         output.update(prompt_version=context['prompt_version'],prompt_sha256=context['prompt_sha256'],
             quality_status='legacy_requires_review',semantic_review_required=True,automatic_release_allowed=False,
             uncertainty_notes=context['limitations'],sections={})
+    # TJ-013.2 A also applies to the non-public structured explanation
+    # path: real fact/citation bindings alone do not prove generated
+    # free prose. Keep its prior semantic-review gate and reject any
+    # Bazi claim whose text is not an admitted factual/boundary unit.
+    if context['domain']=='bazi':
+        from .ai_xiyong_refusal import structured_bazi_claim_admitted
+        if any(not structured_bazi_claim_admitted(claim, context)
+               for claim in reply['claims']):
+            raise ExplanationFailure('unreviewed_bazi_ai_text')
     return output
 
 class ExplanationService:

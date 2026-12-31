@@ -18,7 +18,7 @@ class DreamSourceReviewTests(unittest.TestCase):
         dream = report['dream']
         self.assertEqual(dream['status'], 'NOT_BUILT')
         self.assertEqual(dream['knowledge_stage'], 'PARTIAL')
-        self.assertEqual(report['_audit']['reviewed_dream_retrieval']['reviewed_scene_count'], 58)
+        self.assertEqual(report['_audit']['reviewed_dream_retrieval']['reviewed_scene_count'], 63)
         self.assertTrue(report['_audit']['reviewed_dream_retrieval']['helper_available'])
         self.assertEqual(dream['ready_claims'], [])
         self.assertFalse(dream['public_enabled'])

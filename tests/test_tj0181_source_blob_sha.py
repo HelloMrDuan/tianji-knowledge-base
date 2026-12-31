@@ -257,7 +257,7 @@ EXPECTED_LIBRARY_SCANS = {
         "Harvard 990077598470203941; DRS 53265400; v7",
         "1894b6747f7018112454d14515d5e81e42be6d43a41a0176bb99acbb8eaf55fe",
         "data/quarantine/public_domain_snapshots/harvard/menglin_chongzhen_v7_reviewed_excerpts.txt",
-        "b851915c35ac3897b612f03bf55fedaec885c6b7895a948336c2ee46164c2add"),
+        "48f193fa21d8dd2b70cfa6e73fd290b9fad36b35a46dd94bf0573b8af5c0cad0"),
     "dream.source.menglin-harvard-v8": (
         "Harvard-Yenching Library via Wikimedia Commons",
         "Harvard_drs_53265400_夢林玄解_v.8卷之十五~卷之十七.pdf",

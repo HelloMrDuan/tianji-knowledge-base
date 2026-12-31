@@ -14,12 +14,12 @@ QUOTES={'boat_inside_room': ('夢房內乘舟', '屋内乘船'), 'boat_watch_sun
 class MenglinSixthRealTests(unittest.TestCase):
     def test_exact_source_order_and_eight_scene_extension(self):
         model=validate_knowledge(ROOT);b=next(b for b in model['bundles'] if b['domain']=='dream')
-        self.assertEqual(len(b['terms']),58);self.assertEqual(len(b['rules']),58)
-        ids=[t['id'] for t in b['terms']];self.assertEqual(ids[-8:],[PREFIX+k for k in QUOTES]);self.assertEqual(len(set(ids)),58)
+        self.assertEqual(len(b['terms']),63);self.assertEqual(len(b['rules']),63)
+        ids=[t['id'] for t in b['terms']];self.assertEqual(ids[50:58],[PREFIX+k for k in QUOTES]);self.assertEqual(len(set(ids)),63)
         concept=next(c for c in b['concepts'] if c['id']=='dream.concept.traditional_variant_v1');self.assertEqual(concept['attributes']['reviewed_term_ids'],ids)
         source=model['sources'][SOURCE];self.assertEqual(source['pdf_sha256'],'cf5a6179f32c75a24ac07fa31969c66451fdd173e0189c7665d7434a606d86a4');self.assertEqual(source['evidence_level'],'C');self.assertTrue(source['public_domain']);self.assertIsNone(source['commit'])
         body=(ROOT/source['content_path']).read_bytes();self.assertEqual(hashlib.sha256(body).hexdigest(),source['sha256'])
-        for term,(quote,label) in zip(b['terms'][-8:],QUOTES.values()):
+        for term,(quote,label) in zip(b['terms'][50:58],QUOTES.values()):
             self.assertEqual(term['attributes']['scene'],label);self.assertEqual(term['source_refs'][0]['source_id'],SOURCE);self.assertEqual(term['source_refs'][0]['original_text'],quote);self.assertEqual(term['attributes']['original_text_short_quote'],quote);self.assertIn(quote.encode('utf-8'),body);self.assertFalse(term['attributes']['ai_enabled']);self.assertFalse(term['attributes']['public_enabled'])
     def test_new_exact_scenes_and_near_misses_both_routes(self):
         client=TestClient(create_app(admin_read_token='sealed-fixture'));scenarios=[]

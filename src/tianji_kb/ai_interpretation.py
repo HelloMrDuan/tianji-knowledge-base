@@ -31,6 +31,8 @@ import dataclasses
 import importlib
 import inspect
 
+from .ai_xiyong_refusal import A_SCENES, reviewed_quote_records, text_admitted
+
 from .ai_interpret_prompts import (
     SCENES,
     InterpretValidationError,
@@ -45,6 +47,15 @@ from .ai_interpret_prompts import (
 
 NOT_ENABLED_MESSAGE = "AI 解读尚未启用。确定性结果不受影响。"
 DEGRADED_MESSAGE = "AI 解读暂时不可用，确定性结果不受影响，请稍后再试。"
+INTERPRETED_MESSAGE = "AI 解读仅供文化参考，不代表对个人未来的判断；确定性结果如上。"
+_NO_FACT_MESSAGE = "没有可供 AI 解读的确定性依据，确定性结果不受影响。"
+_A_DEGRADED_REASONS = frozenset((
+    "unreviewed_bazi_ai_text", "empty_text", "forbidden_content",
+    "citation_not_verbatim", "unknown_classical_title",
+    "no_deterministic_facts", "call_failed: error", "call_failed: timeout",
+    "call_failed: rate_limited", "call_failed: RuntimeError",
+    "ai_interpretation_not_available",
+))
 MAX_MODEL_TOKENS = 384
 MODEL_TIMEOUT_S = 20.0
 
@@ -229,6 +240,8 @@ def not_enabled_result(scene, basis=None):
 
 def _degraded_result(scene, basis, reason):
     """Model failure / rejected reply: no model text, facts intact."""
+    if scene in A_SCENES and reason not in _A_DEGRADED_REASONS:
+        reason = "ai_interpretation_not_available"
     return {
         "scene": scene,
         "status": "degraded",
@@ -243,7 +256,7 @@ def _degraded_result(scene, basis, reason):
 
 
 def _basis_for(scene, deterministic, *, evidence=None):
-    """The allowlisted facts the prompt was built from (echoed back)."""
+    """Deterministic display context; A-scene prompts use a narrower slice."""
     if scene == "dream":
         facts, _ = extract_dream_facts(deterministic)
         return copy_facts_for_basis(facts)
@@ -298,9 +311,10 @@ async def interpret_scene(scene, deterministic, *, call_fn=None,
             "enabled": True,
             "text": None,
             "citations": [],
-            "notice": "没有可供 AI 解读的确定性依据，确定性结果不受影响。",
+            "notice": _NO_FACT_MESSAGE,
             "model_calls": 0,
-            "reason": str(error),
+            "reason": (str(error) if scene not in A_SCENES or str(error) in _A_DEGRADED_REASONS
+                       else "ai_interpretation_not_available"),
             "basis": basis,
         }
     try:
@@ -312,15 +326,23 @@ async def interpret_scene(scene, deterministic, *, call_fn=None,
         return _degraded_result(
             scene, basis,
             f"call_failed: {result.status or 'error'}")
+    if scene in A_SCENES:
+        records = reviewed_quote_records(deterministic, evidence)
+        evidence_texts = [record["original_text"] for record in records.values()]
+        allowed_titles = {record["classic_title"].removeprefix("《").removesuffix("》")
+                          for record in records.values()}
     try:
         citations = verify_interpretation_text(
             result.text, evidence_texts=evidence_texts,
-            allowed_titles=allowed_titles)
+            allowed_titles=allowed_titles, scene=scene,
+            deterministic=deterministic, evidence=evidence)
     except InterpretValidationError as error:
         return _degraded_result(scene, basis, error.code)
     evidence_map = evidence
     if evidence_map is None and scene == "dream":
         _, evidence_map = extract_dream_facts(deterministic)
+    if scene in A_SCENES:
+        evidence_map = reviewed_quote_records(deterministic, evidence)
     citations = attach_citation_titles(citations, evidence_map or {})
     return {
         "scene": scene,
@@ -328,7 +350,7 @@ async def interpret_scene(scene, deterministic, *, call_fn=None,
         "enabled": True,
         "text": result.text.strip(),
         "citations": citations,
-        "notice": "AI 解读仅供文化参考，不代表对个人未来的判断；确定性结果如上。",
+        "notice": INTERPRETED_MESSAGE,
         "model_calls": 1,
         "reason": None,
         "basis": basis,
@@ -357,13 +379,16 @@ AI_INTERPRETATION_SCENARIOS = ("bazi-profile", "career", "romance",
                                "daily", "weekly", "monthly", "yearly")
 
 
-def is_valid_public_ai_interpretation(value):
+def is_valid_public_ai_interpretation(value, *, expected_scene=None,
+                                      deterministic=None, evidence=None):
     """True when ``value`` is exactly the public AI-interpretation shape."""
     if not isinstance(value, dict):
         return False
     if set(value.keys()) - _PUBLIC_AI_INTERPRETATION_KEYS:
         return False
     if value.get("scene") not in SCENES:
+        return False
+    if expected_scene is not None and value["scene"] != expected_scene:
         return False
     if value.get("status") not in _PUBLIC_AI_INTERPRETATION_STATUSES:
         return False
@@ -397,12 +422,45 @@ def is_valid_public_ai_interpretation(value):
         return False
     if not isinstance(value.get("basis"), dict):
         return False
+    if value["scene"] in A_SCENES:
+        status = value["status"]
+        if status == "not_enabled":
+            return (value["enabled"] is False and value["model_calls"] == 0
+                    and text is None and citations == [] and reason is None
+                    and value["notice"] == NOT_ENABLED_MESSAGE)
+        if status == "degraded":
+            return (value["enabled"] is True and value["model_calls"] in (0, 1)
+                    and text is None and citations == []
+                    and reason in _A_DEGRADED_REASONS
+                    and value["notice"] in (DEGRADED_MESSAGE, _NO_FACT_MESSAGE))
+        if not (value["enabled"] is True and value["model_calls"] == 1
+                and reason is None and value["notice"] == INTERPRETED_MESSAGE):
+            return False
+        if not text_admitted(value["scene"], text, deterministic, evidence):
+            return False
+        # Recheck the complete final text and each quote against the
+        # real request, not an echoed basis or model-provided citation.
+        records = reviewed_quote_records(deterministic, evidence)
+        titles = {record["classic_title"].removeprefix("《").removesuffix("》")
+                  for record in records.values()}
+        try:
+            verified = verify_interpretation_text(
+                text, evidence_texts=[r["original_text"] for r in records.values()],
+                allowed_titles=titles, scene=value["scene"],
+                deterministic=deterministic, evidence=evidence)
+        except InterpretValidationError:
+            return False
+        if citations != attach_citation_titles(verified, records):
+            return False
     return True
 
 
-def to_public_ai_interpretation(value):
+def to_public_ai_interpretation(value, *, expected_scene=None,
+                                deterministic=None, evidence=None):
     """Allowlist projection of a validated AI-interpretation value."""
-    if not is_valid_public_ai_interpretation(value):
+    if not is_valid_public_ai_interpretation(
+            value, expected_scene=expected_scene,
+            deterministic=deterministic, evidence=evidence):
         raise ValueError("invalid_public_ai_interpretation")
     return {
         "scene": value["scene"],
@@ -415,5 +473,10 @@ def to_public_ai_interpretation(value):
         "notice": value["notice"],
         "model_calls": value["model_calls"],
         "reason": value.get("reason"),
-        "basis": copy_facts_for_basis(value["basis"]),
+        # A-scene candidates never get to inject their own structured
+        # basis into the public envelope. Rebuild it from the same
+        # server execution (possibly empty for older envelopes).
+        "basis": (_basis_for(value["scene"], deterministic, evidence=evidence)
+                  if value["scene"] in A_SCENES
+                  else copy_facts_for_basis(value["basis"])),
     }
