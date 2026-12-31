@@ -65,7 +65,18 @@ for (const [theme,width] of [["night",360],["paper",1440]] as const) {
   await jump.focus();await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/#bazi-classical-library$/);
   const section=page.getByRole("region",{name:"传统原典查阅"});
+  // Preserve the existing viewport assertion and require synchronous
+  // arrival as well: a long native smooth scroll can lose to focus scrolling.
+  const headingInViewport=()=>page.evaluate(()=>{const rect=document.getElementById("bazi-classical-library-title")!.getBoundingClientRect();return rect.top>=0&&rect.bottom<=innerHeight;});
+  expect(await headingInViewport()).toBe(true);
   await expect(section.getByRole("heading",{name:"传统原典查阅"})).toBeInViewport();
+  await expect(section).toBeFocused();
+  const historyLength=await page.evaluate(()=>history.length);
+  // Same-fragment invocation must land again without duplicate history or POSTs.
+  await jump.focus();await page.keyboard.press("Enter");
+  expect(await headingInViewport()).toBe(true);
+  await expect(section).toBeFocused();
+  expect(await page.evaluate(()=>history.length)).toBe(historyLength);
   await expect(lookupResult).toHaveText(lookupText,{useInnerText:true});
   expect(posts).toEqual(before);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);

@@ -888,7 +888,18 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
       </section>
 
       <div className="bazi-culture-jump">
-        <a className="text-action" href="#bazi-classical-library">
+        <a className="text-action" href="#bazi-classical-library" onClick={e => {
+          // The independent shelf may sit thousands of pixels below a long
+          // report. Do not compete with the browser's global smooth-scroll
+          // animation (including a pending scroll from keyboard focus).
+          if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+          const target = document.getElementById("bazi-classical-library");
+          if (!target) return; // retain the native link fallback
+          e.preventDefault();
+          if (location.hash !== e.currentTarget.hash) history.pushState(history.state, "", e.currentTarget.hash);
+          target.focus({ preventScroll: true });
+          target.scrollIntoView({ behavior: "instant", block: "start" });
+        }}>
           独立查阅干支与十神原典 <Icon name="chevron" size={16} />
         </a>
         <span>无需填写出生资料</span>
