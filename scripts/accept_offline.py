@@ -131,7 +131,10 @@ PUBLIC_ONLY_TESTS = ("test_deploy_config", "test_frontend_hygiene",
                      "test_tj03153_ai_readiness_p2",
                      "test_tj03154_simular_persistence",
                      "test_tj03155_dream_matching",
-                     "test_tj03156_alert_baseline")
+                     "test_tj03156_alert_baseline",
+                     # Approved A-refusal tests use tracked public web fixtures;
+                     # execute all of them on the pristine public checkout.
+                     "test_tj0132_ai_refusal")
 
 TRUSTED_ORIGINS = {
     "https://github.com/HelloMrDuan/tianji-knowledge-base",

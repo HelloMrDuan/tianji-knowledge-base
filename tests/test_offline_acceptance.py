@@ -18,7 +18,7 @@ from pathlib import Path
 from scripts.private_data_snapshot import verify_private_data, AREAS
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.accept_offline import _check_path_safety, _check_not_in_git_workspace
+from scripts.accept_offline import _check_path_safety, _check_not_in_git_workspace, _partition_tests
 
 
 def _make_snapshot(base: Path, files: dict[str, bytes]) -> Path:
@@ -171,6 +171,22 @@ class PreResolveSafetyTests(unittest.TestCase):
         # Should not raise.
         _check_path_safety(real, "Test")
         _check_not_in_git_workspace(real, "Test")
+
+
+
+
+class PublicFixturePartitionTests(unittest.TestCase):
+    def test_approved_ai_refusal_module_runs_once_on_public_checkout(self):
+        root = Path(__file__).resolve().parents[1]
+        git, public, backend = _partition_tests(root)
+        target = "test_tj0132_ai_refusal"
+        self.assertEqual(public.count(target), 1)
+        self.assertNotIn(target, git)
+        self.assertNotIn(target, backend)
+        self.assertEqual(len(set(git) | set(public) | set(backend)),
+                         len(git) + len(public) + len(backend))
+        self.assertEqual(set(git) | set(public) | set(backend),
+                         {p.stem for p in (root / "tests").glob("test_*.py")})
 
 
 if __name__ == "__main__":
