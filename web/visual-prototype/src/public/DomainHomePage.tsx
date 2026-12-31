@@ -5,6 +5,7 @@ import { LiurenPlateExplorer } from "./LiurenPlateExplorer";
 import { QimenPalaceExplorer } from "./QimenPalaceExplorer";
 import { ZiweiPalaceExplorer } from "./ZiweiPalaceExplorer";
 import { YijingClassicalExcerpts } from "./YijingClassicalExcerpts";
+import { YijingHexagramView } from "./YijingHexagramView";
 import { YijingClassicLibrary } from "./YijingClassicLibrary";
 import { FengshuiBazhaiCulture } from "./FengshuiBazhaiCulture";
 import { MOUNTAINS, formatSector } from "./fengshuiPublic";
@@ -770,6 +771,7 @@ export function DomainHomePage({ page }: { page: DomainPage }) {
                 <p>{TOOL_CORE_EXPLAIN.yijing}</p>
                 <p>仅卦象结构，不作吉凶推断。</p>
               </CoreInterpretation>
+              <YijingHexagramView chart={result.chart} variant={result.variant} bits={YIJING_HEXAGRAM_BITS[values.hexagram]} moving={yijingMovingLines()} />
               <AiInterpretationSection
                 scene="yijing"
                 getRequest={() => ({

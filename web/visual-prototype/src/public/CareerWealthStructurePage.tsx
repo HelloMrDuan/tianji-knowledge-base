@@ -1326,16 +1326,12 @@ export function CareerWealthStructurePage() {
           <TimelineOverview
             layers={[
               {
-                // TJ-031.24 (E0434): the backend current-period
-                // location (explicit observation instant) wins when
-                // the result carries it; the old "first period"
-                // fallback stays for envelopes without it.
+                // 当期运必须是本次后端定位的事实；旧信封中的首运不等于当期运。
                 label: "当前大运",
-                text: currentPeriodText(yearLayer.currentPeriod)
-                  ?? (dayun?.methods?.[dayunMethod]?.entries?.[0]?.ganzhi
-                    ? `第 1 运 ${dayun.methods[dayunMethod].entries[0].ganzhi}`
-                    : null),
-                missingNote: "未选择传统大运口径，大运未计算。",
+                text: currentPeriodText(yearLayer.currentPeriod),
+                missingNote: dayun
+                  ? "本次未返回已定位的当期运，不能将首运当作当前大运。"
+                  : "本次未返回大运定位。",
               },
               {
                 label: "今年流年",

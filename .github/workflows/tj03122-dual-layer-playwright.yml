@@ -69,6 +69,9 @@ jobs:
       - name: Run mobile professional active switcher visibility (no sealed backend required)
         working-directory: web/visual-prototype
         run: CI=true npm test -- tests/professional-switcher-active-visibility.spec.ts --workers=1 --retries=0
+      - name: Run Zhouyi and Liuyao returned diagrams controlled contract (no sealed backend required)
+        working-directory: web/visual-prototype
+        run: CI=true npm test -- tests/yijing-hexagram-view-controlled.spec.ts tests/liuyao-real-line-diagram-controlled.spec.ts --workers=1 --retries=0
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

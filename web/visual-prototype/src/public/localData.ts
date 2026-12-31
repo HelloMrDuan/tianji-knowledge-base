@@ -64,7 +64,18 @@ export function clearAllLocalData(): LocalDataRemoval {
 export function onLocalDataCleared(callback: () => void): () => void {
   const keys = new Set(LOCAL_DATA_KEYS.map((item) => item.key));
   const handler = (event: StorageEvent) => {
-    if (event.key && keys.has(event.key) && event.newValue === null) {
+    if (event.key === null) {
+      // Native localStorage.clear() has no per-key event. Clear the
+      // current in-memory scene too, but ignore sessionStorage.clear().
+      // If localStorage access itself is unavailable, fail closed instead
+      // of retaining a potentially deleted birth profile in memory.
+      try {
+        if (event.storageArea !== window.localStorage) return;
+      } catch {
+        // The storage area cannot be verified; invalidate displayed data.
+      }
+      callback();
+    } else if (keys.has(event.key) && event.newValue === null) {
       callback();
     }
   };

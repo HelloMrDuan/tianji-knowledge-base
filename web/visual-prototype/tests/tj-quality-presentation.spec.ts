@@ -1417,3 +1417,19 @@ for (const [name, mutation, expected] of [
     await expect(scope.locator('[data-cross-layer-scope="flow_x_natal"] [data-cross-layer-row]')).toHaveCount(0);
   } else await expect(scope.locator("[data-cross-layer-row]")).toHaveCount(0);
 });
+
+test("事业财运时间轴无后端当期运定位时不把首运冒作当前大运", async ({ page }) => {
+  const without = structuredClone(CAREER_STUB);
+  delete without.result.current_period;
+  delete without.result.career_presentation.sections
+    .find((s: any) => s.id === "natal_luck_linkage").content.current_period;
+  await page.route("**/api/v1/scenarios/public", async (route) => {
+    await route.fulfill({ status: 200, json: without });
+  });
+  await stubAiNotEnabled(page);
+  await submitCareer(page);
+  const current = page.getByLabel("时间轴总览", { exact: true })
+    .locator("article").filter({ hasText: "当前大运" });
+  await expect(current).toContainText("本次未返回已定位的当期运，不能将首运当作当前大运。");
+  await expect(current).not.toContainText("第 1 运 庚辰");
+});

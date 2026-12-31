@@ -5,6 +5,7 @@ import { LiurenPlateExplorer } from "./LiurenPlateExplorer";
 import { QimenPalaceExplorer } from "./QimenPalaceExplorer";
 import { ZiweiPalaceExplorer } from "./ZiweiPalaceExplorer";
 import { YijingClassicalExcerpts } from "./YijingClassicalExcerpts";
+import { YijingHexagramView } from "./YijingHexagramView";
 import { compassQuery, formatSector, type FengshuiInput } from "./fengshuiPublic";
 import { FengshuiCompassView } from "./FengshuiCompassView";
 import { useEffect, useState } from "react";
@@ -455,13 +456,13 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                 <div className="template-state" role="status">
                   <DualLayerToggle />
                   <CoreInterpretation locateOnArrival eyebrow="真实计算完成" title={coreHeadline()}>
-                    {(page.id === "qimen" || page.id === "ziwei" || page.id === "liuren") && <button type="button" className="professional-chart-jump" aria-controls={CURRENT_CHART_ANCHOR} onClick={() => {
+                    {(page.id === "qimen" || page.id === "ziwei" || page.id === "liuren" || page.id === "yijing") && <button type="button" className="professional-chart-jump" aria-controls={CURRENT_CHART_ANCHOR} onClick={() => {
                       // User-initiated jump to the existing response-backed chart; never select or recalculate a palace.
                       const target = document.getElementById(CURRENT_CHART_ANCHOR);
                       if (!target) return;
                       target.focus({preventScroll:true});
                       target.scrollIntoView({block:"start",behavior:"instant"});
-                    }}>查看{page.id === "qimen" ? "九宫" : page.id === "ziwei" ? "十二宫" : "四课三传"}盘面资料 <Icon name="arrow" size={16} /></button>}
+                    }}>{page.id === "yijing" ? "查看本次卦象图" : `查看${page.id === "qimen" ? "九宫" : page.id === "ziwei" ? "十二宫" : "四课三传"}盘面资料`} <Icon name="arrow" size={16} /></button>}
                     {coreBody() ? <p>{coreBody()}</p> : null}
                     {resultLimitations.length > 0 && <div className="professional-scope" aria-label="本次计算范围与限制">
                       <strong>本次计算范围与限制</strong>
@@ -479,6 +480,7 @@ function ResultContent({ page, query }: { page: DomainPage; query: string }) {
                   {(page.id === "qimen" || page.id === "liuren") && <ProfessionalTimeNavigation domain={page.id} query={query} />}
                   {page.id === "qimen" && <QimenPalaceExplorer result={result} chartAnchorId={CURRENT_CHART_ANCHOR} />}
                   {page.id === "liuren" && <><LiurenPlateExplorer result={result} chartAnchorId={CURRENT_CHART_ANCHOR} /><LiurenMonthGeneralCulture monthGeneral={result.chart.month_general}/></>}
+                  {page.id === "yijing" && yijingInput && <YijingHexagramView chart={result.chart} variant={result.variant} bits={yijingInput.bits} moving={yijingInput.changing_lines} chartAnchorId={CURRENT_CHART_ANCHOR} />}
                   {page.id === "yijing" && yijingInput && <YijingClassicalExcerpts chart={result.chart} moving={yijingInput.changing_lines} />}
                   <ResultWarnings warnings={result.warnings} />
                   <Link className="text-action" href={"/" + page.id}>

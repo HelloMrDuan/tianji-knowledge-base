@@ -35,6 +35,26 @@ function returnedMotion(v:unknown, lines:ReturnedLine[]|null):number[]|null {
 function returnedEmpty(v:unknown):string[]|null {
   return Array.isArray(v)&&v.length===2&&v.every(x=>oneOf(x,[..."子丑寅卯辰巳午未申酉戌亥"]))&&new Set(v).size===2?v:null;
 }
+// Verify the two returned line strings against the submitted values and the
+// returned row facts. The renderer never synthesizes missing binary strings.
+function returnedLineShapes(original:unknown, changed:unknown, lines:ReturnedLine[]|null,
+  moving:number[]|null, submitted:number[]) {
+  const bits=(v:unknown):v is string=>typeof v==="string"&&/^[01]{6}$/.test(v);
+  if(!bits(original)||!bits(changed)||!lines||!moving||submitted.length!==6)return null;
+  if(lines.some((row,i)=>{
+    const v=row.value;
+    return typeof v!=="number"||![6,7,8,9].includes(v)||v!==submitted[i]||
+      (original[i]==="1")!==(v===7||v===9)||(changed[i]==="1")!==(v===6||v===7)||
+      moving.includes(row.position)!==(v===6||v===9);
+  }))return null;
+  return {original,changed};
+}
+function LineGlyph({bit,side}:{bit:string;side:"original"|"changed"}) {
+  return <span className="liuyao-line-glyph" data-glyph-side={side} data-bit={bit} role="img"
+    aria-label={`${side==="original"?"本卦":"变卦"}${bit==="1"?"阳爻":"阴爻"}`}>
+    <span aria-hidden="true" className="liuyao-glyph-ink"><i/>{bit==="0"&&<i/>}</span>
+  </span>;
+}
 const factText = (v:unknown) => typeof v==="string"&&v.trim()?v:"未返回";
 const flagText = (v:unknown,yes:string,no:string,missing:string) => v===true?yes:v===false?no:missing;
 function PalaceCard({side,name,palace}:{side:"original"|"changed";name:string;palace:ReturnedPalace|null}) {
@@ -93,6 +113,7 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
   const originalName = original.name || (original.number ? `第 ${original.number} 卦` : "—");
   const changedName = changed.name || (changed.number ? `第 ${changed.number} 卦` : "—");
   const changingLines = returnedMotion(chart.changing_lines, validatedLines);
+  const lineShapes = validEnvelope ? returnedLineShapes(original.binary, changed.binary, validatedLines, changingLines, input.yao_values) : null;
   const emptyBranches = returnedEmpty(chart.empty_branches);
   const evidenceCount = result
     ? Object.values(result.evidence).filter((row) => displayEvidence(row)).length
@@ -102,6 +123,7 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
   // navigate to actual returned excerpts already present in this report, not
   // to an invented edition/chapter or an external library.
   const reportRef = useRef<HTMLElement>(null);
+  const liveChartRef = useRef<HTMLDivElement>(null);
   const originRef = useRef<HTMLButtonElement | null>(null);
   const [sourceFocus, setSourceFocus] = useState<{ result: ExecuteResponse; key: string } | null>(null);
   const focusedSource = sourceFocus?.result === result ? sourceFocus.key : "";
@@ -190,6 +212,9 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
           </section>}
           <CoreInterpretation locateOnArrival={locateOnArrival} title="核心解读">
             <p className="dual-core-lead">{`本次起卦，本卦为${originalName}，变卦为${changedName}。`}</p>
+            <button type="button" className="professional-chart-jump" aria-controls="liuyao-live-current-chart" onClick={()=>{
+              const target=liveChartRef.current;if(!target)return;target.focus({preventScroll:true});target.scrollIntoView({block:"start",behavior:"instant"});
+            }}>查看本次六爻盘面 →</button>
             <p>
               {joinSentences([
                 original.lower && original.upper
@@ -298,8 +323,9 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
             </div>
             <p>两卦归宫、位序及世应均按本次后端原值显示。逐爻盘面中的世应仍指本卦；变爻六亲仍相对本卦宫，不因展示变卦归宫而改换口径。仅为盘面结构，不作吉凶判断。</p>
           </section>
-          <div className="live-section">
+          <div className="live-section" id="liuyao-live-current-chart" ref={liveChartRef} tabIndex={-1} data-professional-chart-target="true">
             <div className="result-section-heading"><div><span>三</span><h2>六爻盘面</h2></div><small>初爻在下，上爻在上</small></div>
+            {lineShapes ? <p className="liuyao-glyph-legend">实线为阳爻，断线为阴爻；每行从本卦到变卦，世应仍指本卦。</p> : <p className="liuyao-glyph-legend" role="note">本次返回爻形、爻值或动爻资料不足或不一致，暂不绘制本变爻形；下方仍显示已返回的盘面资料。</p>}
             <div className="live-lines">
               {!validatedLines && <p role="status">本次六爻位置资料未完整返回或不一致，不补画盘面。</p>}
               {[...lines].reverse().map(line => (
@@ -313,6 +339,12 @@ export function LiuyaoLiveReport({ result, input, question = "", professional = 
                     <span data-line-empty>{flagText(line.empty,"旬空","不在旬空","旬空未返回")}</span>
                     <span data-line-break>{flagText(line.month_break,"月破","非月破","月破未返回")}</span>
                   </div>
+                  {lineShapes&&<div className="liuyao-line-pair" aria-label={`${labels[line.position-1]}本变爻形`}>
+                    <span className="liuyao-glyph-label">本卦</span><LineGlyph side="original" bit={lineShapes.original[line.position-1]}/>
+                    <span className="liuyao-line-pair-arrow" aria-hidden="true">→</span>
+                    <span className="liuyao-glyph-label">变卦</span><LineGlyph side="changed" bit={lineShapes.changed[line.position-1]}/>
+                    <span className="liuyao-glyph-role">{line.position===palace?.shi?"世":line.position===palace?.ying?"应":""}</span>
+                  </div>}
                 </div>
               ))}
             </div>

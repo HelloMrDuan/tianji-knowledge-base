@@ -66,6 +66,19 @@ const bingyaoPairOrdinals: Record<string, string> = {
   foodwound_seal_wealth: "第二对",
 };
 
+// 与同页取用依据中的两对对应；未知标识不对用户泄漏，也不捏造成已审对名。
+const bingyaoPairNames = new Map([
+  ["wealth_peer_officer", "第一对（财—比劫—官杀）"],
+  ["foodwound_seal_wealth", "第二对（食伤—印—财）"],
+]);
+
+function triggeredBingyaoPairNames(pairs: unknown): string[] {
+  return Array.isArray(pairs)
+    ? pairs.filter((pair) => pair?.status === "triggered")
+      .map((pair) => bingyaoPairNames.get(pair.pair_id) ?? "未识别的病药对")
+    : [];
+}
+
 // TJ-031.19 P0-1/P0-2：研究层转写只转写呈现对象字段，不生成任何
 // 新判断。现代模型 verdict 是工程模型内部结论（强侧/弱侧/中间
 // 分数带/弃判），不是古典旺衰定论。
@@ -556,6 +569,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
   // the scenario envelope when the page sent target_year: the
   // combination summary and current-period location for the shared
   // selected year, and the Li Chun interval row for that year.
+  const triggeredBingyaoNames = triggeredBingyaoPairNames(xiyong?.blocks?.bingyao?.pairs);
   const baziYear = getSelectedYear();
   const baziYearPeriod = currentPeriod(scenarioResult);
   const baziYearBoundary = flowBoundaryRowForYear(scenarioResult, baziYear);
@@ -940,16 +954,12 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
           <TimelineOverview
             layers={[
               {
-                // TJ-031.24 (E0434): the backend current-period
-                // location (explicit observation instant) wins when
-                // the scenario envelope carries it; the old "first
-                // period" fallback stays for envelopes without it.
+                // 当期运必须是本次后端定位的事实；旧信封中的首运不等于当期运。
                 label: "当前大运",
-                text: currentPeriodText(baziYearPeriod)
-                  ?? (dayun?.methods?.[dayunMethod]?.entries?.[0]?.ganzhi
-                    ? `第 1 运 ${dayun.methods[dayunMethod].entries[0].ganzhi}`
-                    : null),
-                missingNote: "未选择传统大运口径，大运未计算。",
+                text: currentPeriodText(baziYearPeriod),
+                missingNote: dayun
+                  ? "本次未返回已定位的当期运，不能将首运当作当前大运。"
+                  : "本次未返回大运定位。",
               },
               { label: "今年流年", text: null, missingNote: "本页不展开流年，流年见流年运势页。" },
               { label: "本月", text: null, missingNote: "本页不展开流月，流月见本月运势页。" },
@@ -1495,7 +1505,7 @@ const [profilePresentation, setProfilePresentation] = useState<any>(null);
             <span className="eyebrow">喜用 · 研究（与公开呈现分开）</span>
             <h3>扶抑现代层研究</h3>
             <p>调候体系（已审）：{xiyong ? (xiyong.blocks.tiaohou.state === "presented" ? "取用顺序见上节。" : "条目在审定文本中不存在，该组合调候暂不可判。") : "公开呈现未附带，暂不可判。"}</p>
-            <p>病药体系（已审）：{xiyong ? `两对结构候选，去病效力未裁定${(xiyong.blocks.bingyao.pairs || []).filter((pair: any) => pair.status === "triggered").length > 0 ? `；已触发：${(xiyong.blocks.bingyao.pairs || []).filter((pair: any) => pair.status === "triggered").map((pair: any) => pair.pair_id).join("、")}` : ""}，见上节。` : "公开呈现未附带，暂不可判。"}</p>
+            <p>病药体系（已审）：{xiyong ? `两对结构候选，去病效力未裁定${triggeredBingyaoNames.length > 0 ? `；已触发：${triggeredBingyaoNames.join("、")}` : ""}，见上节。` : "公开呈现未附带，暂不可判。"}</p>
             <p>扶抑古典层：十行方向表逐行核对后可建行数为 0 行（已裁定关闭），不给方向结论。</p>
             {fuyiResearch && (
               <>
