@@ -7,7 +7,7 @@ Usage:
   python scripts/check_task_tracking.py --json
 
 Batch mode:
-  A batch (e.g. [B001]) groups 2-6 related atomic tasks in ONE PR. Every
+  A batch (e.g. [B001]) groups 2-10 related atomic tasks in ONE PR. Every
   task keeps its own status row, its own history event, and its own
   acceptance evidence. History stays append-only; completed tasks still
   require real PR / full-SHA / CI links. A batch may mix completed,
@@ -34,7 +34,7 @@ DONE = {"已合并", "已部署验收"}
 TASK = re.compile(r"^TJ-\d{3}\.\d+(?:\.\d+)?$")
 BATCH = re.compile(r"\[B\d{3}\]")
 BATCH_MIN_TASKS = 2  # 2-task batches are transition/closeout batches
-BATCH_MAX_TASKS = 6
+BATCH_MAX_TASKS = 10
 SHA = re.compile(r"\b[a-f0-9]{40}\b")
 PR = re.compile(r"https://github\.com/HelloMrDuan/tianji-(?:knowledge-base|private-knowledge)/pull/\d+")
 CI = re.compile(r"https://github\.com/HelloMrDuan/tianji-(?:knowledge-base|private-knowledge)/(?:actions/runs/\d+|pull/\d+/checks)")
