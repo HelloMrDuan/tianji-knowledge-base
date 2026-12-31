@@ -29,3 +29,9 @@
 #bazi-shishang-culture .bazi-culture-control select,
 #bazi-shishang-culture .bazi-culture-control button{min-height:44px;max-width:100%}
 @media(max-width:480px){#bazi-shishang-culture .bazi-culture-control label{flex-basis:100%}#bazi-shishang-culture .bazi-culture-control select{flex:1 1 100%}}
+
+/* Independent 印绶/倒食 name lookup, same accessible controls. */
+#bazi-yin-daoshi-culture summary{min-height:44px}
+#bazi-yin-daoshi-culture .bazi-culture-control select,
+#bazi-yin-daoshi-culture .bazi-culture-control button{min-height:44px;max-width:100%}
+@media(max-width:480px){#bazi-yin-daoshi-culture .bazi-culture-control label{flex-basis:100%}#bazi-yin-daoshi-culture .bazi-culture-control select{flex:1 1 100%}}

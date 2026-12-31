@@ -1021,6 +1021,30 @@ export async function lookupShishangCulture(name:ShishangCultureKey):Promise<Shi
   return data as ShishangCultureResult;
 }
 
+export const yinDaoshiCultureKeys = ["印绶","倒食"] as const;
+export type YinDaoshiCultureKey = typeof yinDaoshiCultureKeys[number];
+export type YinDaoshiCultureResult = {
+  status:"reviewed_culture_lookup"; scope:string; key:YinDaoshiCultureKey; historical_name:string;
+  gloss:string; edition_note:string; editions:BaziCultureCitation[]; ai_enabled:false;
+};
+export async function lookupYinDaoshiCulture(name:YinDaoshiCultureKey):Promise<YinDaoshiCultureResult>{
+  if(!yinDaoshiCultureKeys.includes(name))invalidResponse();
+  const data=await requestJson("/api/v1/bazi/yin-daoshi-culture",{name});
+  const editions=["国图明万历刻本","哈佛燕京约1735补刊本"];
+  const names={印绶:"印綬",倒食:"倒食"};
+  const scope="仅《三命通会》卷五印绶、倒食两篇传统名义及原书印绶举例；不提供个人测算、完整十神规则、格局或吉凶判断。";
+  const chapter="卷五·論"+names[name];
+  if(!isRecord(data)||!cultureKeys(data,["status","scope","key","historical_name","gloss","edition_note","editions","ai_enabled"])||
+      data.status!=="reviewed_culture_lookup"||data.scope!==scope||data.key!==name||data.historical_name!==names[name]||data.ai_enabled!==false||
+      !cultureText(data.gloss,180)||!cultureText(data.edition_note,160)||!Array.isArray(data.editions)||data.editions.length!==2||
+      !data.editions.every((v,j)=>isRecord(v)&&cultureKeys(v,["edition","chapter","locator","text","grade"])&&
+        v.edition===editions[j]&&v.chapter===chapter&&v.grade==="C"&&
+        cultureText(v.locator,80)&&new RegExp("^PDF [1-9][0-9]?[LR]，論"+names[name]+"题名后正文首句$").test(v.locator)&&
+        cultureText(v.text,name==="印绶"?25:7)&&v.text.length===(name==="印绶"?25:7)&&/^[\u3400-\u9fff]+$/.test(v.text))||
+      data.editions[0].text!==data.editions[1].text)invalidResponse();
+  return data as YinDaoshiCultureResult;
+}
+
 export const liurenCultureTerms = ["贵人","腾蛇","朱雀","六合","勾陈","青龙","天空","白虎","太常","玄武","太阴","天后","天乙","真武"];
 type HeavenlyEvidence = {text:string;locator:string;grade:"C"};
 export type LiurenHeavenlyCultureResult = {

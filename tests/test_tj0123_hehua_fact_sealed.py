@@ -96,13 +96,15 @@ class Phase1PinsTest(unittest.TestCase):
         self.assertEqual(len(officer_wealth_sections), 8)
         shishang_sections = [s for s in sections if '.sanming-shishang-v1.' in s['id']]
         self.assertEqual(len(shishang_sections), 4)
-        old_sections = [s for s in sections if not s['id'].startswith('bazi.section.sanming-culture-') and '.sanming-ganzhi-gloss-v1.' not in s['id'] and '.sanming-four-name-v1.' not in s['id'] and '.sanming-officer-wealth-v1.' not in s['id'] and '.sanming-shishang-v1.' not in s['id']]
+        yin_daoshi_sections = [s for s in sections if '.sanming-yin-daoshi-v1.' in s['id']]
+        self.assertEqual(len(yin_daoshi_sections), 4)
+        old_sections = [s for s in sections if not s['id'].startswith('bazi.section.sanming-culture-') and '.sanming-ganzhi-gloss-v1.' not in s['id'] and '.sanming-four-name-v1.' not in s['id'] and '.sanming-officer-wealth-v1.' not in s['id'] and '.sanming-shishang-v1.' not in s['id'] and '.sanming-yin-daoshi-v1.' not in s['id']]
         self.assertEqual(len(old_sections), MEAS['phase1_sections_total'])
         self.assertEqual(len(new_sections), 63)
         self.assertEqual(len(gloss_sections), 44)
         self.assertEqual(len(four_name_sections), 8)
-        self.assertEqual(len(sections), 312)
-        self.assertEqual(len({s['id'] for s in sections}), 312)
+        self.assertEqual(len(sections), 316)
+        self.assertEqual(len({s['id'] for s in sections}), 316)
         wuhe_sections = []
         for s in sections:
             blob = (s.get('text') or '') + (s.get('name') or '')

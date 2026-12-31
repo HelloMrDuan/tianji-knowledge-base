@@ -169,7 +169,7 @@ class ApplicationRecordSealedTest(unittest.TestCase):
         # Four-name lookup adds exactly two reviewed source files, with no removals.
         # B113: twelve month-general citations add one reviewed source snapshot.
         # B138 officer/wealth admission adds precisely two reviewed source snapshots.
-        self.assertEqual(len(files), 263)
+        self.assertEqual(len(files), 265)
         expected_menglin = {
             "menglin_chongzhen_v2_reviewed_excerpts.txt":
                 "119deba755d92f33b7b23c098b93dd5af75107bf4b6b59a99b3f50d511ca4203",
