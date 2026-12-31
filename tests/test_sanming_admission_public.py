@@ -17,6 +17,21 @@ DREAM_AUDIT="82e8178af6828cc9fb02e9ce0030454086cc1c463002681a6828b90111a237ef"
 DREAM_THIRD_IDS={"dream.source.menglin-harvard-"+v for v in ("v9","v10","v7","v8")}
 DREAM_THIRD_SOURCE="122ae1de7bcf792e58c7b2aee081e972202f6fb5a3809be23cddb224cafa7ca1"
 DREAM_THIRD_AUDIT="280716f5daf9602f6a61c7c6cca729e99f5f850edd63bbe3862f6f9b311212a1"
+# Seventh batch (B153): same previously reviewed v7 source, no source-count or
+# authority upgrade. Pin the exact authorized current rows before normalizing
+# ONLY the appended review note and excerpt SHA for the previous registry gate.
+DREAM_SEVENTH_ID="dream.source.menglin-harvard-v7"
+DREAM_SEVENTH_OLD_EXCERPT="b851915c35ac3897b612f03bf55fedaec885c6b7895a948336c2ee46164c2add"
+DREAM_SEVENTH_NEW_EXCERPT="48f193fa21d8dd2b70cfa6e73fd290b9fad36b35a46dd94bf0573b8af5c0cad0"
+DREAM_SEVENTH_OLD_SCOPE="用户授权逐条审定；完整固定PDF重新下载哈希匹配，两馆同刻书影逐字核验，PDF页码 [4, 10]；仅极短窄场景题名及必要条件，不录断语。C级不投独立刊刻票。"
+DREAM_SEVENTH_OLD_BASIS="同一明崇祯刻本同版两馆书影复核，固定窄场景及原文限定，仅C级文化查阅，不投独立刊刻票。"
+DREAM_SEVENTH_APPEND=" 第七批固定Harvard v7 PDF p6左、p7左、p11左、p18飲部标题、p19右（PDF SHA256 1894b6747f7018112454d14515d5e81e42be6d43a41a0176bb99acbb8eaf55fe）；日本国立公文书馆306-0010 原集卷12–14 p37左、p38左、p42左、p49飲部标题、p50右（PDF SHA256 b94e4762df77b6d6b38ce0f804c3b7f7e7dce6278f3d912f50b04c80810776f7）；五条窄场景由同刊刻系双馆原页逐字复核，C级，不投独立刊刻票；原审核字节前缀及来源数量不变，只录传统文化场景名称，不录断语。"
+DREAM_SEVENTH_OLD_SOURCE_ROW="a8ec405e8f99e6091d903f0a5347f94c690979996edbd61fb60aee30de0a4efe"
+DREAM_SEVENTH_NEW_SOURCE_ROW="fe8e2ba8b61efd7262b7eb841e1c19001fa3fca884fecebb53f6021e31b6aa0f"
+DREAM_SEVENTH_OLD_AUDIT_ROW="fbbd2258695940c1d633b12fe057505b0546e1e7d4ced06e237f1dd9d96fcd30"
+DREAM_SEVENTH_NEW_AUDIT_ROW="3aec2219aebf36eba114ad796686007844fdc4eafd7579bedaca79b9c25c7d2f"
+DREAM_SEVENTH_SOURCE_GROUP="c55e32356296a658ad44cd8fb0bfb89c16ee192dab2e043c590d8c1ea9463f05"
+DREAM_SEVENTH_AUDIT_GROUP="9d912a83fc5f6092d240871f4f0a519a4c346d5003dee7bd36de537cee255d78"
 GANZHI_IDS={"bazi.source.sanming-ganzhi-gloss-nlc-v1","bazi.source.sanming-ganzhi-gloss-harvard-v1"}
 GANZHI_SOURCE="73c414e37c9db0da1833a92655a080885923ca2a4d7c16be4e7ed3504acd9765"
 GANZHI_AUDIT="9383674ce6e1393460ecefdc10450cfbc7a611ebf2be14ad5a113dad1b383f60"
@@ -38,6 +53,29 @@ PINS={
 }
 def read(path):return json.loads((ROOT/path).read_text())
 def digest(rows):return hashlib.sha256(json.dumps(sorted(rows,key=lambda x:x["source_id"]),sort_keys=True,ensure_ascii=False,separators=(",",":")).encode()).hexdigest()
+
+def _normalize_seventh_dream_admission(src,audit):
+    # Keep the historical group digest and complete old registry chain intact.
+    # Normalization is on a copy; only one exact source and audit row can pass.
+    src=copy.deepcopy(src); audit=copy.deepcopy(audit)
+    sr=[r for r in src["sources"] if r["source_id"]==DREAM_SEVENTH_ID]
+    ar=[r for r in audit["lineages"] if r["source_id"]==DREAM_SEVENTH_ID]
+    assert len(sr)==len(ar)==1
+    row=sr[0]; line=ar[0]
+    assert digest(sr)==DREAM_SEVENTH_NEW_SOURCE_ROW
+    assert digest(ar)==DREAM_SEVENTH_NEW_AUDIT_ROW
+    assert digest([r for r in src["sources"] if r["source_id"] in DREAM_THIRD_IDS])==DREAM_SEVENTH_SOURCE_GROUP
+    assert digest([r for r in audit["lineages"] if r["source_id"] in DREAM_THIRD_IDS])==DREAM_SEVENTH_AUDIT_GROUP
+    assert row["sha256"]==DREAM_SEVENTH_NEW_EXCERPT
+    assert row["review_scope"]==DREAM_SEVENTH_OLD_SCOPE+DREAM_SEVENTH_APPEND
+    assert line["review_basis"]==DREAM_SEVENTH_OLD_BASIS+DREAM_SEVENTH_APPEND
+    row["sha256"]=DREAM_SEVENTH_OLD_EXCERPT
+    row["review_scope"]=DREAM_SEVENTH_OLD_SCOPE
+    line["review_basis"]=DREAM_SEVENTH_OLD_BASIS
+    assert digest(sr)==DREAM_SEVENTH_OLD_SOURCE_ROW
+    assert digest(ar)==DREAM_SEVENTH_OLD_AUDIT_ROW
+    return src,audit
+
 def _verify_registry_before_officer_wealth(src,audit):
     for obj,key,h1,h2,h3,h4,h5,h6,h7 in [(src,"sources",OLD_SOURCE,DREAM_SOURCE,ADMITTED_OTHER_SOURCE,DREAM_THIRD_SOURCE,GANZHI_SOURCE,FOUR_NAME_SOURCE,MONTH_SOURCE),(audit,"lineages",OLD_AUDIT,DREAM_AUDIT,ADMITTED_OTHER_AUDIT,DREAM_THIRD_AUDIT,GANZHI_AUDIT,FOUR_NAME_AUDIT,MONTH_AUDIT)]:
         rows=obj[key];by_id={r["source_id"]:r for r in rows}
@@ -140,6 +178,7 @@ YIN_DAOSHI_SOURCE='a1b7d8fc4eb21877fed43667d294304e31042fb1d8f3ed3c12576ec484061
 YIN_DAOSHI_AUDIT='b1977078113e992baea25cdfc7a88017bbc5a036ac1758b5df704f0e7f48c172'
 
 def verify_registry(src,audit):
+    src,audit=_normalize_seventh_dream_admission(src,audit)
     rows=src["sources"]; lineages=audit["lineages"]
     by_id={r["source_id"]:r for r in rows}; derived={r["source_id"]:r for r in lineages}
     assert len(rows)==len(by_id)==len(lineages)==len(derived)==129
@@ -175,6 +214,24 @@ class FormalSourceTest(unittest.TestCase):
         aud=copy.deepcopy(self.audit)
         next(x for x in aud["lineages"] if x["source_id"]=="dream.source.menglin-harvard-v6")["review_basis"]="unexpected mutation"
         with self.assertRaises(AssertionError):verify_registry(self.src,aud)
+        # The new v7 admission is exact and cannot silently roll back to
+        # the old digest, mutate other metadata, or grow the scope again.
+        for key,value in (("sha256",DREAM_SEVENTH_OLD_EXCERPT),("review_scope",DREAM_SEVENTH_OLD_SCOPE),
+                          ("sha256","0"*64),("review_scope",DREAM_SEVENTH_OLD_SCOPE+DREAM_SEVENTH_APPEND+" extra"),
+                          ("pdf_sha256","0"*64),("content_path","unexpected mutation"),("evidence_level","B")):
+            src=copy.deepcopy(self.src)
+            next(x for x in src["sources"] if x["source_id"]==DREAM_SEVENTH_ID)[key]=value
+            with self.assertRaises(AssertionError):verify_registry(src,self.audit)
+        for key,value in (("review_basis",DREAM_SEVENTH_OLD_BASIS),
+                          ("review_basis",DREAM_SEVENTH_OLD_BASIS+DREAM_SEVENTH_APPEND+" extra"),
+                          ("grade_ceiling","B"),("lineage_group","unexpected mutation")):
+            aud=copy.deepcopy(self.audit)
+            next(x for x in aud["lineages"] if x["source_id"]==DREAM_SEVENTH_ID)[key]=value
+            with self.assertRaises(AssertionError):verify_registry(self.src,aud)
+        # Check the combined old replay is invalid too: a stale snapshot
+        # cannot pass by matching both historical full-group hashes.
+        old_src,old_aud=_normalize_seventh_dream_admission(self.src,self.audit)
+        with self.assertRaises(AssertionError):verify_registry(old_src,old_aud)
     def test_new_pdf_and_source_body_pin_tamper(self):
         for key in ("pdf_sha256","sha256"):
             src=copy.deepcopy(self.src)
