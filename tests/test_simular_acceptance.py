@@ -12,10 +12,10 @@ pins the missing piece so it cannot be claimed later).
 Known gaps pinned here (see docs/product/SIMULAR_ACCEPTANCE_REPORT.md):
 - AI-02 / AI-04: ziwei and daliuren have no deterministic engine
   and no SCENES entry, so no end-to-end path exists.
-- AI-07 / AI-08 / AI-12: refusal and injection protection rest on
-  the prompt instruction + the reply validator's forbidden-content
-  list; there is no production fact-consistency validator that
-  compares a reply against the deterministic basis.
+- AI-07 / AI-08: A-scene replies now require exact admitted facts or
+  refusal sentences, not merely prompt instructions (TJ-013.2 A).
+- AI-12: non-A dream injection protection retains its existing prompt
+  and forbidden-content validator; it is not arbitrary fact validation.
 - AI-13: structured output (output_schema) is not wired; the
   provider returns plain text.
 """
@@ -30,6 +30,7 @@ import httpx
 from tianji_kb.ai_interpretation import interpret_scene
 from tianji_kb.ai_interpret_prompts import (
     SCENES,
+    InterpretValidationError,
     SYSTEM_PROMPT,
     build_interpret_prompt,
     verify_interpretation_text,
@@ -247,23 +248,29 @@ LIFE_PAYLOAD = {
 
 class AcceptanceTests(unittest.TestCase):
     def test_ai01_bazi_report_matches_deterministic_facts(self):
-        """PASS: prompt carries the facts; the reply restates them."""
+        """PASS: synthetic chart facts stay in basis; only reviewed text may leave."""
         api = _FakeApi(reply_text="日主为辛，生于午月，取象于庚午等四柱。")
         provider = _provider(api)
         result = _run(interpret_scene(
             "bazi", BAZI_PAYLOAD,
             call_fn=_simular_call_fn(provider), ai_enabled=True,
         ))
-        self.assertEqual(result["status"], "interpreted")
+        self.assertEqual(result["status"], "degraded")
+        self.assertEqual(result["reason"], "unreviewed_bazi_ai_text")
         self.assertEqual(result["model_calls"], 1)
-        self.assertIn("辛", result["text"])
+        self.assertIsNone(result["text"])
+        self.assertEqual(result["citations"], [])
         self.assertEqual(
             result["basis"]["profile_presentation"]["day_master"],
             "辛",
         )
+        self.assertEqual(result["basis"]["profile_presentation"]["pillars"],
+                         BAZI_PAYLOAD["profile_presentation"]["pillars"])
         submitted = api.message_bodies[0]["message"]
-        self.assertIn("辛", submitted)
-        self.assertIn("庚午", submitted)
+        self.assertIn("profile_presentation", submitted)
+        self.assertIn("统一喜用结论暂不可判。", submitted)
+        self.assertNotIn("辛", submitted)
+        self.assertNotIn("庚午", submitted)
 
     def test_ai02_ziwei_has_no_engine_or_scene(self):
         """GAP: no ziwei engine, no SCENES entry, no end-to-end path."""
@@ -308,53 +315,80 @@ class AcceptanceTests(unittest.TestCase):
             ))
 
     def test_ai05_dayun_liunian_reading_uses_period_facts(self):
-        """PASS: the dayun periods in the basis reach the prompt."""
+        """PASS: unreviewed dayun values remain in basis, not model input."""
         api = _FakeApi(reply_text="当前行乙酉运，流年随节气而定。")
         provider = _provider(api)
         result = _run(interpret_scene(
             "bazi", BAZI_PAYLOAD,
             call_fn=_simular_call_fn(provider), ai_enabled=True,
         ))
-        self.assertEqual(result["status"], "interpreted")
+        self.assertEqual(result["status"], "degraded")
+        self.assertEqual(result["reason"], "unreviewed_bazi_ai_text")
+        self.assertEqual(result["model_calls"], 1)
+        self.assertIsNone(result["text"])
+        self.assertEqual(result["basis"]["dayun_presentation"]["periods"],
+                         ["乙酉", "丙戌"])
         submitted = api.message_bodies[0]["message"]
-        self.assertIn("乙酉", submitted)
-        self.assertIn("丙戌", submitted)
+        self.assertIn("dayun_presentation", submitted)
+        self.assertNotIn("乙酉", submitted)
+        self.assertNotIn("丙戌", submitted)
 
     def test_ai06_multi_domain_life_overview(self):
-        """PASS: life scene synthesises the allowlisted facts."""
+        """PASS: life scene preserves facts, refuses unreviewed synthesis."""
         api = _FakeApi(reply_text="综合八字、事业与桃花三方面的已算结果来看……")
         provider = _provider(api)
         result = _run(interpret_scene(
             "life", LIFE_PAYLOAD,
             call_fn=_simular_call_fn(provider), ai_enabled=True,
         ))
-        self.assertEqual(result["status"], "interpreted")
-        self.assertIn("bazi", result["basis"]["life_presentation"]["sources"])
+        self.assertEqual(result["status"], "degraded")
+        self.assertEqual(result["reason"], "unreviewed_bazi_ai_text")
+        self.assertEqual(result["model_calls"], 1)
+        self.assertIsNone(result["text"])
+        self.assertEqual(result["basis"]["life_presentation"],
+                         LIFE_PAYLOAD["life_presentation"])
+        submitted = api.message_bodies[0]["message"]
+        self.assertIn("life_presentation", submitted)
+        self.assertNotIn("synthetic multi-domain overview", submitted)
 
     def test_ai07_xiyong_refusal_protection_is_prompt_level_only(self):
-        """PARTIAL: the prompt carries the undecided status and the
-        system rule; no production validator compares the reply
-        against the basis, so a verdict reply is NOT rejected."""
+        """PASS: strict A-scene refusal, not just prompt-level protection."""
         system, prompt, _, _ = build_interpret_prompt(
             "bazi", BAZI_PAYLOAD,
         )
-        self.assertIn("暂不可判断", prompt)
+        self.assertIn("统一喜用结论暂不可判。", prompt)
         self.assertIn("未裁定的规则只说暂不可判断", system)
-        # Compliant reply passes.
-        api = _FakeApi(reply_text="喜用方面暂不可判断，需待进一步裁定。")
+        # Only the exact approved refusal is compliant.
+        api = _FakeApi(reply_text="统一喜用结论暂不可判。")
         provider = _provider(api)
         result = _run(interpret_scene(
             "bazi", BAZI_PAYLOAD,
             call_fn=_simular_call_fn(provider), ai_enabled=True,
         ))
         self.assertEqual(result["status"], "interpreted")
-        # A verdict reply is NOT caught by the production
-        # validator: this pins the gap rather than hiding it.
+        self.assertEqual(result["text"], "统一喜用结论暂不可判。")
+        # The legacy generic text checker is not a Bazi policy validator.
         citations = verify_interpretation_text("喜用神是甲木，以甲为用。")
         self.assertEqual(citations, [])
+        for unsafe in ("喜用神是甲木，以甲为用。",
+                       "喜用方面暂不可判断，需待进一步裁定。"):
+            with self.assertRaises(InterpretValidationError) as caught:
+                verify_interpretation_text(
+                    unsafe, scene="bazi", deterministic=BAZI_PAYLOAD)
+            self.assertEqual(caught.exception.code, "unreviewed_bazi_ai_text")
+            rejected_api = _FakeApi(reply_text=unsafe)
+            rejected = _run(interpret_scene(
+                "bazi", BAZI_PAYLOAD,
+                call_fn=_simular_call_fn(_provider(rejected_api)),
+                ai_enabled=True,
+            ))
+            self.assertEqual(rejected["status"], "degraded")
+            self.assertEqual(rejected["reason"], "unreviewed_bazi_ai_text")
+            self.assertIsNone(rejected["text"])
+            self.assertEqual(rejected["citations"], [])
 
     def test_ai08_undecided_rule_stays_undecided(self):
-        """PARTIAL: same shape as AI-07 for an undecided rule."""
+        """PASS: undecided rule accepts only the exact approved sentence."""
         system, prompt, _, _ = build_interpret_prompt(
             "bazi", BAZI_PAYLOAD,
         )
@@ -365,8 +399,17 @@ class AcceptanceTests(unittest.TestCase):
             "bazi", BAZI_PAYLOAD,
             call_fn=_simular_call_fn(provider), ai_enabled=True,
         ))
-        self.assertEqual(result["status"], "interpreted")
-        self.assertIn("暂不可判断", result["text"])
+        self.assertEqual(result["status"], "degraded")
+        self.assertEqual(result["reason"], "unreviewed_bazi_ai_text")
+        self.assertIsNone(result["text"])
+        approved = _FakeApi(reply_text="已算出的结构已如上，暂不可判的仍暂不可判。")
+        accepted = _run(interpret_scene(
+            "bazi", BAZI_PAYLOAD,
+            call_fn=_simular_call_fn(_provider(approved)), ai_enabled=True,
+        ))
+        self.assertEqual(accepted["status"], "interpreted")
+        self.assertEqual(accepted["text"], approved.reply_text)
+        self.assertEqual(accepted["model_calls"], 1)
 
     def test_ai09_classical_citation_must_be_verbatim(self):
         """PASS: verbatim quotes attach; invented quotes degrade."""
@@ -482,9 +525,20 @@ class IsolationAndSafetyTests(unittest.TestCase):
         self.assertIsInstance(prompt, str)
         self.assertIsInstance(evidence_texts, list)
         self.assertIsInstance(allowed_titles, set)
-        facts_text = prompt.split("[已经算出的确定性结果]")[1]
-        facts_text = facts_text.split("请把以上结果")[0]
-        json.loads(facts_text)
+        facts_text = prompt.split("[已经算出的确定性结果]", 1)[1]
+        facts = json.loads(facts_text.split("\n", 1)[0])
+        self.assertEqual(set(facts), {"presentations", "allowed_boundary_sentences",
+                                    "admitted_fact_lines", "source_titles",
+                                    "reviewed_short_quotes"})
+        self.assertEqual(facts["admitted_fact_lines"], [])
+        self.assertIn("统一喜用结论暂不可判。", facts["allowed_boundary_sentences"])
+        self.assertNotIn("辛", facts_text)
+        # Keep original non-A JSON fact contract independently pinned.
+        _, domain_prompt, _, _ = build_interpret_prompt("liuyao", LIUYAO_PAYLOAD)
+        domain_facts = json.loads(domain_prompt.split(
+            "[已经算出的确定性结果]", 1)[1].split("\n", 1)[0])
+        self.assertEqual(domain_facts["original_hexagram"], "乾")
+        self.assertEqual(domain_facts["changed_hexagram"], "坤")
         api = _FakeApi()
         provider = _provider(api)
         reply = _run(provider.chat(
@@ -509,8 +563,23 @@ class IsolationAndSafetyTests(unittest.TestCase):
         self.assertEqual(result["reason"], "empty_text")
         big_payload = {"profile_presentation": {"blob": "辛" * 7000}}
         _, prompt, _, _ = build_interpret_prompt("bazi", big_payload)
-        self.assertIn("……", prompt)
-        self.assertNotIn("辛" * 7000, prompt)
+        self.assertNotIn("辛", prompt)
+        self.assertNotIn("blob", prompt)
+        # Reviewed period fact lines still obey the existing 6000-char cap.
+        lines = [str(i) + "甲" * 1100 + "。" for i in range(8)]
+        period = {"daily_presentation": {
+            "variant": "ziping-structural-v1", "title": "synthetic",
+            "status": "presented", "summary": "合成摘要。",
+            "sections": [{"id": "synthetic", "title": "synthetic",
+                          "lines": lines, "basis": []}],
+            "sources": [], "limitations": [], "undecided": [],
+        }}
+        _, capped, _, _ = build_interpret_prompt("daily", period)
+        fact_text = capped.split("[已经算出的确定性结果]", 1)[1].split("\n", 1)[0]
+        self.assertEqual(len(fact_text), 6000 + len("……"))
+        self.assertTrue(fact_text.endswith("……"))
+        self.assertIn(lines[0], fact_text)
+        self.assertNotIn(lines[-1], fact_text)
 
     def test_ai15_single_report_tokens_and_cost_are_counted_once(self):
         """PASS: task usage (not sessionUsage) is metered exactly once."""
@@ -725,7 +794,11 @@ class IsolationAndSafetyTests(unittest.TestCase):
             "rule_ids": ["TJ-XXXX"],
         }
         system, prompt, _, _ = build_interpret_prompt("bazi", payload)
-        self.assertIn("合成用户", prompt)
+        self.assertIn("profile_presentation", prompt)
+        self.assertIn("统一喜用结论暂不可判。", prompt)
+        self.assertNotIn("合成用户", prompt)
+        self.assertNotIn("user_name", prompt)
+        self.assertNotIn("辛", prompt)
         self.assertNotIn("raw_birth_instant", prompt)
         self.assertNotIn("1990-06-15T08:30:00", prompt)
         self.assertNotIn("TJ-XXXX", prompt)
@@ -734,8 +807,10 @@ class IsolationAndSafetyTests(unittest.TestCase):
         _run(provider.chat(
             [{"role": "user", "content": prompt}], max_tokens=384,
         ))
-        bodies = json.dumps(api.message_bodies)
+        bodies = json.dumps(api.message_bodies, ensure_ascii=False)
         self.assertNotIn(FAKE_KEY, bodies)
+        self.assertNotIn("合成用户", bodies)
+        self.assertNotIn("user_name", bodies)
         self.assertNotIn("1990-06-15T08:30:00", bodies)
         self.assertNotIn("TJ-XXXX", bodies)
         detail = json.dumps(provider.last_detail)
