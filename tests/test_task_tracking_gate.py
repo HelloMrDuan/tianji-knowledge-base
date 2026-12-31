@@ -135,14 +135,47 @@ class BatchGateTests(unittest.TestCase):
         ])
         self.assertIn("B001", run_delta(after_status, after_history))
 
-    def test_batch_seven_tasks_fails(self):
-        items = [("TJ-001.5", "进行中", "x"), ("TJ-003.1", "进行中", "x"),
-                 ("TJ-003.2", "进行中", "x"), ("TJ-003.3", "进行中", "x"),
-                 ("TJ-005.1", "进行中", "x"), ("TJ-005.2", "进行中", "x"),
-                 ("TJ-001.4", "阻塞", "x")]
-        after_status, after_history = self._batch("B001", items)
-        with self.assertRaisesRegex(gate.Invalid, "2-6 tasks"):
-            run_delta(after_status, after_history)
+    def _run_wide_batch(self, count):
+        """Exercise 1-11 distinct existing IDs on real parser + delta gate."""
+        ids = [f"TJ-100.{i}" for i in range(1, 12)]
+        wbs = WBS + "".join(f"| {tid} | sprint task | x | y |\n" for tid in ids)
+        prior_status = BASE_STATUS + "\n".join(
+            STATUS_ROW.format(tid=t, title="t", state="待做", proof="—",
+                              date="—", next="n")
+            for t in ids
+        ) + "\n"
+        selected = ids[:count]
+        after_status = BASE_STATUS + "\n".join(
+            STATUS_ROW.format(tid=t, title="t",
+                              state="进行中" if t in selected else "待做",
+                              proof=PR_URL if t in selected else "—",
+                              date="2026-10-22" if t in selected else "—", next="n")
+            for t in ids
+        ) + "\n"
+        after_history = BASE_HISTORY + "".join(
+            f"| E{i:04d} | 2026-10-22 | {tid} | 进行中 | [B001] started | {PR_URL} |  |  |\n"
+            for i, tid in enumerate(selected, 2)
+        )
+        prior, old_events = gate.validate(wbs, prior_status, BASE_HISTORY)
+        now, events = gate.validate(wbs, after_status, after_history)
+        result = gate.check_delta(prior, old_events, now, events)
+        return result, selected
+
+    def test_batch_seven_tasks_passes(self):
+        result, tasks = self._run_wide_batch(7)
+        self.assertEqual(result, "[B001]: " + ", ".join(sorted(tasks)))
+
+    def test_batch_ten_tasks_passes(self):
+        result, tasks = self._run_wide_batch(10)
+        self.assertEqual(result, "[B001]: " + ", ".join(sorted(tasks)))
+
+    def test_batch_eleven_tasks_fails(self):
+        with self.assertRaisesRegex(gate.Invalid, r"2-10 tasks, got 11"):
+            self._run_wide_batch(11)
+
+    def test_batch_one_task_fails(self):
+        with self.assertRaisesRegex(gate.Invalid, r"2-10 tasks, got 1"):
+            self._run_wide_batch(1)
 
     def test_batch_duplicate_task_fails(self):
         items = [("TJ-001.5", "已提交PR", "a"), ("TJ-001.5", "阻塞", "b"),
