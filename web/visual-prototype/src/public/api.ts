@@ -997,6 +997,30 @@ export async function lookupOfficerWealthCulture(name:OfficerWealthCultureKey):P
   return data as OfficerWealthCultureResult;
 }
 
+export const shishangCultureKeys = ["伤官","食神"] as const;
+export type ShishangCultureKey = typeof shishangCultureKeys[number];
+export type ShishangCultureResult = {
+  status:"reviewed_culture_lookup"; scope:string; key:ShishangCultureKey; historical_name:string;
+  gloss:string; edition_note:string; editions:BaziCultureCitation[]; ai_enabled:false;
+};
+export async function lookupShishangCulture(name:ShishangCultureKey):Promise<ShishangCultureResult>{
+  if(!shishangCultureKeys.includes(name))invalidResponse();
+  const data=await requestJson("/api/v1/bazi/shishang-culture",{name});
+  const editions=["国图明万历刻本","哈佛燕京约1735补刊本"];
+  const names={伤官:"傷官",食神:"食神"};
+  const scope="仅《三命通会》卷五伤官、食神两篇传统名目与原典所举天干示例；不提供个人测算、完整十神规则、格局或吉凶判断。";
+  const chapter="卷五·論"+names[name];
+  if(!isRecord(data)||!cultureKeys(data,["status","scope","key","historical_name","gloss","edition_note","editions","ai_enabled"])||
+      data.status!=="reviewed_culture_lookup"||data.scope!==scope||data.key!==name||data.historical_name!==names[name]||data.ai_enabled!==false||
+      !cultureText(data.gloss,180)||!cultureText(data.edition_note,160)||!Array.isArray(data.editions)||data.editions.length!==2||
+      !data.editions.every((v,j)=>isRecord(v)&&cultureKeys(v,["edition","chapter","locator","text","grade"])&&
+        v.edition===editions[j]&&v.chapter===chapter&&v.grade==="C"&&
+        cultureText(v.locator,80)&&new RegExp("^PDF [1-9][0-9]?[LR]，論"+names[name]+"题名后正文首句$").test(v.locator)&&
+        cultureText(v.text,24)&&/^[\u3400-\u9fff]+$/.test(v.text))||
+      data.editions[0].text!==data.editions[1].text)invalidResponse();
+  return data as ShishangCultureResult;
+}
+
 export const liurenCultureTerms = ["贵人","腾蛇","朱雀","六合","勾陈","青龙","天空","白虎","太常","玄武","太阴","天后","天乙","真武"];
 type HeavenlyEvidence = {text:string;locator:string;grade:"C"};
 export type LiurenHeavenlyCultureResult = {

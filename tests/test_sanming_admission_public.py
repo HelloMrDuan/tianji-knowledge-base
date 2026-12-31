@@ -84,7 +84,7 @@ OFFICER_WEALTH_IDS={"bazi.source.sanming-officer-wealth-nlc-v1","bazi.source.san
 OFFICER_WEALTH_SOURCE="10807ae84915cecbb32f4b055d0ee3849430f4f1a56ed78f6a6364fbfa4ffe16"
 OFFICER_WEALTH_AUDIT="c8228db58319dce9243e859da2bcfc6f2f63c17942d94560a4a5391360039bde"
 
-def verify_registry(src,audit):
+def _verify_registry_before_shishang(src,audit):
     # Never weaken the complete previous 123-row gate. The two new entries
     # are separate excerpt scopes using the exact previously reviewed scans.
     source_rows=src["sources"]; audit_rows=audit["lineages"]
@@ -107,6 +107,33 @@ def verify_registry(src,audit):
         a=audit_by[sid]; old_a=audit_by[old_sid]
         assert a["lineage_group"]==old_a["lineage_group"]
         assert a["grade_ceiling"]=="C" and a["edition_status"]==a["authority_status"]=="unverified"
+
+SHISHANG_IDS={'bazi.source.sanming-shishang-nlc-v1', 'bazi.source.sanming-shishang-harvard-v1'}
+SHISHANG_SOURCE='74eb57492734e589908a459eb50346d5a89a5cb2903353d75d5c1ceca50e67b5'
+SHISHANG_AUDIT='5c0b5a1b97a8393662b4162350dcc964d63776285550ae318c108778ce58b579'
+
+def verify_registry(src,audit):
+    rows=src["sources"]; lineages=audit["lineages"]
+    by_id={r["source_id"]:r for r in rows}; derived={r["source_id"]:r for r in lineages}
+    assert len(rows)==len(by_id)==len(lineages)==len(derived)==127
+    assert set(by_id)==set(derived) and SHISHANG_IDS<=set(by_id)
+    assert collections.Counter(r["evidence_level"] for r in rows)=={"C":121,"D":6}
+    assert digest([by_id[sid] for sid in SHISHANG_IDS])==SHISHANG_SOURCE
+    assert digest([derived[sid] for sid in SHISHANG_IDS])==SHISHANG_AUDIT
+    _verify_registry_before_shishang(dict(src,sources=[r for r in rows if r["source_id"] not in SHISHANG_IDS]),dict(audit,lineages=[r for r in lineages if r["source_id"] not in SHISHANG_IDS]))
+    for sid in SHISHANG_IDS:
+        prev=sid.replace("sanming-shishang","sanming-officer-wealth")
+        row=by_id[sid]; prior=by_id[prev]; line=derived[sid]
+        assert all(row[k]==prior[k] for k in ("repository","public_domain","provenance_kind","evidence_level","kind"))
+        assert all(row[k]!=prior[k] for k in ("sha256","content_path","review_scope"))
+        if sid.endswith("harvard-v1"):
+            assert all(row[k]==prior[k] for k in ("catalog_id","path","pdf_sha256","url"))
+        else:
+            assert row["catalog_id"]=="NLC892-411999029701-67241"
+            assert all(row[k]!=prior[k] for k in ("catalog_id","path","pdf_sha256","url"))
+        assert row["commit"] is None and row["blob_sha"] is None
+        assert line["lineage_group"]==derived[prev]["lineage_group"] and line["grade_ceiling"]=="C"
+        assert line["edition_status"]==line["authority_status"]=="unverified"
 
 class FormalSourceTest(unittest.TestCase):
     def setUp(self):
@@ -151,5 +178,15 @@ class FormalSourceTest(unittest.TestCase):
         src=copy.deepcopy(self.src)
         src["sources"].append(copy.deepcopy(src["sources"][-1]))
         with self.assertRaises(AssertionError): verify_registry(src,self.audit)
+
+    def test_shishang_source_scope_tamper(self):
+        for sid in SHISHANG_IDS:
+            for field in ("sha256","pdf_sha256","content_path","review_scope"):
+                src=copy.deepcopy(self.src)
+                next(x for x in src["sources"] if x["source_id"]==sid)[field]="tampered"
+                with self.assertRaises(AssertionError):verify_registry(src,self.audit)
+            aud=copy.deepcopy(self.audit)
+            next(x for x in aud["lineages"] if x["source_id"]==sid)["lineage_group"]="tampered"
+            with self.assertRaises(AssertionError):verify_registry(self.src,aud)
 
 if __name__=="__main__":unittest.main()
