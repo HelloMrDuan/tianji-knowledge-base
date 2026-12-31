@@ -152,3 +152,14 @@ test("mobile real detail opens the existing nine-palace grid without recalculati
  await expect(page.getByRole("region",{name:"所选九宫资料"})).toContainText("巽 · 4宫");
  expect(requests).toBe(1);
 });
+
+test("controlled Qimen chart contrast on both routes and themes",async({page})=>{
+ const {effectiveContrast}=await import("./fixtures/effective-contrast");const calls:unknown[]=[];await page.route("**/api/v1/public/execute",r=>{calls.push(r.request().postDataJSON());return r.fulfill({json:qimenFixture})});const rows:{path:string,theme:string,width:number,text:number}[]=[];
+ for(const theme of ["night","paper"]){
+  await page.addInitScript(t=>localStorage.setItem("tianji.theme",t),theme);await page.goto("/qimen");await page.locator("#field-date").fill("2026-10-03");await page.locator("#field-time").fill("09:30");await page.locator('form button[type="submit"]').first().click();const panel=page.getByRole("region",{name:"九宫查阅"});await expect(panel.locator("[data-palace]")).toHaveCount(9);
+  for(const path of ["entry","detail"]){if(path==="detail"){await page.getByRole("link",{name:"查看完整结果页",exact:true}).click();await expect(panel.locator("[data-palace]")).toHaveCount(9)}
+   for(const width of [360,1440]){await page.setViewportSize({width,height:844});await expect(page.locator("html")).toHaveAttribute("data-theme",theme);const measurements=await Promise.all([effectiveContrast(panel.getByRole("heading",{name:"本次九宫实盘",exact:true})),effectiveContrast(panel.locator("p").first()),effectiveContrast(panel.locator("[data-palace] strong").first()),effectiveContrast(panel.getByRole("region",{name:"所选九宫资料"}).locator("h4")),effectiveContrast(panel.locator("summary"))]);const row={path,theme,width,text:Math.min(...measurements.map(m=>m.ratio))};console.log("CONTRAST",JSON.stringify(row));rows.push(row);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)}
+  }
+ }
+ expect(calls).toHaveLength(4);expect(rows).toHaveLength(8);for(const r of rows)expect(r.text,JSON.stringify(r)).toBeGreaterThanOrEqual(4.5)
+});

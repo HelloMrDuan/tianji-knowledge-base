@@ -273,3 +273,19 @@ test("mobile real detail reaches returned palace cells or an honest unavailable 
  await expect(target).toContainText("十二宫资料不完整");await expect(target.locator("[data-palace]")).toHaveCount(0);
  expect(requests).toBe(2);
 });
+
+test("controlled Ziwei lookup contrast on both routes and themes",async({page},ti)=>{
+ const {effectiveContrast}=await import("./fixtures/effective-contrast");const calls:unknown[]=[];
+ await page.route("**/api/v1/public/execute",r=>{calls.push(r.request().postDataJSON());return r.fulfill({json:fixture})});const rows:{path:string,theme:string,width:number,text:number}[]=[];
+ for(const theme of ["night","paper"]){
+  await page.addInitScript(t=>localStorage.setItem("tianji.theme",t),theme);
+  await page.goto("/ziwei");await page.locator("#field-date").fill("1996-05-18");await page.locator("#field-time").fill("09:30");await page.locator('form button[type="submit"]').first().click();
+  const panel=page.getByRole("region",{name:"十二宫查阅"});await expect(panel.locator("[data-palace]")).toHaveCount(12);
+  for(const path of ["entry","detail"]){
+   if(path==="detail"){await page.getByRole("link",{name:"查看完整结果页",exact:true}).click();await expect(panel.locator("[data-palace]")).toHaveCount(12)}
+   const index=panel.getByRole("region",{name:"星曜反向定位与四化全览"});const text=await index.innerText();
+   for(const width of [360,1440]){await page.setViewportSize({width,height:844});await expect(page.locator("html")).toHaveAttribute("data-theme",theme);const measurements=await Promise.all([effectiveContrast(index.locator("h4").first()),effectiveContrast(index.locator("p").first()),effectiveContrast(index.locator("[data-mutagen] strong").first()),effectiveContrast(panel.locator("[data-palace] strong").first())]);const row={path,theme,width,text:Math.min(...measurements.map(m=>m.ratio))};console.log("CONTRAST",JSON.stringify(row));rows.push(row);expect(await index.innerText()).toBe(text);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);if(width===360)await index.screenshot({path:ti.outputPath(`ziwei-${path}-${theme}.png`)})}
+  }
+ }
+ expect(calls).toHaveLength(4);expect(rows).toHaveLength(8);for(const r of rows)expect(r.text,JSON.stringify(r)).toBeGreaterThanOrEqual(4.5)
+});

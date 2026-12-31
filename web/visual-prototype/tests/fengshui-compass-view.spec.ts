@@ -108,3 +108,20 @@ test("two themes, mobile and desktop, no overflow and no stale chart after editi
   await page.locator("#field-bearing").fill("10");
   await expect(view(page)).toHaveCount(0);
 });
+
+// Both routes use the same facts, but entry embeds the compass in a fixed paper result card.
+test("controlled compass text and diagram contrast on both routes and themes",async({page},ti)=>{
+ const {effectiveContrast}=await import("./fixtures/effective-contrast");
+ const calls:unknown[]=[];await page.route(exec,r=>{calls.push(r.request().postDataJSON());return r.fulfill({json:response(0,north,south)})});
+ const rows:{path:string,theme:string,width:number,text:number,graphic:number}[]=[];
+ for(const theme of ["night","paper"]){
+  await page.addInitScript(t=>localStorage.setItem("tianji.theme",t),theme);
+  await page.goto("/fengshui");await page.locator("#field-bearing").fill("0");await inputs(page).click();await expect(view(page)).toBeVisible();
+  for(const path of ["entry","detail"]){
+   if(path==="detail"){await page.getByRole("link",{name:"查看完整结果页",exact:true}).click();await expect(view(page)).toBeVisible()}
+   const v=view(page);const facts=await v.innerText();const sector=await v.locator('[data-sector=own]').getAttribute('d');
+   for(const width of [360,1440]){await page.setViewportSize({width,height:844});await expect(page.locator("html")).toHaveAttribute("data-theme",theme);const results=await Promise.all([effectiveContrast(v.locator("figcaption")),effectiveContrast(v.locator(".compass-cardinal").first(),"fill"),effectiveContrast(v.locator(".compass-measurement"),"stroke"),effectiveContrast(v.locator(".fengshui-compass-legend strong").first())]);const row={path,theme,width,text:Math.min(results[0].ratio,results[1].ratio,results[3].ratio),graphic:results[2].ratio};console.log("CONTRAST",JSON.stringify(row));rows.push(row);expect(await v.innerText()).toBe(facts);expect(await v.locator('[data-sector=own]').getAttribute('d')).toBe(sector);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);if(width===360)await v.screenshot({path:ti.outputPath(`compass-${path}-${theme}.png`)})}
+  }
+ }
+ expect(calls).toHaveLength(4);expect(rows).toHaveLength(8);for(const r of rows){expect(r.text,JSON.stringify(r)).toBeGreaterThanOrEqual(4.5);expect(r.graphic,JSON.stringify(r)).toBeGreaterThanOrEqual(3)}
+});

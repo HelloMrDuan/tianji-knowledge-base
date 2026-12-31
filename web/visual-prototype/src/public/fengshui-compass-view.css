@@ -23,3 +23,11 @@
   .fengshui-compass-layout { grid-template-columns: minmax(0,1fr); gap: 0; }
   .fengshui-compass-svg { max-width: 240px; }
 }
+
+/* The entry report is a fixed light paper card even while the surrounding
+ * shell uses night tokens. Use the matching ink for the returned SVG and
+ * legend; the full result page keeps its own theme. */
+html[data-theme="night"] .entry-result .fengshui-compass-view {
+  --panel-ink: #24382e;
+  --panel-border: #dddcd1;
+}
